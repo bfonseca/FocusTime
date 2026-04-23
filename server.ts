@@ -1,0 +1,215 @@
+
+import express from "express";
+import { createServer } from "http";
+import { Server } from "socket.io";
+import { createServer as createViteServer } from "vite";
+import path from "path";
+import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
+import { getDb } from "./src/lib/db.js";
+import { v4 as uuidv4 } from "uuid";
+import { UserTier, UserType, UserRole, TIER_LIMITS } from "./src/types/tiers.js";
+
+const JWT_SECRET = process.env.JWT_SECRET || "focustime-secret-key-123";
+
+async function bootstrapSuperAdmin(db: any) {
+  const superAdminEmail = "bfonseca@ileve.com.pt";
+  const existing = await db.get("SELECT * FROM users WHERE email = ?", [superAdminEmail]);
+  if (!existing) {
+    const userId = uuidv4();
+    const hashedPassword = await bcrypt.hash("admin123", 10); // temporary password
+    await db.run(
+      "INSERT INTO users (id, email, password_hash, full_name, user_type, role, tier) VALUES (?, ?, ?, ?, ?, ?, ?)",
+      [userId, superAdminEmail, hashedPassword, "Super Admin", "COMPANY", "SUPERADMIN", "PRO"]
+    );
+    console.log("Super Admin bootstrapped: ", superAdminEmail);
+  }
+}
+
+interface AuthRequest extends express.Request {
+  user?: {
+    id: string;
+    email: string;
+    role: string;
+    tier: string;
+    userType: string;
+  };
+}
+
+async function startServer() {
+  const app = express();
+  const httpServer = createServer(app);
+  const io = new Server(httpServer, {
+    cors: {
+      origin: "*",
+      methods: ["GET", "POST"]
+    }
+  });
+
+  app.use(express.json());
+
+  const db = await getDb();
+  await bootstrapSuperAdmin(db);
+
+  // --- Tier Validation Middleware ---
+  const validateTierLimits = async (req: AuthRequest, res: express.Response, next: express.NextFunction) => {
+    const { user } = req;
+    if (!user) return res.status(401).json({ error: "Unauthorized" });
+
+    // Admins bypass limits
+    if (user.role === UserRole.SUPERADMIN || user.role === UserRole.ADMIN) {
+      return next();
+    }
+
+    const limits = TIER_LIMITS[user.userType as UserType][user.tier as UserTier];
+    
+    // Check limits based on request type
+    if (req.method === 'POST' && req.path === '/api/groups') {
+       const groupCount = await db.get("SELECT COUNT(*) as count FROM timer_groups WHERE owner_id = ?", [user.id]);
+       if (groupCount.count >= limits.maxGroups) {
+         return res.status(403).json({ error: "Limite de grupos atingido para o seu plano" });
+       }
+    }
+
+    next();
+  };
+
+  // --- Auth Middleware ---
+  const authenticateToken = (req: AuthRequest, res: express.Response, next: express.NextFunction) => {
+    const authHeader = req.headers['authorization'];
+    const token = authHeader && authHeader.split(' ')[1];
+
+    if (!token) return res.sendStatus(401);
+
+    jwt.verify(token, JWT_SECRET, (err: any, user: any) => {
+      if (err) return res.sendStatus(403);
+      req.user = user;
+      next();
+    });
+  };
+
+  // --- API Routes ---
+
+  // Auth: Register
+  app.post("/api/auth/register", async (req, res) => {
+    const { email, password, fullName, userType } = req.body;
+    try {
+      const hashedPassword = await bcrypt.hash(password, 10);
+      const userId = uuidv4();
+      await db.run(
+        "INSERT INTO users (id, email, password_hash, full_name, user_type) VALUES (?, ?, ?, ?, ?)",
+        [userId, email, hashedPassword, fullName, userType]
+      );
+      res.status(201).json({ message: "Utilizador registado com sucesso" });
+    } catch (error: any) {
+      if (error.message.includes("UNIQUE constraint failed")) {
+        return res.status(400).json({ error: "Email já existe" });
+      }
+      res.status(500).json({ error: "Erro ao registar utilizador" });
+    }
+  });
+
+  // Auth: Login
+  app.post("/api/auth/login", async (req, res) => {
+    const { email, password } = req.body;
+    try {
+      const user = await db.get("SELECT * FROM users WHERE email = ?", [email]);
+      if (!user || !(await bcrypt.compare(password, user.password_hash))) {
+        return res.status(401).json({ error: "Credenciais inválidas" });
+      }
+      const token = jwt.sign(
+        { id: user.id, email: user.email, role: user.role, tier: user.tier, userType: user.user_type },
+        JWT_SECRET,
+        { expiresIn: "24h" }
+      );
+      res.json({ token, user: { id: user.id, email: user.email, fullName: user.full_name, role: user.role, tier: user.tier, userType: user.user_type } });
+    } catch (error) {
+      res.status(500).json({ error: "Erro ao fazer login" });
+    }
+  });
+
+  // Get User Profile
+  app.get("/api/auth/me", authenticateToken, async (req: any, res) => {
+    const user = await db.get("SELECT id, email, full_name, tier, user_type, role FROM users WHERE id = ?", [req.user.id]);
+    res.json(user);
+  });
+
+  // Groups: Create
+  app.post("/api/groups", authenticateToken, validateTierLimits, async (req: AuthRequest, res) => {
+    const { name, password, controlMode, runMode, maxTimePerUser, numBlocks, blockDuration } = req.body;
+    const groupId = uuidv4();
+    try {
+      if (!req.user) return res.sendStatus(401);
+      await db.run(
+        "INSERT INTO timer_groups (id, owner_id, name, group_password, control_mode, run_mode, max_time_per_user, num_blocks, block_duration) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        [groupId, req.user.id, name, password, controlMode, runMode, maxTimePerUser, numBlocks, blockDuration]
+      );
+      res.status(201).json({ id: groupId });
+    } catch (error) {
+      res.status(500).json({ error: "Erro ao criar grupo" });
+    }
+  });
+
+  // Groups: Join (Participant)
+  app.post("/api/groups/join", async (req, res) => {
+    const { groupId, password, participantName, photoUrl } = req.body;
+    try {
+      const group = await db.get("SELECT * FROM timer_groups WHERE id = ?", [groupId]);
+      if (!group || group.group_password !== password) {
+        return res.status(401).json({ error: "ID de grupo ou password incorretos" });
+      }
+
+      const participantId = uuidv4();
+      await db.run(
+        "INSERT INTO participants (id, group_id, name, photo_url) VALUES (?, ?, ?, ?)",
+        [participantId, groupId, participantName, photoUrl]
+      );
+
+      res.json({ participantId, groupId, groupName: group.name });
+    } catch (error) {
+      res.status(500).json({ error: "Erro ao entrar no grupo" });
+    }
+  });
+
+  // --- Socket.io Real-time Logic ---
+  io.on("connection", (socket) => {
+    console.log("Client connected:", socket.id);
+
+    socket.on("join-group", (groupId) => {
+      socket.join(`group:${groupId}`);
+      console.log(`Socket ${socket.id} joined group:${groupId}`);
+    });
+
+    socket.on("timer-update", (data) => {
+      // Broadcast timer changes to the room
+      const { groupId, timerId, currentTime, status } = data;
+      socket.to(`group:${groupId}`).emit("timer-synced", { timerId, currentTime, status });
+    });
+
+    socket.on("disconnect", () => {
+      console.log("Client disconnected:", socket.id);
+    });
+  });
+
+  // --- Vite Integration ---
+  if (process.env.NODE_ENV !== "production") {
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: "spa",
+    });
+    app.use(vite.middlewares);
+  } else {
+    const distPath = path.join(process.cwd(), "dist");
+    app.use(express.static(distPath));
+    app.get("*", (req, res) => {
+      res.sendFile(path.join(distPath, "index.html"));
+    });
+  }
+
+  const PORT = 3000;
+  httpServer.listen(PORT, "0.0.0.0", () => {
+    console.log(`Server running on http://localhost:${PORT}`);
+  });
+}
+
+startServer();

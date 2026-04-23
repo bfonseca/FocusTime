@@ -1,0 +1,25 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Inter", sans-serif;
+  --font-heading: "Inter", sans-serif;
+
+  --color-bg-primary: #F4F4F7;
+  --color-bg-secondary: #FFFFFF;
+  --color-text-primary: #1A1A1E;
+  --color-text-secondary: #636366;
+  --color-border-subtle: #E2E2E9;
+  --color-accent: #000000;
+  --color-accent-hover: #3A3A3C;
+}
+
+body {
+  @apply font-sans bg-bg-primary text-text-primary;
+}
+
+@layer components {
+  .card-minimal {
+    @apply bg-bg-secondary border border-border-subtle rounded-xl shadow-sm transition-all;
+  }
+}

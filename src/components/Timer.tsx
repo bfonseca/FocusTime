@@ -1,0 +1,142 @@
+
+import React, { useState, useEffect, useRef } from 'react';
+import { Play, Pause, Square, SkipForward } from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
+import { clsx, type ClassValue } from 'clsx';
+import { twMerge } from 'tailwind-merge';
+
+function cn(...inputs: ClassValue[]) {
+  return twMerge(clsx(inputs));
+}
+
+interface TimerProps {
+  id: string;
+  name: string;
+  duration: number; // in seconds
+  currentTime: number;
+  status: 'RUNNING' | 'PAUSED' | 'STOPPED';
+  isLarge?: boolean;
+  onUpdate?: (data: { id: string, currentTime: number, status: string }) => void;
+  readOnly?: boolean;
+}
+
+export function Timer({ id, name, duration, currentTime: initialTime, status: initialStatus, isLarge = false, onUpdate, readOnly = false }: TimerProps) {
+  const [timeLeft, setTimeLeft] = useState(initialTime);
+  const [status, setStatus] = useState(initialStatus);
+  const intervalRef = useRef<NodeJS.Timeout | null>(null);
+
+  useEffect(() => {
+    setTimeLeft(initialTime);
+    setStatus(initialStatus);
+  }, [initialStatus, initialTime]);
+
+  useEffect(() => {
+    if (status === 'RUNNING') {
+      intervalRef.current = setInterval(() => {
+        setTimeLeft(prev => {
+          if (prev <= 0) {
+            clearInterval(intervalRef.current!);
+            setStatus('STOPPED');
+            onUpdate?.({ id, currentTime: 0, status: 'STOPPED' });
+            return 0;
+          }
+          const next = prev - 1;
+          if (next % 5 === 0) {
+             onUpdate?.({ id, currentTime: next, status: 'RUNNING' });
+          }
+          return next;
+        });
+      }, 1000);
+    } else {
+      if (intervalRef.current) clearInterval(intervalRef.current);
+    }
+    return () => {
+      if (intervalRef.current) clearInterval(intervalRef.current);
+    };
+  }, [status, id, onUpdate]);
+
+  const formatTime = (seconds: number) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  const handleToggle = () => {
+    if (readOnly) return;
+    const nextStatus = status === 'RUNNING' ? 'PAUSED' : 'RUNNING';
+    setStatus(nextStatus);
+    onUpdate?.({ id, currentTime: timeLeft, status: nextStatus });
+  };
+
+  const handleStop = () => {
+    if (readOnly) return;
+    setStatus('STOPPED');
+    setTimeLeft(duration);
+    onUpdate?.({ id, currentTime: duration, status: 'STOPPED' });
+  };
+
+  if (readOnly) {
+     return (
+        <div className="bg-bg-secondary rounded-xl p-4 border border-border-subtle shadow-sm flex items-center gap-4 min-w-[200px]">
+          <div className="relative">
+            <div className="w-10 h-10 rounded-full bg-bg-primary flex items-center justify-center text-sm font-bold text-text-primary uppercase">
+              {name.charAt(0)}
+            </div>
+            {status === 'RUNNING' && <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-emerald-500 border-2 border-white rounded-full"></div>}
+          </div>
+          <div>
+            <p className="text-[11px] font-bold text-text-secondary uppercase tracking-tight">{name}</p>
+            <p className={cn("text-xl font-mono tracking-tighter tabular-nums", status === 'STOPPED' && "text-text-secondary")}>
+              {formatTime(timeLeft)}
+            </p>
+          </div>
+        </div>
+     );
+  }
+
+  return (
+    <div className={cn(
+      "flex flex-col items-center justify-center transition-all duration-300",
+      isLarge ? "bg-transparent text-text-primary" : "bg-bg-secondary border border-border-subtle rounded-3xl p-6 shadow-sm w-48 h-48"
+    )}>
+      <span className={cn(
+        "font-bold uppercase tracking-[0.2em] mb-4 text-[11px]",
+        isLarge ? "text-text-secondary" : "text-text-secondary"
+      )}>
+        {isLarge ? "My Active Timer" : name}
+      </span>
+      
+      <div className={cn(
+        "font-bold tracking-tighter leading-none mb-10 tabular-nums flex items-baseline",
+        isLarge ? "text-[140px]" : "text-4xl"
+      )}>
+        {formatTime(timeLeft).split(':')[0]}
+        <span className={cn("opacity-20 mx-1", isLarge ? "text-[100px]" : "text-3xl")}>:</span>
+        {formatTime(timeLeft).split(':')[1]}
+      </div>
+
+      <div className="flex items-center gap-8">
+        <button 
+          onClick={handleStop}
+          className="w-12 h-12 flex items-center justify-center rounded-full border border-border-subtle hover:bg-red-50 text-red-500 transition-all active:scale-90"
+        >
+          <Square className="w-5 h-5 fill-current" />
+        </button>
+        <button 
+          onClick={handleToggle}
+          className={cn(
+            "flex items-center justify-center rounded-full bg-black text-white hover:scale-105 transition-all shadow-xl shadow-black/10 active:scale-95",
+            isLarge ? "w-20 h-20" : "w-16 h-16"
+          )}
+        >
+          {status === 'RUNNING' ? <Pause className={isLarge ? "w-8 h-8" : "w-6 h-6"} /> : <Play className={cn(isLarge ? "w-10 h-10 ml-1.5" : "w-7 h-7 ml-1", "fill-current")} />}
+        </button>
+        <button 
+          className="w-12 h-12 flex items-center justify-center rounded-full border border-border-subtle hover:bg-zinc-50 text-text-secondary transition-all active:scale-90"
+        >
+          <SkipForward className="w-5 h-5" />
+        </button>
+      </div>
+    </div>
+  );
+}
