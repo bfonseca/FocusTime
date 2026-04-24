@@ -1,6 +1,6 @@
 
 import React, { useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import { Terminal, RefreshCw, ChevronLeft, AlertCircle, Info, AlertTriangle } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
@@ -62,7 +62,7 @@ export const AdminLogs = () => {
       <div className="max-w-6xl mx-auto space-y-8">
         <header className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <Link to="/admin" className="p-2 hover:bg-zinc-900 rounded-full transition-colors text-zinc-400 hover:text-white">
+            <Link to="/admin-panel" className="p-2 hover:bg-zinc-900 rounded-full transition-colors text-zinc-400 hover:text-white">
               <ChevronLeft className="w-6 h-6" />
             </Link>
             <div>

@@ -118,7 +118,7 @@ export function AdminDashboard() {
             <Star size={18} /> Planos/Tiers
           </button>
           <button 
-            onClick={() => navigate('/admin/logs')}
+            onClick={() => navigate('/admin-panel/logs')}
             className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100`}
           >
             <Database size={18} /> Logs Sistema
@@ -155,11 +155,11 @@ export function AdminDashboard() {
 
           <div className="flex items-center gap-4 bg-zinc-900/50 p-2 pr-6 rounded-2xl border border-zinc-800">
             <div className="w-10 h-10 rounded-xl bg-zinc-800 flex items-center justify-center font-bold text-primary">
-              {user?.full_name.charAt(0)}
+              {(user as any)?.fullName?.[0] || (user as any)?.full_name?.[0] || '?'}
             </div>
             <div>
-              <p className="text-sm font-bold leading-none">{user?.full_name}</p>
-              <span className="text-[10px] text-primary font-mono uppercase font-black">{user?.role}</span>
+              <p className="text-sm font-bold leading-none">{(user as any)?.fullName || (user as any)?.full_name || 'Admin'}</p>
+              <span className="text-[10px] text-primary font-mono uppercase font-black">{user?.role || '...'}</span>
             </div>
           </div>
         </header>
@@ -222,7 +222,7 @@ export function AdminDashboard() {
                         <td className="px-6 py-4">
                           <div className="flex items-center gap-3">
                             <div className="w-9 h-9 rounded-xl bg-zinc-800 flex items-center justify-center font-bold text-sm">
-                              {u.full_name.charAt(0)}
+                              {u.full_name?.[0] || '?'}
                             </div>
                             <div>
                               <p className="text-sm font-bold">{u.full_name}</p>

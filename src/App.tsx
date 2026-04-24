@@ -28,12 +28,14 @@ export default function App() {
                 <Dashboard />
               </PrivateRoute>
             } />
-            <Route path="/admin" element={
+            <Route path="/admin-panel" element={
               <PrivateRoute>
                 <AdminDashboard />
               </PrivateRoute>
             } />
-            <Route path="/admin/logs" element={
+            <Route path="/admin" element={<Navigate to="/admin-panel" replace />} />
+            <Route path="/admindashboard" element={<Navigate to="/admin-panel" replace />} />
+            <Route path="/admin-panel/logs" element={
               <PrivateRoute>
                 <AdminLogs />
               </PrivateRoute>

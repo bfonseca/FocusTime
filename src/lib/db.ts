@@ -91,7 +91,7 @@ async function initializeSchema(db: any) {
       name: 'users',
       createSql: `
         CREATE TABLE IF NOT EXISTS users (
-          id TEXT PRIMARY KEY,
+          id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
           email TEXT UNIQUE NOT NULL,
           password_hash TEXT NOT NULL,
           full_name TEXT NOT NULL,
@@ -105,6 +105,10 @@ async function initializeSchema(db: any) {
         );
       `,
       columns: [
+        { name: 'id', type: 'UUID' },
+        { name: 'email', type: 'TEXT' },
+        { name: 'password_hash', type: 'TEXT' },
+        { name: 'full_name', type: 'TEXT' },
         { name: 'user_type', type: 'TEXT', default: "'INDIVIDUAL'" },
         { name: 'tier', type: 'TEXT', default: "'GRATUITO'" },
         { name: 'role', type: 'TEXT', default: "'OWNER'" },
@@ -118,8 +122,8 @@ async function initializeSchema(db: any) {
       name: 'timer_groups',
       createSql: `
         CREATE TABLE IF NOT EXISTS timer_groups (
-          id TEXT PRIMARY KEY,
-          owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+          owner_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
           name TEXT NOT NULL,
           group_password TEXT NOT NULL,
           control_mode TEXT NOT NULL DEFAULT 'SHARED',
@@ -131,6 +135,10 @@ async function initializeSchema(db: any) {
         );
       `,
       columns: [
+        { name: 'id', type: 'UUID' },
+        { name: 'owner_id', type: 'UUID' },
+        { name: 'name', type: 'TEXT' },
+        { name: 'group_password', type: 'TEXT' },
         { name: 'control_mode', type: 'TEXT', default: "'SHARED'" },
         { name: 'run_mode', type: 'TEXT', default: "'SIMULTANEOUS'" },
         { name: 'max_time_per_user', type: 'INTEGER' },
@@ -143,9 +151,9 @@ async function initializeSchema(db: any) {
       name: 'timers',
       createSql: `
         CREATE TABLE IF NOT EXISTS timers (
-          id TEXT PRIMARY KEY,
-          user_id TEXT REFERENCES users(id) ON DELETE CASCADE,
-          group_id TEXT REFERENCES timer_groups(id) ON DELETE CASCADE,
+          id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+          user_id UUID REFERENCES users(id) ON DELETE CASCADE,
+          group_id UUID REFERENCES timer_groups(id) ON DELETE CASCADE,
           name TEXT NOT NULL,
           duration INTEGER NOT NULL,
           current_time INTEGER NOT NULL,
@@ -157,8 +165,12 @@ async function initializeSchema(db: any) {
         );
       `,
       columns: [
-        { name: 'user_id', type: 'TEXT' },
-        { name: 'group_id', type: 'TEXT' },
+        { name: 'id', type: 'UUID' },
+        { name: 'user_id', type: 'UUID' },
+        { name: 'group_id', type: 'UUID' },
+        { name: 'name', type: 'TEXT' },
+        { name: 'duration', type: 'INTEGER' },
+        { name: 'current_time', type: 'INTEGER' },
         { name: 'status', type: 'TEXT', default: "'STOPPED'" },
         { name: 'last_started_at', type: 'TIMESTAMP WITH TIME ZONE' },
         { name: 'edits_this_month', type: 'INTEGER', default: '0' },
@@ -170,17 +182,20 @@ async function initializeSchema(db: any) {
       name: 'participants',
       createSql: `
         CREATE TABLE IF NOT EXISTS participants (
-          id TEXT PRIMARY KEY,
-          group_id TEXT NOT NULL REFERENCES timer_groups(id) ON DELETE CASCADE,
+          id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+          group_id UUID NOT NULL REFERENCES timer_groups(id) ON DELETE CASCADE,
           name TEXT NOT NULL,
           photo_url TEXT,
-          timer_id TEXT REFERENCES timers(id),
+          timer_id UUID REFERENCES timers(id),
           joined_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
         );
       `,
       columns: [
+        { name: 'id', type: 'UUID' },
+        { name: 'group_id', type: 'UUID' },
+        { name: 'name', type: 'TEXT' },
         { name: 'photo_url', type: 'TEXT' },
-        { name: 'timer_id', type: 'TEXT' },
+        { name: 'timer_id', type: 'UUID' },
         { name: 'joined_at', type: 'TIMESTAMP WITH TIME ZONE', default: 'CURRENT_TIMESTAMP' }
       ]
     },
@@ -189,7 +204,7 @@ async function initializeSchema(db: any) {
       createSql: `
         CREATE TABLE IF NOT EXISTS audit_logs (
           id SERIAL PRIMARY KEY,
-          admin_id TEXT NOT NULL REFERENCES users(id),
+          admin_id UUID NOT NULL REFERENCES users(id),
           action TEXT NOT NULL,
           target_id TEXT,
           details JSONB,
@@ -197,7 +212,8 @@ async function initializeSchema(db: any) {
         );
       `,
       columns: [
-        { name: 'admin_id', type: 'TEXT' },
+        { name: 'id', type: 'SERIAL' },
+        { name: 'admin_id', type: 'UUID' },
         { name: 'action', type: 'TEXT' },
         { name: 'target_id', type: 'TEXT' },
         { name: 'details', type: 'JSONB' },
@@ -206,30 +222,39 @@ async function initializeSchema(db: any) {
     }
   ];
 
-  for (const def of schemaDefinitions) {
+  // Sync columns for a table
+  async function syncColumns(tableName: string, expectedColumns: any[]) {
     try {
-      // 1. Garantir que a tabela existe
-      await db.exec(def.createSql);
-      
-      // 2. Verificar e adicionar colunas em falta
       const currentColumns = await db.all(`
-        SELECT column_name 
+        SELECT column_name, data_type 
         FROM information_schema.columns 
-        WHERE table_name = ?
-      `, [def.name]);
+        WHERE table_name = $1
+      `, [tableName]);
       
-      const columnNames = currentColumns.map((c: any) => c.column_name);
+      const columnNames = currentColumns.map((c: any) => c.column_name.toLowerCase());
       
-      for (const col of def.columns) {
-        if (!columnNames.includes(col.name)) {
-          console.log(`➕ [DB] Adicionando coluna '${col.name}' à tabela '${def.name}'...`);
-          let alterSql = `ALTER TABLE ${def.name} ADD COLUMN ${col.name} ${col.type}`;
+      for (const col of expectedColumns) {
+        if (!columnNames.includes(col.name.toLowerCase())) {
+          console.log(`➕ [DB] Adicionando coluna '${col.name}' à tabela '${tableName}'...`);
+          let alterSql = `ALTER TABLE ${tableName} ADD COLUMN ${col.name} ${col.type}`;
           if (col.default !== undefined) {
             alterSql += ` DEFAULT ${col.default}`;
           }
           await db.exec(alterSql);
         }
       }
+    } catch (err: any) {
+      console.warn(`⚠️ [DB] Erro ao sincronizar colunas de '${tableName}':`, err.message);
+    }
+  }
+
+  for (const def of schemaDefinitions) {
+    try {
+      // 1. Garantir que a tabela existe
+      await db.exec(def.createSql);
+      
+      // 2. Sincronizar colunas
+      await syncColumns(def.name, def.columns);
       
       console.log(`✅ [DB] Tabela '${def.name}' sincronizada.`);
     } catch (error: any) {

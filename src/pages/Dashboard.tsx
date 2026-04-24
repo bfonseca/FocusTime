@@ -14,7 +14,7 @@ export function Dashboard() {
 
   React.useEffect(() => {
     if ((user?.role === 'SUPERADMIN' || user?.role === 'ADMIN') && window.location.pathname === '/dashboard') {
-      navigate('/admin');
+      navigate('/admin-panel');
     }
     
     fetch('/api/system/status')
@@ -47,7 +47,7 @@ export function Dashboard() {
             <SidebarItem 
               icon={<Shield size={18} />} 
               label="Admin Panel" 
-              onClick={() => navigate('/admin')}
+              onClick={() => navigate('/admin-panel')}
             />
           )}
         </nav>

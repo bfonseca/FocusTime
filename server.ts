@@ -157,9 +157,10 @@ async function startServer() {
   };
 
   // Admin Middleware
-  const isSuperAdmin = (req: AuthRequest, res: express.Response, next: express.NextFunction) => {
-    if (req.user?.role === UserRole.SUPERADMIN) return next();
-    return res.status(403).json({ error: "Acesso negado. Apenas SuperAdmins." });
+  const isAnyAdmin = (req: AuthRequest, res: express.Response, next: express.NextFunction) => {
+    const role = req.user?.role;
+    if (role === UserRole.SUPERADMIN || role === UserRole.ADMIN) return next();
+    return res.status(403).json({ error: "Acesso negado. Apenas Administradores." });
   };
 
   // --- API Routes ---
@@ -167,7 +168,7 @@ async function startServer() {
   apiRouter.use(checkDb);
 
   // Admin: Get Users
-  apiRouter.get("/admin/users", authenticateToken, isSuperAdmin, async (req, res) => {
+  apiRouter.get("/admin/users", authenticateToken, isAnyAdmin, async (req, res) => {
     try {
       const users = await db.all("SELECT id, email, full_name, user_type, tier, role, created_at FROM users ORDER BY created_at DESC");
       res.json(users);
@@ -177,7 +178,7 @@ async function startServer() {
   });
 
   // Admin: Update User
-  apiRouter.patch("/admin/users/:id", authenticateToken, isSuperAdmin, async (req, res) => {
+  apiRouter.patch("/admin/users/:id", authenticateToken, isAnyAdmin, async (req, res) => {
     const { id } = req.params;
     const { role, tier } = req.body;
     try {
@@ -189,7 +190,7 @@ async function startServer() {
   });
 
   // Admin: Stats
-  apiRouter.get("/admin/stats", authenticateToken, isSuperAdmin, async (req, res) => {
+  apiRouter.get("/admin/stats", authenticateToken, isAnyAdmin, async (req, res) => {
     try {
       const userCount = await db.get("SELECT COUNT(*) as count FROM users");
       const groupCount = await db.get("SELECT COUNT(*) as count FROM timer_groups");
@@ -205,7 +206,7 @@ async function startServer() {
   });
 
   // Admin: Logs
-  apiRouter.get("/admin/logs", authenticateToken, isSuperAdmin, async (req, res) => {
+  apiRouter.get("/admin/logs", authenticateToken, isAnyAdmin, async (req, res) => {
     res.json(getLogs());
   });
 
