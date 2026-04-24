@@ -285,17 +285,30 @@ async function initializeSchema(db: any) {
           }
           await db.exec(alterSql);
         } else {
-          // Comparação básica de tipos (pode precisar de mais refinamento)
           const currentType = currentCol.data_type.toLowerCase();
           const targetType = col.type.toLowerCase();
           
-          // Especial atenção a TEXT -> UUID para ID columns
           if (currentType === 'text' && targetType.includes('uuid')) {
             console.log(`🔄 [DB] Convertendo '${tableName}.${col.name}' de TEXT para UUID...`);
             try {
-              // Precisamos de remover constrangimentos antes se existirem? 
-              // Tentemos uma conversão simples primeiro
+              // 1. Procurar e remover constraints que dependem desta coluna
+              const fks = await db.all(`
+                SELECT tc.constraint_name, tc.table_name
+                FROM information_schema.table_constraints AS tc 
+                JOIN information_schema.key_column_usage AS kcu
+                  ON tc.constraint_name = kcu.constraint_name
+                  AND tc.table_schema = kcu.table_schema
+                WHERE kcu.column_name = ? AND kcu.table_name = ?
+              `, [col.name, tableName]);
+
+              for(const fk of fks) {
+                console.log(`🔗 [DB] Removendo constraint '${fk.constraint_name}' em '${fk.table_name}'...`);
+                await db.exec(`ALTER TABLE ${fk.table_name} DROP CONSTRAINT IF EXISTS "${fk.constraint_name}" CASCADE`);
+              }
+
+              // 2. Tentar conversão
               await db.exec(`ALTER TABLE ${tableName} ALTER COLUMN "${col.name}" TYPE UUID USING "${col.name}"::UUID`);
+              console.log(`✅ [DB] '${tableName}.${col.name}' convertido para UUID.`);
             } catch (err: any) {
               console.warn(`⚠️ [DB] Falha ao converter tipo de '${tableName}.${col.name}':`, err.message);
             }
@@ -307,17 +320,42 @@ async function initializeSchema(db: any) {
     }
   }
 
+  // Garantir ordem de criação correta (Users primeiro, depois Groups, depois Timers/Participants)
   for (const def of schemaDefinitions) {
     try {
-      // 1. Garantir que a tabela existe
-      await db.exec(def.createSql);
+      // 1. Criar tabela sem constraints de FK primeiro ou com IF NOT EXISTS básico
+      const cleanCreateSql = def.createSql.replace(/REFERENCES\s+\w+\(\w+\)/gi, '');
+      await db.exec(cleanCreateSql);
       
-      // 2. Sincronizar colunas
+      // 2. Sincronizar colunas (incluindo conversões de tipo)
       await syncColumns(def.name, def.columns);
       
       console.log(`✅ [DB] Tabela '${def.name}' sincronizada.`);
     } catch (error: any) {
       console.error(`❌ [DB] Erro ao sincronizar tabela '${def.name}':`, error.message);
+    }
+  }
+
+  // Bloco final para garantir todas as Chaves Estrangeiras do Schema Original
+  console.log("🛠️ [DB] Aplicando Chaves Estrangeiras finais...");
+  const finalConstraints = [
+    { table: 'timer_groups', sql: 'ALTER TABLE timer_groups ADD CONSTRAINT fk_groups_owner FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE' },
+    { table: 'timers', sql: 'ALTER TABLE timers ADD CONSTRAINT fk_timers_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE' },
+    { table: 'timers', sql: 'ALTER TABLE timers ADD CONSTRAINT fk_timers_group FOREIGN KEY (group_id) REFERENCES timer_groups(id) ON DELETE CASCADE' },
+    { table: 'participants', sql: 'ALTER TABLE participants ADD CONSTRAINT fk_participants_group FOREIGN KEY (group_id) REFERENCES timer_groups(id) ON DELETE CASCADE' },
+    { table: 'participants', sql: 'ALTER TABLE participants ADD CONSTRAINT fk_participants_timer FOREIGN KEY (timer_id) REFERENCES timers(id) ON DELETE SET NULL' },
+    { table: 'audit_logs', sql: 'ALTER TABLE audit_logs ADD CONSTRAINT fk_audit_admin FOREIGN KEY (admin_id) REFERENCES users(id)' },
+    { table: 'invoices', sql: 'ALTER TABLE invoices ADD CONSTRAINT fk_invoices_user FOREIGN KEY (user_id) REFERENCES users(id)' }
+  ];
+
+  for (const constraint of finalConstraints) {
+    try {
+      await db.exec(constraint.sql);
+    } catch (e: any) {
+      // Ignorar se já existe
+      if (!e.message.includes('already exists')) {
+        console.warn(`🕒 [DB] Constraint ${constraint.table} em espera/falhou:`, e.message);
+      }
     }
   }
   

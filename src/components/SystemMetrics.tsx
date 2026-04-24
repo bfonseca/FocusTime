@@ -16,11 +16,12 @@ interface Metrics {
   platform: string;
   dbStatus: string;
   totalUsers: number;
+  pid: number;
+  cwd: string;
+  execPath: string;
 }
 
 export const SystemMetrics = () => {
-  const { user } = useAuth();
-  const navigate = useNavigate();
   const [metrics, setMetrics] = useState<Metrics | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -45,92 +46,81 @@ export const SystemMetrics = () => {
   };
 
   useEffect(() => {
-    if (user?.role !== 'SUPERADMIN' && user?.role !== 'ADMIN') {
-      navigate('/dashboard');
-      return;
-    }
     fetchMetrics();
-    const interval = setInterval(fetchMetrics, 30000); // 30s auto refresh
+    const interval = setInterval(fetchMetrics, 15000); // 15s auto refresh for dashboard
     return () => clearInterval(interval);
   }, []);
 
+  if (loading && !metrics) {
+    return (
+      <div className="flex items-center justify-center py-20">
+        <RefreshCw className="w-8 h-8 text-primary animate-spin" />
+      </div>
+    );
+  }
+
   return (
-    <div className="min-h-screen bg-black text-zinc-100 p-6 md:p-12 font-sans selection:bg-primary selection:text-black">
-      <div className="max-w-6xl mx-auto space-y-8">
-        <header className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <Link to="/admin-panel" className="p-2 hover:bg-zinc-900 rounded-full transition-colors text-zinc-400 hover:text-white">
-              <ChevronLeft className="w-6 h-6" />
-            </Link>
-            <div>
-              <h1 className="text-3xl font-black tracking-tight text-white flex items-center gap-3">
-                <Activity className="text-primary" />
-                Monitorização do Sistema
-              </h1>
-              <p className="text-zinc-500 font-medium">Saúde e desempenho em tempo real</p>
-            </div>
-          </div>
-          
-          <button 
-            onClick={fetchMetrics}
-            className={`p-2 bg-zinc-900 border border-zinc-800 rounded-lg hover:bg-zinc-800 transition-colors ${loading ? 'animate-spin' : ''}`}
-          >
-            <RefreshCw className="w-5 h-5 text-zinc-400" />
-          </button>
-        </header>
-
-        {error && (
-          <div className="bg-red-500/10 border border-red-500/20 p-4 rounded-2xl flex items-center gap-3 text-red-500 text-sm">
-            <AlertCircle className="w-5 h-5" />
-            {error}
-          </div>
-        )}
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          <MetricCard 
-            icon={<Cpu className="text-blue-400" />} 
-            label="Memória Heap" 
-            value={metrics?.memory.heapUsed || '...'} 
-            subtitle={`Total: ${metrics?.memory.heapTotal || '...'}`}
-          />
-          <MetricCard 
-            icon={<HardDrive className="text-purple-400" />} 
-            label="Plataforma" 
-            value={metrics?.platform || '...'} 
-            subtitle={`Node ${metrics?.nodeVersion || '...'}`}
-          />
-          <MetricCard 
-            icon={<Clock className="text-green-400" />} 
-            label="Uptime" 
-            value={metrics?.uptime || '...'} 
-            subtitle="Tempo desde o último restart"
-          />
-          <MetricCard 
-            icon={<Database className="text-yellow-400" />} 
-            label="Base de Dados" 
-            value={metrics?.dbStatus || '...'} 
-            subtitle={`${metrics?.totalUsers || 0} utilizadores registados`}
-          />
+    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-2xl font-black text-white">Estado do Sistema</h2>
+          <p className="text-zinc-500 text-sm">Monitorização de performance em tempo real</p>
         </div>
+        <button 
+          onClick={fetchMetrics}
+          className={`p-2 bg-zinc-900 border border-zinc-800 rounded-lg hover:bg-zinc-800 transition-colors ${loading ? 'animate-spin' : ''}`}
+        >
+          <RefreshCw className="w-5 h-5 text-zinc-400" />
+        </button>
+      </div>
 
-        <div className="bg-zinc-900/30 border border-zinc-800 rounded-3xl p-8">
-          <h2 className="text-xl font-bold mb-6 flex items-center gap-2">
-            <Activity className="text-primary w-5 h-5" />
-            Process Management
-          </h2>
-          <div className="space-y-4 font-mono text-sm">
-            <div className="flex justify-between py-2 border-b border-zinc-800/50">
-              <span className="text-zinc-500">Node Process ID</span>
-              <span className="text-white font-bold">{process.pid}</span>
-            </div>
-            <div className="flex justify-between py-2 border-b border-zinc-800/50">
-              <span className="text-zinc-500">CWD</span>
-              <span className="text-white">{process.cwd()}</span>
-            </div>
-            <div className="flex justify-between py-2">
-              <span className="text-zinc-500">Exec Path</span>
-              <span className="text-white truncate max-w-[300px]">{process.execPath}</span>
-            </div>
+      {error && (
+        <div className="bg-red-500/10 border border-red-500/20 p-4 rounded-2xl flex items-center gap-3 text-red-500 text-sm">
+          <AlertCircle className="w-5 h-5" />
+          {error}
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <MetricCard 
+          icon={<Cpu className="text-blue-400" />} 
+          label="Heap Usado" 
+          value={metrics?.memory.heapUsed || '...'} 
+          subtitle={`Total: ${metrics?.memory.heapTotal || '...'}`}
+        />
+        <MetricCard 
+          icon={<Clock className="text-green-400" />} 
+          label="Uptime" 
+          value={metrics?.uptime || '...'} 
+          subtitle="Tempo de atividade"
+        />
+        <MetricCard 
+          icon={<Database className="text-yellow-400" />} 
+          label="Base Dados" 
+          value={metrics?.dbStatus || '...'} 
+          subtitle={`${metrics?.totalUsers || 0} utilizadores`}
+        />
+        <MetricCard 
+          icon={<Activity className="text-purple-400" />} 
+          label="Node Version" 
+          value={metrics?.nodeVersion || '...'} 
+          subtitle={metrics?.platform || '...'}
+        />
+      </div>
+
+      <div className="bg-zinc-900/30 border border-zinc-800 rounded-3xl p-6">
+        <div className="space-y-3 font-mono text-[10px] md:text-xs">
+          <div className="flex justify-between py-2 border-b border-zinc-800/50">
+            <span className="text-zinc-500">Node Process ID</span>
+            <span className="text-white font-bold">{metrics?.pid}</span>
+          </div>
+          <div className="flex justify-between py-2 border-b border-zinc-800/50">
+            <span className="text-zinc-500">Directório de Trabalho (CWD)</span>
+            <span className="text-white truncate max-w-[250px]">{metrics?.cwd}</span>
+          </div>
+          <div className="flex justify-between py-2">
+            <span className="text-zinc-500">Caminho Executável</span>
+            <span className="text-white truncate max-w-[250px]">{metrics?.execPath}</span>
           </div>
         </div>
       </div>

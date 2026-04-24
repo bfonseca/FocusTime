@@ -1,8 +1,10 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Users, LayoutDashboard, Settings, LogOut, Shield, Database, Activity, UserPlus, Mail, Star } from 'lucide-react';
+import { Users, LayoutDashboard, Settings, LogOut, Shield, Database, Activity, UserPlus, Mail, Star, Terminal, ChevronLeft } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { SystemMetrics } from '../components/SystemMetrics';
+import { AdminLogs } from './AdminLogs';
 
 interface AdminStats {
   users: number;
@@ -23,7 +25,7 @@ interface User {
 export function AdminDashboard() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = React.useState<'overview' | 'users' | 'tiers'>('overview');
+  const [activeTab, setActiveTab] = React.useState<'overview' | 'users' | 'tiers' | 'metrics' | 'logs'>('overview');
   const [stats, setStats] = React.useState<AdminStats | null>(null);
   const [users, setUsers] = React.useState<User[]>([]);
   const [loading, setLoading] = React.useState(true);
@@ -117,18 +119,22 @@ export function AdminDashboard() {
           >
             <Star size={18} /> Planos/Tiers
           </button>
-          <button 
-            onClick={() => navigate('/admin-panel/metrics')}
-            className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100`}
-          >
-            <Activity size={18} /> Saúde do Sistema
-          </button>
-          <button 
-            onClick={() => navigate('/admin-panel/logs')}
-            className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100`}
-          >
-            <Database size={18} /> Logs Sistema
-          </button>
+          
+          <div className="pt-4 mt-4 border-t border-zinc-800/50 space-y-1">
+            <p className="text-[10px] font-black text-zinc-600 uppercase tracking-widest px-4 mb-2">Monitorização</p>
+            <button 
+              onClick={() => setActiveTab('metrics')}
+              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all ${activeTab === 'metrics' ? 'bg-primary text-zinc-950 shadow-lg shadow-primary/20' : 'text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100'}`}
+            >
+              <Activity size={18} /> Saúde do Sistema
+            </button>
+            <button 
+              onClick={() => setActiveTab('logs')}
+              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all ${activeTab === 'logs' ? 'bg-primary text-zinc-950 shadow-lg shadow-primary/20' : 'text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100'}`}
+            >
+              <Terminal size={18} /> Logs Express
+            </button>
+          </div>
         </nav>
 
         <div className="mt-auto space-y-2">
@@ -151,10 +157,12 @@ export function AdminDashboard() {
       <main className="ml-64 p-10 max-w-[1400px]">
         <header className="mb-10 flex items-center justify-between">
           <div>
-            <h1 className="text-4xl font-black tracking-tight mb-2">
+            <h1 className="text-4xl font-black tracking-tight mb-2 uppercase">
               {activeTab === 'overview' && 'RESUMO DO SISTEMA'}
               {activeTab === 'users' && 'GESTÃO DE UTILIZADORES'}
               {activeTab === 'tiers' && 'CONFIGURAÇÃO DE PLANOS'}
+              {activeTab === 'metrics' && 'SAÚDE DO SISTEMA'}
+              {activeTab === 'logs' && 'REGISTOS DA PLATAFORMA'}
             </h1>
             <p className="text-zinc-500 text-sm font-mono uppercase tracking-widest">Controlo Total - FocusTime Platform</p>
           </div>
@@ -309,6 +317,9 @@ export function AdminDashboard() {
               ))}
             </motion.div>
           )}
+
+          {activeTab === 'metrics' && <SystemMetrics />}
+          {activeTab === 'logs' && <AdminLogs />}
         </AnimatePresence>
       </main>
     </div>

@@ -36,16 +36,6 @@ export default function App() {
             } />
             <Route path="/admin" element={<Navigate to="/admin-panel" replace />} />
             <Route path="/admindashboard" element={<Navigate to="/admin-panel" replace />} />
-            <Route path="/admin-panel/logs" element={
-              <PrivateRoute>
-                <AdminLogs />
-              </PrivateRoute>
-            } />
-            <Route path="/admin-panel/metrics" element={
-              <PrivateRoute>
-                <SystemMetrics />
-              </PrivateRoute>
-            } />
             <Route path="/" element={<Navigate to="/dashboard" />} />
           </Routes>
         </BrowserRouter>

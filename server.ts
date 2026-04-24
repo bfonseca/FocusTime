@@ -228,7 +228,8 @@ async function startServer() {
         dbStatus: getDbType(),
         totalUsers: dbStats?.count || 0,
         pid: process.pid,
-        cwd: process.cwd()
+        cwd: process.cwd(),
+        execPath: process.execPath
       });
     } catch (error: any) {
       console.error("Falha ao obter métricas do sistema:", error.message);
