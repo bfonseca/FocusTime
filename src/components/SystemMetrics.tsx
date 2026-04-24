@@ -22,19 +22,24 @@ interface Metrics {
 }
 
 export const SystemMetrics = () => {
+  const { token } = useAuth();
   const [metrics, setMetrics] = useState<Metrics | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const fetchMetrics = async () => {
+    if (!token) return;
     setLoading(true);
     try {
       const res = await fetch('/api/admin/system-metrics', {
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${token}`
         }
       });
-      if (!res.ok) throw new Error('Falha ao obter métricas');
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => ({}));
+        throw new Error(errorData.error || `Erro ${res.status}: Falha ao obter métricas`);
+      }
       const data = await res.json();
       setMetrics(data);
       setError(null);
@@ -46,10 +51,14 @@ export const SystemMetrics = () => {
   };
 
   useEffect(() => {
-    fetchMetrics();
-    const interval = setInterval(fetchMetrics, 15000); // 15s auto refresh for dashboard
+    if (token) {
+      fetchMetrics();
+    }
+    const interval = setInterval(() => {
+      if (token) fetchMetrics();
+    }, 15000);
     return () => clearInterval(interval);
-  }, []);
+  }, [token]);
 
   if (loading && !metrics) {
     return (

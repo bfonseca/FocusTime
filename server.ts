@@ -212,11 +212,15 @@ async function startServer() {
 
   // Admin: System Metrics
   apiRouter.get("/admin/system-metrics", authenticateToken, isAnyAdmin, async (req, res) => {
+    console.log("📊 [SERVER] Requesting system metrics...");
     try {
+      if (!db) {
+        throw new Error("Base de dados não inicializada");
+      }
       const dbStats = await db.get("SELECT count(*) as count FROM users");
       const memoryUsage = process.memoryUsage();
       
-      res.json({
+      const metrics = {
         memory: {
           rss: Math.round(memoryUsage.rss / 1024 / 1024) + "MB",
           heapUsed: Math.round(memoryUsage.heapUsed / 1024 / 1024) + "MB",
@@ -230,10 +234,13 @@ async function startServer() {
         pid: process.pid,
         cwd: process.cwd(),
         execPath: process.execPath
-      });
+      };
+      
+      console.log("✅ [SERVER] System metrics prepared successfully");
+      res.json(metrics);
     } catch (error: any) {
-      console.error("Falha ao obter métricas do sistema:", error.message);
-      res.status(500).json({ error: "Erro interno ao obter métricas" });
+      console.error("❌ [SERVER] Falha ao obter métricas do sistema:", error.message);
+      res.status(500).json({ error: "Erro interno ao obter métricas: " + error.message });
     }
   });
 
