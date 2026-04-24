@@ -1,13 +1,20 @@
 
 import Database from 'better-sqlite3';
 import path from 'path';
+import fs from 'fs';
 
 let db: any = null;
 
 export async function getDb() {
   if (db) return db;
 
-  const dbPath = path.resolve(process.cwd(), 'database.sqlite');
+  const dbPath = path.resolve(process.cwd(), process.env.DB_PATH || 'database.sqlite');
+  
+  // Garantir que a pasta existe se for um caminho customizado
+  const dbDir = path.dirname(dbPath);
+  if (!fs.existsSync(dbDir)) {
+    fs.mkdirSync(dbDir, { recursive: true });
+  }
   
   db = new Database(dbPath);
 
