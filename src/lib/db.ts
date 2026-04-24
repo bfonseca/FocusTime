@@ -324,11 +324,34 @@ async function initializeSchema(db: any) {
   for (const def of schemaDefinitions) {
     try {
       // 1. Criar tabela sem constraints de FK primeiro ou com IF NOT EXISTS básico
-      const cleanCreateSql = def.createSql.replace(/REFERENCES\s+\w+\(\w+\)/gi, '');
+      // Corrigimos o regex para remover também as cláusulas ON DELETE/UPDATE que seguem as REFERENCES
+      const cleanCreateSql = def.createSql.replace(/REFERENCES\s+\w+\(\w+\)(\s+ON\s+DELETE\s+\w+)?(\s+ON\s+UPDATE\s+\w+)?/gi, '');
       await db.exec(cleanCreateSql);
       
       // 2. Sincronizar colunas (incluindo conversões de tipo)
       await syncColumns(def.name, def.columns);
+      
+      // 3. Garantir que o ID é PRIMARY KEY se a constraint foi dropada durante a conversão
+      const idCol = def.columns.find(c => c.name === 'id');
+      if (idCol && idCol.type.includes('UUID')) {
+        try {
+          const hasPk = await db.get(`
+            SELECT count(*) as count
+            FROM information_schema.table_constraints tc
+            JOIN information_schema.key_column_usage kcu
+              ON tc.constraint_name = kcu.constraint_name
+              AND tc.table_schema = kcu.table_schema
+            WHERE tc.constraint_type = 'PRIMARY KEY' AND tc.table_name = ?
+          `, [def.name]);
+          
+          if (parseInt(hasPk.count) === 0) {
+            console.log(`🔑 [DB] Re-adicionando PRIMARY KEY a '${def.name}'...`);
+            await db.exec(`ALTER TABLE ${def.name} ADD PRIMARY KEY (id)`);
+          }
+        } catch (pkErr: any) {
+          console.warn(`⚠️ [DB] Erro ao verificar/adicionar PK em '${def.name}':`, pkErr.message);
+        }
+      }
       
       console.log(`✅ [DB] Tabela '${def.name}' sincronizada.`);
     } catch (error: any) {
