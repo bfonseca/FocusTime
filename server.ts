@@ -66,7 +66,7 @@ async function startServer() {
     // Check limits based on request type
     if (req.method === 'POST' && req.path === '/api/groups') {
        const groupCount = await db.get("SELECT COUNT(*) as count FROM timer_groups WHERE owner_id = ?", [user.id]);
-       if (groupCount.count >= limits.maxGroups) {
+       if (groupCount && groupCount.count >= limits.maxGroups) {
          return res.status(403).json({ error: "Limite de grupos atingido para o seu plano" });
        }
     }

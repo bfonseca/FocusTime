@@ -130,7 +130,7 @@ export function Dashboard() {
       
       {/* Fixed Status indicator from theme */}
       <div className="fixed bottom-4 right-4 bg-white/60 backdrop-blur p-2 rounded-lg border border-border-subtle text-[9px] font-mono text-text-secondary flex gap-4 pointer-events-none">
-        <span>DB: SQLITE</span>
+        <span>DB: POSTGRES</span>
         <span>SRV: AIS-3000</span>
         <span>ENV: PROD-TEST</span>
       </div>
