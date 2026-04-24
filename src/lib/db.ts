@@ -1,80 +1,55 @@
 import { Pool } from 'pg';
-import Database from 'better-sqlite3';
-import path from 'path';
-import fs from 'fs';
 
 let pool: Pool | null = null;
-let sqliteDb: any = null;
-let currentDbType: 'postgres' | 'sqlite' = 'sqlite';
 
 export async function getDb() {
-  // 1. Tentar PostgreSQL (Ideal para Produção/Umbrel)
   const connectionString = process.env.DATABASE_URL;
   
-  if (connectionString) {
-    if (pool) return createPostgresProxy(pool);
-
-    try {
-      console.log('🐘 [DB] Tentando ligar ao PostgreSQL...');
-      console.log('🔗 [DB] URL:', connectionString.replace(/:[^:]+@/, ':****@')); // Oculta pass no log
-      
-      const tempPool = new Pool({
-        connectionString,
-        connectionTimeoutMillis: 10000,
-      });
-
-      // Teste de fogo
-      await tempPool.query('SELECT 1');
-      console.log('✅ [DB] Sucesso! PostgreSQL está online.');
-      
-      pool = tempPool;
-      currentDbType = 'postgres';
-      const db = createPostgresProxy(pool);
-      await initializeSchema(db);
-      return db;
-    } catch (err) {
-      console.error('❌ [DB] Falha no PostgreSQL:', (err as Error).message);
-      if (process.env.NODE_ENV === 'production') {
-        console.error('🚨 [DB] ERRO CRÍTICO: Em produção o Postgres é obrigatório. Tentando novamente...');
-      }
-    }
+  if (!connectionString) {
+    throw new Error('❌ [DB] DATABASE_URL não definida! O PostgreSQL é obrigatório.');
   }
 
-  // 2. Fallback para SQLite (Desenvolvimento/Studio)
-  if (sqliteDb) return sqliteDb;
+  if (pool) return createPostgresProxy(pool);
 
-  console.log('📁 [DB] Inicializando SQLite local (Fallback)...');
-  const dbPath = path.resolve(process.cwd(), process.env.DB_PATH || 'database.sqlite');
-  const dbDir = path.dirname(dbPath);
-  if (!fs.existsSync(dbDir)) {
-    fs.mkdirSync(dbDir, { recursive: true });
+  try {
+    console.log('🐘 [DB] Ligando ao PostgreSQL...');
+    console.log('🔗 [DB] Host:', new URL(connectionString).host);
+    
+    const tempPool = new Pool({
+      connectionString,
+      connectionTimeoutMillis: 10000,
+    });
+
+    // Teste de ligação
+    await tempPool.query('SELECT 1');
+    console.log('✅ [DB] Ligação PostgreSQL estabelecida!');
+    
+    pool = tempPool;
+    const db = createPostgresProxy(pool);
+    await initializeSchema(db);
+    return db;
+  } catch (err) {
+    console.error('❌ [DB] Erro fatal na ligação ao PostgreSQL:', (err as Error).message);
+    throw err;
   }
-
-  const sdb = new Database(dbPath);
-  currentDbType = 'sqlite';
-
-  sqliteDb = {
-    type: 'sqlite',
-    run: async (sql: string, params: any[] = []) => sdb.prepare(sql).run(...params),
-    get: async (sql: string, params: any[] = []) => sdb.prepare(sql).get(...params),
-    all: async (sql: string, params: any[] = []) => sdb.prepare(sql).all(...params),
-    exec: async (sql: string) => sdb.exec(sql)
-  };
-
-  await initializeSchema(sqliteDb);
-  return sqliteDb;
 }
 
 function createPostgresProxy(p: Pool) {
   return {
     type: 'postgres',
-    run: (sql: string, params: any[] = []) => p.query(sql.replace(/\?/g, (_, i) => `$${i + 1}`), params),
+    run: (sql: string, params: any[] = []) => {
+      // Converte ? para $n para o driver pg
+      const pgSql = sql.replace(/\?/g, (_, i) => `$${i + 1}`);
+      return p.query(pgSql, params);
+    },
     get: async (sql: string, params: any[] = []) => {
-      const res = await p.query(sql.replace(/\?/g, (_, i) => `$${i + 1}`), params);
+      const pgSql = sql.replace(/\?/g, (_, i) => `$${i + 1}`);
+      const res = await p.query(pgSql, params);
       return res.rows[0];
     },
     all: async (sql: string, params: any[] = []) => {
-      const res = await p.query(sql.replace(/\?/g, (_, i) => `$${i + 1}`), params);
+      const pgSql = sql.replace(/\?/g, (_, i) => `$${i + 1}`);
+      const res = await p.query(pgSql, params);
       return res.rows;
     },
     exec: (sql: string) => p.query(sql)
@@ -82,88 +57,98 @@ function createPostgresProxy(p: Pool) {
 }
 
 async function initializeSchema(db: any) {
-  const isPostgres = db.type === 'postgres';
-  const timestampType = isPostgres ? 'TIMESTAMP' : 'DATETIME';
-  const defaultNow = 'CURRENT_TIMESTAMP';
+  console.log(`🛠️ [DB] Inicializando schema PostgreSQL...`);
 
-  console.log(`🛠️ [DB] Inicializando schema (${db.type})...`);
+  const tables = [
+    {
+      name: 'users',
+      sql: `
+        CREATE TABLE IF NOT EXISTS users (
+          id TEXT PRIMARY KEY,
+          email TEXT UNIQUE NOT NULL,
+          password_hash TEXT NOT NULL,
+          full_name TEXT NOT NULL,
+          user_type TEXT NOT NULL,
+          tier TEXT NOT NULL DEFAULT 'GRATUITO',
+          role TEXT NOT NULL DEFAULT 'OWNER',
+          stripe_customer_id TEXT,
+          subscription_status TEXT,
+          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+          updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );
+      `
+    },
+    {
+      name: 'timer_groups',
+      sql: `
+        CREATE TABLE IF NOT EXISTS timer_groups (
+          id TEXT PRIMARY KEY,
+          owner_id TEXT NOT NULL,
+          name TEXT NOT NULL,
+          group_password TEXT NOT NULL,
+          control_mode TEXT NOT NULL DEFAULT 'SHARED',
+          run_mode TEXT NOT NULL DEFAULT 'SIMULTANEOUS',
+          max_time_per_user INTEGER,
+          num_blocks INTEGER DEFAULT 1,
+          block_duration INTEGER,
+          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+          FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE
+        );
+      `
+    },
+    {
+      name: 'timers',
+      sql: `
+        CREATE TABLE IF NOT EXISTS timers (
+          id TEXT PRIMARY KEY,
+          user_id TEXT,
+          group_id TEXT,
+          name TEXT NOT NULL,
+          duration INTEGER NOT NULL,
+          current_time INTEGER NOT NULL,
+          status TEXT NOT NULL DEFAULT 'STOPPED',
+          mode TEXT NOT NULL DEFAULT 'DOWN',
+          last_started_at TIMESTAMP,
+          edits_this_month INTEGER DEFAULT 0,
+          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+          updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+          FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+          FOREIGN KEY (group_id) REFERENCES timer_groups(id) ON DELETE CASCADE
+        );
+      `
+    },
+    {
+      name: 'participants',
+      sql: `
+        CREATE TABLE IF NOT EXISTS participants (
+          id TEXT PRIMARY KEY,
+          group_id TEXT NOT NULL,
+          name TEXT NOT NULL,
+          photo_url TEXT,
+          timer_id TEXT,
+          joined_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+          FOREIGN KEY (group_id) REFERENCES timer_groups(id) ON DELETE CASCADE,
+          FOREIGN KEY (timer_id) REFERENCES timers(id)
+        );
+      `
+    }
+  ];
 
-  try {
-    await db.exec(`
-      CREATE TABLE IF NOT EXISTS users (
-        id TEXT PRIMARY KEY,
-        email TEXT UNIQUE NOT NULL,
-        password_hash TEXT NOT NULL,
-        full_name TEXT NOT NULL,
-        user_type TEXT NOT NULL,
-        tier TEXT NOT NULL DEFAULT 'GRATUITO',
-        role TEXT NOT NULL DEFAULT 'OWNER',
-        stripe_customer_id TEXT,
-        subscription_status TEXT,
-        created_at ${timestampType} DEFAULT ${defaultNow},
-        updated_at ${timestampType} DEFAULT ${defaultNow}
-      );
-    `);
-    console.log("✅ [DB] Tabela 'users' pronta.");
-
-    await db.exec(`
-      CREATE TABLE IF NOT EXISTS timer_groups (
-        id TEXT PRIMARY KEY,
-        owner_id TEXT NOT NULL,
-        name TEXT NOT NULL,
-        group_password TEXT NOT NULL,
-        control_mode TEXT NOT NULL DEFAULT 'SHARED',
-        run_mode TEXT NOT NULL DEFAULT 'SIMULTANEOUS',
-        max_time_per_user INTEGER,
-        num_blocks INTEGER DEFAULT 1,
-        block_duration INTEGER,
-        created_at ${timestampType} DEFAULT ${defaultNow},
-        FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE
-      );
-    `);
-    console.log("✅ [DB] Tabela 'timer_groups' pronta.");
-
-    await db.exec(`
-      CREATE TABLE IF NOT EXISTS timers (
-        id TEXT PRIMARY KEY,
-        user_id TEXT,
-        group_id TEXT,
-        name TEXT NOT NULL,
-        duration INTEGER NOT NULL,
-        current_time INTEGER NOT NULL,
-        status TEXT NOT NULL DEFAULT 'STOPPED',
-        mode TEXT NOT NULL DEFAULT 'DOWN', -- 'DOWN' para temporizador, 'UP' para cronómetro
-        last_started_at ${timestampType},
-        edits_this_month INTEGER DEFAULT 0,
-        created_at ${timestampType} DEFAULT ${defaultNow},
-        updated_at ${timestampType} DEFAULT ${defaultNow},
-        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-        FOREIGN KEY (group_id) REFERENCES timer_groups(id) ON DELETE CASCADE
-      );
-    `);
-    console.log("✅ [DB] Tabela 'timers' pronta.");
-
-    await db.exec(`
-      CREATE TABLE IF NOT EXISTS participants (
-        id TEXT PRIMARY KEY,
-        group_id TEXT NOT NULL,
-        name TEXT NOT NULL,
-        photo_url TEXT,
-        timer_id TEXT,
-        joined_at ${timestampType} DEFAULT ${defaultNow},
-        FOREIGN KEY (group_id) REFERENCES timer_groups(id) ON DELETE CASCADE,
-        FOREIGN KEY (timer_id) REFERENCES timers(id)
-      );
-    `);
-    console.log("✅ [DB] Tabela 'participants' pronta.");
-    
-    console.log("🏁 [DB] Schema inicializado com sucesso.");
-  } catch (error) {
-    console.error("❌ [DB] Erro ao inicializar schema:", error);
-    throw error;
+  for (const table of tables) {
+    try {
+      await db.exec(table.sql);
+      console.log(`✅ [DB] Tabela '${table.name}' garantida.`);
+    } catch (error) {
+      console.error(`❌ [DB] Erro ao criar tabela '${table.name}':`, (error as Error).message);
+      // Não mandamos throw aqui para tentar as outras, ou mandamos? 
+      // Se users falha, as outras falham por FK. Melhor mandar throw.
+      throw error;
+    }
   }
+  
+  console.log("🏁 [DB] Schema PostgreSQL pronto.");
 }
 
 export function getDbType() {
-  return currentDbType;
+  return 'postgres';
 }

@@ -166,7 +166,7 @@ async function startServer() {
       );
       res.status(201).json({ message: "Utilizador registado com sucesso" });
     } catch (error: any) {
-      if (error.message.includes("UNIQUE constraint failed")) {
+      if (error.message.includes("UNIQUE") || error.code === "23505") {
         return res.status(400).json({ error: "Email já existe" });
       }
       res.status(500).json({ error: "Erro ao registar utilizador" });
