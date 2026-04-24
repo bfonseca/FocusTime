@@ -4,6 +4,7 @@ import { createServer } from "http";
 import { Server } from "socket.io";
 import { createServer as createViteServer } from "vite";
 import path from "path";
+import v8 from "v8";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { getDb, getDbType } from "./src/lib/db.js";
@@ -163,6 +164,26 @@ async function startServer() {
     return res.status(403).json({ error: "Acesso negado. Apenas Administradores." });
   };
 
+  // --- API Monitoring ---
+  let totalRequests = 0;
+  let eventLoopLag = 0;
+  
+  // Measure Event Loop Lag
+  setInterval(() => {
+    const start = Date.now();
+    setImmediate(() => {
+      eventLoopLag = Date.now() - start;
+    });
+  }, 2000);
+
+  // Request Counter Middleware
+  app.use((req, res, next) => {
+    if (req.path.startsWith('/api') && !req.path.startsWith('/api/admin/system-metrics')) {
+      totalRequests++;
+    }
+    next();
+  });
+
   // --- API Routes ---
   const apiRouter = express.Router();
   apiRouter.use(checkDb);
@@ -217,14 +238,21 @@ async function startServer() {
       if (!db) {
         throw new Error("Base de dados não inicializada");
       }
+      // DB Latency check
+      const dbStart = Date.now();
+      await db.get("SELECT 1");
+      const dbLatency = Date.now() - dbStart;
+
       const dbStats = await db.get("SELECT count(*) as count FROM users");
       const memoryUsage = process.memoryUsage();
+      const cpuUsage = process.cpuUsage();
       
       const metrics = {
         memory: {
           rss: Math.round(memoryUsage.rss / 1024 / 1024) + "MB",
           heapUsed: Math.round(memoryUsage.heapUsed / 1024 / 1024) + "MB",
           heapTotal: Math.round(memoryUsage.heapTotal / 1024 / 1024) + "MB",
+          heapLimit: Math.round(v8.getHeapStatistics().heap_size_limit / 1024 / 1024) + "MB",
         },
         uptime: Math.round(process.uptime()) + "s",
         nodeVersion: process.version,
@@ -233,7 +261,11 @@ async function startServer() {
         totalUsers: dbStats?.count || 0,
         pid: process.pid,
         cwd: process.cwd(),
-        execPath: process.execPath
+        execPath: process.execPath,
+        cpuPercent: (cpuUsage.user / 1000000).toFixed(1) + "%",
+        dbLatency: dbLatency + "ms",
+        eventLoopLag: (typeof eventLoopLag !== 'undefined' ? eventLoopLag : 0) + "ms",
+        totalRequests: (typeof totalRequests !== 'undefined' ? totalRequests : 0)
       };
       
       console.log("✅ [SERVER] System metrics prepared successfully");

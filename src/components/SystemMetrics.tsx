@@ -1,7 +1,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
-import { Activity, Cpu, HardDrive, Clock, Database, ChevronLeft, RefreshCw, AlertCircle } from 'lucide-react';
+import { Activity, Cpu, HardDrive, Clock, Database, ChevronLeft, RefreshCw, AlertCircle, Shield } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
@@ -10,6 +10,7 @@ interface Metrics {
     rss: string;
     heapUsed: string;
     heapTotal: string;
+    heapLimit: string;
   };
   uptime: string;
   nodeVersion: string;
@@ -19,6 +20,10 @@ interface Metrics {
   pid: number;
   cwd: string;
   execPath: string;
+  cpuPercent: string;
+  dbLatency: string;
+  eventLoopLag: string;
+  totalRequests: number;
 }
 
 export const SystemMetrics = () => {
@@ -95,22 +100,46 @@ export const SystemMetrics = () => {
           icon={<Cpu className="text-blue-400" />} 
           label="Heap Usado" 
           value={metrics?.memory.heapUsed || '...'} 
-          subtitle={`Total: ${metrics?.memory.heapTotal || '...'}`}
+          subtitle={`${metrics?.memory.heapTotal || '...'} / Max: ${metrics?.memory.heapLimit || '...'}`}
         />
         <MetricCard 
-          icon={<Clock className="text-green-400" />} 
+          icon={<Activity className="text-red-400" />} 
+          label="Uso CPU" 
+          value={metrics?.cpuPercent || '...'} 
+          subtitle="Carga do processo"
+        />
+        <MetricCard 
+          icon={<Database className="text-yellow-400" />} 
+          label="Latência DB" 
+          value={metrics?.dbLatency || '...'} 
+          subtitle="Tempo de resposta SQL"
+        />
+        <MetricCard 
+          icon={<Clock className="text-orange-400" />} 
+          label="Event Loop Lag" 
+          value={metrics?.eventLoopLag || '...'} 
+          subtitle="Atraso do runtime"
+        />
+        <MetricCard 
+          icon={<RefreshCw className="text-blue-400" />} 
+          label="Total Pedidos" 
+          value={(metrics?.totalRequests || 0).toLocaleString()} 
+          subtitle="Tráfego acumulado"
+        />
+        <MetricCard 
+          icon={<HardDrive className="text-green-400" />} 
           label="Uptime" 
           value={metrics?.uptime || '...'} 
           subtitle="Tempo de atividade"
         />
         <MetricCard 
-          icon={<Database className="text-yellow-400" />} 
+          icon={<Database className="text-zinc-400" />} 
           label="Base Dados" 
           value={metrics?.dbStatus || '...'} 
           subtitle={`${metrics?.totalUsers || 0} utilizadores`}
         />
         <MetricCard 
-          icon={<Activity className="text-purple-400" />} 
+          icon={<Shield className="text-purple-400" />} 
           label="Node Version" 
           value={metrics?.nodeVersion || '...'} 
           subtitle={metrics?.platform || '...'}
