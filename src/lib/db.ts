@@ -85,6 +85,12 @@ function createPostgresProxy(p: Pool) {
 async function initializeSchema(db: any) {
   console.log(`🛠️ [DB] Inicializando schema PostgreSQL...`);
 
+  try {
+    await db.exec('CREATE EXTENSION IF NOT EXISTS "pgcrypto"');
+  } catch (e: any) {
+    console.warn('⚠️ [DB] Aviso ao criar extensão pgcrypto:', e.message);
+  }
+
   // Tabelas e colunas esperadas baseadas no schema.sql
   const schemaDefinitions = [
     {
@@ -93,13 +99,16 @@ async function initializeSchema(db: any) {
         CREATE TABLE IF NOT EXISTS users (
           id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
           email TEXT UNIQUE NOT NULL,
-          password_hash TEXT NOT NULL,
+          password_hash TEXT,
+          google_id TEXT UNIQUE,
           full_name TEXT NOT NULL,
           user_type TEXT NOT NULL DEFAULT 'INDIVIDUAL',
           tier TEXT NOT NULL DEFAULT 'GRATUITO',
           role TEXT NOT NULL DEFAULT 'OWNER',
           stripe_customer_id TEXT,
+          subscription_id TEXT,
           subscription_status TEXT,
+          payment_method_id TEXT,
           created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
           updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
         );
@@ -108,12 +117,15 @@ async function initializeSchema(db: any) {
         { name: 'id', type: 'UUID' },
         { name: 'email', type: 'TEXT' },
         { name: 'password_hash', type: 'TEXT' },
+        { name: 'google_id', type: 'TEXT' },
         { name: 'full_name', type: 'TEXT' },
         { name: 'user_type', type: 'TEXT', default: "'INDIVIDUAL'" },
         { name: 'tier', type: 'TEXT', default: "'GRATUITO'" },
         { name: 'role', type: 'TEXT', default: "'OWNER'" },
         { name: 'stripe_customer_id', type: 'TEXT' },
+        { name: 'subscription_id', type: 'TEXT' },
         { name: 'subscription_status', type: 'TEXT' },
+        { name: 'payment_method_id', type: 'TEXT' },
         { name: 'created_at', type: 'TIMESTAMP WITH TIME ZONE', default: 'CURRENT_TIMESTAMP' },
         { name: 'updated_at', type: 'TIMESTAMP WITH TIME ZONE', default: 'CURRENT_TIMESTAMP' }
       ]
@@ -128,6 +140,7 @@ async function initializeSchema(db: any) {
           group_password TEXT NOT NULL,
           control_mode TEXT NOT NULL DEFAULT 'SHARED',
           run_mode TEXT NOT NULL DEFAULT 'SIMULTANEOUS',
+          default_timer_mode TEXT NOT NULL DEFAULT 'DOWN',
           max_time_per_user INTEGER,
           num_blocks INTEGER DEFAULT 1,
           block_duration INTEGER,
@@ -141,6 +154,7 @@ async function initializeSchema(db: any) {
         { name: 'group_password', type: 'TEXT' },
         { name: 'control_mode', type: 'TEXT', default: "'SHARED'" },
         { name: 'run_mode', type: 'TEXT', default: "'SIMULTANEOUS'" },
+        { name: 'default_timer_mode', type: 'TEXT', default: "'DOWN'" },
         { name: 'max_time_per_user', type: 'INTEGER' },
         { name: 'num_blocks', type: 'INTEGER', default: '1' },
         { name: 'block_duration', type: 'INTEGER' },
@@ -156,7 +170,7 @@ async function initializeSchema(db: any) {
           group_id UUID REFERENCES timer_groups(id) ON DELETE CASCADE,
           name TEXT NOT NULL,
           duration INTEGER NOT NULL,
-          current_time INTEGER NOT NULL,
+          "current_time" INTEGER NOT NULL,
           status TEXT NOT NULL DEFAULT 'STOPPED',
           last_started_at TIMESTAMP WITH TIME ZONE,
           edits_this_month INTEGER DEFAULT 0,
@@ -219,6 +233,33 @@ async function initializeSchema(db: any) {
         { name: 'details', type: 'JSONB' },
         { name: 'created_at', type: 'TIMESTAMP WITH TIME ZONE', default: 'CURRENT_TIMESTAMP' }
       ]
+    },
+    {
+      name: 'invoices',
+      createSql: `
+        CREATE TABLE IF NOT EXISTS invoices (
+          id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+          user_id UUID NOT NULL REFERENCES users(id),
+          stripe_invoice_id TEXT UNIQUE,
+          amount_total INTEGER NOT NULL,
+          currency TEXT NOT NULL,
+          status TEXT NOT NULL,
+          invoice_pdf TEXT,
+          hosted_invoice_url TEXT,
+          created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+        );
+      `,
+      columns: [
+        { name: 'id', type: 'UUID' },
+        { name: 'user_id', type: 'UUID' },
+        { name: 'stripe_invoice_id', type: 'TEXT' },
+        { name: 'amount_total', type: 'INTEGER' },
+        { name: 'currency', type: 'TEXT' },
+        { name: 'status', type: 'TEXT' },
+        { name: 'invoice_pdf', type: 'TEXT' },
+        { name: 'hosted_invoice_url', type: 'TEXT' },
+        { name: 'created_at', type: 'TIMESTAMP WITH TIME ZONE', default: 'CURRENT_TIMESTAMP' }
+      ]
     }
   ];
 
@@ -228,19 +269,37 @@ async function initializeSchema(db: any) {
       const currentColumns = await db.all(`
         SELECT column_name, data_type 
         FROM information_schema.columns 
-        WHERE table_name = $1
+        WHERE table_name = ?
       `, [tableName]);
       
       const columnNames = currentColumns.map((c: any) => c.column_name.toLowerCase());
       
       for (const col of expectedColumns) {
-        if (!columnNames.includes(col.name.toLowerCase())) {
+        const currentCol = currentColumns.find((c: any) => c.column_name.toLowerCase() === col.name.toLowerCase());
+        
+        if (!currentCol) {
           console.log(`➕ [DB] Adicionando coluna '${col.name}' à tabela '${tableName}'...`);
-          let alterSql = `ALTER TABLE ${tableName} ADD COLUMN ${col.name} ${col.type}`;
+          let alterSql = `ALTER TABLE ${tableName} ADD COLUMN "${col.name}" ${col.type}`;
           if (col.default !== undefined) {
             alterSql += ` DEFAULT ${col.default}`;
           }
           await db.exec(alterSql);
+        } else {
+          // Comparação básica de tipos (pode precisar de mais refinamento)
+          const currentType = currentCol.data_type.toLowerCase();
+          const targetType = col.type.toLowerCase();
+          
+          // Especial atenção a TEXT -> UUID para ID columns
+          if (currentType === 'text' && targetType.includes('uuid')) {
+            console.log(`🔄 [DB] Convertendo '${tableName}.${col.name}' de TEXT para UUID...`);
+            try {
+              // Precisamos de remover constrangimentos antes se existirem? 
+              // Tentemos uma conversão simples primeiro
+              await db.exec(`ALTER TABLE ${tableName} ALTER COLUMN "${col.name}" TYPE UUID USING "${col.name}"::UUID`);
+            } catch (err: any) {
+              console.warn(`⚠️ [DB] Falha ao converter tipo de '${tableName}.${col.name}':`, err.message);
+            }
+          }
         }
       }
     } catch (err: any) {
