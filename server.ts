@@ -65,20 +65,20 @@ async function startServer() {
     }
   });
 
-  app.use(express.json());
+  // Initialize DB asynchronously with improved error tracking
+  const initDb = async () => {
+    try {
+      db = await getDb();
+      await bootstrapSuperAdmin(db);
+      console.log("✅ [SYSTEM] Database ready and SuperAdmin checked.");
+    } catch (err: any) {
+      dbError = err.message || "Unknown database error";
+      console.error("❌ [SYSTEM] Failed to initialize database:", dbError);
+      // We don't exit, we let the middleware handle it so we can report the error to the UI
+    }
+  };
 
-  let db: any = null;
-  let dbError: string | null = null;
-
-  // Initialize DB asynchronously
-  getDb().then(async (database) => {
-    db = database;
-    await bootstrapSuperAdmin(db);
-    console.log("✅ [DB] Database ready and SuperAdmin checked.");
-  }).catch(err => {
-    dbError = err.message;
-    console.error("❌ [DB] Failed to initialize database:", dbError);
-  });
+  initDb();
 
   // Ensure DB is available for routes
   const checkDb = (req: express.Request, res: express.Response, next: express.NextFunction) => {
@@ -91,6 +91,8 @@ async function startServer() {
     }
     next();
   };
+
+  app.use(express.json());
 
   // API Status
   app.get("/api/system/status", (req, res) => {
@@ -224,9 +226,23 @@ async function startServer() {
   });
 
   // Get User Profile
-  app.get("/api/auth/me", authenticateToken, checkDb, async (req: any, res) => {
-    const user = await db.get("SELECT id, email, full_name, tier, user_type, role FROM users WHERE id = ?", [req.user.id]);
-    res.json(user);
+  app.get("/api/auth/me", authenticateToken, checkDb, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) return res.sendStatus(401);
+      const user = await db.get("SELECT id, email, full_name, tier, user_type, role FROM users WHERE id = ?", [req.user.id]);
+      if (!user) return res.status(404).json({ error: "Utilizador não encontrado" });
+      
+      res.json({
+        id: user.id,
+        email: user.email,
+        fullName: user.full_name,
+        tier: user.tier,
+        userType: user.user_type,
+        role: user.role
+      });
+    } catch (error) {
+       res.status(500).json({ error: "Erro ao carregar perfil" });
+    }
   });
 
   // Groups: Create

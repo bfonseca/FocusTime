@@ -36,12 +36,13 @@ export function AdminDashboard() {
 
     const fetchData = async () => {
       try {
+        const token = localStorage.getItem('focustime_token');
         const [statsRes, usersRes] = await Promise.all([
           fetch('/api/admin/stats', {
-            headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+            headers: { 'Authorization': `Bearer ${token}` }
           }),
           fetch('/api/admin/users', {
-            headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+            headers: { 'Authorization': `Bearer ${token}` }
           })
         ]);
 
@@ -63,11 +64,12 @@ export function AdminDashboard() {
 
   const handleUpdateUser = async (userId: string, updates: Partial<User>) => {
     try {
+      const token = localStorage.getItem('focustime_token');
       const res = await fetch(`/api/admin/users/${userId}`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${token}`
         },
         body: JSON.stringify(updates)
       });
