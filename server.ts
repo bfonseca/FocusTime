@@ -210,6 +210,32 @@ async function startServer() {
     res.json(getLogs());
   });
 
+  // Admin: System Metrics
+  apiRouter.get("/admin/system-metrics", authenticateToken, isAnyAdmin, async (req, res) => {
+    try {
+      const dbStats = await db.get("SELECT count(*) as count FROM users");
+      const memoryUsage = process.memoryUsage();
+      
+      res.json({
+        memory: {
+          rss: Math.round(memoryUsage.rss / 1024 / 1024) + "MB",
+          heapUsed: Math.round(memoryUsage.heapUsed / 1024 / 1024) + "MB",
+          heapTotal: Math.round(memoryUsage.heapTotal / 1024 / 1024) + "MB",
+        },
+        uptime: Math.round(process.uptime()) + "s",
+        nodeVersion: process.version,
+        platform: process.platform,
+        dbStatus: getDbType(),
+        totalUsers: dbStats?.count || 0,
+        pid: process.pid,
+        cwd: process.cwd()
+      });
+    } catch (error: any) {
+      console.error("Falha ao obter métricas do sistema:", error.message);
+      res.status(500).json({ error: "Erro interno ao obter métricas" });
+    }
+  });
+
   // Auth: Register
   apiRouter.post("/auth/register", async (req, res) => {
     const { email, password, fullName, userType } = req.body;

@@ -118,6 +118,12 @@ export function AdminDashboard() {
             <Star size={18} /> Planos/Tiers
           </button>
           <button 
+            onClick={() => navigate('/admin-panel/metrics')}
+            className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100`}
+          >
+            <Activity size={18} /> Saúde do Sistema
+          </button>
+          <button 
             onClick={() => navigate('/admin-panel/logs')}
             className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100`}
           >

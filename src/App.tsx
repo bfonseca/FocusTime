@@ -40,6 +40,11 @@ export default function App() {
                 <AdminLogs />
               </PrivateRoute>
             } />
+            <Route path="/admin-panel/metrics" element={
+              <PrivateRoute>
+                <SystemMetrics />
+              </PrivateRoute>
+            } />
             <Route path="/" element={<Navigate to="/dashboard" />} />
           </Routes>
         </BrowserRouter>
