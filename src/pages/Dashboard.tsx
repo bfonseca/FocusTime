@@ -1,7 +1,7 @@
 
 import React from 'react';
 import { motion } from 'motion/react';
-import { LayoutDashboard, Clock, Users, Plus, Settings, LogOut, ChevronRight, BarChart3, ShieldCheck } from 'lucide-react';
+import { LayoutDashboard, Clock, Users, Plus, Settings, LogOut, ChevronRight, BarChart3, ShieldCheck, Shield } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { useI18n } from '../lib/i18n';
@@ -39,6 +39,13 @@ export function Dashboard() {
           <SidebarItem icon={<BarChart3 size={18} />} label={t('sidebar_reports')} />
           <SidebarItem icon={<ShieldCheck size={18} />} label={t('sidebar_subscription')} />
           <SidebarItem icon={<Settings size={18} />} label={t('sidebar_settings')} />
+          {user?.role === 'SUPERADMIN' && (
+            <SidebarItem 
+              icon={<Shield size={18} />} 
+              label="Admin Panel" 
+              onClick={() => navigate('/admin')}
+            />
+          )}
         </nav>
 
         {/* TIER STATUS CARD (From Theme) */}
@@ -146,11 +153,13 @@ export function Dashboard() {
   );
 }
 
-function SidebarItem({ icon, label, active = false }: { icon: React.ReactNode, label: string, active?: boolean }) {
+function SidebarItem({ icon, label, active = false, onClick }: { icon: React.ReactNode, label: string, active?: boolean, onClick?: () => void }) {
   return (
-    <button className={cn(
-      "w-full flex items-center gap-3 px-3 py-2 rounded-lg transition-all text-sm font-medium",
-      active ? "bg-bg-primary text-black" : "text-text-secondary hover:bg-bg-primary hover:text-black"
+    <button 
+      onClick={onClick}
+      className={cn(
+        "w-full flex items-center gap-3 px-3 py-2 rounded-lg transition-all text-sm font-medium",
+        active ? "bg-bg-primary text-black" : "text-text-secondary hover:bg-bg-primary hover:text-black"
     )}>
       {icon}
       <span>{label}</span>

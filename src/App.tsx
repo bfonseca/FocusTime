@@ -6,6 +6,7 @@ import { I18nProvider } from './lib/i18n';
 import { ParticipantView } from './pages/ParticipantView';
 import { Login } from './pages/Login';
 import { Dashboard } from './pages/Dashboard';
+import { AdminDashboard } from './pages/AdminDashboard';
 
 function PrivateRoute({ children }: { children: React.ReactNode }) {
   const { token, isLoading } = useAuth();
@@ -24,6 +25,11 @@ export default function App() {
             <Route path="/dashboard" element={
               <PrivateRoute>
                 <Dashboard />
+              </PrivateRoute>
+            } />
+            <Route path="/admin" element={
+              <PrivateRoute>
+                <AdminDashboard />
               </PrivateRoute>
             } />
             <Route path="/" element={<Navigate to="/dashboard" />} />

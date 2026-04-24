@@ -17,12 +17,14 @@ async function bootstrapSuperAdmin(db: any) {
   const existing = await db.get("SELECT * FROM users WHERE email = ?", [superAdminEmail]);
   if (!existing) {
     const userId = uuidv4();
-    const hashedPassword = await bcrypt.hash("admin123", 10); // temporary password
+    const hashedPassword = await bcrypt.hash("admin123", 10);
     await db.run(
       "INSERT INTO users (id, email, password_hash, full_name, user_type, role, tier) VALUES (?, ?, ?, ?, ?, ?, ?)",
-      [userId, superAdminEmail, hashedPassword, "Super Admin", "COMPANY", "SUPERADMIN", "PRO"]
+      [userId, superAdminEmail, hashedPassword, "Bruno Fonseca", "COMPANY", "SUPERADMIN", "PRO"]
     );
-    console.log("Super Admin bootstrapped: ", superAdminEmail);
+    console.log("🚀 [BOOTSTRAP] Super Admin criado com sucesso:", superAdminEmail);
+  } else {
+    console.log("✅ [BOOTSTRAP] Super Admin já existe.");
   }
 }
 
@@ -34,6 +36,15 @@ interface AuthRequest extends express.Request {
     tier: string;
     userType: string;
   };
+}
+
+function generateShortId(length = 8) {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+  let result = '';
+  for (let i = 0; i < length; i++) {
+    result += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return result;
 }
 
 async function startServer() {
@@ -97,7 +108,51 @@ async function startServer() {
     });
   };
 
+  // Admin Middleware
+  const isSuperAdmin = (req: AuthRequest, res: express.Response, next: express.NextFunction) => {
+    if (req.user?.role === UserRole.SUPERADMIN) return next();
+    return res.status(403).json({ error: "Acesso negado. Apenas SuperAdmins." });
+  };
+
   // --- API Routes ---
+
+  // Admin: Get Users
+  app.get("/api/admin/users", authenticateToken, isSuperAdmin, async (req, res) => {
+    try {
+      const users = await db.all("SELECT id, email, full_name, user_type, tier, role, created_at FROM users ORDER BY created_at DESC");
+      res.json(users);
+    } catch (error) {
+      res.status(500).json({ error: "Erro ao listar utilizadores" });
+    }
+  });
+
+  // Admin: Update User
+  app.patch("/api/admin/users/:id", authenticateToken, isSuperAdmin, async (req, res) => {
+    const { id } = req.params;
+    const { role, tier } = req.body;
+    try {
+      await db.run("UPDATE users SET role = ?, tier = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?", [role, tier, id]);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Erro ao atualizar utilizador" });
+    }
+  });
+
+  // Admin: Stats
+  app.get("/api/admin/stats", authenticateToken, isSuperAdmin, async (req, res) => {
+    try {
+      const userCount = await db.get("SELECT COUNT(*) as count FROM users");
+      const groupCount = await db.get("SELECT COUNT(*) as count FROM timer_groups");
+      const timerCount = await db.get("SELECT COUNT(*) as count FROM timers");
+      res.json({
+        users: userCount.count,
+        groups: groupCount.count,
+        timers: timerCount.count
+      });
+    } catch (error) {
+      res.status(500).json({ error: "Erro ao obter estatísticas" });
+    }
+  });
 
   // Auth: Register
   app.post("/api/auth/register", async (req, res) => {
@@ -146,7 +201,16 @@ async function startServer() {
   // Groups: Create
   app.post("/api/groups", authenticateToken, validateTierLimits, async (req: AuthRequest, res) => {
     const { name, password, controlMode, runMode, maxTimePerUser, numBlocks, blockDuration } = req.body;
-    const groupId = uuidv4();
+    
+    // Generate unique 8-char ID
+    let groupId = generateShortId(8);
+    let isUnique = false;
+    while (!isUnique) {
+      const existing = await db.get("SELECT id FROM timer_groups WHERE id = ?", [groupId]);
+      if (!existing) isUnique = true;
+      else groupId = generateShortId(8);
+    }
+
     try {
       if (!req.user) return res.sendStatus(401);
       await db.run(

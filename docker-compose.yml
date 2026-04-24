@@ -25,3 +25,10 @@ services:
       - "5433:5432"
     volumes:
       - ./postgres_data:/var/lib/postgresql/data
+
+  adminer:
+    image: adminer
+    container_name: focustime-adminer
+    restart: always
+    ports:
+      - "8081:8080"
