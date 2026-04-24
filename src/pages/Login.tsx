@@ -20,7 +20,7 @@ export function Login() {
 
   React.useEffect(() => {
     if (token && user) {
-      if (user.role === 'SUPERADMIN') {
+      if (user.role === 'SUPERADMIN' || user.role === 'ADMIN') {
         navigate('/admin');
       } else {
         navigate('/dashboard');
@@ -48,7 +48,7 @@ export function Login() {
         
         if (isLogin) {
           login(data.token, data.user);
-          if (data.user.role === 'SUPERADMIN') {
+          if (data.user.role === 'SUPERADMIN' || data.user.role === 'ADMIN') {
             navigate('/admin');
           } else {
             navigate('/dashboard');

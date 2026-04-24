@@ -13,7 +13,7 @@ export function Dashboard() {
   const [dbType, setDbType] = React.useState('...');
 
   React.useEffect(() => {
-    if (user?.role === 'SUPERADMIN' && window.location.pathname === '/dashboard') {
+    if ((user?.role === 'SUPERADMIN' || user?.role === 'ADMIN') && window.location.pathname === '/dashboard') {
       navigate('/admin');
     }
     
@@ -43,7 +43,7 @@ export function Dashboard() {
           <SidebarItem icon={<BarChart3 size={18} />} label={t('sidebar_reports')} />
           <SidebarItem icon={<ShieldCheck size={18} />} label={t('sidebar_subscription')} />
           <SidebarItem icon={<Settings size={18} />} label={t('sidebar_settings')} />
-          {user?.role === 'SUPERADMIN' && (
+          {(user?.role === 'SUPERADMIN' || user?.role === 'ADMIN') && (
             <SidebarItem 
               icon={<Shield size={18} />} 
               label="Admin Panel" 

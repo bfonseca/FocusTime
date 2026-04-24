@@ -29,7 +29,7 @@ export function AdminDashboard() {
   const [loading, setLoading] = React.useState(true);
 
   React.useEffect(() => {
-    if (user?.role !== 'SUPERADMIN') {
+    if (user?.role !== 'SUPERADMIN' && user?.role !== 'ADMIN') {
       navigate('/dashboard');
       return;
     }
