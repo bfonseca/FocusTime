@@ -6,7 +6,7 @@ import { createServer as createViteServer } from "vite";
 import path from "path";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
-import { getDb } from "./src/lib/db.js";
+import { getDb, getDbType } from "./src/lib/db.js";
 import { v4 as uuidv4 } from "uuid";
 import { UserTier, UserType, UserRole, TIER_LIMITS } from "./src/types/tiers.js";
 
@@ -47,6 +47,15 @@ async function startServer() {
   });
 
   app.use(express.json());
+
+  // API Status
+  app.get("/api/system/status", (req, res) => {
+    res.json({ 
+      status: "online", 
+      dbType: getDbType(),
+      env: process.env.NODE_ENV || 'development'
+    });
+  });
 
   const db = await getDb();
   await bootstrapSuperAdmin(db);

@@ -10,6 +10,14 @@ export function Dashboard() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const { t } = useI18n();
+  const [dbType, setDbType] = React.useState('...');
+
+  React.useEffect(() => {
+    fetch('/api/system/status')
+      .then(res => res.json())
+      .then(data => setDbType(data.dbType))
+      .catch(() => setDbType('UNKNOWN'));
+  }, []);
 
   const groups = [
     { id: '1', name: 'Treino Hiit', participants: 4, status: 'Active' },
@@ -129,8 +137,8 @@ export function Dashboard() {
       </main>
       
       {/* Fixed Status indicator from theme */}
-      <div className="fixed bottom-4 right-4 bg-white/60 backdrop-blur p-2 rounded-lg border border-border-subtle text-[9px] font-mono text-text-secondary flex gap-4 pointer-events-none">
-        <span>DB: POSTGRES</span>
+      <div className="fixed bottom-4 right-4 bg-white/60 backdrop-blur p-2 rounded-lg border border-border-subtle text-[9px] font-mono text-text-secondary flex gap-4 pointer-events-none uppercase">
+        <span>DB: {dbType}</span>
         <span>SRV: AIS-3000</span>
         <span>ENV: PROD-TEST</span>
       </div>
