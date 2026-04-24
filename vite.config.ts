@@ -9,6 +9,8 @@ export default defineConfig(({mode}) => {
     plugins: [react(), tailwindcss()],
     define: {
       'process.env.GEMINI_API_KEY': JSON.stringify(env.GEMINI_API_KEY),
+      'global': 'window',
+      'Buffer': '[]', // Minimal polyfill if not used, or use a real buffer lib if needed.
     },
     resolve: {
       alias: {

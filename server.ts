@@ -10,6 +10,14 @@ import { getDb, getDbType } from "./src/lib/db.js";
 import { v4 as uuidv4 } from "uuid";
 import { UserTier, UserType, UserRole, TIER_LIMITS } from "./src/types/tiers.js";
 
+// --- Global Error Handlers ---
+process.on('unhandledRejection', (reason) => {
+  console.error('🚨 [FATAL] Promessa rejeitada não capturada:', reason);
+});
+process.on('uncaughtException', (err) => {
+  console.error('🚨 [FATAL] Exceção não capturada:', err.message);
+});
+
 const JWT_SECRET = process.env.JWT_SECRET || "focustime-secret-key-123";
 
 async function bootstrapSuperAdmin(db: any) {
@@ -59,17 +67,40 @@ async function startServer() {
 
   app.use(express.json());
 
+  let db: any = null;
+  let dbError: string | null = null;
+
+  // Initialize DB asynchronously
+  getDb().then(async (database) => {
+    db = database;
+    await bootstrapSuperAdmin(db);
+    console.log("✅ [DB] Database ready and SuperAdmin checked.");
+  }).catch(err => {
+    dbError = err.message;
+    console.error("❌ [DB] Failed to initialize database:", dbError);
+  });
+
+  // Ensure DB is available for routes
+  const checkDb = (req: express.Request, res: express.Response, next: express.NextFunction) => {
+    if (!db) {
+      return res.status(503).json({ 
+        error: "Base de dados indisponível", 
+        message: dbError || "A ligar à base de dados...",
+        isConnecting: !dbError
+      });
+    }
+    next();
+  };
+
   // API Status
   app.get("/api/system/status", (req, res) => {
     res.json({ 
-      status: "online", 
+      status: db ? "online" : "connecting", 
       dbType: getDbType(),
+      dbError: dbError,
       env: process.env.NODE_ENV || 'development'
     });
   });
-
-  const db = await getDb();
-  await bootstrapSuperAdmin(db);
 
   // --- Tier Validation Middleware ---
   const validateTierLimits = async (req: AuthRequest, res: express.Response, next: express.NextFunction) => {
@@ -117,7 +148,7 @@ async function startServer() {
   // --- API Routes ---
 
   // Admin: Get Users
-  app.get("/api/admin/users", authenticateToken, isSuperAdmin, async (req, res) => {
+  app.get("/api/admin/users", authenticateToken, isSuperAdmin, checkDb, async (req, res) => {
     try {
       const users = await db.all("SELECT id, email, full_name, user_type, tier, role, created_at FROM users ORDER BY created_at DESC");
       res.json(users);
@@ -127,7 +158,7 @@ async function startServer() {
   });
 
   // Admin: Update User
-  app.patch("/api/admin/users/:id", authenticateToken, isSuperAdmin, async (req, res) => {
+  app.patch("/api/admin/users/:id", authenticateToken, isSuperAdmin, checkDb, async (req, res) => {
     const { id } = req.params;
     const { role, tier } = req.body;
     try {
@@ -139,7 +170,7 @@ async function startServer() {
   });
 
   // Admin: Stats
-  app.get("/api/admin/stats", authenticateToken, isSuperAdmin, async (req, res) => {
+  app.get("/api/admin/stats", authenticateToken, isSuperAdmin, checkDb, async (req, res) => {
     try {
       const userCount = await db.get("SELECT COUNT(*) as count FROM users");
       const groupCount = await db.get("SELECT COUNT(*) as count FROM timer_groups");
@@ -155,7 +186,7 @@ async function startServer() {
   });
 
   // Auth: Register
-  app.post("/api/auth/register", async (req, res) => {
+  app.post("/api/auth/register", checkDb, async (req, res) => {
     const { email, password, fullName, userType } = req.body;
     try {
       const hashedPassword = await bcrypt.hash(password, 10);
@@ -174,7 +205,7 @@ async function startServer() {
   });
 
   // Auth: Login
-  app.post("/api/auth/login", async (req, res) => {
+  app.post("/api/auth/login", checkDb, async (req, res) => {
     const { email, password } = req.body;
     try {
       const user = await db.get("SELECT * FROM users WHERE email = ?", [email]);
@@ -193,13 +224,13 @@ async function startServer() {
   });
 
   // Get User Profile
-  app.get("/api/auth/me", authenticateToken, async (req: any, res) => {
+  app.get("/api/auth/me", authenticateToken, checkDb, async (req: any, res) => {
     const user = await db.get("SELECT id, email, full_name, tier, user_type, role FROM users WHERE id = ?", [req.user.id]);
     res.json(user);
   });
 
   // Groups: Create
-  app.post("/api/groups", authenticateToken, validateTierLimits, async (req: AuthRequest, res) => {
+  app.post("/api/groups", authenticateToken, validateTierLimits, checkDb, async (req: AuthRequest, res) => {
     const { name, password, controlMode, runMode, maxTimePerUser, numBlocks, blockDuration } = req.body;
     
     // Generate unique 8-char ID
@@ -224,7 +255,7 @@ async function startServer() {
   });
 
   // Groups: Join (Participant)
-  app.post("/api/groups/join", async (req, res) => {
+  app.post("/api/groups/join", checkDb, async (req, res) => {
     const { groupId, password, participantName, photoUrl } = req.body;
     try {
       const group = await db.get("SELECT * FROM timer_groups WHERE id = ?", [groupId]);

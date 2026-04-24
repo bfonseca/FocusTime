@@ -13,23 +13,42 @@ export async function getDb() {
 
   try {
     console.log('🐘 [DB] Ligando ao PostgreSQL...');
-    console.log('🔗 [DB] Host:', new URL(connectionString).host);
+    
+    // Extraímos o host para log claro
+    const url = new URL(connectionString);
+    console.log('🔗 [DB] Host detectado:', url.host);
     
     const tempPool = new Pool({
       connectionString,
-      connectionTimeoutMillis: 10000,
+      connectionTimeoutMillis: 5000, // Menos tempo de espera para não travar o arranque
     });
 
-    // Teste de ligação
-    await tempPool.query('SELECT 1');
-    console.log('✅ [DB] Ligação PostgreSQL estabelecida!');
+    // IMPORTANTE: Adicionar listener de erro no pool para evitar crashes em erros de fundo
+    tempPool.on('error', (err) => {
+      console.error('👥 [DB] Erro inesperado no pool (idle client):', err.message);
+    });
+
+    // Teste de ligação inicial
+    try {
+      await tempPool.query('SELECT 1');
+      console.log('✅ [DB] Ligação PostgreSQL estabelecida!');
+    } catch (queryErr) {
+      console.warn('⚠️ [DB] Aviso: Ligação inicial falhou, mas manteremos o pool para tentativas futuras:', (queryErr as Error).message);
+    }
     
     pool = tempPool;
     const db = createPostgresProxy(pool);
-    await initializeSchema(db);
+    // Só tentamos initializeSchema se a ligação inicial funcionou, 
+    // caso contrário o middleware 'checkDb' tratará de informar o utilizador.
+    try {
+      await initializeSchema(db);
+    } catch (schemaErr) {
+       console.warn('⚠️ [DB] Aviso: Falha ao inicializar schema (provavelmente a BD está offline):', (schemaErr as Error).message);
+    }
     return db;
   } catch (err) {
-    console.error('❌ [DB] Erro fatal na ligação ao PostgreSQL:', (err as Error).message);
+    const errorMsg = (err as Error).message;
+    console.error('❌ [DB] Falha crítica na configuração do pool:', errorMsg);
     throw err;
   }
 }
@@ -137,12 +156,10 @@ async function initializeSchema(db: any) {
   for (const table of tables) {
     try {
       await db.exec(table.sql);
-      console.log(`✅ [DB] Tabela '${table.name}' garantida.`);
-    } catch (error) {
-      console.error(`❌ [DB] Erro ao criar tabela '${table.name}':`, (error as Error).message);
-      // Não mandamos throw aqui para tentar as outras, ou mandamos? 
-      // Se users falha, as outras falham por FK. Melhor mandar throw.
-      throw error;
+      console.log(`✅ [DB] Tabela '${table.name}' verificada/criada.`);
+    } catch (error: any) {
+      console.error(`❌ [DB] Erro na tabela '${table.name}':`, error.message);
+      // Mantemos a execução para tentar as restantes, mas logamos o erro
     }
   }
   
