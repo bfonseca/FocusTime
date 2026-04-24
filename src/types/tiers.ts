@@ -1,21 +1,24 @@
 
-export enum UserTier {
-  GRATUITO = 'GRATUITO',
-  STANDARD = 'STANDARD',
-  PRO = 'PRO'
-}
+export const UserTier = {
+  GRATUITO: 'GRATUITO',
+  STANDARD: 'STANDARD',
+  PRO: 'PRO'
+} as const;
+export type UserTier = typeof UserTier[keyof typeof UserTier];
 
-export enum UserType {
-  INDIVIDUAL = 'INDIVIDUAL',
-  COMPANY = 'COMPANY'
-}
+export const UserType = {
+  INDIVIDUAL: 'INDIVIDUAL',
+  COMPANY: 'COMPANY'
+} as const;
+export type UserType = typeof UserType[keyof typeof UserType];
 
-export enum UserRole {
-  SUPERADMIN = 'SUPERADMIN',
-  ADMIN = 'ADMIN',
-  OWNER = 'OWNER',
-  PARTICIPANT = 'PARTICIPANT'
-}
+export const UserRole = {
+  SUPERADMIN: 'SUPERADMIN',
+  ADMIN: 'ADMIN',
+  OWNER: 'OWNER',
+  PARTICIPANT: 'PARTICIPANT'
+} as const;
+export type UserRole = typeof UserRole[keyof typeof UserRole];
 
 export interface TierConfig {
   maxIndividualTimers: number;

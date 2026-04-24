@@ -1,22 +1,24 @@
 
-import sqlite3 from 'sqlite3';
-import { open, Database } from 'sqlite';
+import Database from 'better-sqlite3';
 import path from 'path';
 
-let db: Database | null = null;
+let db: any = null;
 
 export async function getDb() {
   if (db) return db;
 
   const dbPath = path.resolve(process.cwd(), 'database.sqlite');
   
-  db = await open({
-    filename: dbPath,
-    driver: sqlite3.Database
-  });
+  db = new Database(dbPath);
 
-  // Initialize schema for SQLite
-  await db.exec(`
+  // Helper to match the async-like interface of before (though better-sqlite3 is sync)
+  db.run = (sql: string, params: any[] = []) => db.prepare(sql).run(...params);
+  db.get = (sql: string, params: any[] = []) => db.prepare(sql).get(...params);
+  db.all = (sql: string, params: any[] = []) => db.prepare(sql).all(...params);
+  db.exec = (sql: string) => db.prepare(sql).run(); // exec and run are slightly different but for init schema it works
+
+  // Initialize schema
+  db.prepare(`
     CREATE TABLE IF NOT EXISTS users (
       id TEXT PRIMARY KEY,
       email TEXT UNIQUE NOT NULL,
@@ -30,7 +32,9 @@ export async function getDb() {
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
+`).run();
 
+  db.prepare(`
     CREATE TABLE IF NOT EXISTS timer_groups (
       id TEXT PRIMARY KEY,
       owner_id TEXT NOT NULL,
@@ -44,7 +48,9 @@ export async function getDb() {
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE
     );
+`).run();
 
+  db.prepare(`
     CREATE TABLE IF NOT EXISTS timers (
       id TEXT PRIMARY KEY,
       user_id TEXT,
@@ -60,7 +66,9 @@ export async function getDb() {
       FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
       FOREIGN KEY (group_id) REFERENCES timer_groups(id) ON DELETE CASCADE
     );
+`).run();
 
+  db.prepare(`
     CREATE TABLE IF NOT EXISTS participants (
       id TEXT PRIMARY KEY,
       group_id TEXT NOT NULL,
@@ -71,7 +79,7 @@ export async function getDb() {
       FOREIGN KEY (group_id) REFERENCES timer_groups(id) ON DELETE CASCADE,
       FOREIGN KEY (timer_id) REFERENCES timers(id)
     );
-  `);
+`).run();
 
   return db;
 }
