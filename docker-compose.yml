@@ -8,7 +8,18 @@ services:
     environment:
       - PORT=3030
       - NODE_ENV=production
-      - JWT_SECRET=mudar_para_uma_chave_segura_aqui
-      - DB_PATH=/app/database/data.db
+      - JWT_SECRET=ESTE_segrEd0_nUncA-SeRa_reVelaDo-pEnSo_eU
+      - DATABASE_URL=postgres://postgres:focustime_pass@db:5432/focustime
+    depends_on:
+      - db
+
+  db:
+    image: postgres:15-alpine
+    container_name: focustime-db
+    restart: always
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=focustime_pass
+      - POSTGRES_DB=focustime
     volumes:
-      - ./data:/app/database
+      - ./postgres_data:/var/lib/postgresql/data
