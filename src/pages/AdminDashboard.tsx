@@ -23,7 +23,7 @@ interface User {
 export function AdminDashboard() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = React.useState<'overview' | 'users' | 'logs' | 'tiers'>('overview');
+  const [activeTab, setActiveTab] = React.useState<'overview' | 'users' | 'tiers'>('overview');
   const [stats, setStats] = React.useState<AdminStats | null>(null);
   const [users, setUsers] = React.useState<User[]>([]);
   const [loading, setLoading] = React.useState(true);
@@ -118,8 +118,8 @@ export function AdminDashboard() {
             <Star size={18} /> Planos/Tiers
           </button>
           <button 
-            onClick={() => setActiveTab('logs')}
-            className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all ${activeTab === 'logs' ? 'bg-primary text-zinc-950 shadow-lg shadow-primary/20' : 'text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100'}`}
+            onClick={() => navigate('/admin/logs')}
+            className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100`}
           >
             <Database size={18} /> Logs Sistema
           </button>
@@ -148,7 +148,6 @@ export function AdminDashboard() {
             <h1 className="text-4xl font-black tracking-tight mb-2">
               {activeTab === 'overview' && 'RESUMO DO SISTEMA'}
               {activeTab === 'users' && 'GESTÃO DE UTILIZADORES'}
-              {activeTab === 'logs' && 'LOGS DE ATIVIDADE'}
               {activeTab === 'tiers' && 'CONFIGURAÇÃO DE PLANOS'}
             </h1>
             <p className="text-zinc-500 text-sm font-mono uppercase tracking-widest">Controlo Total - FocusTime Platform</p>
@@ -270,27 +269,6 @@ export function AdminDashboard() {
                     ))}
                   </tbody>
                 </table>
-              </div>
-            </motion.div>
-          )}
-
-          {activeTab === 'logs' && (
-            <motion.div 
-              key="logs"
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="bg-zinc-900 border border-zinc-800 p-8 rounded-3xl font-mono text-xs"
-            >
-              <div className="flex items-center gap-2 mb-6 text-primary">
-                <div className="w-2 h-2 rounded-full bg-primary animate-pulse"></div>
-                <span className="font-bold uppercase">Streaming live system logs...</span>
-              </div>
-              <div className="space-y-2 text-zinc-400">
-                <p><span className="text-zinc-600">[2026-04-24 08:35:12]</span> <span className="text-green-500">INFO:</span> SuperAdmin logged in from 172.18.0.1</p>
-                <p><span className="text-zinc-600">[2026-04-24 08:32:04]</span> <span className="text-blue-500">DEBUG:</span> Socket connection established for group: HIIT_101</p>
-                <p><span className="text-zinc-600">[2026-04-24 08:31:55]</span> <span className="text-yellow-500">WARN:</span> API Request throttled for user: user_992 (Free Tier)</p>
-                <p><span className="text-zinc-600">[2026-04-24 08:30:12]</span> <span className="text-green-500">INFO:</span> New timer created: "Burpees" in group "Hardcore X"</p>
-                <p className="border-l-2 border-primary pl-4 py-2 bg-primary/5 text-primary italic">Logs reais serão alimentados por endpoint específico futuramente...</p>
               </div>
             </motion.div>
           )}

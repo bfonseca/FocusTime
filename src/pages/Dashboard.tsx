@@ -13,11 +13,15 @@ export function Dashboard() {
   const [dbType, setDbType] = React.useState('...');
 
   React.useEffect(() => {
+    if (user?.role === 'SUPERADMIN' && window.location.pathname === '/dashboard') {
+      navigate('/admin');
+    }
+    
     fetch('/api/system/status')
       .then(res => res.json())
       .then(data => setDbType(data.dbType))
       .catch(() => setDbType('UNKNOWN'));
-  }, []);
+  }, [user, navigate]);
 
   const groups = [
     { id: '1', name: 'Treino Hiit', participants: 4, status: 'Active' },

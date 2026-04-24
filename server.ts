@@ -9,6 +9,7 @@ import jwt from "jsonwebtoken";
 import { getDb, getDbType } from "./src/lib/db.js";
 import { v4 as uuidv4 } from "uuid";
 import { UserTier, UserType, UserRole, TIER_LIMITS } from "./src/types/tiers.js";
+import { getLogs } from "./src/lib/logger.js";
 
 // --- Global Error Handlers ---
 process.on('unhandledRejection', (reason) => {
@@ -201,6 +202,11 @@ async function startServer() {
     } catch (error) {
       res.status(500).json({ error: "Erro ao obter estatísticas" });
     }
+  });
+
+  // Admin: Logs
+  apiRouter.get("/admin/logs", authenticateToken, isSuperAdmin, async (req, res) => {
+    res.json(getLogs());
   });
 
   // Auth: Register

@@ -7,6 +7,7 @@ import { ParticipantView } from './pages/ParticipantView';
 import { Login } from './pages/Login';
 import { Dashboard } from './pages/Dashboard';
 import { AdminDashboard } from './pages/AdminDashboard';
+import { AdminLogs } from './pages/AdminLogs';
 
 function PrivateRoute({ children }: { children: React.ReactNode }) {
   const { token, isLoading } = useAuth();
@@ -30,6 +31,11 @@ export default function App() {
             <Route path="/admin" element={
               <PrivateRoute>
                 <AdminDashboard />
+              </PrivateRoute>
+            } />
+            <Route path="/admin/logs" element={
+              <PrivateRoute>
+                <AdminLogs />
               </PrivateRoute>
             } />
             <Route path="/" element={<Navigate to="/dashboard" />} />

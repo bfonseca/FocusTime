@@ -14,9 +14,19 @@ export function Login() {
   const [userType, setUserType] = useState<'INDIVIDUAL' | 'COMPANY'>('INDIVIDUAL');
   const [error, setError] = useState('');
   const [showLangMenu, setShowLangMenu] = useState(false);
-  const { login } = useAuth();
+  const { login, token, user } = useAuth();
   const navigate = useNavigate();
   const { t, language, setLanguage } = useI18n();
+
+  React.useEffect(() => {
+    if (token && user) {
+      if (user.role === 'SUPERADMIN') {
+        navigate('/admin');
+      } else {
+        navigate('/dashboard');
+      }
+    }
+  }, [token, user, navigate]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -38,7 +48,11 @@ export function Login() {
         
         if (isLogin) {
           login(data.token, data.user);
-          navigate('/dashboard');
+          if (data.user.role === 'SUPERADMIN') {
+            navigate('/admin');
+          } else {
+            navigate('/dashboard');
+          }
         } else {
           setIsLogin(true);
         }
