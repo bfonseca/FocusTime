@@ -21,5 +21,7 @@ services:
       - POSTGRES_USER=postgres
       - POSTGRES_PASSWORD=focustime_pass
       - POSTGRES_DB=focustime
+    ports:
+      - "5432:5432"
     volumes:
       - ./postgres_data:/var/lib/postgresql/data

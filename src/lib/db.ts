@@ -8,67 +8,42 @@ let sqliteDb: any = null;
 let currentDbType: 'postgres' | 'sqlite' = 'sqlite';
 
 export async function getDb() {
+  // 1. Tentar PostgreSQL (Ideal para Produção/Umbrel)
   const connectionString = process.env.DATABASE_URL;
   
-  // Se houver DATABASE_URL definido (ex: no teu Umbrel)
-  if (connectionString && !sqliteDb) {
-    if (pool) {
-        // Mock db object using existing pool
-        return {
-            type: 'postgres',
-            run: (sql: string, params: any[] = []) => pool!.query(sql.replace(/\?/g, (_, i) => `$${i + 1}`), params),
-            get: async (sql: string, params: any[] = []) => {
-                const res = await pool!.query(sql.replace(/\?/g, (_, i) => `$${i + 1}`), params);
-                return res.rows[0];
-            },
-            all: async (sql: string, params: any[] = []) => {
-                const res = await pool!.query(sql.replace(/\?/g, (_, i) => `$${i + 1}`), params);
-                return res.rows;
-            },
-            exec: (sql: string) => pool!.query(sql)
-        };
-    }
+  if (connectionString) {
+    if (pool) return createPostgresProxy(pool);
 
     try {
       console.log('🐘 [DB] Tentando ligar ao PostgreSQL...');
+      console.log('🔗 [DB] URL:', connectionString.replace(/:[^:]+@/, ':****@')); // Oculta pass no log
+      
       const tempPool = new Pool({
         connectionString,
-        connectionTimeoutMillis: 5000, // 5 segundos de timeout
+        connectionTimeoutMillis: 10000,
       });
 
-      // Testar ligação
+      // Teste de fogo
       await tempPool.query('SELECT 1');
-      console.log('✅ [DB] Ligação PostgreSQL estabelecida!');
+      console.log('✅ [DB] Sucesso! PostgreSQL está online.');
+      
       pool = tempPool;
       currentDbType = 'postgres';
-
-      const db: any = {
-        type: 'postgres',
-        run: (sql: string, params: any[] = []) => pool!.query(sql.replace(/\?/g, (_, i) => `$${i + 1}`), params),
-        get: async (sql: string, params: any[] = []) => {
-          const res = await pool!.query(sql.replace(/\?/g, (_, i) => `$${i + 1}`), params);
-          return res.rows[0];
-        },
-        all: async (sql: string, params: any[] = []) => {
-          const res = await pool!.query(sql.replace(/\?/g, (_, i) => `$${i + 1}`), params);
-          return res.rows;
-        },
-        exec: (sql: string) => pool!.query(sql)
-      };
-
+      const db = createPostgresProxy(pool);
       await initializeSchema(db);
       return db;
     } catch (err) {
-      console.error('❌ [DB] Erro no PostgreSQL:', (err as Error).message);
-      console.log('⚠️ [DB] Revertendo para SQLite para garantir que a App não para.');
-      pool = null;
+      console.error('❌ [DB] Falha no PostgreSQL:', (err as Error).message);
+      if (process.env.NODE_ENV === 'production') {
+        console.error('🚨 [DB] ERRO CRÍTICO: Em produção o Postgres é obrigatório. Tentando novamente...');
+      }
     }
   }
 
-  // Fallback para SQLite (Ambiente Studio ou falha no Umbrel)
+  // 2. Fallback para SQLite (Desenvolvimento/Studio)
   if (sqliteDb) return sqliteDb;
 
-  console.log('📁 [DB] Inicializando SQLite local...');
+  console.log('📁 [DB] Inicializando SQLite local (Fallback)...');
   const dbPath = path.resolve(process.cwd(), process.env.DB_PATH || 'database.sqlite');
   const dbDir = path.dirname(dbPath);
   if (!fs.existsSync(dbDir)) {
@@ -88,6 +63,22 @@ export async function getDb() {
 
   await initializeSchema(sqliteDb);
   return sqliteDb;
+}
+
+function createPostgresProxy(p: Pool) {
+  return {
+    type: 'postgres',
+    run: (sql: string, params: any[] = []) => p.query(sql.replace(/\?/g, (_, i) => `$${i + 1}`), params),
+    get: async (sql: string, params: any[] = []) => {
+      const res = await p.query(sql.replace(/\?/g, (_, i) => `$${i + 1}`), params);
+      return res.rows[0];
+    },
+    all: async (sql: string, params: any[] = []) => {
+      const res = await p.query(sql.replace(/\?/g, (_, i) => `$${i + 1}`), params);
+      return res.rows;
+    },
+    exec: (sql: string) => p.query(sql)
+  };
 }
 
 async function initializeSchema(db: any) {
