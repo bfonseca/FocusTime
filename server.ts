@@ -22,17 +22,24 @@ const JWT_SECRET = process.env.JWT_SECRET || "focustime-secret-key-123";
 
 async function bootstrapSuperAdmin(db: any) {
   const superAdminEmail = "bfonseca@ileve.com.pt";
-  const existing = await db.get("SELECT * FROM users WHERE email = ?", [superAdminEmail]);
-  if (!existing) {
-    const userId = uuidv4();
-    const hashedPassword = await bcrypt.hash("admin123", 10);
-    await db.run(
-      "INSERT INTO users (id, email, password_hash, full_name, user_type, role, tier) VALUES (?, ?, ?, ?, ?, ?, ?)",
-      [userId, superAdminEmail, hashedPassword, "Bruno Fonseca", "COMPANY", "SUPERADMIN", "PRO"]
-    );
-    console.log("🚀 [BOOTSTRAP] Super Admin criado com sucesso:", superAdminEmail);
-  } else {
-    console.log("✅ [BOOTSTRAP] Super Admin já existe.");
+  console.log("🛠️ [BOOTSTRAP] Verificando existência de SuperAdmin:", superAdminEmail);
+  try {
+    const existing = await db.get("SELECT * FROM users WHERE email = ?", [superAdminEmail]);
+    if (!existing) {
+      console.log("🛠️ [BOOTSTRAP] SuperAdmin não encontrado. A criar...");
+      const userId = uuidv4();
+      const hashedPassword = await bcrypt.hash("admin123", 10);
+      await db.run(
+        "INSERT INTO users (id, email, password_hash, full_name, user_type, role, tier) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        [userId, superAdminEmail, hashedPassword, "Bruno Fonseca", "COMPANY", "SUPERADMIN", "PRO"]
+      );
+      console.log("🚀 [BOOTSTRAP] Super Admin criado com sucesso:", superAdminEmail);
+    } else {
+      console.log("✅ [BOOTSTRAP] Super Admin já existe:", superAdminEmail);
+    }
+  } catch (err: any) {
+    console.error("❌ [BOOTSTRAP] Erro fatal ao criar SuperAdmin:", err.message);
+    // Tentar criar a tabela novamente se falhou? No, initializeSchema já fez.
   }
 }
 
@@ -65,24 +72,31 @@ async function startServer() {
     }
   });
 
+  let db: any = null;
+  let dbError: string | null = null;
+
   // Initialize DB asynchronously with improved error tracking
   const initDb = async () => {
     try {
+      console.log("🚀 [SYSTEM] Initializing database...");
       db = await getDb();
-      await bootstrapSuperAdmin(db);
-      console.log("✅ [SYSTEM] Database ready and SuperAdmin checked.");
+      if (db) {
+        await bootstrapSuperAdmin(db);
+        console.log("✅ [SYSTEM] Database ready and SuperAdmin checked.");
+      } else {
+        throw new Error("Database proxy returned null");
+      }
     } catch (err: any) {
       dbError = err.message || "Unknown database error";
       console.error("❌ [SYSTEM] Failed to initialize database:", dbError);
-      // We don't exit, we let the middleware handle it so we can report the error to the UI
     }
   };
 
   initDb();
 
-  // Ensure DB is available for routes
   const checkDb = (req: express.Request, res: express.Response, next: express.NextFunction) => {
     if (!db) {
+      console.warn(`[API] 503 Blocking request to ${req.path} - DB not ready`);
       return res.status(503).json({ 
         error: "Base de dados indisponível", 
         message: dbError || "A ligar à base de dados...",
@@ -94,7 +108,7 @@ async function startServer() {
 
   app.use(express.json());
 
-  // API Status
+  // API Status - Always accessible
   app.get("/api/system/status", (req, res) => {
     res.json({ 
       status: db ? "online" : "connecting", 
@@ -117,7 +131,7 @@ async function startServer() {
     const limits = TIER_LIMITS[user.userType as UserType][user.tier as UserTier];
     
     // Check limits based on request type
-    if (req.method === 'POST' && req.path === '/api/groups') {
+    if (req.method === 'POST' && (req.path === '/groups' || req.originalUrl === '/api/groups')) {
        const groupCount = await db.get("SELECT COUNT(*) as count FROM timer_groups WHERE owner_id = ?", [user.id]);
        if (groupCount && groupCount.count >= limits.maxGroups) {
          return res.status(403).json({ error: "Limite de grupos atingido para o seu plano" });
@@ -148,9 +162,11 @@ async function startServer() {
   };
 
   // --- API Routes ---
+  const apiRouter = express.Router();
+  apiRouter.use(checkDb);
 
   // Admin: Get Users
-  app.get("/api/admin/users", authenticateToken, isSuperAdmin, checkDb, async (req, res) => {
+  apiRouter.get("/admin/users", authenticateToken, isSuperAdmin, async (req, res) => {
     try {
       const users = await db.all("SELECT id, email, full_name, user_type, tier, role, created_at FROM users ORDER BY created_at DESC");
       res.json(users);
@@ -160,7 +176,7 @@ async function startServer() {
   });
 
   // Admin: Update User
-  app.patch("/api/admin/users/:id", authenticateToken, isSuperAdmin, checkDb, async (req, res) => {
+  apiRouter.patch("/admin/users/:id", authenticateToken, isSuperAdmin, async (req, res) => {
     const { id } = req.params;
     const { role, tier } = req.body;
     try {
@@ -172,15 +188,15 @@ async function startServer() {
   });
 
   // Admin: Stats
-  app.get("/api/admin/stats", authenticateToken, isSuperAdmin, checkDb, async (req, res) => {
+  apiRouter.get("/admin/stats", authenticateToken, isSuperAdmin, async (req, res) => {
     try {
       const userCount = await db.get("SELECT COUNT(*) as count FROM users");
       const groupCount = await db.get("SELECT COUNT(*) as count FROM timer_groups");
       const timerCount = await db.get("SELECT COUNT(*) as count FROM timers");
       res.json({
-        users: userCount.count,
-        groups: groupCount.count,
-        timers: timerCount.count
+        users: userCount?.count || 0,
+        groups: groupCount?.count || 0,
+        timers: timerCount?.count || 0
       });
     } catch (error) {
       res.status(500).json({ error: "Erro ao obter estatísticas" });
@@ -188,7 +204,7 @@ async function startServer() {
   });
 
   // Auth: Register
-  app.post("/api/auth/register", checkDb, async (req, res) => {
+  apiRouter.post("/auth/register", async (req, res) => {
     const { email, password, fullName, userType } = req.body;
     try {
       const hashedPassword = await bcrypt.hash(password, 10);
@@ -207,7 +223,7 @@ async function startServer() {
   });
 
   // Auth: Login
-  app.post("/api/auth/login", checkDb, async (req, res) => {
+  apiRouter.post("/auth/login", async (req, res) => {
     const { email, password } = req.body;
     try {
       const user = await db.get("SELECT * FROM users WHERE email = ?", [email]);
@@ -220,13 +236,14 @@ async function startServer() {
         { expiresIn: "24h" }
       );
       res.json({ token, user: { id: user.id, email: user.email, fullName: user.full_name, role: user.role, tier: user.tier, userType: user.user_type } });
-    } catch (error) {
+    } catch (error: any) {
+      console.error("Login error:", error.message);
       res.status(500).json({ error: "Erro ao fazer login" });
     }
   });
 
   // Get User Profile
-  app.get("/api/auth/me", authenticateToken, checkDb, async (req: AuthRequest, res) => {
+  apiRouter.get("/auth/me", authenticateToken, async (req: AuthRequest, res) => {
     try {
       if (!req.user) return res.sendStatus(401);
       const user = await db.get("SELECT id, email, full_name, tier, user_type, role FROM users WHERE id = ?", [req.user.id]);
@@ -246,16 +263,18 @@ async function startServer() {
   });
 
   // Groups: Create
-  app.post("/api/groups", authenticateToken, validateTierLimits, checkDb, async (req: AuthRequest, res) => {
+  apiRouter.post("/groups", authenticateToken, validateTierLimits, async (req: AuthRequest, res) => {
     const { name, password, controlMode, runMode, maxTimePerUser, numBlocks, blockDuration } = req.body;
     
     // Generate unique 8-char ID
     let groupId = generateShortId(8);
     let isUnique = false;
-    while (!isUnique) {
+    let attempts = 0;
+    while (!isUnique && attempts < 5) {
       const existing = await db.get("SELECT id FROM timer_groups WHERE id = ?", [groupId]);
       if (!existing) isUnique = true;
       else groupId = generateShortId(8);
+      attempts++;
     }
 
     try {
@@ -271,7 +290,7 @@ async function startServer() {
   });
 
   // Groups: Join (Participant)
-  app.post("/api/groups/join", checkDb, async (req, res) => {
+  apiRouter.post("/groups/join", async (req, res) => {
     const { groupId, password, participantName, photoUrl } = req.body;
     try {
       const group = await db.get("SELECT * FROM timer_groups WHERE id = ?", [groupId]);
@@ -290,6 +309,8 @@ async function startServer() {
       res.status(500).json({ error: "Erro ao entrar no grupo" });
     }
   });
+
+  app.use("/api", apiRouter);
 
   // --- Socket.io Real-time Logic ---
   io.on("connection", (socket) => {

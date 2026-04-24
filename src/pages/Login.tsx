@@ -30,14 +30,22 @@ export function Login() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body)
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Erro ao processar');
       
-      if (isLogin) {
-        login(data.token, data.user);
-        navigate('/dashboard');
+      const contentType = res.headers.get("content-type");
+      if (contentType && contentType.indexOf("application/json") !== -1) {
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Erro ao processar');
+        
+        if (isLogin) {
+          login(data.token, data.user);
+          navigate('/dashboard');
+        } else {
+          setIsLogin(true);
+        }
       } else {
-        setIsLogin(true);
+        const text = await res.text();
+        console.error("Non-JSON response:", text);
+        throw new Error('Servidor em manutenção ou erro de ligação (HTML response)');
       }
     } catch (err: any) {
       setError(err.message);
