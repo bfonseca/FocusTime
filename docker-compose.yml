@@ -1,0 +1,17 @@
+version: '3.8'
+
+services:
+  focustime:
+    build: .
+    container_name: focustime-app
+    restart: always
+    ports:
+      - "3030:3030"
+    environment:
+      - PORT=3030
+      - NODE_ENV=production
+      - JWT_SECRET=mudar_para_uma_chave_segura_aqui
+      # Se quiseres ligar a um PostgreSQL externo no futuro:
+      # - DATABASE_URL=postgres://user:pass@host:port/db
+    volumes:
+      - ./data:/app/data
