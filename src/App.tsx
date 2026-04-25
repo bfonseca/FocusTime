@@ -9,6 +9,8 @@ import { Dashboard } from './pages/Dashboard';
 import { AdminDashboard } from './pages/AdminDashboard';
 import { AdminLogs } from './pages/AdminLogs';
 import { SystemMetrics } from './components/SystemMetrics';
+import { Profile } from './pages/Profile';
+import { GroupJoin } from './pages/GroupJoin';
 
 function PrivateRoute({ children }: { children: React.ReactNode }) {
   const { token, isLoading } = useAuth();
@@ -23,10 +25,16 @@ export default function App() {
         <BrowserRouter>
           <Routes>
             <Route path="/login" element={<Login />} />
+            <Route path="/group/join" element={<GroupJoin />} />
             <Route path="/group/:groupId" element={<ParticipantView />} />
             <Route path="/dashboard" element={
               <PrivateRoute>
                 <Dashboard />
+              </PrivateRoute>
+            } />
+            <Route path="/profile" element={
+              <PrivateRoute>
+                <Profile />
               </PrivateRoute>
             } />
             <Route path="/admin-panel" element={

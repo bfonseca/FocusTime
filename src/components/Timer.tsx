@@ -15,12 +15,13 @@ interface TimerProps {
   duration: number; // in seconds
   currentTime: number;
   status: 'RUNNING' | 'PAUSED' | 'STOPPED';
+  photoUrl?: string;
   isLarge?: boolean;
   onUpdate?: (data: { id: string, currentTime: number, status: string }) => void;
   readOnly?: boolean;
 }
 
-export function Timer({ id, name, duration, currentTime: initialTime, status: initialStatus, isLarge = false, onUpdate, readOnly = false }: TimerProps) {
+export function Timer({ id, name, duration, currentTime: initialTime, status: initialStatus, photoUrl, isLarge = false, onUpdate, readOnly = false }: TimerProps) {
   const [timeLeft, setTimeLeft] = useState(initialTime);
   const [status, setStatus] = useState(initialStatus);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
@@ -79,8 +80,12 @@ export function Timer({ id, name, duration, currentTime: initialTime, status: in
      return (
         <div className="bg-bg-secondary rounded-xl p-4 border border-border-subtle shadow-sm flex items-center gap-4 min-w-[200px]">
           <div className="relative">
-            <div className="w-10 h-10 rounded-full bg-bg-primary flex items-center justify-center text-sm font-bold text-text-primary uppercase">
-              {name.charAt(0)}
+            <div className="w-10 h-10 rounded-full bg-bg-primary flex items-center justify-center overflow-hidden text-sm font-bold text-text-primary uppercase border border-border-subtle">
+              {photoUrl ? (
+                <img src={photoUrl} alt={name} className="w-full h-full object-cover" />
+              ) : (
+                name.charAt(0)
+              )}
             </div>
             {status === 'RUNNING' && <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-emerald-500 border-2 border-white rounded-full"></div>}
           </div>

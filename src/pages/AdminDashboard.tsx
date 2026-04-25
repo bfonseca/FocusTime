@@ -15,10 +15,11 @@ interface AdminStats {
 interface User {
   id: string;
   email: string;
-  full_name: string;
+  fullName: string;
   user_type: string;
   tier: string;
   role: string;
+  profile_meta: any;
   created_at: string;
 }
 
@@ -167,12 +168,15 @@ export function AdminDashboard() {
             <p className="text-zinc-500 text-sm font-mono uppercase tracking-widest">Controlo Total - FocusTime Platform</p>
           </div>
 
-          <div className="flex items-center gap-4 bg-zinc-900/50 p-2 pr-6 rounded-2xl border border-zinc-800">
+          <div 
+            onClick={() => navigate('/profile')}
+            className="flex items-center gap-4 bg-zinc-900/50 p-2 pr-6 rounded-2xl border border-zinc-800 cursor-pointer hover:bg-zinc-800/80 transition-all"
+          >
             <div className="w-10 h-10 rounded-xl bg-zinc-800 flex items-center justify-center font-bold text-primary">
-              {(user as any)?.fullName?.[0] || (user as any)?.full_name?.[0] || '?'}
+              {(user as any)?.fullName?.[0] || '?'}
             </div>
             <div>
-              <p className="text-sm font-bold leading-none">{(user as any)?.fullName || (user as any)?.full_name || 'Admin'}</p>
+              <p className="text-sm font-bold leading-none">{(user as any)?.fullName || 'Admin'}</p>
               <span className="text-[10px] text-primary font-mono uppercase font-black">{user?.role || '...'}</span>
             </div>
           </div>
@@ -236,10 +240,10 @@ export function AdminDashboard() {
                         <td className="px-6 py-4">
                           <div className="flex items-center gap-3">
                             <div className="w-9 h-9 rounded-xl bg-zinc-800 flex items-center justify-center font-bold text-sm">
-                              {u.full_name?.[0] || '?'}
+                              {u.fullName?.[0] || '?'}
                             </div>
                             <div>
-                              <p className="text-sm font-bold">{u.full_name}</p>
+                              <p className="text-sm font-bold">{u.fullName}</p>
                               <p className="text-xs text-zinc-500">{u.email}</p>
                             </div>
                           </div>

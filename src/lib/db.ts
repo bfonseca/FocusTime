@@ -101,7 +101,6 @@ async function initializeSchema(db: any) {
           email TEXT UNIQUE NOT NULL,
           password_hash TEXT,
           google_id TEXT UNIQUE,
-          full_name TEXT NOT NULL,
           user_type TEXT NOT NULL DEFAULT 'INDIVIDUAL',
           tier TEXT NOT NULL DEFAULT 'GRATUITO',
           role TEXT NOT NULL DEFAULT 'OWNER',
@@ -109,6 +108,7 @@ async function initializeSchema(db: any) {
           subscription_id TEXT,
           subscription_status TEXT,
           payment_method_id TEXT,
+          profile_meta JSONB DEFAULT '{}',
           created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
           updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
         );
@@ -118,7 +118,6 @@ async function initializeSchema(db: any) {
         { name: 'email', type: 'TEXT' },
         { name: 'password_hash', type: 'TEXT' },
         { name: 'google_id', type: 'TEXT' },
-        { name: 'full_name', type: 'TEXT' },
         { name: 'user_type', type: 'TEXT', default: "'INDIVIDUAL'" },
         { name: 'tier', type: 'TEXT', default: "'GRATUITO'" },
         { name: 'role', type: 'TEXT', default: "'OWNER'" },
@@ -126,6 +125,7 @@ async function initializeSchema(db: any) {
         { name: 'subscription_id', type: 'TEXT' },
         { name: 'subscription_status', type: 'TEXT' },
         { name: 'payment_method_id', type: 'TEXT' },
+        { name: 'profile_meta', type: 'JSONB', default: "'{}'" },
         { name: 'created_at', type: 'TIMESTAMP WITH TIME ZONE', default: 'CURRENT_TIMESTAMP' },
         { name: 'updated_at', type: 'TIMESTAMP WITH TIME ZONE', default: 'CURRENT_TIMESTAMP' }
       ]
@@ -354,6 +354,29 @@ async function initializeSchema(db: any) {
       }
       
       console.log(`✅ [DB] Tabela '${def.name}' sincronizada.`);
+
+      // Migração específica para a estrutura híbrida de utilizadores
+      if (def.name === 'users') {
+        try {
+          const hasFullName = await db.get(`
+            SELECT 1 FROM information_schema.columns 
+            WHERE table_name = 'users' AND column_name = 'full_name'
+          `);
+          
+          if (hasFullName) {
+            console.log("🔄 [DB] Migrando 'full_name' para 'profile_meta'...");
+            // Garantir que profile_meta existe e é um objeto
+            await db.exec("UPDATE users SET profile_meta = '{}'::jsonb WHERE profile_meta IS NULL");
+            // Mover nome para o JSONB
+            await db.exec("UPDATE users SET profile_meta = profile_meta || jsonb_build_object('fullName', full_name) WHERE full_name IS NOT NULL");
+            // Remover coluna antiga
+            await db.exec("ALTER TABLE users DROP COLUMN full_name");
+            console.log("✅ [DB] Migração de perfil concluída.");
+          }
+        } catch (migErr: any) {
+          console.warn("⚠️ [DB] Aviso na migração de utilizadores:", migErr.message);
+        }
+      }
     } catch (error: any) {
       console.error(`❌ [DB] Erro ao sincronizar tabela '${def.name}':`, error.message);
     }
@@ -379,6 +402,22 @@ async function initializeSchema(db: any) {
       if (!e.message.includes('already exists')) {
         console.warn(`🕒 [DB] Constraint ${constraint.table} em espera/falhou:`, e.message);
       }
+    }
+  }
+
+  // Índices para performance (Umbrel CPU Optimization)
+  console.log("🛠️ [DB] Criando índices de performance...");
+  const performanceIndexes = [
+    'CREATE INDEX IF NOT EXISTS idx_groups_owner ON timer_groups(owner_id)',
+    'CREATE INDEX IF NOT EXISTS idx_timers_user ON timers(user_id)',
+    'CREATE INDEX IF NOT EXISTS idx_users_profile_meta_gin ON users USING gin (profile_meta)'
+  ];
+
+  for (const idxSql of performanceIndexes) {
+    try {
+      await db.exec(idxSql);
+    } catch (e: any) {
+      console.warn('⚠️ [DB] Erro ao criar índice:', e.message);
     }
   }
   

@@ -22,6 +22,18 @@ process.on('uncaughtException', (err) => {
 
 const JWT_SECRET = process.env.JWT_SECRET || "focustime-secret-key-123";
 
+const DEFAULT_PROFILE_META = {
+  fullName: "Utilizador",
+  phone: "",
+  address: "",
+  bio: "",
+  avatarUrl: null
+};
+
+function mergeProfile(profileMeta: any) {
+  return { ...DEFAULT_PROFILE_META, ...(profileMeta || {}) };
+}
+
 async function bootstrapSuperAdmin(db: any) {
   const superAdminEmail = "bfonseca@ileve.com.pt";
   console.log("🛠️ [BOOTSTRAP] Verificando existência de SuperAdmin:", superAdminEmail);
@@ -32,8 +44,8 @@ async function bootstrapSuperAdmin(db: any) {
       const userId = uuidv4();
       const hashedPassword = await bcrypt.hash("admin123", 10);
       await db.run(
-        "INSERT INTO users (id, email, password_hash, full_name, user_type, role, tier) VALUES (?, ?, ?, ?, ?, ?, ?)",
-        [userId, superAdminEmail, hashedPassword, "Bruno Fonseca", "COMPANY", "SUPERADMIN", "PRO"]
+        "INSERT INTO users (id, email, password_hash, user_type, role, tier, profile_meta) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        [userId, superAdminEmail, hashedPassword, "COMPANY", "SUPERADMIN", "PRO", JSON.stringify({ fullName: "Bruno Fonseca" })]
       );
       console.log("🚀 [BOOTSTRAP] Super Admin criado com sucesso:", superAdminEmail);
     } else {
@@ -191,8 +203,12 @@ async function startServer() {
   // Admin: Get Users
   apiRouter.get("/admin/users", authenticateToken, isAnyAdmin, async (req, res) => {
     try {
-      const users = await db.all("SELECT id, email, full_name, user_type, tier, role, created_at FROM users ORDER BY created_at DESC");
-      res.json(users);
+      const users = await db.all("SELECT id, email, user_type, tier, role, profile_meta, created_at FROM users ORDER BY created_at DESC");
+      const formattedUsers = users.map((u: any) => ({
+        ...u,
+        fullName: mergeProfile(u.profile_meta).fullName
+      }));
+      res.json(formattedUsers);
     } catch (error) {
       res.status(500).json({ error: "Erro ao listar utilizadores" });
     }
@@ -282,9 +298,10 @@ async function startServer() {
     try {
       const hashedPassword = await bcrypt.hash(password, 10);
       const userId = uuidv4();
+      const profileMeta = { ...DEFAULT_PROFILE_META, fullName };
       await db.run(
-        "INSERT INTO users (id, email, password_hash, full_name, user_type) VALUES (?, ?, ?, ?, ?)",
-        [userId, email, hashedPassword, fullName, userType]
+        "INSERT INTO users (id, email, password_hash, user_type, profile_meta) VALUES (?, ?, ?, ?, ?)",
+        [userId, email, hashedPassword, userType, JSON.stringify(profileMeta)]
       );
       res.status(201).json({ message: "Utilizador registado com sucesso" });
     } catch (error: any) {
@@ -303,12 +320,13 @@ async function startServer() {
       if (!user || !(await bcrypt.compare(password, user.password_hash))) {
         return res.status(401).json({ error: "Credenciais inválidas" });
       }
+      const profile = mergeProfile(user.profile_meta);
       const token = jwt.sign(
         { id: user.id, email: user.email, role: user.role, tier: user.tier, userType: user.user_type },
         JWT_SECRET,
         { expiresIn: "24h" }
       );
-      res.json({ token, user: { id: user.id, email: user.email, fullName: user.full_name, role: user.role, tier: user.tier, userType: user.user_type } });
+      res.json({ token, user: { id: user.id, email: user.email, fullName: profile.fullName, role: user.role, tier: user.tier, userType: user.user_type } });
     } catch (error: any) {
       console.error("Login error:", error.message);
       res.status(500).json({ error: "Erro ao fazer login" });
@@ -319,19 +337,51 @@ async function startServer() {
   apiRouter.get("/auth/me", authenticateToken, async (req: AuthRequest, res) => {
     try {
       if (!req.user) return res.sendStatus(401);
-      const user = await db.get("SELECT id, email, full_name, tier, user_type, role FROM users WHERE id = ?", [req.user.id]);
+      const user = await db.get("SELECT id, email, tier, user_type, role, profile_meta FROM users WHERE id = ?", [req.user.id]);
       if (!user) return res.status(404).json({ error: "Utilizador não encontrado" });
       
+      const profile = mergeProfile(user.profile_meta);
       res.json({
         id: user.id,
         email: user.email,
-        fullName: user.full_name,
+        fullName: profile.fullName,
+        profile_meta: profile,
         tier: user.tier,
         userType: user.user_type,
         role: user.role
       });
     } catch (error) {
        res.status(500).json({ error: "Erro ao carregar perfil" });
+    }
+  });
+
+  // Update User Profile
+  apiRouter.patch("/auth/profile", authenticateToken, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) return res.sendStatus(401);
+      const { fullName, phone, address, bio, avatarUrl } = req.body;
+      
+      const user = await db.get("SELECT profile_meta FROM users WHERE id = ?", [req.user.id]);
+      if (!user) return res.status(404).json({ error: "Utilizador não encontrado" });
+      
+      const currentMeta = user.profile_meta || {};
+      const newMeta = {
+        ...currentMeta,
+        ...(fullName !== undefined && { fullName }),
+        ...(phone !== undefined && { phone }),
+        ...(address !== undefined && { address }),
+        ...(bio !== undefined && { bio }),
+        ...(avatarUrl !== undefined && { avatarUrl })
+      };
+      
+      await db.run(
+        "UPDATE users SET profile_meta = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+        [JSON.stringify(newMeta), req.user.id]
+      );
+      
+      res.json({ success: true, profile_meta: newMeta });
+    } catch (error) {
+      res.status(500).json({ error: "Erro ao atualizar perfil" });
     }
   });
 
@@ -362,6 +412,26 @@ async function startServer() {
     }
   });
 
+  // Groups: Get detail
+  apiRouter.get("/groups/:id", async (req, res) => {
+    const { id } = req.params;
+    try {
+      const group = await db.get("SELECT id, name, control_mode, run_mode, max_time_per_user FROM timer_groups WHERE id = ?", [id]);
+      if (!group) return res.status(404).json({ error: "Grupo não encontrado" });
+
+      const participants = await db.all(`
+        SELECT p.id, p.name, p.photo_url as "photoUrl", t.current_time as "currentTime", t.duration, t.status, t.id as "timerId"
+        FROM participants p
+        LEFT JOIN timers t ON p.timer_id = t.id
+        WHERE p.group_id = ?
+      `, [id]);
+
+      res.json({ group, participants });
+    } catch (error) {
+      res.status(500).json({ error: "Erro ao obter detalhes do grupo" });
+    }
+  });
+
   // Groups: Join (Participant)
   apiRouter.post("/groups/join", async (req, res) => {
     const { groupId, password, participantName, photoUrl } = req.body;
@@ -372,12 +442,20 @@ async function startServer() {
       }
 
       const participantId = uuidv4();
+      const timerId = uuidv4();
+      
+      // Create a timer for this participant
       await db.run(
-        "INSERT INTO participants (id, group_id, name, photo_url) VALUES (?, ?, ?, ?)",
-        [participantId, groupId, participantName, photoUrl]
+        'INSERT INTO timers (id, group_id, name, duration, "current_time") VALUES (?, ?, ?, ?, ?)',
+        [timerId, groupId, participantName, group.max_time_per_user || 300, group.max_time_per_user || 300]
       );
 
-      res.json({ participantId, groupId, groupName: group.name });
+      await db.run(
+        "INSERT INTO participants (id, group_id, name, photo_url, timer_id) VALUES (?, ?, ?, ?, ?)",
+        [participantId, groupId, participantName, photoUrl, timerId]
+      );
+
+      res.json({ participantId, timerId, groupId, groupName: group.name });
     } catch (error) {
       res.status(500).json({ error: "Erro ao entrar no grupo" });
     }

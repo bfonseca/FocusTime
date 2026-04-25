@@ -42,7 +42,7 @@ export function Dashboard() {
           <SidebarItem icon={<Users size={18} />} label={t('sidebar_groups')} />
           <SidebarItem icon={<BarChart3 size={18} />} label={t('sidebar_reports')} />
           <SidebarItem icon={<ShieldCheck size={18} />} label={t('sidebar_subscription')} />
-          <SidebarItem icon={<Settings size={18} />} label={t('sidebar_settings')} />
+          <SidebarItem icon={<Settings size={18} />} label={t('sidebar_settings')} onClick={() => navigate('/profile')} />
           {(user?.role === 'SUPERADMIN' || user?.role === 'ADMIN') && (
             <SidebarItem 
               icon={<Shield size={18} />} 

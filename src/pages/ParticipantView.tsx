@@ -12,7 +12,7 @@ export function ParticipantView() {
   const [socket, setSocket] = useState<Socket | null>(null);
   const [groupInfo, setGroupInfo] = useState<any>(null);
   const [participants, setParticipants] = useState<any[]>([]);
-  const [myParticipantId, setMyParticipantId] = useState(sessionStorage.getItem('participant_id'));
+  const [myTimerId, setMyTimerId] = useState(sessionStorage.getItem('timer_id'));
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   useEffect(() => {
@@ -22,13 +22,20 @@ export function ParticipantView() {
     if (groupId) {
       newSocket.emit('join-group', groupId);
       
-      setGroupInfo({ name: 'Training Block A', id: groupId });
-      setParticipants([
-        { id: '1', name: 'João Pereira', photoUrl: '', currentTime: 300, duration: 300, status: 'STOPPED' },
-        { id: '2', name: 'Sara Costa', photoUrl: '', currentTime: 120, duration: 300, status: 'RUNNING' },
-        { id: '3', name: 'Ricardo Dias', photoUrl: '', currentTime: 300, duration: 300, status: 'STOPPED' },
-        { id: '4', name: 'Beatriz Costa', photoUrl: '', currentTime: 240, duration: 300, status: 'PAUSED' },
-      ]);
+      const fetchGroupData = async () => {
+        try {
+          const res = await fetch(`/api/groups/${groupId}`);
+          if (res.ok) {
+            const data = await res.json();
+            setGroupInfo(data.group);
+            setParticipants(data.participants || []);
+          }
+        } catch (err) {
+          console.error("Erro ao carregar dados do grupo:", err);
+        }
+      };
+      
+      fetchGroupData();
     }
 
     newSocket.on('timer-synced', (data: any) => {
@@ -54,10 +61,9 @@ export function ParticipantView() {
     }
   };
 
-  const myParticipant = participants.find(p => p.id === myParticipantId) || participants[0];
-  const others = participants.filter(p => p.id !== myParticipant?.id);
+  const myParticipant = participants.find(p => p.timerId === myTimerId) || participants[0];
 
-  if (!myParticipant) return <div className="text-text-primary p-10 bg-bg-primary h-screen italic font-medium">Sincronizando sessão...</div>;
+  if (!myParticipant) return <div className="text-text-primary p-10 bg-bg-primary h-screen italic font-medium flex items-center justify-center">A sincronizar sessão...</div>;
 
   return (
     <div className="min-h-screen bg-bg-secondary text-text-primary flex flex-col overflow-hidden font-sans">
@@ -93,17 +99,18 @@ export function ParticipantView() {
         
         <AnimatePresence mode="wait">
           <motion.div
-            key={myParticipant.id}
+            key={myParticipant.timerId}
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
             className="flex flex-col items-center"
           >
             <Timer 
-              id={myParticipant.id}
+              id={myParticipant.timerId}
               name={myParticipant.name}
               duration={myParticipant.duration}
               currentTime={myParticipant.currentTime}
               status={myParticipant.status}
+              photoUrl={myParticipant.photoUrl}
               isLarge
               onUpdate={(data) => {
                  socket?.emit('timer-update', { groupId, timerId: data.id, currentTime: data.currentTime, status: data.status });
@@ -141,13 +148,14 @@ export function ParticipantView() {
         
         <div className="flex gap-4 overflow-x-auto pb-4 scrollbar-hide">
           {participants.map(p => (
-            <motion.div key={p.id} layout>
+            <motion.div key={p.timerId} layout>
               <Timer 
-                id={p.id}
+                id={p.timerId}
                 name={p.name}
                 duration={p.duration}
                 currentTime={p.currentTime}
                 status={p.status}
+                photoUrl={p.photoUrl}
                 readOnly
               />
             </motion.div>
