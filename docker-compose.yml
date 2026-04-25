@@ -9,7 +9,7 @@ services:
       - PORT=3030
       - NODE_ENV=production
       - JWT_SECRET=ESTE_segrEd0_nUncA-SeRa_reVelaDo-pEnSo_eU
-      - DATABASE_URL=postgres://postgres:focustime_pass@db:5432/focustime
+      - DATABASE_URL=postgres://postgres:focustime_pass@db:5433/focustime
     depends_on:
       - db
 
@@ -25,10 +25,3 @@ services:
       - "5433:5432"
     volumes:
       - ./postgres_data:/var/lib/postgresql/data
-
-  adminer:
-    image: adminer
-    container_name: focustime-adminer
-    restart: always
-    ports:
-      - "8081:8080"
