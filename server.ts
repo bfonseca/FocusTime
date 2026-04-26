@@ -289,11 +289,56 @@ async function startServer() {
         FROM missions WHERE status != 'DELETED'
       `);
 
-      const accumulated = await db.get(`SELECT SUM("current_time") as total_time FROM timers`);
+      const accumulated = await db.get(`SELECT SUM("current_seconds") as total_time FROM timers`);
+      const totalSeconds = accumulated?.total_time || 0;
 
       const memoryUsage = process.memoryUsage();
       const cpuUsage = process.cpuUsage();
       
+      const formatUptime = (seconds: number) => {
+        const units = [
+          { label: 'ano', sec: 31536000 },
+          { label: 'mês', sec: 2592000 },
+          { label: 'semana', sec: 604800 },
+          { label: 'dia', sec: 86400 },
+          { label: 'hora', sec: 3600 },
+          { label: 'minuto', sec: 60 },
+          { label: 'segundo', sec: 1 }
+        ];
+        
+        let remaining = seconds;
+        const result: string[] = [];
+        
+        for (const unit of units) {
+          const val = Math.floor(remaining / unit.sec);
+          if (val > 0) {
+            result.push(`${val} ${unit.label}${val > 1 && !unit.label.endsWith('s') ? 's' : ''}`);
+            remaining %= unit.sec;
+          }
+        }
+        
+        return result.length > 0 ? result.join(', ') : '0 segundos';
+      };
+
+      const uptimeSec = Math.round(process.uptime());
+
+      // Metrics snapshot and persistence (60 days retention)
+      const heapUsedMB = Math.round(memoryUsage.heapUsed / 1024 / 1024);
+      const dbLatencyMs = dbLatency;
+      
+      try {
+        const snapshotId = crypto.randomUUID();
+        // Save relevant metrics for history (excluding CPU/RAM as requested for persistence optimization)
+        await db.run(
+          "INSERT INTO system_metrics_history (id, metric_key, metric_value) VALUES (?, ?, ?), (?, ?, ?)",
+          [snapshotId + "-db", "db_latency", dbLatencyMs, snapshotId + "-heap", "heap_used", heapUsedMB]
+        );
+        // Maintenance: Remove data older than 60 days
+        await db.run("DELETE FROM system_metrics_history WHERE created_at < NOW() - INTERVAL '60 days'");
+      } catch (e) {
+        console.error("Erro ao persistir histórico de métricas:", e);
+      }
+
       // Disk usage (fallback for non-linux/older node)
       let diskInfo = { used: "0GB", total: "0GB" };
       try {
@@ -323,7 +368,7 @@ async function startServer() {
         },
         memory: {
           rss: Math.round(memoryUsage.rss / 1024 / 1024) + "MB",
-          heapUsed: Math.round(memoryUsage.heapUsed / 1024 / 1024) + "MB",
+          heapUsed: heapUsedMB + "MB",
           heapTotal: Math.round(memoryUsage.heapTotal / 1024 / 1024) + "MB",
           heapLimit: Math.round(v8.getHeapStatistics().heap_size_limit / 1024 / 1024) + "MB",
         },
@@ -347,10 +392,10 @@ async function startServer() {
             participants: missions?.participants_in_missions || 0
           },
           accumulated: {
-            totalTime: Math.round((accumulated?.total_time || 0) / 3600) + "h"
+            totalTime: Math.round(totalSeconds / 3600) + "h"
           }
         },
-        uptime: Math.round(process.uptime()) + "s",
+        uptime: formatUptime(uptimeSec),
         nodeVersion: process.version,
         platform: process.platform,
         dbStatus: getDbType(),
@@ -497,7 +542,7 @@ async function startServer() {
     try {
       const stats = await db.all(`
         SELECT g.name as groupName, COUNT(p.id) as participantCount, 
-               AVG(t.current_time) as avgTime, MIN(t.current_time) as minTime
+               AVG(t.current_seconds) as avgTime, MIN(t.current_seconds) as minTime
         FROM timer_groups g
         LEFT JOIN participants p ON g.id = p.group_id
         LEFT JOIN timers t ON p.timer_id = t.id
@@ -561,7 +606,7 @@ async function startServer() {
       if (!group) return res.status(404).json({ error: "Grupo não encontrado" });
 
       const participants = await db.all(`
-        SELECT p.id, p.name, p.photo_url as "photoUrl", t.current_time as "currentTime", t.duration, t.status, t.id as "timerId"
+        SELECT p.id, p.name, p.photo_url as "photoUrl", t.current_seconds as "currentTime", t.duration, t.status, t.id as "timerId"
         FROM participants p
         LEFT JOIN timers t ON p.timer_id = t.id
         WHERE p.group_id = ?
@@ -587,7 +632,7 @@ async function startServer() {
       
       // Create a timer for this participant
       await db.run(
-        'INSERT INTO timers (id, group_id, name, duration, "current_time") VALUES (?, ?, ?, ?, ?)',
+        'INSERT INTO timers (id, group_id, name, duration, "current_seconds") VALUES (?, ?, ?, ?, ?)',
         [timerId, groupId, participantName, group.max_time_per_user || 300, group.max_time_per_user || 300]
       );
 
@@ -619,14 +664,14 @@ async function startServer() {
       console.log(`Socket ${socket.id} joined group:${groupId} ${missionId ? `(mission:${missionId})` : ''}`);
     });
 
-    socket.on("timer-update", (data) => {
-      const { groupId, missionId, timerId, currentTime, status } = data;
-      const syncData = { 
-        timerId, 
-        currentTime, 
-        status, 
-        serverTimestamp: Date.now() 
-      };
+      socket.on("timer-update", (data) => {
+        const { groupId, missionId, timerId, currentTime, status } = data;
+        const syncData = { 
+          timerId, 
+          current_seconds: currentTime, 
+          status, 
+          serverTimestamp: Date.now() 
+        };
 
       socket.to(`group:${groupId}`).emit("timer-synced", syncData);
       

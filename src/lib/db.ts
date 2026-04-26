@@ -197,7 +197,7 @@ async function initializeSchema(db: any) {
           user_id UUID REFERENCES users(id) ON DELETE CASCADE,
           name TEXT NOT NULL,
           duration INTEGER NOT NULL,
-          "current_time" INTEGER NOT NULL,
+          "current_seconds" INTEGER NOT NULL,
           status TEXT NOT NULL DEFAULT 'STOPPED',
           updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
         );
@@ -208,7 +208,7 @@ async function initializeSchema(db: any) {
         { name: 'user_id', type: 'UUID' },
         { name: 'name', type: 'TEXT' },
         { name: 'duration', type: 'INTEGER' },
-        { name: 'current_time', type: 'INTEGER' },
+        { name: 'current_seconds', type: 'INTEGER' },
         { name: 'status', type: 'TEXT', default: "'STOPPED'" },
         { name: 'updated_at', type: 'TIMESTAMP WITH TIME ZONE', default: 'CURRENT_TIMESTAMP' }
       ]
@@ -279,6 +279,23 @@ async function initializeSchema(db: any) {
         { name: 'currency', type: 'TEXT' },
         { name: 'status', type: 'TEXT' },
         { name: 'hosted_invoice_url', type: 'TEXT' },
+        { name: 'created_at', type: 'TIMESTAMP WITH TIME ZONE', default: 'CURRENT_TIMESTAMP' }
+      ]
+    },
+    {
+      name: 'system_metrics_history',
+      createSql: `
+        CREATE TABLE IF NOT EXISTS system_metrics_history (
+          id UUID PRIMARY KEY,
+          metric_key TEXT NOT NULL,
+          metric_value FLOAT NOT NULL,
+          created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+        );
+      `,
+      columns: [
+        { name: 'id', type: 'UUID' },
+        { name: 'metric_key', type: 'TEXT' },
+        { name: 'metric_value', type: 'FLOAT' },
         { name: 'created_at', type: 'TIMESTAMP WITH TIME ZONE', default: 'CURRENT_TIMESTAMP' }
       ]
     }

@@ -53,7 +53,7 @@ CREATE TABLE IF NOT EXISTS timers (
   user_id UUID REFERENCES users(id) ON DELETE CASCADE,
   name TEXT NOT NULL,
   duration INTEGER NOT NULL,
-  "current_time" INTEGER NOT NULL,
+  "current_seconds" INTEGER NOT NULL,
   status TEXT NOT NULL DEFAULT 'STOPPED',
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
@@ -91,9 +91,17 @@ CREATE TABLE IF NOT EXISTS invoices (
   created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
+-- System Metrics History (60 days retention)
+CREATE TABLE IF NOT EXISTS system_metrics_history (
+  id UUID PRIMARY KEY,
+  metric_key TEXT NOT NULL,
+  metric_value FLOAT NOT NULL,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
 -- Performance Indexes
-CREATE INDEX IF NOT EXISTS idx_users_profile_meta_gin ON users USING gin (profile_meta);
-CREATE INDEX IF NOT EXISTS idx_groups_owner ON timer_groups(owner_id);
 CREATE INDEX IF NOT EXISTS idx_timers_user ON timers(user_id);
 CREATE INDEX IF NOT EXISTS idx_participants_group ON participants(group_id);
+CREATE INDEX IF NOT EXISTS idx_participants_mission ON participants(mission_id);
+CREATE INDEX IF NOT EXISTS idx_users_profile_meta_gin ON users USING gin (profile_meta);
 
