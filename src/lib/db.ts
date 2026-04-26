@@ -134,30 +134,28 @@ async function initializeSchema(db: any) {
       name: 'timer_groups',
       createSql: `
         CREATE TABLE IF NOT EXISTS timer_groups (
-          id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-          owner_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          id TEXT PRIMARY KEY,
+          owner_id UUID REFERENCES users(id) ON DELETE CASCADE,
           name TEXT NOT NULL,
-          group_password TEXT NOT NULL,
-          control_mode TEXT NOT NULL DEFAULT 'SHARED',
-          run_mode TEXT NOT NULL DEFAULT 'SIMULTANEOUS',
-          default_timer_mode TEXT NOT NULL DEFAULT 'DOWN',
-          max_time_per_user INTEGER,
+          password TEXT,
+          control_mode TEXT NOT NULL DEFAULT 'INDIVIDUAL',
+          run_mode TEXT NOT NULL DEFAULT 'ONCE',
+          max_time_per_user INTEGER DEFAULT 300,
           num_blocks INTEGER DEFAULT 1,
-          block_duration INTEGER,
+          block_duration INTEGER DEFAULT 300,
           created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
         );
       `,
       columns: [
-        { name: 'id', type: 'UUID' },
+        { name: 'id', type: 'TEXT' },
         { name: 'owner_id', type: 'UUID' },
         { name: 'name', type: 'TEXT' },
-        { name: 'group_password', type: 'TEXT' },
-        { name: 'control_mode', type: 'TEXT', default: "'SHARED'" },
-        { name: 'run_mode', type: 'TEXT', default: "'SIMULTANEOUS'" },
-        { name: 'default_timer_mode', type: 'TEXT', default: "'DOWN'" },
-        { name: 'max_time_per_user', type: 'INTEGER' },
+        { name: 'password', type: 'TEXT' },
+        { name: 'control_mode', type: 'TEXT', default: "'INDIVIDUAL'" },
+        { name: 'run_mode', type: 'TEXT', default: "'ONCE'" },
+        { name: 'max_time_per_user', type: 'INTEGER', default: '300' },
         { name: 'num_blocks', type: 'INTEGER', default: '1' },
-        { name: 'block_duration', type: 'INTEGER' },
+        { name: 'block_duration', type: 'INTEGER', default: '300' },
         { name: 'created_at', type: 'TIMESTAMP WITH TIME ZONE', default: 'CURRENT_TIMESTAMP' }
       ]
     },
@@ -165,30 +163,24 @@ async function initializeSchema(db: any) {
       name: 'timers',
       createSql: `
         CREATE TABLE IF NOT EXISTS timers (
-          id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+          id UUID PRIMARY KEY,
+          group_id TEXT REFERENCES timer_groups(id) ON DELETE CASCADE,
           user_id UUID REFERENCES users(id) ON DELETE CASCADE,
-          group_id UUID REFERENCES timer_groups(id) ON DELETE CASCADE,
           name TEXT NOT NULL,
           duration INTEGER NOT NULL,
-          "current_time" INTEGER NOT NULL,
+          current_time INTEGER NOT NULL,
           status TEXT NOT NULL DEFAULT 'STOPPED',
-          last_started_at TIMESTAMP WITH TIME ZONE,
-          edits_this_month INTEGER DEFAULT 0,
-          created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
           updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
         );
       `,
       columns: [
         { name: 'id', type: 'UUID' },
+        { name: 'group_id', type: 'TEXT' },
         { name: 'user_id', type: 'UUID' },
-        { name: 'group_id', type: 'UUID' },
         { name: 'name', type: 'TEXT' },
         { name: 'duration', type: 'INTEGER' },
         { name: 'current_time', type: 'INTEGER' },
         { name: 'status', type: 'TEXT', default: "'STOPPED'" },
-        { name: 'last_started_at', type: 'TIMESTAMP WITH TIME ZONE' },
-        { name: 'edits_this_month', type: 'INTEGER', default: '0' },
-        { name: 'created_at', type: 'TIMESTAMP WITH TIME ZONE', default: 'CURRENT_TIMESTAMP' },
         { name: 'updated_at', type: 'TIMESTAMP WITH TIME ZONE', default: 'CURRENT_TIMESTAMP' }
       ]
     },
@@ -196,20 +188,20 @@ async function initializeSchema(db: any) {
       name: 'participants',
       createSql: `
         CREATE TABLE IF NOT EXISTS participants (
-          id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-          group_id UUID NOT NULL REFERENCES timer_groups(id) ON DELETE CASCADE,
+          id UUID PRIMARY KEY,
+          group_id TEXT REFERENCES timer_groups(id) ON DELETE CASCADE,
+          timer_id UUID REFERENCES timers(id) ON DELETE SET NULL,
           name TEXT NOT NULL,
           photo_url TEXT,
-          timer_id UUID REFERENCES timers(id),
           joined_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
         );
       `,
       columns: [
         { name: 'id', type: 'UUID' },
-        { name: 'group_id', type: 'UUID' },
+        { name: 'group_id', type: 'TEXT' },
+        { name: 'timer_id', type: 'UUID' },
         { name: 'name', type: 'TEXT' },
         { name: 'photo_url', type: 'TEXT' },
-        { name: 'timer_id', type: 'UUID' },
         { name: 'joined_at', type: 'TIMESTAMP WITH TIME ZONE', default: 'CURRENT_TIMESTAMP' }
       ]
     },
@@ -217,19 +209,21 @@ async function initializeSchema(db: any) {
       name: 'audit_logs',
       createSql: `
         CREATE TABLE IF NOT EXISTS audit_logs (
-          id SERIAL PRIMARY KEY,
-          admin_id UUID NOT NULL REFERENCES users(id),
+          id UUID PRIMARY KEY,
+          user_id UUID REFERENCES users(id) ON DELETE SET NULL,
           action TEXT NOT NULL,
-          target_id TEXT,
+          entity_type TEXT NOT NULL,
+          entity_id TEXT,
           details JSONB,
           created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
         );
       `,
       columns: [
-        { name: 'id', type: 'SERIAL' },
-        { name: 'admin_id', type: 'UUID' },
+        { name: 'id', type: 'UUID' },
+        { name: 'user_id', type: 'UUID' },
         { name: 'action', type: 'TEXT' },
-        { name: 'target_id', type: 'TEXT' },
+        { name: 'entity_type', type: 'TEXT' },
+        { name: 'entity_id', type: 'TEXT' },
         { name: 'details', type: 'JSONB' },
         { name: 'created_at', type: 'TIMESTAMP WITH TIME ZONE', default: 'CURRENT_TIMESTAMP' }
       ]
@@ -238,13 +232,11 @@ async function initializeSchema(db: any) {
       name: 'invoices',
       createSql: `
         CREATE TABLE IF NOT EXISTS invoices (
-          id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-          user_id UUID NOT NULL REFERENCES users(id),
-          stripe_invoice_id TEXT UNIQUE,
+          id UUID PRIMARY KEY,
+          user_id UUID REFERENCES users(id) ON DELETE CASCADE,
           amount_total INTEGER NOT NULL,
           currency TEXT NOT NULL,
           status TEXT NOT NULL,
-          invoice_pdf TEXT,
           hosted_invoice_url TEXT,
           created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
         );
@@ -252,11 +244,9 @@ async function initializeSchema(db: any) {
       columns: [
         { name: 'id', type: 'UUID' },
         { name: 'user_id', type: 'UUID' },
-        { name: 'stripe_invoice_id', type: 'TEXT' },
         { name: 'amount_total', type: 'INTEGER' },
         { name: 'currency', type: 'TEXT' },
         { name: 'status', type: 'TEXT' },
-        { name: 'invoice_pdf', type: 'TEXT' },
         { name: 'hosted_invoice_url', type: 'TEXT' },
         { name: 'created_at', type: 'TIMESTAMP WITH TIME ZONE', default: 'CURRENT_TIMESTAMP' }
       ]
@@ -390,8 +380,8 @@ async function initializeSchema(db: any) {
     { table: 'timers', sql: 'ALTER TABLE timers ADD CONSTRAINT fk_timers_group FOREIGN KEY (group_id) REFERENCES timer_groups(id) ON DELETE CASCADE' },
     { table: 'participants', sql: 'ALTER TABLE participants ADD CONSTRAINT fk_participants_group FOREIGN KEY (group_id) REFERENCES timer_groups(id) ON DELETE CASCADE' },
     { table: 'participants', sql: 'ALTER TABLE participants ADD CONSTRAINT fk_participants_timer FOREIGN KEY (timer_id) REFERENCES timers(id) ON DELETE SET NULL' },
-    { table: 'audit_logs', sql: 'ALTER TABLE audit_logs ADD CONSTRAINT fk_audit_admin FOREIGN KEY (admin_id) REFERENCES users(id)' },
-    { table: 'invoices', sql: 'ALTER TABLE invoices ADD CONSTRAINT fk_invoices_user FOREIGN KEY (user_id) REFERENCES users(id)' }
+    { table: 'audit_logs', sql: 'ALTER TABLE audit_logs ADD CONSTRAINT fk_audit_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL' },
+    { table: 'invoices', sql: 'ALTER TABLE invoices ADD CONSTRAINT fk_invoices_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE' }
   ];
 
   for (const constraint of finalConstraints) {

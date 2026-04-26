@@ -403,7 +403,7 @@ async function startServer() {
     try {
       if (!req.user) return res.sendStatus(401);
       await db.run(
-        "INSERT INTO timer_groups (id, owner_id, name, group_password, control_mode, run_mode, max_time_per_user, num_blocks, block_duration) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO timer_groups (id, owner_id, name, password, control_mode, run_mode, max_time_per_user, num_blocks, block_duration) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
         [groupId, req.user.id, name, password, controlMode, runMode, maxTimePerUser, numBlocks, blockDuration]
       );
       res.status(201).json({ id: groupId });
@@ -437,7 +437,7 @@ async function startServer() {
     const { groupId, password, participantName, photoUrl } = req.body;
     try {
       const group = await db.get("SELECT * FROM timer_groups WHERE id = ?", [groupId]);
-      if (!group || group.group_password !== password) {
+      if (!group || group.password !== password) {
         return res.status(401).json({ error: "ID de grupo ou password incorretos" });
       }
 
