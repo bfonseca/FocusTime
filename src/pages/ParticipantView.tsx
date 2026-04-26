@@ -4,7 +4,9 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { io, Socket } from 'socket.io-client';
 import { Timer } from '../components/Timer';
 import { motion, AnimatePresence } from 'motion/react';
-import { Users, User, ArrowLeft, Maximize2, Minimize2 } from 'lucide-react';
+import { Users, User, ArrowLeft, Maximize2, Minimize2, Play } from 'lucide-react';
+import { audioEngine } from '../services/AudioEngine';
+import { bluetoothService } from '../services/BluetoothService';
 
 export function ParticipantView() {
   const { groupId } = useParams();
@@ -14,13 +16,15 @@ export function ParticipantView() {
   const [participants, setParticipants] = useState<any[]>([]);
   const [myTimerId, setMyTimerId] = useState(sessionStorage.getItem('timer_id'));
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [audioGateActive, setAudioGateActive] = useState(true);
+  const [bpm, setBpm] = useState<number | null>(null);
 
   useEffect(() => {
     const newSocket = io();
     setSocket(newSocket);
     
     if (groupId) {
-      newSocket.emit('join-group', groupId);
+      newSocket.emit('join-group', { groupId });
       
       const fetchGroupData = async () => {
         try {
@@ -40,12 +44,21 @@ export function ParticipantView() {
 
     newSocket.on('timer-synced', (data: any) => {
       setParticipants(prev => prev.map(p => 
-        p.id === data.timerId ? { ...p, currentTime: data.currentTime, status: data.status } : p
+        p.timerId === data.timerId ? { ...p, currentTime: data.currentTime, status: data.status } : p
       ));
+
+      // Audio Sync Logic
+      if (data.status === 'RUNNING') {
+        audioEngine.startNoise('brown');
+      } else if (data.status === 'STOPPED' || data.status === 'PAUSED') {
+        audioEngine.stopAll();
+      }
     });
 
     return () => {
       newSocket.disconnect();
+      audioEngine.stopAll();
+      bluetoothService.disconnect();
     };
   }, [groupId]);
 
@@ -61,12 +74,40 @@ export function ParticipantView() {
     }
   };
 
+  const handleAudioGate = async () => {
+    await audioEngine.init();
+    setAudioGateActive(false);
+  };
+
   const myParticipant = participants.find(p => p.timerId === myTimerId) || participants[0];
 
   if (!myParticipant) return <div className="text-text-primary p-10 bg-bg-primary h-screen italic font-medium flex items-center justify-center">A sincronizar sessão...</div>;
 
   return (
     <div className="min-h-screen bg-bg-secondary text-text-primary flex flex-col overflow-hidden font-sans">
+      {/* Audio Gate Overlay */}
+      <AnimatePresence>
+        {audioGateActive && (
+          <motion.div 
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[100] bg-black flex flex-col items-center justify-center p-10 text-center"
+          >
+            <div className="w-24 h-24 bg-white/10 rounded-full flex items-center justify-center mb-8 animate-pulse">
+              <Play className="w-10 h-10 text-white fill-current" />
+            </div>
+            <h2 className="text-4xl font-black text-white mb-4 uppercase tracking-tighter italic">Motor Sensorial iLeve</h2>
+            <p className="text-zinc-500 max-w-sm mb-12 font-medium">Ativa o som binaural e o feedback tátil de alta fidelidade para esta missão.</p>
+            <button 
+              onClick={handleAudioGate}
+              className="px-12 py-6 bg-white text-black rounded-full font-black uppercase tracking-widest hover:scale-105 transition-transform shadow-2xl shadow-white/10"
+            >
+              Ativar Experiência
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
       {/* Header Bar (Theme Style) */}
       <header className="h-16 border-b border-border-subtle flex items-center justify-between px-8 bg-white/80 backdrop-blur-md sticky top-0 z-10">
         <div className="flex items-center gap-6">

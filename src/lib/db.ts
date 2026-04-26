@@ -131,11 +131,39 @@ async function initializeSchema(db: any) {
       ]
     },
     {
+      name: 'missions',
+      createSql: `
+        CREATE TABLE IF NOT EXISTS missions (
+          id TEXT PRIMARY KEY,
+          owner_id UUID REFERENCES users(id) ON DELETE CASCADE,
+          name TEXT NOT NULL,
+          description TEXT,
+          password TEXT,
+          timer_settings JSONB DEFAULT '{"mode": "DOWN", "type": "SIMULTANEOUS"}'::jsonb,
+          timer_value INTEGER DEFAULT 300,
+          status TEXT DEFAULT 'ACTIVE',
+          created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+        );
+      `,
+      columns: [
+        { name: 'id', type: 'TEXT' },
+        { name: 'owner_id', type: 'UUID' },
+        { name: 'name', type: 'TEXT' },
+        { name: 'description', type: 'TEXT' },
+        { name: 'password', type: 'TEXT' },
+        { name: 'timer_settings', type: 'JSONB', default: "'{\"mode\": \"DOWN\", \"type\": \"SIMULTANEOUS\"}'" },
+        { name: 'timer_value', type: 'INTEGER', default: '300' },
+        { name: 'status', type: 'TEXT', default: "'ACTIVE'" },
+        { name: 'created_at', type: 'TIMESTAMP WITH TIME ZONE', default: 'CURRENT_TIMESTAMP' }
+      ]
+    },
+    {
       name: 'timer_groups',
       createSql: `
         CREATE TABLE IF NOT EXISTS timer_groups (
           id TEXT PRIMARY KEY,
           owner_id UUID REFERENCES users(id) ON DELETE CASCADE,
+          mission_id TEXT REFERENCES missions(id) ON DELETE SET NULL,
           name TEXT NOT NULL,
           password TEXT,
           control_mode TEXT NOT NULL DEFAULT 'INDIVIDUAL',
@@ -149,6 +177,7 @@ async function initializeSchema(db: any) {
       columns: [
         { name: 'id', type: 'TEXT' },
         { name: 'owner_id', type: 'UUID' },
+        { name: 'mission_id', type: 'TEXT' },
         { name: 'name', type: 'TEXT' },
         { name: 'password', type: 'TEXT' },
         { name: 'control_mode', type: 'TEXT', default: "'INDIVIDUAL'" },
@@ -191,6 +220,7 @@ async function initializeSchema(db: any) {
           id UUID PRIMARY KEY,
           group_id TEXT REFERENCES timer_groups(id) ON DELETE CASCADE,
           timer_id UUID REFERENCES timers(id) ON DELETE SET NULL,
+          mission_id TEXT REFERENCES missions(id) ON DELETE SET NULL,
           name TEXT NOT NULL,
           photo_url TEXT,
           joined_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
@@ -200,6 +230,7 @@ async function initializeSchema(db: any) {
         { name: 'id', type: 'UUID' },
         { name: 'group_id', type: 'TEXT' },
         { name: 'timer_id', type: 'UUID' },
+        { name: 'mission_id', type: 'TEXT' },
         { name: 'name', type: 'TEXT' },
         { name: 'photo_url', type: 'TEXT' },
         { name: 'joined_at', type: 'TIMESTAMP WITH TIME ZONE', default: 'CURRENT_TIMESTAMP' }
@@ -400,7 +431,9 @@ async function initializeSchema(db: any) {
   const performanceIndexes = [
     'CREATE INDEX IF NOT EXISTS idx_groups_owner ON timer_groups(owner_id)',
     'CREATE INDEX IF NOT EXISTS idx_timers_user ON timers(user_id)',
-    'CREATE INDEX IF NOT EXISTS idx_users_profile_meta_gin ON users USING gin (profile_meta)'
+    'CREATE INDEX IF NOT EXISTS idx_users_profile_meta_gin ON users USING gin (profile_meta)',
+    'CREATE INDEX IF NOT EXISTS idx_participants_group ON participants(group_id)',
+    'CREATE INDEX IF NOT EXISTS idx_participants_mission ON participants(mission_id)'
   ];
 
   for (const idxSql of performanceIndexes) {

@@ -18,10 +18,24 @@ CREATE TABLE IF NOT EXISTS users (
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
+-- Missions table
+CREATE TABLE IF NOT EXISTS missions (
+  id TEXT PRIMARY KEY,
+  owner_id UUID REFERENCES users(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  description TEXT,
+  password TEXT,
+  timer_settings JSONB DEFAULT '{"mode": "DOWN", "type": "SIMULTANEOUS"}'::jsonb,
+  timer_value INTEGER DEFAULT 300,
+  status TEXT DEFAULT 'ACTIVE',
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
 -- Groups table
 CREATE TABLE IF NOT EXISTS timer_groups (
   id TEXT PRIMARY KEY,
   owner_id UUID REFERENCES users(id) ON DELETE CASCADE,
+  mission_id TEXT REFERENCES missions(id) ON DELETE SET NULL,
   name TEXT NOT NULL,
   password TEXT,
   control_mode TEXT NOT NULL DEFAULT 'INDIVIDUAL',
@@ -49,6 +63,7 @@ CREATE TABLE IF NOT EXISTS participants (
   id UUID PRIMARY KEY,
   group_id TEXT REFERENCES timer_groups(id) ON DELETE CASCADE,
   timer_id UUID REFERENCES timers(id) ON DELETE SET NULL,
+  mission_id TEXT REFERENCES missions(id) ON DELETE SET NULL,
   name TEXT NOT NULL,
   photo_url TEXT,
   joined_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP

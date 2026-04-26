@@ -5,6 +5,8 @@ import { Server } from "socket.io";
 import { createServer as createViteServer } from "vite";
 import path from "path";
 import v8 from "v8";
+import os from "os";
+import fs from "fs";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { getDb, getDbType } from "./src/lib/db.js";
@@ -259,22 +261,100 @@ async function startServer() {
       await db.get("SELECT 1");
       const dbLatency = Date.now() - dbStart;
 
-      const dbStats = await db.get("SELECT count(*) as count FROM users");
+      // Usage Metrics
+      const individuals = await db.get(`
+        SELECT 
+          COUNT(*) as registered,
+          COUNT(*) FILTER (WHERE updated_at > NOW() - INTERVAL '1 hour') as active_sessions,
+          (SELECT COUNT(*) FROM timers t JOIN users u ON t.user_id = u.id WHERE u.user_type = 'INDIVIDUAL' AND t.status = 'RUNNING') as active_timers
+        FROM users WHERE user_type = 'INDIVIDUAL'
+      `);
+
+      const companies = await db.get(`
+        SELECT 
+          COUNT(*) as registered,
+          COUNT(*) FILTER (WHERE updated_at > NOW() - INTERVAL '1 hour') as active_sessions,
+          (SELECT COUNT(*) FROM timers t JOIN users u ON t.user_id = u.id WHERE (u.user_type = 'PRO' OR u.user_type = 'BUSINESS') AND t.status = 'RUNNING' AND t.id NOT IN (SELECT timer_id FROM participants WHERE timer_id IS NOT NULL)) as active_solo_timers,
+          (SELECT COUNT(*) FROM timer_groups WHERE mission_id IS NULL) as active_solo_groups,
+          (SELECT COUNT(*) FROM participants p JOIN timer_groups g ON p.group_id = g.id WHERE g.mission_id IS NULL) as active_solo_participants
+        FROM users WHERE user_type IN ('PRO', 'BUSINESS', 'EMPRESA')
+      `);
+
+      const missions = await db.get(`
+        SELECT 
+          COUNT(*) as created,
+          COUNT(*) FILTER (WHERE status = 'ACTIVE') as active,
+          (SELECT COUNT(*) FROM timer_groups WHERE mission_id IS NOT NULL) as groups_in_missions,
+          (SELECT COUNT(*) FROM participants WHERE mission_id IS NOT NULL) as participants_in_missions
+        FROM missions WHERE status != 'DELETED'
+      `);
+
+      const accumulated = await db.get(`SELECT SUM(current_time) as total_time FROM timers`);
+
       const memoryUsage = process.memoryUsage();
       const cpuUsage = process.cpuUsage();
       
+      // Disk usage (fallback for non-linux/older node)
+      let diskInfo = { used: "0GB", total: "0GB" };
+      try {
+        if (typeof fs.statfsSync === 'function') {
+          const stats = fs.statfsSync('/');
+          const totalBytes = stats.blocks * stats.bsize;
+          const freeBytes = stats.bfree * stats.bsize;
+          const usedBytes = totalBytes - freeBytes;
+          diskInfo = {
+            used: Math.round(usedBytes / 1024 / 1024 / 1024) + "GB",
+            total: Math.round(totalBytes / 1024 / 1024 / 1024) + "GB"
+          };
+        }
+      } catch (e) {
+        // ignore
+      }
+
       const metrics = {
+        statusLine: {
+          nodeVersion: process.version,
+          os: `${os.type()} ${os.release()}`,
+          disk: diskInfo,
+          ram: {
+            used: Math.round((os.totalmem() - os.freemem()) / 1024 / 1024 / 1024 * 10) / 10 + "GB",
+            total: Math.round(os.totalmem() / 1024 / 1024 / 1024 * 10) / 10 + "GB"
+          }
+        },
         memory: {
           rss: Math.round(memoryUsage.rss / 1024 / 1024) + "MB",
           heapUsed: Math.round(memoryUsage.heapUsed / 1024 / 1024) + "MB",
           heapTotal: Math.round(memoryUsage.heapTotal / 1024 / 1024) + "MB",
           heapLimit: Math.round(v8.getHeapStatistics().heap_size_limit / 1024 / 1024) + "MB",
         },
+        usage: {
+          individuals: {
+            registered: individuals?.registered || 0,
+            activeSessions: individuals?.active_sessions || 0,
+            activeTimers: individuals?.active_timers || 0
+          },
+          companies: {
+            registered: companies?.registered || 0,
+            activeSessions: companies?.active_sessions || 0,
+            activeSoloTimers: companies?.active_solo_timers || 0,
+            activeSoloGroups: companies?.active_solo_groups || 0,
+            activeSoloParticipants: companies?.active_solo_participants || 0
+          },
+          missions: {
+            created: missions?.created || 0,
+            active: missions?.active || 0,
+            groups: missions?.groups_in_missions || 0,
+            participants: missions?.participants_in_missions || 0
+          },
+          accumulated: {
+            totalTime: Math.round((accumulated?.total_time || 0) / 3600) + "h"
+          }
+        },
         uptime: Math.round(process.uptime()) + "s",
         nodeVersion: process.version,
         platform: process.platform,
         dbStatus: getDbType(),
-        totalUsers: dbStats?.count || 0,
+        totalUsers: (individuals?.registered || 0) + (companies?.registered || 0),
         pid: process.pid,
         cwd: process.cwd(),
         execPath: process.execPath,
@@ -385,7 +465,52 @@ async function startServer() {
     }
   });
 
-  // Groups: Create
+  // Missions API
+  apiRouter.post("/missions", authenticateToken, async (req: AuthRequest, res) => {
+    const { name, description, password, timerSettings, timerValue } = req.body;
+    try {
+      if (!req.user) return res.sendStatus(401);
+      const missionId = "MIS-" + Math.random().toString(36).substring(2, 8).toUpperCase();
+      await db.run(
+        "INSERT INTO missions (id, owner_id, name, description, password, timer_settings, timer_value) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        [missionId, req.user.id, name, description, password, JSON.stringify(timerSettings || { mode: "DOWN", type: "SIMULTANEOUS" }), timerValue || 300]
+      );
+      res.status(201).json({ id: missionId });
+    } catch (error) {
+      res.status(500).json({ error: "Erro ao criar missão" });
+    }
+  });
+
+  apiRouter.get("/missions", authenticateToken, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) return res.sendStatus(401);
+      const missions = await db.all("SELECT * FROM missions WHERE owner_id = ?", [req.user.id]);
+      res.json(missions);
+    } catch (error) {
+      res.status(500).json({ error: "Erro ao listar missões" });
+    }
+  });
+
+  // Groups in Mission
+  apiRouter.get("/missions/:missionId/leaderboard", authenticateToken, async (req, res) => {
+    const { missionId } = req.params;
+    try {
+      const stats = await db.all(`
+        SELECT g.name as groupName, COUNT(p.id) as participantCount, 
+               AVG(t.current_time) as avgTime, MIN(t.current_time) as minTime
+        FROM timer_groups g
+        LEFT JOIN participants p ON g.id = p.group_id
+        LEFT JOIN timers t ON p.timer_id = t.id
+        WHERE g.mission_id = ?
+        GROUP BY g.id
+      `, [missionId]);
+      res.json(stats);
+    } catch (error) {
+      res.status(500).json({ error: "Erro ao obter leaderboard" });
+    }
+  });
+
+  // Groups: Create (updated for sessions/missions)
   apiRouter.post("/groups", authenticateToken, validateTierLimits, async (req: AuthRequest, res) => {
     const { name, password, controlMode, runMode, maxTimePerUser, numBlocks, blockDuration } = req.body;
     
@@ -402,12 +527,28 @@ async function startServer() {
 
     try {
       if (!req.user) return res.sendStatus(401);
+
+      let finalControlMode = controlMode;
+      let finalRunMode = runMode;
+      let finalMaxTime = maxTimePerUser;
+
+      const missionId = req.body.missionId;
+      if (missionId) {
+        const mission = await db.get("SELECT timer_settings, timer_value FROM missions WHERE id = ?", [missionId]);
+        if (mission) {
+          const settings = typeof mission.timer_settings === 'string' ? JSON.parse(mission.timer_settings) : mission.timer_settings;
+          finalControlMode = settings.type === 'SIMULTANEOUS' ? 'SHARED' : 'INDIVIDUAL';
+          finalMaxTime = mission.timer_value;
+        }
+      }
+
       await db.run(
-        "INSERT INTO timer_groups (id, owner_id, name, password, control_mode, run_mode, max_time_per_user, num_blocks, block_duration) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        [groupId, req.user.id, name, password, controlMode, runMode, maxTimePerUser, numBlocks, blockDuration]
+        "INSERT INTO timer_groups (id, owner_id, mission_id, name, password, control_mode, run_mode, max_time_per_user, num_blocks, block_duration) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        [groupId, req.user.id, missionId || null, name, password, finalControlMode, finalRunMode || 'ONCE', finalMaxTime, numBlocks || 1, blockDuration || 300]
       );
       res.status(201).json({ id: groupId });
     } catch (error) {
+      console.error("Error creating group:", error);
       res.status(500).json({ error: "Erro ao criar grupo" });
     }
   });
@@ -467,15 +608,35 @@ async function startServer() {
   io.on("connection", (socket) => {
     console.log("Client connected:", socket.id);
 
-    socket.on("join-group", (groupId) => {
+    socket.on("join-group", (data) => {
+      const groupId = typeof data === 'string' ? data : data.groupId;
+      const missionId = typeof data === 'object' ? data.missionId : null;
+      
       socket.join(`group:${groupId}`);
-      console.log(`Socket ${socket.id} joined group:${groupId}`);
+      if (missionId) {
+        socket.join(`mission:${missionId}`);
+      }
+      console.log(`Socket ${socket.id} joined group:${groupId} ${missionId ? `(mission:${missionId})` : ''}`);
     });
 
     socket.on("timer-update", (data) => {
-      // Broadcast timer changes to the room
-      const { groupId, timerId, currentTime, status } = data;
-      socket.to(`group:${groupId}`).emit("timer-synced", { timerId, currentTime, status });
+      const { groupId, missionId, timerId, currentTime, status } = data;
+      const syncData = { 
+        timerId, 
+        currentTime, 
+        status, 
+        serverTimestamp: Date.now() 
+      };
+
+      socket.to(`group:${groupId}`).emit("timer-synced", syncData);
+      
+      if (missionId) {
+        // Also sync to mission room for centralized monitoring
+        socket.to(`mission:${missionId}`).emit("mission-update", { 
+          groupId, 
+          ...syncData 
+        });
+      }
     });
 
     socket.on("disconnect", () => {

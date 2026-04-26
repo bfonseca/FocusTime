@@ -2,12 +2,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Play, Pause, Square, SkipForward } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { clsx, type ClassValue } from 'clsx';
-import { twMerge } from 'tailwind-merge';
-
-function cn(...inputs: ClassValue[]) {
-  return twMerge(clsx(inputs));
-}
+import { cn } from '../lib/utils';
 
 interface TimerProps {
   id: string;
@@ -39,6 +34,12 @@ export function Timer({ id, name, duration, currentTime: initialTime, status: in
             clearInterval(intervalRef.current!);
             setStatus('STOPPED');
             onUpdate?.({ id, currentTime: 0, status: 'STOPPED' });
+            
+            // Sensorial Sync Feedback (Vibration)
+            if ('navigator' in window && navigator.vibrate) {
+              navigator.vibrate([200, 100, 200]);
+            }
+            
             return 0;
           }
           const next = prev - 1;
@@ -99,11 +100,32 @@ export function Timer({ id, name, duration, currentTime: initialTime, status: in
      );
   }
 
+  const isFinished = timeLeft === 0;
+
   return (
     <div className={cn(
-      "flex flex-col items-center justify-center transition-all duration-300",
-      isLarge ? "bg-transparent text-text-primary" : "bg-bg-secondary border border-border-subtle rounded-3xl p-6 shadow-sm w-48 h-48"
+      "flex flex-col items-center justify-center transition-all duration-300 relative",
+      isLarge ? "bg-transparent text-text-primary" : "bg-bg-secondary border border-border-subtle rounded-3xl p-6 shadow-sm w-48 h-48",
+      isFinished && status === 'STOPPED' && isLarge && "animate-pulse"
     )}>
+      {isFinished && isLarge && (
+        <motion.div 
+          initial={{ opacity: 0, scale: 0.8 }}
+          animate={{ opacity: [0.1, 0.3, 0.1], scale: [1, 1.2, 1] }}
+          transition={{ repeat: Infinity, duration: 2 }}
+          className="absolute inset-0 bg-red-500 rounded-full blur-[60px] -z-10"
+        />
+      )}
+
+      {isFinished && isLarge && (
+        <motion.div 
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="bg-black text-[#D1FF00] px-4 py-2 rounded-full text-[10px] font-black uppercase tracking-widest mb-4 animate-bounce"
+        >
+          Cria o teu cronómetro na iLeve
+        </motion.div>
+      )}
       <span className={cn(
         "font-bold uppercase tracking-[0.2em] mb-4 text-[11px]",
         isLarge ? "text-text-secondary" : "text-text-secondary"
