@@ -108,32 +108,37 @@ async function startServer() {
     }
   };
 
-  initDb();
-
-  // Background Job: Persist System Metrics every 15 minutes for heartbeat tracking
-  setInterval(async () => {
-    const database = await getDb();
-    if (!database) return;
-    try {
-      const memoryUsage = process.memoryUsage();
-      const heapUsedMB = Math.round(memoryUsage.heapUsed / 1024 / 1024);
-      const start = Date.now();
-      await database.get("SELECT 1");
-      const dbLatency = Date.now() - start;
-      await database.run(
-        "INSERT INTO system_metrics_history (id, metric_key, metric_value) VALUES (?, ?, ?), (?, ?, ?), (?, ?, ?)",
-        [
-          uuidv4(), "db_latency", dbLatency, 
-          uuidv4(), "heap_used", heapUsedMB,
-          uuidv4(), "heartbeat", 1 // 1 = healthy
-        ]
-      );
-      // Maintenance: Remove data older than 60 days
-      await database.run("DELETE FROM system_metrics_history WHERE created_at < NOW() - INTERVAL '60 days'");
-    } catch (error) {
-      console.error("❌ [JOB] Erro ao persistir métricas de background:", error);
-    }
-  }, 1 * 60 * 1000);
+  initDb().then(() => {
+    // Background Job: Persist System Metrics every 1 minute for heartbeat tracking
+    // We only start this AFTER successful init to avoid DNS resolution issues at startup
+    setInterval(async () => {
+      if (!db) return;
+      try {
+        const memoryUsage = process.memoryUsage();
+        const heapUsedMB = Math.round(memoryUsage.heapUsed / 1024 / 1024);
+        const start = Date.now();
+        await db.get("SELECT 1");
+        const dbLatency = Date.now() - start;
+        await db.run(
+          "INSERT INTO system_metrics_history (id, metric_key, metric_value) VALUES (?, ?, ?), (?, ?, ?), (?, ?, ?)",
+          [
+            uuidv4(), "db_latency", dbLatency, 
+            uuidv4(), "heap_used", heapUsedMB,
+            uuidv4(), "heartbeat", 1 // 1 = healthy
+          ]
+        );
+        // Maintenance: Remove data older than 60 days
+        await db.run("DELETE FROM system_metrics_history WHERE created_at < NOW() - INTERVAL '60 days'");
+      } catch (error: any) {
+        // Silently handle transient connection errors in background job to avoid log spamming
+        if (error.message && (error.message.includes('EAI_AGAIN') || error.message.includes('ECONNREFUSED'))) {
+          // Skip logging if it's just a transient connection issue
+          return;
+        }
+        console.error("❌ [JOB] Erro ao persistir métricas de background:", error);
+      }
+    }, 1 * 60 * 1000);
+  });
 
   const checkDb = (req: express.Request, res: express.Response, next: express.NextFunction) => {
     if (!db) {
@@ -490,7 +495,18 @@ async function startServer() {
         JWT_SECRET,
         { expiresIn: "24h" }
       );
-      res.json({ token, user: { id: user.id, email: user.email, fullName: profile.fullName, role: user.role, tier: user.tier, userType: user.user_type } });
+      res.json({ 
+        token, 
+        user: { 
+          id: user.id, 
+          email: user.email, 
+          fullName: profile.fullName, 
+          profile_meta: profile,
+          role: user.role, 
+          tier: user.tier, 
+          userType: user.user_type 
+        } 
+      });
     } catch (error: any) {
       console.error("Login error:", error.message);
       res.status(500).json({ error: "Erro ao fazer login" });
@@ -543,7 +559,18 @@ async function startServer() {
         [JSON.stringify(newMeta), req.user.id]
       );
       
-      res.json({ success: true, profile_meta: newMeta });
+      const updatedUser = await db.get("SELECT id, email, tier, user_type, role, profile_meta FROM users WHERE id = ?", [req.user.id]);
+      const profile = mergeProfile(updatedUser.profile_meta);
+      
+      res.json({
+        id: updatedUser.id,
+        email: updatedUser.email,
+        fullName: profile.fullName,
+        profile_meta: profile,
+        tier: updatedUser.tier,
+        userType: updatedUser.user_type,
+        role: updatedUser.role
+      });
     } catch (error) {
       res.status(500).json({ error: "Erro ao atualizar perfil" });
     }
