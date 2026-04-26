@@ -32,6 +32,10 @@ const DEFAULT_PROFILE_META = {
   avatarUrl: null
 };
 
+function generateShortId(length = 6) {
+  return Math.random().toString(36).substring(2, 2 + length).toUpperCase();
+}
+
 function mergeProfile(profileMeta: any) {
   let meta = profileMeta;
   if (typeof profileMeta === 'string') {
@@ -40,6 +44,8 @@ function mergeProfile(profileMeta: any) {
     } catch {
       meta = {};
     }
+  } else if (profileMeta && typeof profileMeta === 'object') {
+    meta = profileMeta;
   }
   return { ...DEFAULT_PROFILE_META, ...(meta || {}) };
 }
@@ -75,15 +81,6 @@ interface AuthRequest extends express.Request {
     tier: string;
     userType: string;
   };
-}
-
-function generateShortId(length = 8) {
-  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-  let result = '';
-  for (let i = 0; i < length; i++) {
-    result += chars.charAt(Math.floor(Math.random() * chars.length));
-  }
-  return result;
 }
 
 async function startServer() {
@@ -521,6 +518,123 @@ async function startServer() {
     }
   });
 
+  // Administration endpoints for Tiers
+  apiRouter.get("/admin/tiers", checkAuth, checkSuperAdmin, async (req, res) => {
+    try {
+      const tiers = await db.all("SELECT * FROM tiers ORDER BY created_at ASC");
+      res.json(tiers);
+    } catch (error) {
+      res.status(500).json({ error: "Erro ao listar tiers" });
+    }
+  });
+
+  apiRouter.post("/admin/tiers", checkAuth, checkSuperAdmin, async (req, res) => {
+    try {
+      const { name, slug, description, timer_limit, feature_flags } = req.body;
+      const id = uuidv4();
+      await db.run(
+        "INSERT INTO tiers (id, name, slug, description, timer_limit, feature_flags) VALUES (?, ?, ?, ?, ?, ?)",
+        [id, name, slug, description, timer_limit, JSON.stringify(feature_flags || {})]
+      );
+      res.json({ id, name, slug, description, timer_limit });
+    } catch (error) {
+      res.status(500).json({ error: "Erro ao criar tier" });
+    }
+  });
+
+  apiRouter.put("/admin/tiers/:id", checkAuth, checkSuperAdmin, async (req, res) => {
+    try {
+      const { name, slug, description, timer_limit, feature_flags, is_active } = req.body;
+      await db.run(
+        "UPDATE tiers SET name = ?, slug = ?, description = ?, timer_limit = ?, feature_flags = ?, is_active = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+        [name, slug, description, timer_limit, JSON.stringify(feature_flags || {}), is_active, req.params.id]
+      );
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Erro ao atualizar tier" });
+    }
+  });
+
+  apiRouter.delete("/admin/tiers/:id", checkAuth, checkSuperAdmin, async (req, res) => {
+    try {
+      const tierId = req.params.id;
+      const tier = await db.get("SELECT slug FROM tiers WHERE id = ?", [tierId]);
+      
+      // Check if any user is using this tier
+      const usersWithTier = await db.get("SELECT COUNT(*) as count FROM users WHERE tier = ?", [tier.slug]);
+      
+      if (parseInt(usersWithTier.count) > 0) {
+        // Soft delete (deactivate)
+        await db.run("UPDATE tiers SET is_active = FALSE WHERE id = ?", [tierId]);
+        return res.json({ message: "Tier desativado (em uso por utilizadores)" });
+      } else {
+        // Hard delete
+        await db.run("DELETE FROM tiers WHERE id = ?", [tierId]);
+        return res.json({ message: "Tier removido com sucesso" });
+      }
+    } catch (error) {
+      res.status(500).json({ error: "Erro ao remover tier" });
+    }
+  });
+
+  apiRouter.post("/admin/tiers/:id/duplicate", checkAuth, checkSuperAdmin, async (req, res) => {
+    try {
+      const original = await db.get("SELECT * FROM tiers WHERE id = ?", [req.params.id]);
+      if (!original) return res.status(404).json({ error: "Tier não encontrado" });
+
+      const id = uuidv4();
+      const newSlug = `${original.slug}-copy-${generateShortId(4)}`;
+      const newName = `${original.name} (Cópia)`;
+      
+      await db.run(
+        "INSERT INTO tiers (id, name, slug, description, timer_limit, feature_flags) VALUES (?, ?, ?, ?, ?, ?)",
+        [id, newName, newSlug, original.description, original.timer_limit, JSON.stringify(original.feature_flags)]
+      );
+      
+      const duplicated = await db.get("SELECT * FROM tiers WHERE id = ?", [id]);
+      res.json(duplicated);
+    } catch (error) {
+      res.status(500).json({ error: "Erro ao duplicar tier" });
+    }
+  });
+
+  // User details for Admin modal
+  apiRouter.get("/admin/users/:id/details", checkAuth, checkSuperAdmin, async (req, res) => {
+    try {
+      const user = await db.get("SELECT id, email, tier, user_type, role, profile_meta, created_at FROM users WHERE id = ?", [req.params.id]);
+      if (!user) return res.status(404).json({ error: "Utilizador não encontrado" });
+
+      const profile = mergeProfile(user.profile_meta);
+      
+      const timersCount = await db.get('SELECT COUNT(*) as count FROM timers WHERE user_id = ?', [user.id]);
+      const tierInfo = await db.get('SELECT * FROM tiers WHERE slug = ?', [user.tier]);
+
+      res.json({
+        ...user,
+        profile,
+        stats: {
+          timers_count: parseInt(timersCount.count),
+          timer_limit: tierInfo?.timer_limit || 10
+        }
+      });
+    } catch (error) {
+      res.status(500).json({ error: "Erro ao obter detalhes do utilizador" });
+    }
+  });
+
+  apiRouter.put("/admin/users/:id/update-role-tier", checkAuth, checkSuperAdmin, async (req, res) => {
+    try {
+      const { tier, userType, role } = req.body;
+      await db.run(
+        "UPDATE users SET tier = ?, user_type = ?, role = ? WHERE id = ?",
+        [tier, userType, role, req.params.id]
+      );
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Erro ao atualizar utilizador" });
+    }
+  });
+
   // Get User Profile
   apiRouter.get("/auth/me", authenticateToken, async (req: AuthRequest, res) => {
     try {
@@ -552,7 +666,14 @@ async function startServer() {
       const user = await db.get("SELECT profile_meta FROM users WHERE id = ?", [req.user.id]);
       if (!user) return res.status(404).json({ error: "Utilizador não encontrado" });
       
-      const currentMeta = user.profile_meta || {};
+      const metaFromDb = user.profile_meta;
+      let currentMeta = {};
+      if (typeof metaFromDb === 'string') {
+        try { currentMeta = JSON.parse(metaFromDb); } catch { currentMeta = {}; }
+      } else if (metaFromDb && typeof metaFromDb === 'object') {
+        currentMeta = metaFromDb;
+      }
+
       const newMeta = {
         ...currentMeta,
         ...(fullName !== undefined && { fullName }),

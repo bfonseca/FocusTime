@@ -1,10 +1,16 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Users, LayoutDashboard, Settings, LogOut, Shield, Database, Activity, UserPlus, Mail, Star, Terminal, ChevronLeft } from 'lucide-react';
+import { 
+  Users, LayoutDashboard, Settings, LogOut, Shield, Database, 
+  Activity, UserPlus, Mail, Star, Terminal, ChevronLeft, 
+  X, Briefcase, User as UserIcon, Clock, HardDrive, Edit3, Trash2
+} from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { SystemMetrics } from '../components/SystemMetrics';
 import { AdminLogs } from './AdminLogs';
+import { TierManager } from '../components/TierManager';
+import { cn } from '../lib/utils';
 
 interface AdminStats {
   users: number;
@@ -30,6 +36,39 @@ export function AdminDashboard() {
   const [stats, setStats] = React.useState<AdminStats | null>(null);
   const [users, setUsers] = React.useState<User[]>([]);
   const [loading, setLoading] = React.useState(true);
+  const [selectedUserId, setSelectedUserId] = React.useState<string | null>(null);
+  const [userDetails, setUserDetails] = React.useState<any>(null);
+  const [isUpdatingUser, setIsUpdatingUser] = React.useState(false);
+  const [availableTiers, setAvailableTiers] = React.useState<any[]>([]);
+
+  React.useEffect(() => {
+    const fetchTiers = async () => {
+      try {
+        const res = await fetch('/api/admin/tiers', {
+          headers: { 'Authorization': `Bearer ${localStorage.getItem('focustime_token')}` }
+        });
+        if (res.ok) setAvailableTiers(await res.json());
+      } catch (err) { console.error(err); }
+    };
+    fetchTiers();
+  }, []);
+
+  React.useEffect(() => {
+    if (selectedUserId) {
+      fetchUserDetails(selectedUserId);
+    } else {
+      setUserDetails(null);
+    }
+  }, [selectedUserId]);
+
+  const fetchUserDetails = async (id: string) => {
+    try {
+      const res = await fetch(`/api/admin/users/${id}/details`, {
+        headers: { 'Authorization': `Bearer ${localStorage.getItem('focustime_token')}` }
+      });
+      if (res.ok) setUserDetails(await res.json());
+    } catch (err) { console.error(err); }
+  };
 
   React.useEffect(() => {
     if (user?.role !== 'SUPERADMIN' && user?.role !== 'ADMIN') {
@@ -65,11 +104,11 @@ export function AdminDashboard() {
     fetchData();
   }, [user, navigate]);
 
-  const handleUpdateUser = async (userId: string, updates: Partial<User>) => {
+  const handleUpdateUsersList = async (userId: string, updates: any) => {
     try {
       const token = localStorage.getItem('focustime_token');
-      const res = await fetch(`/api/admin/users/${userId}`, {
-        method: 'PATCH',
+      const res = await fetch(`/api/admin/users/${userId}/update-role-tier`, {
+        method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`
@@ -78,10 +117,143 @@ export function AdminDashboard() {
       });
       if (res.ok) {
         setUsers(prev => prev.map(u => u.id === userId ? { ...u, ...updates } : u));
+        if (selectedUserId === userId) fetchUserDetails(userId);
       }
     } catch (error) {
       console.error("Erro ao atualizar:", error);
     }
+  };
+
+  const UserDetailsModal = () => {
+    if (!userDetails) return null;
+
+    return (
+      <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+        <motion.div 
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          className="absolute inset-0 bg-black/90 backdrop-blur-sm"
+          onClick={() => setSelectedUserId(null)}
+        />
+        <motion.div 
+          initial={{ scale: 0.95, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          exit={{ scale: 0.95, opacity: 0 }}
+          className="relative w-full max-w-2xl bg-zinc-950 border border-zinc-800 rounded-[40px] overflow-hidden flex flex-col max-h-[90vh]"
+        >
+          <div className="p-8 flex justify-between items-center border-b border-zinc-900">
+            <div className="flex items-center gap-4">
+              {userDetails.profile?.avatarUrl ? (
+                <img src={userDetails.profile.avatarUrl} className="w-16 h-16 rounded-[24px] object-cover ring-2 ring-white/10" alt="" />
+              ) : (
+                <div className="w-16 h-16 rounded-[24px] bg-zinc-900 flex items-center justify-center text-2xl font-black text-primary">
+                  {userDetails.profile?.fullName?.[0] || '?'}
+                </div>
+              )}
+              <div>
+                <h3 className="font-black text-white uppercase tracking-widest text-lg italic">{userDetails.profile?.fullName || 'Utilizador'}</h3>
+                <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">{userDetails.email}</p>
+              </div>
+            </div>
+            <button onClick={() => setSelectedUserId(null)} className="p-2 hover:bg-white/10 rounded-xl transition-colors text-white">
+              <X size={20} />
+            </button>
+          </div>
+
+          <div className="p-8 overflow-y-auto space-y-8 scrollbar-thin scrollbar-thumb-zinc-800">
+            {/* Stats Cards */}
+            <div className="grid grid-cols-2 gap-4">
+              <div className="p-6 bg-zinc-900/50 border border-zinc-800 rounded-3xl">
+                <div className="flex justify-between items-start mb-4">
+                  <div className="p-3 bg-zinc-800 rounded-xl">
+                    <Clock className="text-emerald-500" size={20} />
+                  </div>
+                  <span className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Capacidade</span>
+                </div>
+                <p className="text-3xl font-black text-white tabular-nums">
+                  {userDetails.stats?.timers_count} / {userDetails.stats?.timer_limit}
+                </p>
+                <p className="text-[10px] font-bold text-zinc-500 uppercase mt-1">Timers em uso</p>
+              </div>
+              <div className="p-6 bg-zinc-900/50 border border-zinc-800 rounded-3xl">
+                <div className="flex justify-between items-start mb-4">
+                  <div className="p-3 bg-zinc-800 rounded-xl">
+                    <Briefcase className="text-blue-500" size={20} />
+                  </div>
+                  <span className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Tipo Conta</span>
+                </div>
+                <p className="text-3xl font-black text-white uppercase italic">{userDetails.user_type}</p>
+                <p className="text-[10px] font-bold text-zinc-500 uppercase mt-1">Nível de Acesso</p>
+              </div>
+            </div>
+
+            {/* Form Section */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="space-y-2">
+                <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Plano (Tier)</label>
+                <select 
+                  value={userDetails.tier}
+                  onChange={(e) => handleUpdateUsersList(userDetails.id, { tier: e.target.value })}
+                  className="w-full px-5 py-4 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none appearance-none"
+                >
+                  {availableTiers.map(t => (
+                    <option key={t.id} value={t.slug}>{t.name} {!t.is_active && '(DESATIVADO)'}</option>
+                  ))}
+                  {/* Handle legacy/deleted tiers */}
+                  {!availableTiers.find(t => t.slug === userDetails.tier) && (
+                    <option value={userDetails.tier}>{userDetails.tier} (LEGACY - RECOMENDADO UPGRADE)</option>
+                  )}
+                </select>
+              </div>
+              <div className="space-y-2">
+                <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Tipo de Entidade</label>
+                <select 
+                  value={userDetails.user_type}
+                  onChange={(e) => handleUpdateUsersList(userDetails.id, { userType: e.target.value })}
+                  className="w-full px-5 py-4 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none appearance-none"
+                >
+                  <option value="INDIVIDUAL">Individual</option>
+                  <option value="COMPANY">Empresa / Business</option>
+                </select>
+              </div>
+              <div className="space-y-2">
+                <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Privilégios Administrativos</label>
+                <select 
+                  value={userDetails.role}
+                  onChange={(e) => handleUpdateUsersList(userDetails.id, { role: e.target.value })}
+                  className="w-full px-5 py-4 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none appearance-none"
+                >
+                  <option value="OWNER">Owner (Padrão)</option>
+                  <option value="ADMIN">Admin</option>
+                  <option value="SUPERADMIN">Super Admin</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="p-6 bg-amber-500/10 border border-amber-500/20 rounded-[32px] flex gap-4">
+              <AlertCircle className="text-amber-500 shrink-0" size={20} />
+              <div>
+                <p className="text-xs font-bold text-amber-500 uppercase tracking-widest mb-1">Nota de Segurança</p>
+                <p className="text-[10px] text-amber-500/80 leading-relaxed italic">
+                  Alterar o tier ou privilégios de um utilizador afeta instantaneamente as suas capacidades operacionais e limites de timers. 
+                  Se selecionar um tier desativado, o utilizador manterá o acesso até ser migrado para um tier ativo.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="p-8 bg-zinc-900/30 border-t border-zinc-900 flex justify-end">
+            <button 
+              onClick={() => setSelectedUserId(null)}
+              className="px-8 py-4 bg-white text-black rounded-2xl font-black uppercase text-xs tracking-widest hover:scale-105 transition-all"
+            >
+              Concluído
+            </button>
+          </div>
+        </motion.div>
+      </div>
+    );
   };
 
   if (loading) return (
@@ -170,11 +342,15 @@ export function AdminDashboard() {
 
           <div 
             onClick={() => navigate('/profile')}
-            className="flex items-center gap-4 bg-zinc-900/50 p-2 pr-6 rounded-2xl border border-zinc-800 cursor-pointer hover:bg-zinc-800/80 transition-all"
+            className="flex items-center gap-4 bg-zinc-900/50 p-2 pr-6 rounded-2xl border border-zinc-800 cursor-pointer hover:bg-zinc-800/80 transition-all overflow-hidden"
           >
-            <div className="w-10 h-10 rounded-xl bg-zinc-800 flex items-center justify-center font-bold text-primary">
-              {(user as any)?.fullName?.[0] || '?'}
-            </div>
+            {user?.profile_meta?.avatarUrl ? (
+              <img src={user.profile_meta.avatarUrl} alt="" className="w-10 h-10 rounded-xl object-cover ring-1 ring-white/10" />
+            ) : (
+              <div className="w-10 h-10 rounded-xl bg-zinc-800 flex items-center justify-center font-bold text-primary">
+                {(user as any)?.fullName?.[0] || '?'}
+              </div>
+            )}
             <div>
               <p className="text-sm font-bold leading-none">{(user as any)?.fullName || 'Admin'}</p>
               <span className="text-[10px] text-primary font-mono uppercase font-black">{user?.role || '...'}</span>
@@ -236,14 +412,18 @@ export function AdminDashboard() {
                   </thead>
                   <tbody className="divide-y divide-zinc-800/50">
                     {users.map(u => (
-                      <tr key={u.id} className="hover:bg-zinc-800/30 transition-colors group">
+                      <tr key={u.id} className="hover:bg-zinc-800/30 transition-colors group cursor-pointer" onClick={() => setSelectedUserId(u.id)}>
                         <td className="px-6 py-4">
                           <div className="flex items-center gap-3">
-                            <div className="w-9 h-9 rounded-xl bg-zinc-800 flex items-center justify-center font-bold text-sm">
-                              {u.fullName?.[0] || '?'}
-                            </div>
+                            {u.profile_meta?.avatarUrl ? (
+                              <img src={u.profile_meta.avatarUrl} className="w-9 h-9 rounded-xl object-cover" alt="" />
+                            ) : (
+                              <div className="w-9 h-9 rounded-xl bg-zinc-800 flex items-center justify-center font-bold text-sm">
+                                {u.fullName?.[0] || '?'}
+                              </div>
+                            )}
                             <div>
-                              <p className="text-sm font-bold">{u.fullName}</p>
+                              <p className="text-sm font-bold">{u.fullName || 'Utilizador'}</p>
                               <p className="text-xs text-zinc-500">{u.email}</p>
                             </div>
                           </div>
@@ -253,21 +433,24 @@ export function AdminDashboard() {
                             {u.user_type}
                           </span>
                         </td>
-                        <td className="px-6 py-4">
+                        <td className="px-6 py-4" onClick={(e) => e.stopPropagation()}>
                           <select 
                             value={u.tier}
-                            onChange={(e) => handleUpdateUser(u.id, { tier: e.target.value })}
+                            onChange={(e) => handleUpdateUsersList(u.id, { tier: e.target.value })}
                             className="bg-zinc-950 text-xs border border-zinc-700 rounded-lg p-1 font-bold text-primary focus:outline-none focus:ring-1 focus:ring-primary"
                           >
                             <option value="GRATUITO">GRATUITO</option>
                             <option value="STANDARD">STANDARD</option>
                             <option value="PRO">PRO</option>
+                            {availableTiers.map(t => (
+                              <option key={t.id} value={t.slug}>{t.name}</option>
+                            ))}
                           </select>
                         </td>
-                        <td className="px-6 py-4">
+                        <td className="px-6 py-4" onClick={(e) => e.stopPropagation()}>
                           <select 
                             value={u.role}
-                            onChange={(e) => handleUpdateUser(u.id, { role: e.target.value })}
+                            onChange={(e) => handleUpdateUsersList(u.id, { role: e.target.value })}
                             className="bg-zinc-950 text-[10px] border border-zinc-700 rounded-lg p-1 font-black uppercase text-zinc-300 focus:outline-none"
                           >
                             <option value="OWNER">OWNER</option>
@@ -291,39 +474,14 @@ export function AdminDashboard() {
             </motion.div>
           )}
 
-          {activeTab === 'tiers' && (
-            <motion.div 
-              key="tiers"
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="grid grid-cols-1 md:grid-cols-2 gap-8"
-            >
-              {['INDIVIDUAL', 'COMPANY'].map(type => (
-                <div key={type} className="bg-zinc-900 border border-zinc-800 p-8 rounded-3xl">
-                  <h3 className="text-xl font-black mb-6 border-b border-zinc-800 pb-4">PLANO: {type}</h3>
-                  <div className="space-y-6">
-                    {['GRATUITO', 'STANDARD', 'PRO'].map(tier => (
-                      <div key={tier} className="bg-zinc-950 p-6 rounded-2xl border border-zinc-800 relative group transition-all hover:border-primary/50">
-                        <div className="flex justify-between items-center mb-4">
-                          <span className="text-sm font-black text-primary uppercase">{tier}</span>
-                          <button className="text-[10px] font-bold text-zinc-500 hover:text-white uppercase transition-all">Editar Regras</button>
-                        </div>
-                        <div className="grid grid-cols-2 gap-y-2 text-xs font-mono text-zinc-400">
-                          <div className="flex justify-between border-r border-zinc-800 pr-4"><span>Max Grupos:</span> <span className="text-white">5</span></div>
-                          <div className="flex justify-between pl-4"><span>Max Participantes:</span> <span className="text-white">10</span></div>
-                          <div className="flex justify-between border-r border-zinc-800 pr-4"><span>Timers p/ Grupo:</span> <span className="text-white">20</span></div>
-                          <div className="flex justify-between pl-4"><span>Eliminação:</span> <span className="text-green-500">SIM</span></div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </motion.div>
-          )}
+          {activeTab === 'tiers' && <TierManager />}
 
           {activeTab === 'metrics' && <SystemMetrics />}
           {activeTab === 'logs' && <AdminLogs />}
+        </AnimatePresence>
+
+        <AnimatePresence>
+          {selectedUserId && <UserDetailsModal />}
         </AnimatePresence>
       </main>
     </div>

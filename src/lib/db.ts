@@ -237,6 +237,33 @@ async function initializeSchema(db: any) {
       ]
     },
     {
+      name: 'tiers',
+      createSql: `
+        CREATE TABLE IF NOT EXISTS tiers (
+          id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+          name TEXT UNIQUE NOT NULL,
+          slug TEXT UNIQUE NOT NULL,
+          description TEXT,
+          timer_limit INTEGER DEFAULT 10,
+          feature_flags JSONB DEFAULT '{}',
+          is_active BOOLEAN DEFAULT TRUE,
+          created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+          updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+        );
+      `,
+      columns: [
+        { name: 'id', type: 'UUID' },
+        { name: 'name', type: 'TEXT' },
+        { name: 'slug', type: 'TEXT' },
+        { name: 'description', type: 'TEXT' },
+        { name: 'timer_limit', type: 'INTEGER', default: '10' },
+        { name: 'feature_flags', type: 'JSONB', default: "'{}'" },
+        { name: 'is_active', type: 'BOOLEAN', default: 'TRUE' },
+        { name: 'created_at', type: 'TIMESTAMP WITH TIME ZONE', default: 'CURRENT_TIMESTAMP' },
+        { name: 'updated_at', type: 'TIMESTAMP WITH TIME ZONE', default: 'CURRENT_TIMESTAMP' }
+      ]
+    },
+    {
       name: 'audit_logs',
       createSql: `
         CREATE TABLE IF NOT EXISTS audit_logs (
