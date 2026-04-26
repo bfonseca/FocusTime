@@ -3,7 +3,8 @@ import { motion, AnimatePresence } from 'motion/react';
 import { 
   Users, LayoutDashboard, Settings, LogOut, Shield, Database, 
   Activity, UserPlus, Mail, Star, Terminal, ChevronLeft, 
-  X, Briefcase, User as UserIcon, Clock, HardDrive, Edit3, Trash2
+  X, Briefcase, User as UserIcon, Clock, HardDrive, Edit3, Trash2,
+  AlertCircle
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';

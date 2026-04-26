@@ -213,6 +213,11 @@ async function startServer() {
     return res.status(403).json({ error: "Acesso negado. Apenas Administradores." });
   };
 
+  const checkSuperAdmin = (req: AuthRequest, res: express.Response, next: express.NextFunction) => {
+    if (req.user?.role === UserRole.SUPERADMIN) return next();
+    return res.status(403).json({ error: "Acesso negado. Requer SuperAdmin." });
+  };
+
   // --- API Monitoring ---
   let totalRequests = 0;
   let eventLoopLag = 0;
@@ -519,7 +524,7 @@ async function startServer() {
   });
 
   // Administration endpoints for Tiers
-  apiRouter.get("/admin/tiers", checkAuth, checkSuperAdmin, async (req, res) => {
+  apiRouter.get("/admin/tiers", authenticateToken, checkSuperAdmin, async (req, res) => {
     try {
       const tiers = await db.all("SELECT * FROM tiers ORDER BY created_at ASC");
       res.json(tiers);
@@ -528,13 +533,13 @@ async function startServer() {
     }
   });
 
-  apiRouter.post("/admin/tiers", checkAuth, checkSuperAdmin, async (req, res) => {
+  apiRouter.post("/admin/tiers", authenticateToken, checkSuperAdmin, async (req, res) => {
     try {
       const { name, slug, description, timer_limit, feature_flags } = req.body;
       const id = uuidv4();
       await db.run(
         "INSERT INTO tiers (id, name, slug, description, timer_limit, feature_flags) VALUES (?, ?, ?, ?, ?, ?)",
-        [id, name, slug, description, timer_limit, JSON.stringify(feature_flags || {})]
+        [id, name, slug, description, timer_limit, JSON.stringify(feature_flags || { })]
       );
       res.json({ id, name, slug, description, timer_limit });
     } catch (error) {
@@ -542,12 +547,12 @@ async function startServer() {
     }
   });
 
-  apiRouter.put("/admin/tiers/:id", checkAuth, checkSuperAdmin, async (req, res) => {
+  apiRouter.put("/admin/tiers/:id", authenticateToken, checkSuperAdmin, async (req, res) => {
     try {
       const { name, slug, description, timer_limit, feature_flags, is_active } = req.body;
       await db.run(
         "UPDATE tiers SET name = ?, slug = ?, description = ?, timer_limit = ?, feature_flags = ?, is_active = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
-        [name, slug, description, timer_limit, JSON.stringify(feature_flags || {}), is_active, req.params.id]
+        [name, slug, description, timer_limit, JSON.stringify(feature_flags || { }), is_active, req.params.id]
       );
       res.json({ success: true });
     } catch (error) {
@@ -555,7 +560,7 @@ async function startServer() {
     }
   });
 
-  apiRouter.delete("/admin/tiers/:id", checkAuth, checkSuperAdmin, async (req, res) => {
+  apiRouter.delete("/admin/tiers/:id", authenticateToken, checkSuperAdmin, async (req, res) => {
     try {
       const tierId = req.params.id;
       const tier = await db.get("SELECT slug FROM tiers WHERE id = ?", [tierId]);
@@ -577,7 +582,7 @@ async function startServer() {
     }
   });
 
-  apiRouter.post("/admin/tiers/:id/duplicate", checkAuth, checkSuperAdmin, async (req, res) => {
+  apiRouter.post("/admin/tiers/:id/duplicate", authenticateToken, checkSuperAdmin, async (req, res) => {
     try {
       const original = await db.get("SELECT * FROM tiers WHERE id = ?", [req.params.id]);
       if (!original) return res.status(404).json({ error: "Tier não encontrado" });
@@ -599,7 +604,7 @@ async function startServer() {
   });
 
   // User details for Admin modal
-  apiRouter.get("/admin/users/:id/details", checkAuth, checkSuperAdmin, async (req, res) => {
+  apiRouter.get("/admin/users/:id/details", authenticateToken, checkSuperAdmin, async (req, res) => {
     try {
       const user = await db.get("SELECT id, email, tier, user_type, role, profile_meta, created_at FROM users WHERE id = ?", [req.params.id]);
       if (!user) return res.status(404).json({ error: "Utilizador não encontrado" });
@@ -622,7 +627,7 @@ async function startServer() {
     }
   });
 
-  apiRouter.put("/admin/users/:id/update-role-tier", checkAuth, checkSuperAdmin, async (req, res) => {
+  apiRouter.put("/admin/users/:id/update-role-tier", authenticateToken, checkSuperAdmin, async (req, res) => {
     try {
       const { tier, userType, role } = req.body;
       await db.run(
