@@ -197,7 +197,7 @@ async function initializeSchema(db: any) {
           user_id UUID REFERENCES users(id) ON DELETE CASCADE,
           name TEXT NOT NULL,
           duration INTEGER NOT NULL,
-          current_time INTEGER NOT NULL,
+          "current_time" INTEGER NOT NULL,
           status TEXT NOT NULL DEFAULT 'STOPPED',
           updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
         );

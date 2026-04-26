@@ -289,7 +289,7 @@ async function startServer() {
         FROM missions WHERE status != 'DELETED'
       `);
 
-      const accumulated = await db.get(`SELECT SUM(current_time) as total_time FROM timers`);
+      const accumulated = await db.get(`SELECT SUM("current_time") as total_time FROM timers`);
 
       const memoryUsage = process.memoryUsage();
       const cpuUsage = process.cpuUsage();
