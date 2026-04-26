@@ -68,9 +68,9 @@ export function Dashboard() {
       <main className="flex-1 p-12 overflow-y-auto">
         <header className="flex justify-between items-end mb-16">
           <div className="flex items-center gap-6">
-            {user?.profile_meta?.avatarUrl ? (
+            {user?.profile_meta && (user.profile_meta as any).avatarUrl ? (
               <img 
-                src={user.profile_meta.avatarUrl} 
+                src={(user.profile_meta as any).avatarUrl} 
                 alt="Profile" 
                 className="w-16 h-16 rounded-[24px] object-cover border-2 border-white shadow-xl shadow-black/5"
               />

@@ -33,7 +33,15 @@ const DEFAULT_PROFILE_META = {
 };
 
 function mergeProfile(profileMeta: any) {
-  return { ...DEFAULT_PROFILE_META, ...(profileMeta || {}) };
+  let meta = profileMeta;
+  if (typeof profileMeta === 'string') {
+    try {
+      meta = JSON.parse(profileMeta);
+    } catch {
+      meta = {};
+    }
+  }
+  return { ...DEFAULT_PROFILE_META, ...(meta || {}) };
 }
 
 async function bootstrapSuperAdmin(db: any) {
