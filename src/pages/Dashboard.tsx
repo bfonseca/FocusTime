@@ -67,9 +67,22 @@ export function Dashboard() {
       {/* Main Content */}
       <main className="flex-1 p-12 overflow-y-auto">
         <header className="flex justify-between items-end mb-16">
-          <div>
-            <h1 className="text-4xl font-black tracking-tighter mb-2 text-text-primary italic">Olá, {user?.fullName || 'Utilizador'}</h1>
-            <p className="text-text-secondary font-semibold">{t('dash_subtitle')}</p>
+          <div className="flex items-center gap-6">
+            {user?.profile_meta?.avatarUrl ? (
+              <img 
+                src={user.profile_meta.avatarUrl} 
+                alt="Profile" 
+                className="w-16 h-16 rounded-[24px] object-cover border-2 border-white shadow-xl shadow-black/5"
+              />
+            ) : (
+              <div className="w-16 h-16 rounded-[24px] bg-bg-secondary border border-border-subtle flex items-center justify-center text-text-secondary font-bold text-xl shadow-xl shadow-black/5">
+                {user?.fullName?.charAt(0) || 'U'}
+              </div>
+            )}
+            <div>
+              <h1 className="text-4xl font-black tracking-tighter mb-1 text-text-primary italic">Olá, {user?.fullName || 'Utilizador'}</h1>
+              <p className="text-text-secondary font-semibold">{t('dash_subtitle')}</p>
+            </div>
           </div>
           <div className="flex gap-4">
              <button 

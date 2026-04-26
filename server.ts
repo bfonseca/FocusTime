@@ -110,6 +110,33 @@ async function startServer() {
 
   initDb();
 
+  // Background Job: Persist System Metrics every 15 minutes for heartbeat tracking
+  setInterval(async () => {
+    const database = await getDb();
+    if (!database) return;
+    try {
+      const memoryUsage = process.memoryUsage();
+      const heapUsedMB = Math.round(memoryUsage.heapUsed / 1024 / 1024);
+      const start = Date.now();
+      await database.get("SELECT 1");
+      const dbLatency = Date.now() - start;
+      const snapshotId = uuidv4();
+      
+      await database.run(
+        "INSERT INTO system_metrics_history (id, metric_key, metric_value) VALUES (?, ?, ?), (?, ?, ?), (?, ?, ?)",
+        [
+          snapshotId + "-db", "db_latency", dbLatency, 
+          snapshotId + "-heap", "heap_used", heapUsedMB,
+          snapshotId + "-pulse", "heartbeat", 1 // 1 = healthy
+        ]
+      );
+      // Maintenance: Remove data older than 60 days
+      await database.run("DELETE FROM system_metrics_history WHERE created_at < NOW() - INTERVAL '60 days'");
+    } catch (error) {
+      console.error("❌ [JOB] Erro ao persistir métricas de background:", error);
+    }
+  }, 1 * 60 * 1000);
+
   const checkDb = (req: express.Request, res: express.Response, next: express.NextFunction) => {
     if (!db) {
       console.warn(`[API] 503 Blocking request to ${req.path} - DB not ready`);
@@ -289,35 +316,32 @@ async function startServer() {
         FROM missions WHERE status != 'DELETED'
       `);
 
-      const accumulated = await db.get(`SELECT SUM("current_seconds") as total_time FROM timers`);
+      const accumulated = await db.get(`SELECT COALESCE(SUM(CAST("current_seconds" AS NUMERIC)), 0) as total_time FROM timers`);
       const totalSeconds = accumulated?.total_time || 0;
 
       const memoryUsage = process.memoryUsage();
       const cpuUsage = process.cpuUsage();
       
       const formatUptime = (seconds: number) => {
-        const units = [
-          { label: 'ano', sec: 31536000 },
-          { label: 'mês', sec: 2592000 },
-          { label: 'semana', sec: 604800 },
-          { label: 'dia', sec: 86400 },
-          { label: 'hora', sec: 3600 },
-          { label: 'minuto', sec: 60 },
-          { label: 'segundo', sec: 1 }
-        ];
+        const a = Math.floor(seconds / 31536000);
+        const m = Math.floor((seconds % 31536000) / 2592000);
+        const s = Math.floor((seconds % 2592000) / 604800);
+        const d = Math.floor((seconds % 604800) / 86400);
         
-        let remaining = seconds;
-        const result: string[] = [];
+        const hVal = Math.floor((seconds % 86400) / 3600);
+        const mVal = Math.floor((seconds % 3600) / 60);
+        const sVal = Math.floor(seconds % 60);
+
+        const pad = (n: number) => n.toString().padStart(2, '0');
         
-        for (const unit of units) {
-          const val = Math.floor(remaining / unit.sec);
-          if (val > 0) {
-            result.push(`${val} ${unit.label}${val > 1 && !unit.label.endsWith('s') ? 's' : ''}`);
-            remaining %= unit.sec;
-          }
-        }
+        let result = '';
+        if (a > 0) result += `a${a} `;
+        if (m > 0) result += `m${m} `;
+        if (s > 0) result += `s${s} `;
+        if (d > 0) result += `d${d} `;
         
-        return result.length > 0 ? result.join(', ') : '0 segundos';
+        result += `${pad(hVal)}:${pad(mVal)}:${pad(sVal)}`;
+        return result.trim();
       };
 
       const uptimeSec = Math.round(process.uptime());
@@ -327,11 +351,15 @@ async function startServer() {
       const dbLatencyMs = dbLatency;
       
       try {
-        const snapshotId = crypto.randomUUID();
+        const snapshotId = uuidv4();
         // Save relevant metrics for history (excluding CPU/RAM as requested for persistence optimization)
         await db.run(
-          "INSERT INTO system_metrics_history (id, metric_key, metric_value) VALUES (?, ?, ?), (?, ?, ?)",
-          [snapshotId + "-db", "db_latency", dbLatencyMs, snapshotId + "-heap", "heap_used", heapUsedMB]
+          "INSERT INTO system_metrics_history (id, metric_key, metric_value) VALUES (?, ?, ?), (?, ?, ?), (?, ?, ?)",
+          [
+            snapshotId + "-db", "db_latency", dbLatencyMs, 
+            snapshotId + "-heap", "heap_used", heapUsedMB,
+            snapshotId + "-pulse", "heartbeat", 1 // 1 = healthy
+          ]
         );
         // Maintenance: Remove data older than 60 days
         await db.run("DELETE FROM system_metrics_history WHERE created_at < NOW() - INTERVAL '60 days'");
@@ -414,6 +442,20 @@ async function startServer() {
     } catch (error: any) {
       console.error("❌ [SERVER] Falha ao obter métricas do sistema:", error.message);
       res.status(500).json({ error: "Erro interno ao obter métricas: " + error.message });
+    }
+  });
+
+  apiRouter.get("/admin/system-metrics/history", async (req, res) => {
+    try {
+      const history = await db.all(`
+        SELECT metric_key as key, metric_value as value, created_at as time
+        FROM system_metrics_history 
+        WHERE created_at >= NOW() - INTERVAL '3 weeks'
+        ORDER BY created_at ASC
+      `);
+      res.json(history);
+    } catch (error) {
+      res.status(500).json({ error: "Erro ao obter histórico" });
     }
   });
 

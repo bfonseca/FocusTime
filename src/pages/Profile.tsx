@@ -1,14 +1,15 @@
 
 import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
-import { User, Mail, Phone, MapPin, FileText, Camera, Save, ArrowLeft, Loader2, CheckCircle2, Upload, RefreshCw } from 'lucide-react';
+import { User, Mail, Phone, MapPin, FileText, Camera, Save, ArrowLeft, Loader2, CheckCircle2, Upload, RefreshCw, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useI18n } from '../lib/i18n';
-import { processImage } from '../lib/imageUtils';
+import { processImage, getCroppedImg } from '../lib/imageUtils';
+import Cropper from 'react-easy-crop';
 
 export function Profile() {
-  const { user, token } = useAuth();
+  const { user, token, updateUser } = useAuth();
   const navigate = useNavigate();
   const { t } = useI18n();
 
@@ -25,6 +26,12 @@ export function Profile() {
   const [saving, setSaving] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  
+  // Cropper State
+  const [imageToCrop, setImageToCrop] = useState<string | null>(null);
+  const [crop, setCrop] = useState({ x: 0, y: 0 });
+  const [zoom, setZoom] = useState(1);
+  const [croppedAreaPixels, setCroppedAreaPixels] = useState<any>(null);
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -34,6 +41,7 @@ export function Profile() {
         });
         if (res.ok) {
           const data = await res.json();
+          updateUser(data); // Sync local auth state
           const meta = data.profile_meta || {};
           setFormData({
             fullName: data.fullName || '',
@@ -57,13 +65,28 @@ export function Profile() {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    const reader = new FileReader();
+    reader.onload = () => {
+      setImageToCrop(reader.result as string);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const onCropComplete = (croppedArea: any, croppedAreaPixels: any) => {
+    setCroppedAreaPixels(croppedAreaPixels);
+  };
+
+  const handleApplyCrop = async () => {
+    if (!imageToCrop || !croppedAreaPixels) return;
+    
     setProcessingImage(true);
     try {
-      const base64 = await processImage(file);
-      setFormData(prev => ({ ...prev, avatarUrl: base64 }));
+      const croppedBase64 = await getCroppedImg(imageToCrop, croppedAreaPixels);
+      setFormData(prev => ({ ...prev, avatarUrl: croppedBase64 }));
+      setImageToCrop(null);
     } catch (err) {
-      console.error("Erro ao processar imagem:", err);
-      setError("Falha ao processar a imagem.");
+      console.error("Erro ao processar imagem cortada:", err);
+      setError("Falha ao processar o corte da imagem.");
     } finally {
       setProcessingImage(false);
     }
@@ -86,6 +109,9 @@ export function Profile() {
       });
 
       if (!res.ok) throw new Error('Falha ao atualizar perfil');
+      
+      const updatedUser = await res.json();
+      updateUser(updatedUser);
       
       setSuccess(true);
       setTimeout(() => setSuccess(false), 3000);
@@ -277,6 +303,76 @@ export function Profile() {
           </div>
         </section>
       </div>
+
+      {/* Cropper Modal */}
+      <AnimatePresence>
+        {imageToCrop && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <motion.div 
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="absolute inset-0 bg-black/90 backdrop-blur-sm"
+              onClick={() => setImageToCrop(null)}
+            />
+            <motion.div 
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              className="relative w-full max-w-2xl bg-zinc-950 rounded-[40px] overflow-hidden flex flex-col h-[80vh]"
+            >
+              <div className="p-8 flex justify-between items-center bg-zinc-900/50">
+                <h3 className="font-black text-white uppercase tracking-widest text-sm italic">Ajustar Fotografia</h3>
+                <button onClick={() => setImageToCrop(null)} className="p-2 hover:bg-white/10 rounded-xl transition-colors text-white">
+                  <X size={20} />
+                </button>
+              </div>
+
+              <div className="relative flex-1 bg-zinc-900">
+                <Cropper
+                  image={imageToCrop}
+                  crop={crop}
+                  zoom={zoom}
+                  aspect={1}
+                  shape="round"
+                  onCropChange={setCrop}
+                  onCropComplete={onCropComplete}
+                  onZoomChange={setZoom}
+                />
+              </div>
+
+              <div className="p-8 space-y-6 bg-zinc-900/50">
+                <div className="space-y-4">
+                  <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Zoom</label>
+                  <input 
+                    type="range" 
+                    min={1} 
+                    max={3} 
+                    step={0.1}
+                    value={zoom}
+                    onChange={(e) => setZoom(Number(e.target.value))}
+                    className="w-full accent-white"
+                  />
+                </div>
+                <div className="flex gap-4">
+                  <button 
+                    onClick={() => setImageToCrop(null)}
+                    className="flex-1 px-8 py-4 bg-zinc-800 text-white rounded-2xl font-black uppercase text-xs tracking-widest"
+                  >
+                    Cancelar
+                  </button>
+                  <button 
+                    onClick={handleApplyCrop}
+                    className="flex-1 px-8 py-4 bg-white text-black rounded-2xl font-black uppercase text-xs tracking-widest"
+                  >
+                    Confirmar Corte
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

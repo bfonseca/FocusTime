@@ -8,6 +8,12 @@ interface User {
   role: string;
   tier: string;
   userType: string;
+  profile_meta?: {
+    avatarUrl?: string;
+    phone?: string;
+    address?: string;
+    bio?: string;
+  };
 }
 
 interface AuthContextType {
@@ -15,6 +21,7 @@ interface AuthContextType {
   token: string | null;
   login: (token: string, user: User) => void;
   logout: () => void;
+  updateUser: (user: User) => void;
   isLoading: boolean;
 }
 
@@ -53,8 +60,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     localStorage.removeItem('focustime_token');
   };
 
+  const updateUser = (newUser: User) => {
+    setUser(newUser);
+  };
+
   return (
-    <AuthContext.Provider value={{ user, token, login, logout, isLoading }}>
+    <AuthContext.Provider value={{ user, token, login, logout, updateUser, isLoading }}>
       {children}
     </AuthContext.Provider>
   );

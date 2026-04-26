@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { 
   Activity, Cpu, HardDrive, Clock, Database, RefreshCw, 
   AlertCircle, Shield, Users, Target, BarChart2, X, Download,
-  Layers, UserCheck, Briefcase, PlayCircle, Globe
+  Layers, UserCheck, Briefcase, PlayCircle, Globe, Zap
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { cn } from '../lib/utils';
@@ -44,11 +44,12 @@ interface Metrics {
 interface HistoryPoint {
   time: string;
   timestamp: number;
-  heap: number;
-  cpu: number;
-  dbLatency: number;
-  requests: number;
-  lag: number;
+  heap?: number;
+  cpu?: number;
+  dbLatency?: number;
+  requests?: number;
+  lag?: number;
+  heartbeat?: number;
 }
 
 export const SystemMetrics = () => {
@@ -58,6 +59,27 @@ export const SystemMetrics = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedMetric, setSelectedMetric] = useState<{ id: string; label: string; color: string } | null>(null);
+
+  const fetchHistory = async () => {
+    if (!token) return;
+    try {
+      const res = await fetch('/api/admin/system-metrics/history', {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        // Group by time if needed, for now just map
+        const points: HistoryPoint[] = data.map((d: any) => ({
+          time: new Date(d.time).toLocaleTimeString(),
+          timestamp: new Date(d.time).getTime(),
+          [d.key === 'db_latency' ? 'dbLatency' : d.key === 'heap_used' ? 'heap' : d.key]: d.value
+        }));
+        setHistory(points);
+      }
+    } catch (err) {
+      console.error("Erro ao carregar histórico:", err);
+    }
+  };
 
   const fetchMetrics = async () => {
     if (!token) return;
@@ -80,7 +102,12 @@ export const SystemMetrics = () => {
         lag: parseInt(data.eventLoopLag.replace('ms', ''))
       };
 
-      setHistory(prev => [...prev.slice(-29), newPoint]);
+      setHistory(prev => {
+        const combined = [...prev, newPoint];
+        // Keep up to 3 days (approx 10,000 points if 30s interval, or just filter by date)
+        const threeDaysAgo = Date.now() - (3 * 24 * 60 * 60 * 1000);
+        return combined.filter(p => p.timestamp > threeDaysAgo);
+      });
       setError(null);
     } catch (err: any) {
       setError(err.message);
@@ -90,8 +117,8 @@ export const SystemMetrics = () => {
   };
 
   useEffect(() => {
-    fetchMetrics();
-    const interval = setInterval(fetchMetrics, 10000);
+    fetchHistory().then(() => fetchMetrics());
+    const interval = setInterval(fetchMetrics, 15000);
     return () => clearInterval(interval);
   }, [token]);
 
@@ -102,12 +129,15 @@ export const SystemMetrics = () => {
     const filename = `${selectedMetric.id}_history_${Date.now()}`;
     
     if (format === 'json') {
-      content = JSON.stringify(history, null, 2);
+      const filtered = history.filter(p => (p as any)[selectedMetric.id] !== undefined);
+      content = JSON.stringify(filtered, null, 2);
     } else {
-      content = 'Time,Value\n' + history.map(p => {
-        const val = (p as any)[selectedMetric.id];
-        return `${p.time},${val}`;
-      }).join('\n');
+      content = 'Time,Value\n' + history
+        .filter(p => (p as any)[selectedMetric.id] !== undefined)
+        .map(p => {
+          const val = (p as any)[selectedMetric.id];
+          return `${p.time},${val}`;
+        }).join('\n');
     }
 
     const blob = new Blob([content], { type: format === 'json' ? 'application/json' : 'text/csv' });
@@ -157,7 +187,6 @@ export const SystemMetrics = () => {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-        {/* Bloco de Métricas de Utilização (Vertical) */}
         <div className="lg:col-span-1 flex flex-col gap-4">
           <UsageBlock 
             title="Indivíduos" 
@@ -192,7 +221,6 @@ export const SystemMetrics = () => {
           </div>
         </div>
 
-        {/* Technical Blocks Grid */}
         <div className="lg:col-span-3 grid grid-cols-1 md:grid-cols-2 gap-4 h-fit">
           <TechCard 
             id="heap"
@@ -236,16 +264,15 @@ export const SystemMetrics = () => {
           />
           <TechCard 
             id="uptime"
-            icon={<PlayCircle className="text-zinc-400" />} 
-            label="Engine Uptime" 
+            icon={<Zap className={cn("transition-colors", metrics?.uptime ? "text-emerald-400" : "text-zinc-600")} />} 
+            label="SLA Presence" 
             value={metrics?.uptime || '...'} 
-            subtitle="Process continuity"
-            onClick={null}
+            subtitle="Historical engine stability"
+            onClick={() => setSelectedMetric({ id: 'uptime', label: 'Engine Heartbeat (SLA)', color: '#10B981' })}
           />
         </div>
       </div>
 
-      {/* Metric Detail Modal */}
       <AnimatePresence>
         {selectedMetric && (
           <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 md:p-8">
@@ -266,7 +293,7 @@ export const SystemMetrics = () => {
                 <div className="flex justify-between items-center mb-10">
                   <div>
                     <h3 className="text-2xl font-black text-white italic uppercase tracking-tighter">{selectedMetric.label}</h3>
-                    <p className="text-zinc-500 text-sm font-medium">Histórico de evolução temporal (últimos 30 pontos)</p>
+                    <p className="text-zinc-500 text-sm font-medium">Histórico adaptativo de evolução temporal</p>
                   </div>
                   <div className="flex gap-3">
                     <button 
@@ -291,51 +318,128 @@ export const SystemMetrics = () => {
                 </div>
 
                 <div className="h-[400px] w-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart data={history}>
-                      <defs>
-                        <linearGradient id="colorValue" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor={selectedMetric.color} stopOpacity={0.3}/>
-                          <stop offset="95%" stopColor={selectedMetric.color} stopOpacity={0}/>
-                        </linearGradient>
-                      </defs>
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#18181b" />
-                      <XAxis 
-                        dataKey="time" 
-                        stroke="#71717a" 
-                        fontSize={10} 
-                        tickLine={false} 
-                        axisLine={false} 
-                        style={{ fontFamily: 'monospace' }}
-                      />
-                      <YAxis 
-                        stroke="#71717a" 
-                        fontSize={10} 
-                        tickLine={false} 
-                        axisLine={false} 
-                        style={{ fontFamily: 'monospace' }}
-                      />
-                      <RechartsTooltip 
-                        contentStyle={{ backgroundColor: '#09090b', borderColor: '#27272a', borderRadius: '16px' }}
-                        itemStyle={{ color: selectedMetric.color, fontWeight: 'bold' }}
-                      />
-                      <Area 
-                        type="monotone" 
-                        dataKey={selectedMetric.id} 
-                        stroke={selectedMetric.color} 
-                        strokeWidth={3}
-                        fillOpacity={1} 
-                        fill="url(#colorValue)" 
-                        animationDuration={1000}
-                      />
-                    </AreaChart>
-                  </ResponsiveContainer>
+                  {selectedMetric.id === 'uptime' ? (
+                    <HeartbeatGrid history={history} />
+                  ) : (
+                    <ResponsiveContainer width="100%" height="100%">
+                      <AreaChart data={history.filter(p => (p as any)[selectedMetric.id] !== undefined)}>
+                        <defs>
+                          <linearGradient id="colorValue" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="5%" stopColor={selectedMetric.color} stopOpacity={0.3}/>
+                            <stop offset="95%" stopColor={selectedMetric.color} stopOpacity={0}/>
+                          </linearGradient>
+                        </defs>
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#18181b" />
+                        <XAxis 
+                          dataKey="time" 
+                          stroke="#71717a" 
+                          fontSize={10} 
+                          tickLine={false} 
+                          axisLine={false} 
+                          style={{ fontFamily: 'monospace' }}
+                        />
+                        <YAxis 
+                          stroke="#71717a" 
+                          fontSize={10} 
+                          tickLine={false} 
+                          axisLine={false} 
+                          style={{ fontFamily: 'monospace' }}
+                        />
+                        <RechartsTooltip 
+                          contentStyle={{ backgroundColor: '#09090b', borderColor: '#27272a', borderRadius: '16px' }}
+                          itemStyle={{ color: selectedMetric.color, fontWeight: 'bold' }}
+                        />
+                        <Area 
+                          type="monotone" 
+                          dataKey={selectedMetric.id} 
+                          stroke={selectedMetric.color} 
+                          strokeWidth={3}
+                          fillOpacity={1} 
+                          fill="url(#colorValue)" 
+                          animationDuration={1000}
+                        />
+                      </AreaChart>
+                    </ResponsiveContainer>
+                  )}
                 </div>
               </div>
             </motion.div>
           </div>
         )}
       </AnimatePresence>
+    </div>
+  );
+};
+
+const HeartbeatGrid = ({ history }: { history: HistoryPoint[] }) => {
+  const segments = useMemo(() => {
+    const totalThreeWeeksMs = 21 * 24 * 60 * 60 * 1000;
+    const windowSizeMs = 15 * 60 * 1000;
+    const segmentCount = Math.floor(totalThreeWeeksMs / windowSizeMs);
+    const now = Date.now();
+    
+    // Sort history by timestamp
+    const heartbeats = history
+      .filter(p => p.heartbeat !== undefined)
+      .sort((a, b) => a.timestamp - b.timestamp);
+
+    const result = [];
+    for (let i = 0; i < segmentCount; i++) {
+      const segmentEnd = now - (i * windowSizeMs);
+      const segmentStart = segmentEnd - windowSizeMs;
+      
+      const pingsInSegment = heartbeats.filter(h => h.timestamp >= segmentStart && h.timestamp < segmentEnd);
+      
+      // Since we pig every 1 minute, a 15min segment has max 15 pings
+      const pingCount = pingsInSegment.length;
+      
+      let color = '#3f3f46'; // zinc-700 (Unknown/Future)
+      let label = 'Nenhum dado';
+
+      if (pingCount === 15) {
+        color = '#10B981'; // emerald-500 (Green)
+        label = '100% Estabilidade';
+      } else if (pingCount >= 10) {
+        color = '#FACC15'; // yellow-400
+        label = `${15 - pingCount}m de instabilidade`;
+      } else if (pingCount >= 5) {
+        color = '#FB923C'; // orange-400
+        label = `${15 - pingCount}m de instabilidade`;
+      } else if (pingCount > 0) {
+        color = '#8B5CF6'; // violet-500
+        label = `Grave: ${15 - pingCount}m down`;
+      } else if (segmentEnd < now - 3600000) { // Older than 1h and no pings?
+        color = '#EF4444'; // red-500
+        label = '100% Down';
+      }
+
+      result.unshift({ color, label, time: new Date(segmentStart).toLocaleString() });
+    }
+    return result;
+  }, [history]);
+
+  return (
+    <div className="flex flex-col h-full">
+      <div className="flex-1 flex flex-wrap gap-[1px] content-start overflow-y-auto pr-2 custom-scrollbar">
+        {segments.map((seg, idx) => (
+          <div 
+            key={idx}
+            className="w-[3px] h-8 rounded-full"
+            style={{ backgroundColor: seg.color }}
+            title={`${seg.time}: ${seg.label}`}
+          />
+        ))}
+      </div>
+      <div className="mt-8 flex items-center justify-between text-[10px] font-black uppercase tracking-widest text-zinc-500 border-t border-zinc-800 pt-6">
+        <div className="flex gap-4">
+          <span className="flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-emerald-500" /> 100% UP</span>
+          <span className="flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-yellow-400" /> &lt;5m DOWN</span>
+          <span className="flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-orange-400" /> &lt;10m DOWN</span>
+          <span className="flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-purple-500" /> &gt;10m DOWN</span>
+          <span className="flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-red-500" /> 100% DOWN</span>
+        </div>
+        <span>Total: 2016 slots (3 semanas)</span>
+      </div>
     </div>
   );
 };
