@@ -120,14 +120,12 @@ async function startServer() {
       const start = Date.now();
       await database.get("SELECT 1");
       const dbLatency = Date.now() - start;
-      const snapshotId = uuidv4();
-      
       await database.run(
         "INSERT INTO system_metrics_history (id, metric_key, metric_value) VALUES (?, ?, ?), (?, ?, ?), (?, ?, ?)",
         [
-          snapshotId + "-db", "db_latency", dbLatency, 
-          snapshotId + "-heap", "heap_used", heapUsedMB,
-          snapshotId + "-pulse", "heartbeat", 1 // 1 = healthy
+          uuidv4(), "db_latency", dbLatency, 
+          uuidv4(), "heap_used", heapUsedMB,
+          uuidv4(), "heartbeat", 1 // 1 = healthy
         ]
       );
       // Maintenance: Remove data older than 60 days
@@ -351,14 +349,13 @@ async function startServer() {
       const dbLatencyMs = dbLatency;
       
       try {
-        const snapshotId = uuidv4();
         // Save relevant metrics for history (excluding CPU/RAM as requested for persistence optimization)
         await db.run(
           "INSERT INTO system_metrics_history (id, metric_key, metric_value) VALUES (?, ?, ?), (?, ?, ?), (?, ?, ?)",
           [
-            snapshotId + "-db", "db_latency", dbLatencyMs, 
-            snapshotId + "-heap", "heap_used", heapUsedMB,
-            snapshotId + "-pulse", "heartbeat", 1 // 1 = healthy
+            uuidv4(), "db_latency", dbLatencyMs, 
+            uuidv4(), "heap_used", heapUsedMB,
+            uuidv4(), "heartbeat", 1 // 1 = healthy
           ]
         );
         // Maintenance: Remove data older than 60 days
