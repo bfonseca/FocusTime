@@ -372,10 +372,24 @@ export const SystemMetrics = () => {
 };
 
 const HeartbeatGrid = ({ history }: { history: HistoryPoint[] }) => {
+  const [scale, setScale] = useState<'day' | 'week' | 'month'>('week');
+  const [quantity, setQuantity] = useState(3); // default 3 weeks
+  const [sampleMinutes, setSampleMinutes] = useState(15);
+
   const segments = useMemo(() => {
-    const totalThreeWeeksMs = 21 * 24 * 60 * 60 * 1000;
-    const windowSizeMs = 15 * 60 * 1000;
-    const segmentCount = Math.floor(totalThreeWeeksMs / windowSizeMs);
+    let totalMs = 0;
+    if (scale === 'day') totalMs = quantity * 24 * 60 * 60 * 1000;
+    else if (scale === 'week') totalMs = quantity * 7 * 24 * 60 * 60 * 1000;
+    else totalMs = quantity * 30 * 24 * 60 * 60 * 1000;
+
+    const windowSizeMs = sampleMinutes * 60 * 1000;
+    let segmentCount = Math.floor(totalMs / windowSizeMs);
+    
+    // Constraint: Max 320 bars
+    if (segmentCount > 320) {
+      segmentCount = 320;
+    }
+    
     const now = Date.now();
     
     // Sort history by timestamp
@@ -390,55 +404,132 @@ const HeartbeatGrid = ({ history }: { history: HistoryPoint[] }) => {
       
       const pingsInSegment = heartbeats.filter(h => h.timestamp >= segmentStart && h.timestamp < segmentEnd);
       
-      // Since we pig every 1 minute, a 15min segment has max 15 pings
-      const pingCount = pingsInSegment.length;
+      // We expect 1 ping per minute ideally. 
+      // If we sample every X minutes, we expect X pings.
+      const expectedPings = sampleMinutes;
+      const actualPings = pingsInSegment.length;
       
-      let color = '#3f3f46'; // zinc-700 (Unknown/Future)
-      let label = 'Nenhum dado';
+      let color = '#3f3f46'; // zinc-700 (Unknown/Future data or no pings recorded yet)
+      let label = 'Sem dados registados';
 
-      if (pingCount === 15) {
-        color = '#10B981'; // emerald-500 (Green)
+      const downMinutes = Math.max(0, expectedPings - actualPings);
+      const downRatio = downMinutes / expectedPings;
+
+      if (actualPings === expectedPings) {
+        color = '#10B981'; // emerald-500 (100% Up)
         label = '100% Estabilidade';
-      } else if (pingCount >= 10) {
-        color = '#FACC15'; // yellow-400
-        label = `${15 - pingCount}m de instabilidade`;
-      } else if (pingCount >= 5) {
-        color = '#FB923C'; // orange-400
-        label = `${15 - pingCount}m de instabilidade`;
-      } else if (pingCount > 0) {
-        color = '#8B5CF6'; // violet-500
-        label = `Grave: ${15 - pingCount}m down`;
-      } else if (segmentEnd < now - 3600000) { // Older than 1h and no pings?
-        color = '#EF4444'; // red-500
-        label = '100% Down';
+      } else if (actualPings === 0) {
+        // If it's in the past and no pings, it was down
+        if (segmentEnd < now - 60000) {
+           color = '#EF4444'; // red-500 (100% Down)
+           label = '100% Interrupção';
+        }
+      } else {
+        // Logic of "terços"
+        if (downRatio <= 0.33) {
+          color = '#FACC15'; // yellow-400
+          label = `Instabilidade ligeira (< ${Math.round(expectedPings/3)}m)`;
+        } else if (downRatio <= 0.66) {
+          color = '#FB923C'; // orange-400
+          label = `Instabilidade moderada (< ${Math.round(2*expectedPings/3)}m)`;
+        } else {
+          color = '#8B5CF6'; // violet-500
+          label = `Instabilidade crítica (> ${Math.round(2*expectedPings/3)}m)`;
+        }
       }
 
       result.unshift({ color, label, time: new Date(segmentStart).toLocaleString() });
     }
     return result;
-  }, [history]);
+  }, [history, scale, quantity, sampleMinutes]);
 
   return (
     <div className="flex flex-col h-full">
-      <div className="flex-1 flex flex-wrap gap-[1px] content-start overflow-y-auto pr-2 custom-scrollbar">
+      <div className="flex-1 flex flex-wrap gap-[2px] content-start overflow-y-auto pr-2 custom-scrollbar">
         {segments.map((seg, idx) => (
           <div 
             key={idx}
-            className="w-[3px] h-8 rounded-full"
+            className="w-[3px] h-10 rounded-full transition-all hover:h-12 hover:w-[4px] cursor-help"
             style={{ backgroundColor: seg.color }}
             title={`${seg.time}: ${seg.label}`}
           />
         ))}
       </div>
-      <div className="mt-8 flex items-center justify-between text-[10px] font-black uppercase tracking-widest text-zinc-500 border-t border-zinc-800 pt-6">
-        <div className="flex gap-4">
-          <span className="flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-emerald-500" /> 100% UP</span>
-          <span className="flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-yellow-400" /> &lt;5m DOWN</span>
-          <span className="flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-orange-400" /> &lt;10m DOWN</span>
-          <span className="flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-purple-500" /> &gt;10m DOWN</span>
-          <span className="flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-red-500" /> 100% DOWN</span>
+
+      {/* Selectors Area */}
+      <div className="mt-8 space-y-6 pt-6 border-t border-zinc-900">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          {/* Scale Selector */}
+          <div className="space-y-3">
+            <div className="flex justify-between items-center">
+              <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Escala Temporal</label>
+              <span className="text-[10px] font-bold text-white uppercase">{scale === 'day' ? 'Diário' : scale === 'week' ? 'Semanal' : 'Mensal'}</span>
+            </div>
+            <div className="flex bg-zinc-900 p-1 rounded-xl border border-zinc-800">
+              {(['day', 'week', 'month'] as const).map((s) => (
+                <button
+                  key={s}
+                  onClick={() => {
+                    setScale(s);
+                    if (s === 'day') setQuantity(7);
+                    else if (s === 'week') setQuantity(3);
+                    else setQuantity(1);
+                  }}
+                  className={cn(
+                    "flex-1 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all",
+                    scale === s ? "bg-white text-black shadow-lg" : "text-zinc-500 hover:text-white"
+                  )}
+                >
+                  {s === 'day' ? 'Dia' : s === 'week' ? 'Sem' : 'Mês'}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Quantity Selector */}
+          <div className="space-y-3">
+            <div className="flex justify-between items-center">
+              <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Profundidade</label>
+              <span className="text-[10px] font-bold text-white uppercase">{quantity} {scale === 'day' ? 'Dias' : scale === 'week' ? 'Semanas' : 'Meses'}</span>
+            </div>
+            <input 
+              type="range"
+              min={1}
+              max={scale === 'day' ? 90 : scale === 'week' ? 15 : 3}
+              value={quantity}
+              onChange={(e) => setQuantity(Number(e.target.value))}
+              className="w-full h-1.5 bg-zinc-900 rounded-lg appearance-none cursor-pointer accent-emerald-500"
+            />
+          </div>
+
+          {/* Sample Selector */}
+          <div className="space-y-3">
+            <div className="flex justify-between items-center">
+              <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Amostragem</label>
+              <span className="text-[10px] font-bold text-white uppercase">{sampleMinutes >= 60 ? `${Math.round(sampleMinutes/60)}h` : `${sampleMinutes}m`}</span>
+            </div>
+            <input 
+              type="range"
+              min={1}
+              max={1440} // 1 day
+              step={sampleMinutes < 15 ? 1 : sampleMinutes < 60 ? 5 : 15}
+              value={sampleMinutes}
+              onChange={(e) => setSampleMinutes(Number(e.target.value))}
+              className="w-full h-1.5 bg-zinc-900 rounded-lg appearance-none cursor-pointer accent-emerald-500"
+            />
+          </div>
         </div>
-        <span>Total: 2016 slots (3 semanas)</span>
+
+        <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-widest text-zinc-500">
+          <div className="flex gap-4 flex-wrap">
+            <span className="flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-emerald-500" /> 100% UP</span>
+            <span className="flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-yellow-400" /> &lt;33% DOWN</span>
+            <span className="flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-orange-400" /> &lt;66% DOWN</span>
+            <span className="flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-purple-500" /> &gt;66% DOWN</span>
+            <span className="flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-red-500" /> 100% DOWN</span>
+          </div>
+          <span className="text-zinc-600">Visualizando {segments.length} blocos (máx 320)</span>
+        </div>
       </div>
     </div>
   );
