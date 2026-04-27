@@ -317,18 +317,18 @@ export function Login() {
             >
               {isLogin ? (
                 <>
-                  {t('login_btn')}
+                  <EditableText tKey="login_btn" />
                   <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                 </>
               ) : (
-                t('register_btn')
+                <EditableText tKey="register_btn" />
               )}
             </button>
           </form>
 
           <div className="mt-8 flex items-center gap-4 text-text-secondary">
              <div className="flex-1 h-px bg-zinc-200" />
-             <span className="text-[9px] font-black uppercase tracking-widest whitespace-nowrap">ou continue com</span>
+             <EditableText tKey="or_continue_with" className="text-[9px] font-black uppercase tracking-widest whitespace-nowrap" />
              <div className="flex-1 h-px bg-zinc-200" />
           </div>
 

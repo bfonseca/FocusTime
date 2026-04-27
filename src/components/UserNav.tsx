@@ -116,10 +116,17 @@ export function UserNav() {
 
                 <button 
                   onClick={() => { navigate('/dashboard'); setIsOpen(false); }}
-                  className="w-full flex items-center gap-3 px-4 py-3 hover:bg-zinc-900 rounded-2xl transition-colors text-zinc-300 hover:text-white group"
+                  className="w-full flex items-center gap-3 px-4 py-3 hover:bg-zinc-900 rounded-2xl transition-colors text-zinc-300 hover:text-white group relative"
                 >
                   <LayoutDashboard size={18} className="text-zinc-500 group-hover:text-primary transition-colors" />
-                  <span className="text-xs font-black uppercase tracking-widest">Ir para Dashboard</span>
+                  <div className="flex flex-col text-left">
+                    <span className="text-xs font-black uppercase tracking-widest leading-none">
+                      {(user.role === 'SUPERADMIN' || user.role === 'ADMIN') ? 'Dashboard (Full Access)' : 'Ir para Dashboard'}
+                    </span>
+                    {(user.role === 'SUPERADMIN' || user.role === 'ADMIN') && (
+                      <span className="text-[8px] font-black text-primary uppercase tracking-widest mt-1">Modo Administrador Ativo</span>
+                    )}
+                  </div>
                 </button>
 
                 {user.role === 'SUPERADMIN' && (

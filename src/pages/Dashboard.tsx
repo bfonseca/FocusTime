@@ -10,6 +10,7 @@ import { MissionsList } from '../components/MissionsList';
 import { ParticipantsManager } from '../components/ParticipantsManager';
 import { UserNav } from '../components/UserNav';
 import { FeatureGate } from '../components/FeatureGate';
+import { EditableText } from '../components/EditableText';
 import { UserTier, UserType, TIER_LIMITS } from '../types/tiers';
 
 export function Dashboard() {
@@ -39,13 +40,13 @@ export function Dashboard() {
       <aside className="w-full lg:w-64 border-b lg:border-b-0 lg:border-r border-zinc-900 bg-zinc-950 flex flex-col p-6 h-auto lg:h-screen lg:sticky lg:top-0">
         <div className="flex items-center gap-3 mb-10 px-2 lg:px-0 cursor-pointer" onClick={() => navigate('/')}>
           <div className="w-8 h-8 bg-white text-black rounded-lg flex items-center justify-center font-bold">FT</div>
-          <span className="font-bold text-xl tracking-tight uppercase italic">FocusTime</span>
+          <EditableText tKey="logo_text" className="font-bold text-xl tracking-tight uppercase italic" />
         </div>
 
         <nav className="flex-1 space-y-1 overflow-x-auto lg:overflow-visible flex lg:flex-col gap-2 lg:gap-1 pb-4 lg:pb-0 scrollbar-hide shrink-0">
           <SidebarItem 
             icon={<LayoutDashboard size={18} />} 
-            label={t('sidebar_home')} 
+            label={<EditableText tKey="sidebar_home" />} 
             active={activeTab === 'home'} 
             onClick={() => setActiveTab('home')}
           />
@@ -53,7 +54,7 @@ export function Dashboard() {
           <FeatureGate feature="canUseMissions" showBadge={false}>
             <SidebarItem 
               icon={<Target size={18} />} 
-              label={t('sidebar_missions')} 
+              label={<EditableText tKey="sidebar_missions" />} 
               active={activeTab === 'missions'}
               onClick={() => setActiveTab('missions')} 
             />
@@ -62,7 +63,7 @@ export function Dashboard() {
           <FeatureGate feature="canUseMissions" showBadge={false}>
             <SidebarItem 
               icon={<Users size={18} />} 
-              label={t('sidebar_participants')} 
+              label={<EditableText tKey="sidebar_participants" />} 
               active={activeTab === 'participants'}
               onClick={() => setActiveTab('participants')}
             />
@@ -71,7 +72,7 @@ export function Dashboard() {
           <FeatureGate feature="canUseGroups" showBadge={false}>
             <SidebarItem 
               icon={<Users size={18} />} 
-              label={t('sidebar_groups')} 
+              label={<EditableText tKey="sidebar_groups" />} 
               active={activeTab === 'groups'}
               onClick={() => setActiveTab('groups')} 
             />
@@ -79,13 +80,13 @@ export function Dashboard() {
 
           <SidebarItem 
             icon={<BarChart3 size={18} />} 
-            label={t('sidebar_reports')} 
+            label={<EditableText tKey="sidebar_reports" />} 
             active={activeTab === 'reports'}
             onClick={() => setActiveTab('reports')} 
           />
           <SidebarItem 
             icon={<ShieldCheck size={18} />} 
-            label={t('sidebar_subscription')} 
+            label={<EditableText tKey="sidebar_subscription" />} 
             active={activeTab === 'subscription'}
             onClick={() => setActiveTab('subscription')} 
           />
@@ -94,7 +95,9 @@ export function Dashboard() {
         {/* Gamification Stats in Sidebar */}
         <div className="mt-8 p-6 bg-[#D1FF00] rounded-[32px] text-black">
           <div className="flex flex-col">
-            <span className="text-[10px] font-black uppercase tracking-widest opacity-50 mb-4">{t('dash_trophies')}</span>
+            <span className="text-[10px] font-black uppercase tracking-widest opacity-50 mb-4">
+              <EditableText tKey="dash_trophies" />
+            </span>
             <div className="flex gap-2">
               <div className="w-8 h-8 bg-black/5 rounded-lg flex items-center justify-center">🏆</div>
               <div className="w-8 h-8 bg-black/5 rounded-lg flex items-center justify-center">🥇</div>
@@ -110,9 +113,9 @@ export function Dashboard() {
           <div className="flex items-center gap-6">
             <div>
               <h1 className="text-lg lg:text-xl font-black tracking-tighter text-white italic leading-tight">
-                {t('dash_welcome', { name: user?.fullName || t('user_default') })}
+                <EditableText tKey="dash_welcome" params={{ name: user?.fullName || t('user_default') }} />
               </h1>
-              <p className="text-[9px] lg:text-[10px] text-zinc-500 font-bold uppercase tracking-[0.2em]">{t('dash_subtitle')}</p>
+              <EditableText tKey="dash_subtitle" className="text-[9px] lg:text-[10px] text-zinc-500 font-bold uppercase tracking-[0.2em]" as="p" />
             </div>
           </div>
           <div className="flex items-center gap-4 lg:gap-8">
@@ -123,7 +126,7 @@ export function Dashboard() {
                   className="flex items-center gap-3 bg-white hover:bg-zinc-200 text-black px-6 py-3 rounded-2xl font-black uppercase tracking-widest transition-all active:scale-95 text-[10px]"
                 >
                   <Plus size={16} />
-                  {t('dash_new_mission')}
+                  <EditableText tKey="dash_new_mission" />
                 </button>
               </FeatureGate>
             </div>
@@ -143,9 +146,9 @@ export function Dashboard() {
               className="space-y-12"
             >
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 lg:gap-6">
-                <StatCard icon={<Users className="text-blue-500" />} label={t('active_parts')} value="12" />
-                <StatCard icon={<Clock className="text-emerald-500" />} label={t('total_time')} value="142h" />
-                <StatCard icon={<LayoutDashboard className="text-indigo-500" />} label={t('monthly_sessions')} value="24" />
+                <StatCard icon={<Users className="text-blue-500" />} label={<EditableText tKey="active_parts" />} value="12" />
+                <StatCard icon={<Clock className="text-emerald-500" />} label={<EditableText tKey="total_time" />} value="142h" />
+                <StatCard icon={<LayoutDashboard className="text-indigo-500" />} label={<EditableText tKey="monthly_sessions" />} value="24" />
               </div>
 
               <div id="missions-section">
@@ -155,11 +158,11 @@ export function Dashboard() {
               </div>
 
               <div className="mt-16">
-                <h2 className="text-xl font-black uppercase italic tracking-widest mb-8">{t('dash_other_groups')}</h2>
+                <EditableText tKey="dash_other_groups" as="h2" className="text-xl font-black uppercase italic tracking-widest mb-8" />
                 <FeatureGate feature="canUseGroups" showBadge={false}>
                   <div className="p-12 border-2 border-dashed border-zinc-900 rounded-[40px] flex flex-col items-center justify-center text-center opacity-40">
                      <Users size={48} className="mb-4 text-zinc-700" />
-                     <p className="font-black uppercase tracking-widest text-xs text-zinc-500 italic">{t('dash_no_individual_groups')}</p>
+                     <EditableText tKey="dash_no_individual_groups" as="p" className="font-black uppercase tracking-widest text-xs text-zinc-500 italic" />
                   </div>
                 </FeatureGate>
               </div>
@@ -212,7 +215,7 @@ export function Dashboard() {
   );
 }
 
-function SidebarItem({ icon, label, active = false, onClick }: { icon: React.ReactNode, label: string, active?: boolean, onClick?: () => void }) {
+function SidebarItem({ icon, label, active = false, onClick }: { icon: React.ReactNode, label: React.ReactNode, active?: boolean, onClick?: () => void }) {
   return (
     <button 
       onClick={onClick}
@@ -226,7 +229,7 @@ function SidebarItem({ icon, label, active = false, onClick }: { icon: React.Rea
   );
 }
 
-function StatCard({ icon, label, value }: { icon: React.ReactNode, label: string, value: string }) {
+function StatCard({ icon, label, value }: { icon: React.ReactNode, label: React.ReactNode, value: string }) {
   return (
     <div className="p-8 bg-zinc-900/50 border border-zinc-800 rounded-[32px] hover:border-zinc-700 transition-all group">
       <div className="w-10 h-10 bg-zinc-800 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">

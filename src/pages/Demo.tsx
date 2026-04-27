@@ -8,6 +8,7 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { Timer } from '../components/Timer';
 import { UserNav } from '../components/UserNav';
+import { EditableText } from '../components/EditableText';
 import { cn } from '../lib/utils';
 import { useI18n } from '../lib/i18n';
 
@@ -135,7 +136,7 @@ export const Demo = () => {
                  className="max-w-5xl mx-auto mb-8 p-4 bg-amber-50 border border-amber-200 rounded-2xl flex items-center gap-4 text-amber-800 text-xs font-bold uppercase tracking-widest"
                >
                   <AlertTriangle size={20} className="shrink-0" />
-                  <span>{t('demo_limit_notice') || "Modo Demo limitado a 3 minutos (180s)"}</span>
+                  <EditableText tKey="demo_limit_notice" />
                </motion.div>
              )}
            </AnimatePresence>
@@ -189,7 +190,7 @@ export const Demo = () => {
               className="fixed lg:relative right-0 top-0 bottom-0 w-full lg:w-80 bg-white border-l border-zinc-200 z-[110] lg:z-10 p-8 shadow-2xl lg:shadow-none overflow-y-auto"
             >
               <div className="flex items-center justify-between mb-10">
-                 <h3 className="text-lg font-black uppercase italic tracking-tighter">Sandbox Params</h3>
+                 <EditableText tKey="sandbox_params" as="h3" className="text-lg font-black uppercase italic tracking-tighter" />
                  <button onClick={() => setShowConfig(false)} className="lg:hidden text-zinc-400"><X size={24} /></button>
               </div>
 

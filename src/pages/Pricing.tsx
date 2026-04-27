@@ -9,6 +9,7 @@ import { useNavigate } from 'react-router-dom';
 import { cn } from '../lib/utils';
 import { useI18n } from '../lib/i18n';
 import { UserNav } from '../components/UserNav';
+import { EditableText } from '../components/EditableText';
 
 interface Tier {
   id: string;
@@ -81,7 +82,7 @@ export const Pricing = () => {
             onClick={() => navigate('/login')}
             className="px-6 py-3 bg-zinc-900/5 hover:bg-zinc-900/10 text-zinc-900 rounded-xl font-bold text-xs uppercase tracking-widest transition-all"
           >
-            Dashboard
+            <EditableText tKey="dashboard_label" />
           </button>
           <UserNav />
         </div>
@@ -163,7 +164,7 @@ export const Pricing = () => {
                  >
                    {tiers.map(t => <option key={t.id} value={t.slug}>{t.slug}</option>)}
                  </select>
-                 <span className="font-black text-xs text-zinc-300 italic">VS</span>
+                 <EditableText tKey="compare_vs" className="font-black text-xs text-zinc-300 italic" />
                  <select 
                    value={compareB || ''} 
                    onChange={(e) => setCompareB(e.target.value)}
@@ -243,9 +244,9 @@ const TierCard: React.FC<{ tier: Tier }> = ({ tier }) => {
       
       <div className="space-y-3 mb-8">
          <FeatureItem label={t('participant_limit_label', { count: tier.participant_limit === 0 ? '∞' : tier.participant_limit })} active={true} />
-         <FeatureItem label={`${tier.timer_limit === 0 ? t('pricing_unlimited') : tier.timer_limit} Timers`} active={true} />
-         <FeatureItem label={t('sidebar_missions') || "Missões"} active={tier.has_missions} />
-         <FeatureItem label={t('group_control') || "Controlo de Grupo"} active={tier.has_groups} />
+         <FeatureItem label={<><EditableText tKey="pricing_value_limit" params={{ count: tier.timer_limit === 0 ? t('pricing_unlimited') : tier.timer_limit }} /> <EditableText tKey="timers_label" /></>} active={true} />
+         <FeatureItem label={<EditableText tKey="sidebar_missions" />} active={tier.has_missions} />
+         <FeatureItem label={<EditableText tKey="group_control" />} active={tier.has_groups} />
       </div>
 
       <button className="w-full py-4 bg-zinc-50 group-hover:bg-black text-black group-hover:text-white rounded-2xl font-black uppercase tracking-widest text-xs transition-all flex items-center justify-center gap-2">
@@ -255,7 +256,7 @@ const TierCard: React.FC<{ tier: Tier }> = ({ tier }) => {
   );
 };
 
-const FeatureItem = ({ label, active }: { label: string; active: boolean }) => (
+const FeatureItem = ({ label, active }: { label: React.ReactNode; active: boolean }) => (
   <div className={cn("flex items-center gap-3 text-xs font-bold", active ? "text-zinc-900" : "text-zinc-300")}>
      {active ? <Check size={14} className="text-emerald-500" /> : <X size={14} />}
      {label}

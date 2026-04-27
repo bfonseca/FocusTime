@@ -126,20 +126,23 @@ async function startServer() {
   // Translations - Public and vital for startup - DEFINED FIRST
   app.get("/api/translations", async (req, res) => {
     try {
+      const formatted: Record<string, any> = JSON.parse(JSON.stringify(INITIAL_TRANSLATIONS));
+      
       if (!db) {
-        return res.json(INITIAL_TRANSLATIONS);
+        return res.json(formatted);
       }
+      
       const translations = await db.all("SELECT * FROM translations ORDER BY key ASC");
-      if (!translations || translations.length === 0) {
-        return res.json(INITIAL_TRANSLATIONS);
-      }
-      const formatted: Record<string, any> = {};
+      
+      // Merge DB translations over the initial ones
       translations.forEach((t: any) => {
         if (!formatted[t.key]) formatted[t.key] = {};
         formatted[t.key][t.lang] = t.value;
       });
+      
       res.json(formatted);
     } catch (error: any) {
+      console.error("Error getting translations:", error);
       res.json(INITIAL_TRANSLATIONS);
     }
   });
@@ -851,7 +854,8 @@ async function startServer() {
     try {
       const langs = { pt, en, fr, es, de };
       for (const [lang, value] of Object.entries(langs)) {
-        if (value !== undefined) {
+        // Skip undefined AND empty strings to avoid wiping data with UI defaults
+        if (value !== undefined && value !== "") {
           if (getDbType() === 'postgres') {
             await db.run(
               `INSERT INTO translations (id, key, lang, value, updated_at) 
@@ -872,6 +876,7 @@ async function startServer() {
       }
       res.json({ success: true });
     } catch (error: any) {
+      console.error("Error updating translation key:", error);
       res.status(500).json({ error: "Erro ao atualizar tradução" });
     }
   });
@@ -884,12 +889,18 @@ async function startServer() {
 
     const { key, pt, en, fr, es, de } = req.body;
     try {
-      await db.run(
-        "INSERT INTO translations (id, key, pt, en, fr, es, de) VALUES (?, ?, ?, ?, ?, ?, ?)",
-        [uuidv4(), key, pt, en, fr, es, de]
-      );
+      const langs = { pt, en, fr, es, de };
+      for (const [lang, value] of Object.entries(langs)) {
+        if (value !== undefined && value !== "") {
+          await db.run(
+            "INSERT INTO translations (id, key, lang, value) VALUES (?, ?, ?, ?)",
+            [uuidv4(), key, lang, value]
+          );
+        }
+      }
       res.json({ success: true });
     } catch (error: any) {
+      console.error("Error creating translation:", error);
       res.status(500).json({ error: "Erro ao criar tradução" });
     }
   });
