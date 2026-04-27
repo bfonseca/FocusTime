@@ -138,7 +138,6 @@ export function AdminDashboard() {
   const handleUpdateUsersList = async (userId: string, updates: any) => {
     try {
       const token = localStorage.getItem('focustime_token');
-      // Map userType to user_type for backend if necessary (server already handles both now)
       const res = await fetch(`/api/admin/users/${userId}/update-role-tier`, {
         method: 'PUT',
         headers: {
@@ -147,17 +146,22 @@ export function AdminDashboard() {
         },
         body: JSON.stringify(updates)
       });
-      if (res.ok) {
-        // Map updates to snake_case for local state consistency
-        const stateUpdates = { ...updates };
-        if (updates.userType) {
-          stateUpdates.user_type = updates.userType;
-          delete stateUpdates.userType;
-        }
-        setUsers(prev => prev.map(u => u.id === userId ? { ...u, ...stateUpdates } : u));
-        if (selectedUserId === userId) fetchUserDetails(userId);
+      
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error || 'Erro ao atualizar dados do utilizador');
       }
-    } catch (error) {
+
+      // Map updates to snake_case for local state consistency
+      const stateUpdates = { ...updates };
+      if (updates.userType) {
+        stateUpdates.user_type = updates.userType;
+        delete stateUpdates.userType;
+      }
+      setUsers(prev => prev.map(u => u.id === userId ? { ...u, ...stateUpdates } : u));
+      if (selectedUserId === userId) fetchUserDetails(userId);
+    } catch (error: any) {
+      alert(`Erro: ${error.message}`);
       console.error("Erro ao atualizar:", error);
     }
   };

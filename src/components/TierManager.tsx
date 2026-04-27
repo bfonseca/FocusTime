@@ -35,6 +35,7 @@ export function TierManager() {
   const [searchTerm, setSearchTerm] = useState('');
   const [editingTier, setEditingTier] = useState<Partial<Tier> | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     fetchTiers();
@@ -60,6 +61,7 @@ export function TierManager() {
     e.preventDefault();
     if (!editingTier) return;
     setIsSaving(true);
+    setError(null);
 
     try {
       const method = editingTier.id ? 'PUT' : 'POST';
@@ -74,11 +76,15 @@ export function TierManager() {
         body: JSON.stringify(editingTier)
       });
 
-      if (res.ok) {
-        fetchTiers();
-        setEditingTier(null);
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error || 'Erro ao guardar tier');
       }
-    } catch (err) {
+
+      fetchTiers();
+      setEditingTier(null);
+    } catch (err: any) {
+      setError(err.message);
       console.error('Failed to save tier', err);
     } finally {
       setIsSaving(false);
@@ -276,6 +282,12 @@ export function TierManager() {
               </div>
 
               <form onSubmit={handleSave} className="p-8 space-y-8 overflow-y-auto custom-scrollbar">
+                {error && (
+                  <div className="p-4 bg-red-500/10 border border-red-500/50 rounded-2xl flex items-center gap-3 text-red-500 text-xs font-bold animate-shake">
+                    <AlertCircle size={18} />
+                    {error}
+                  </div>
+                )}
                 <div className="grid grid-cols-2 gap-6">
                   <div className="space-y-2">
                     <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Nome do Tier</label>
@@ -380,8 +392,8 @@ export function TierManager() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                  <div className="space-y-2">
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
+                  <div className="md:col-span-3 space-y-2">
                     <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Cadência de Alterações</label>
                     <input 
                       type="number"
@@ -391,8 +403,19 @@ export function TierManager() {
                     />
                     <p className="text-[8px] text-zinc-500 font-bold uppercase italic">Nº de vezes que pode alterar definições</p>
                   </div>
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Acesso a Grupos</label>
+                  <div className="md:col-span-5 space-y-2">
+                    <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Restringir Comportamento</label>
+                    <select 
+                      value={editingTier.restrict_modifications ? 'yes' : 'no'}
+                      onChange={(e) => setEditingTier({...editingTier, restrict_modifications: e.target.value === 'yes'})}
+                      className="w-full px-4 py-3 bg-zinc-900 border border-zinc-800 rounded-2xl text-emerald-500 text-xs outline-none appearance-none font-bold"
+                    >
+                      <option value="no">Não (Permitir Edição)</option>
+                      <option value="yes">Sim (Bloquear Alterações)</option>
+                    </select>
+                  </div>
+                  <div className="md:col-span-2 space-y-2">
+                    <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Grupos</label>
                     <select 
                       value={editingTier.has_groups ? 'yes' : 'no'}
                       onChange={(e) => setEditingTier({...editingTier, has_groups: e.target.value === 'yes'})}
@@ -402,8 +425,8 @@ export function TierManager() {
                       <option value="no">Não</option>
                     </select>
                   </div>
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Acesso a Missões</label>
+                  <div className="md:col-span-2 space-y-2">
+                    <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Missões</label>
                     <select 
                       value={editingTier.has_missions ? 'yes' : 'no'}
                       onChange={(e) => setEditingTier({...editingTier, has_missions: e.target.value === 'yes'})}
@@ -411,17 +434,6 @@ export function TierManager() {
                     >
                       <option value="yes">Sim</option>
                       <option value="no">Não</option>
-                    </select>
-                  </div>
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Restringir Alt. Timers/Grupos/User</label>
-                    <select 
-                      value={editingTier.restrict_modifications ? 'yes' : 'no'}
-                      onChange={(e) => setEditingTier({...editingTier, restrict_modifications: e.target.value === 'yes'})}
-                      className="w-full px-4 py-3 bg-zinc-900 border border-zinc-800 rounded-2xl text-emerald-500 text-xs outline-none appearance-none font-bold"
-                    >
-                      <option value="no">Não (Permitir Edição)</option>
-                      <option value="yes">Sim (Bloquear Alterações)</option>
                     </select>
                   </div>
                 </div>

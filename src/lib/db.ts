@@ -241,8 +241,8 @@ async function initializeSchema(db: any) {
       createSql: `
         CREATE TABLE IF NOT EXISTS tiers (
           id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-          name TEXT UNIQUE NOT NULL,
-          slug TEXT UNIQUE NOT NULL,
+          name TEXT NOT NULL,
+          slug TEXT NOT NULL,
           description TEXT,
           timer_limit INTEGER DEFAULT 10,
           group_limit INTEGER DEFAULT 5,
@@ -467,6 +467,15 @@ async function initializeSchema(db: any) {
     } catch (error: any) {
       console.error(`❌ [DB] Erro ao sincronizar tabela '${def.name}':`, error.message);
     }
+  }
+
+  // Especificamente para tiers, remover constraints UNIQUE se existirem para permitir duplicados por plano
+  try {
+    console.log("🛠️ [DB] Removendo constraints UNIQUE de 'tiers'...");
+    await db.exec('ALTER TABLE tiers DROP CONSTRAINT IF EXISTS tiers_name_key');
+    await db.exec('ALTER TABLE tiers DROP CONSTRAINT IF EXISTS tiers_slug_key');
+  } catch (e: any) {
+    console.warn("⚠️ [DB] Aviso ao remover constraints de tiers:", e.message);
   }
 
   // Bloco final para garantir todas as Chaves Estrangeiras do Schema Original

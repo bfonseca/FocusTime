@@ -108,8 +108,8 @@ CREATE INDEX IF NOT EXISTS idx_users_profile_meta_gin ON users USING gin (profil
 -- Tiers table
 CREATE TABLE IF NOT EXISTS tiers (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  name TEXT UNIQUE NOT NULL,
-  slug TEXT UNIQUE NOT NULL,
+  name TEXT NOT NULL,
+  slug TEXT NOT NULL,
   description TEXT,
   timer_limit INTEGER DEFAULT 10,
   group_limit INTEGER DEFAULT 5,

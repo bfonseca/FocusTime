@@ -14,6 +14,7 @@ export function Dashboard() {
   const navigate = useNavigate();
   const { t } = useI18n();
   const [dbType, setDbType] = React.useState('...');
+  const [isCreatingMission, setIsCreatingMission] = React.useState(false);
 
   React.useEffect(() => {
     if ((user?.role === 'SUPERADMIN' || user?.role === 'ADMIN') && window.location.pathname === '/dashboard') {
@@ -68,7 +69,7 @@ export function Dashboard() {
           <div className="flex items-center gap-4 lg:gap-8">
             <div className="hidden md:flex gap-4">
               <button 
-                onClick={() => {}} 
+                onClick={() => setIsCreatingMission(true)} 
                 className="flex items-center gap-3 bg-white hover:bg-zinc-200 text-black px-6 py-3 rounded-2xl font-black uppercase tracking-widest transition-all active:scale-95 text-[10px]"
               >
                 <Plus size={16} />
@@ -87,11 +88,16 @@ export function Dashboard() {
           <StatCard icon={<LayoutDashboard className="text-indigo-500" />} label={t('monthly_sessions')} value="24" />
         </div>
 
-        <MissionsList />
+        <div id="missions-section">
+           <MissionsList openCreateFromExternal={isCreatingMission} setOpenCreateFromExternal={setIsCreatingMission} />
+        </div>
 
         <div className="mt-16">
           <h2 className="text-xl font-black uppercase italic tracking-widest mb-8">Outros Grupos</h2>
-          {/* List of groups could go here */}
+          <div className="p-12 border-2 border-dashed border-zinc-900 rounded-[40px] flex flex-col items-center justify-center text-center opacity-40">
+             <Users size={48} className="mb-4 text-zinc-700" />
+             <p className="font-black uppercase tracking-widest text-xs text-zinc-500 italic">Nenhum Grupo Individual Ativo</p>
+          </div>
         </div>
       </main>
       
