@@ -5,6 +5,7 @@ import { Users, Camera, ArrowRight, ArrowLeft, Loader2, RefreshCw, User, ShieldC
 import { useNavigate } from 'react-router-dom';
 import { useI18n } from '../lib/i18n';
 import { isTouchDevice, processImage } from '../lib/imageUtils';
+import { UserNav } from '../components/UserNav';
 
 export function GroupJoin() {
   const navigate = useNavigate();
@@ -124,6 +125,10 @@ export function GroupJoin() {
 
   return (
     <div className="min-h-screen bg-bg-primary flex items-center justify-center p-6 font-sans relative overflow-hidden">
+      {/* Top Navigation */}
+      <div className="absolute top-6 right-6 z-50">
+        <UserNav />
+      </div>
       {/* Background elements */}
       <div className="absolute top-0 right-0 w-96 h-96 bg-zinc-50 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 -z-10" />
       <div className="absolute bottom-0 left-0 w-64 h-64 bg-zinc-50 rounded-full blur-3xl translate-y-1/2 -translate-x-1/2 -z-10" />

@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { audioEngine } from '../services/AudioEngine';
 import { bluetoothService } from '../services/BluetoothService';
+import { UserNav } from '../components/UserNav';
 import { cn } from '../lib/utils';
 
 export function ParticipantView() {
@@ -144,12 +145,7 @@ export function ParticipantView() {
           <div className="text-[10px] lg:text-xs text-text-secondary font-bold uppercase tracking-widest">Grupo: <span className="text-black font-mono font-bold">TR-{groupId?.slice(0,4).toUpperCase()}</span></div>
         </div>
         <div className="flex items-center gap-4">
-          <button 
-             onClick={() => navigate('/login')}
-             className="px-4 py-2 text-[10px] font-black uppercase tracking-widest bg-white border border-border-subtle text-text-primary rounded-full hover:bg-bg-primary transition-all shadow-sm"
-          >
-             Sair da Sessão
-          </button>
+          <UserNav />
           <button 
              onClick={toggleFullscreen}
              className="w-10 h-10 flex items-center justify-center rounded-full bg-black text-white hover:scale-105 transition-all shadow-lg shadow-black/5"

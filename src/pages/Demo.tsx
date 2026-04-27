@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Timer } from '../components/Timer';
+import { UserNav } from '../components/UserNav';
 import { cn } from '../lib/utils';
 import { useI18n } from '../lib/i18n';
 
@@ -76,12 +77,12 @@ export const Demo = () => {
       <header className="h-20 lg:h-24 bg-white/80 backdrop-blur-md border-b border-border-subtle sticky top-0 z-[100] px-6 lg:px-12 flex items-center justify-between">
         <div className="flex items-center gap-4 lg:gap-8">
            <button 
-             onClick={() => navigate('/login')}
+             onClick={() => navigate(-1)}
              className="w-10 h-10 border border-zinc-200 rounded-xl flex items-center justify-center hover:bg-zinc-50 transition-colors"
            >
              <ChevronLeft size={20} />
            </button>
-           <div className="hidden md:flex items-center gap-3">
+           <div className="hidden md:flex items-center gap-3 cursor-pointer" onClick={() => navigate('/')}>
              <div className="w-8 h-8 bg-black text-white rounded-lg flex items-center justify-center font-bold text-sm">FT</div>
              <span className="font-bold text-xl uppercase italic tracking-tighter">{t('demo_sandbox') || "Sandbox Demo"}</span>
            </div>
@@ -118,12 +119,7 @@ export const Demo = () => {
            >
              <Settings2 size={20} />
            </button>
-           <button 
-             onClick={() => navigate('/login')}
-             className="hidden md:flex px-6 py-2.5 bg-[#D1FF00] text-black rounded-xl font-black text-[10px] uppercase tracking-widest hover:scale-105 transition-transform shadow-lg shadow-black/10 border border-black/5"
-           >
-             {t('register_btn') || "Criar Conta Grátis"}
-           </button>
+           <UserNav />
         </div>
       </header>
 

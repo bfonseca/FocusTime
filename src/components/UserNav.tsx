@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { 
   LogOut, User as UserIcon, CreditCard, 
   Settings, ChevronDown, Building2, UserCircle2,
-  Package
+  Package, LayoutDashboard
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
@@ -94,6 +94,32 @@ export function UserNav() {
                 >
                   <Package size={18} className="text-zinc-500 group-hover:text-blue-500 transition-colors" />
                   <span className="text-xs font-black uppercase tracking-widest">Plano & Tier</span>
+                </button>
+
+                <div className="h-px bg-zinc-900 my-1 mx-4" />
+
+                <button 
+                  onClick={() => { navigate('/pricing'); setIsOpen(false); }}
+                  className="w-full flex items-center gap-3 px-4 py-3 hover:bg-zinc-900 rounded-2xl transition-colors text-zinc-300 hover:text-white group"
+                >
+                  <CreditCard size={18} className="text-zinc-500 group-hover:text-primary transition-colors" />
+                  <span className="text-xs font-black uppercase tracking-widest">Ver Planos</span>
+                </button>
+
+                <button 
+                  onClick={() => { navigate('/demo'); setIsOpen(false); }}
+                  className="w-full flex items-center gap-3 px-4 py-3 hover:bg-zinc-900 rounded-2xl transition-colors text-zinc-300 hover:text-white group"
+                >
+                  <Building2 size={18} className="text-zinc-500 group-hover:text-primary transition-colors" />
+                  <span className="text-xs font-black uppercase tracking-widest">Ver Demo</span>
+                </button>
+
+                <button 
+                  onClick={() => { navigate('/dashboard'); setIsOpen(false); }}
+                  className="w-full flex items-center gap-3 px-4 py-3 hover:bg-zinc-900 rounded-2xl transition-colors text-zinc-300 hover:text-white group"
+                >
+                  <LayoutDashboard size={18} className="text-zinc-500 group-hover:text-primary transition-colors" />
+                  <span className="text-xs font-black uppercase tracking-widest">Ir para Dashboard</span>
                 </button>
 
                 {user.role === 'SUPERADMIN' && (

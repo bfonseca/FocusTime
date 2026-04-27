@@ -57,6 +57,8 @@ export function AdminDashboard() {
   const [userSearch, setUserSearch] = React.useState('');
   const [typeFilter, setTypeFilter] = React.useState('ALL');
   const [tierFilter, setTierFilter] = React.useState('ALL');
+  const [userToDelete, setUserToDelete] = React.useState<User | null>(null);
+  const [isDeleting, setIsDeleting] = React.useState(false);
 
   const filteredUsers = React.useMemo(() => {
     return users.filter(u => {
@@ -316,6 +318,89 @@ export function AdminDashboard() {
     );
   };
 
+  const DeleteConfirmModal = () => {
+    if (!userToDelete) return null;
+
+    const handleDelete = async () => {
+      setIsDeleting(true);
+      try {
+        const token = localStorage.getItem('focustime_token');
+        const res = await fetch(`/api/admin/users/${userToDelete.id}`, {
+          method: 'DELETE',
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+
+        if (!res.ok) {
+          const data = await res.json();
+          throw new Error(data.error || 'Erro ao eliminar utilizador');
+        }
+
+        setUsers(prev => prev.filter(u => u.id !== userToDelete.id));
+        setUserToDelete(null);
+      } catch (error: any) {
+        alert(error.message);
+      } finally {
+        setIsDeleting(false);
+      }
+    };
+
+    return (
+      <div className="fixed inset-0 z-[110] flex items-center justify-center p-4">
+        <motion.div 
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          className="absolute inset-0 bg-black/90 backdrop-blur-md"
+          onClick={() => setUserToDelete(null)}
+        />
+        <motion.div 
+          initial={{ scale: 0.95, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          exit={{ scale: 0.95, opacity: 0 }}
+          className="relative w-full max-w-md bg-zinc-950 border border-zinc-800 rounded-[40px] overflow-hidden p-8 flex flex-col items-center text-center"
+        >
+          <div className="w-20 h-20 bg-red-500/10 rounded-full flex items-center justify-center mb-6">
+            <Trash2 className="text-red-500" size={32} />
+          </div>
+
+          <h3 className="text-xl font-black text-white uppercase italic tracking-widest mb-2">Confirmar Exclusão</h3>
+          <p className="text-zinc-500 text-xs mb-8">Tem a certeza que deseja eliminar permanentemente este utilizador? Esta ação não pode ser revertida.</p>
+
+          <div className="flex flex-col items-center gap-4 mb-10 w-full p-6 bg-zinc-900/50 rounded-3xl border border-zinc-800">
+             {userToDelete.profile_meta?.avatarUrl ? (
+               <img src={userToDelete.profile_meta.avatarUrl} className="w-20 h-20 rounded-[28px] object-cover ring-4 ring-white/5" alt="" />
+             ) : (
+               <div className="w-20 h-20 rounded-[28px] bg-zinc-800 flex items-center justify-center text-2xl font-black text-primary italic">
+                 {userToDelete.fullName?.[0] || '?'}
+               </div>
+             )}
+             <div>
+                <p className="text-lg font-black text-white uppercase italic tracking-widest">{userToDelete.fullName || 'Utilizador'}</p>
+                <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-[0.2em]">{userToDelete.email}</p>
+             </div>
+          </div>
+
+          <div className="flex gap-4 w-full">
+            <button 
+              onClick={() => setUserToDelete(null)}
+              className="flex-1 px-6 py-4 rounded-2xl bg-zinc-900 text-zinc-400 font-black uppercase text-[10px] tracking-widest hover:text-white transition-all"
+            >
+              Cancelar
+            </button>
+            <button 
+              onClick={handleDelete}
+              disabled={isDeleting}
+              className="flex-1 px-6 py-4 rounded-2xl bg-red-500 text-white font-black uppercase text-[10px] tracking-widest hover:bg-red-600 transition-all flex items-center justify-center gap-2"
+            >
+              {isDeleting ? <Loader2 className="animate-spin" size={14} /> : <Trash2 size={14} />}
+              Eliminar
+            </button>
+          </div>
+        </motion.div>
+      </div>
+    );
+  };
+
   if (loading) return (
     <div className="min-h-screen bg-zinc-950 flex items-center justify-center">
       <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
@@ -327,7 +412,7 @@ export function AdminDashboard() {
       {/* Sidebar */}
       <aside className="fixed left-0 top-0 bottom-0 w-64 bg-zinc-950 border-r border-zinc-900 flex flex-col z-[105]">
         <div className="p-12">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 cursor-pointer" onClick={() => navigate('/')}>
             <div className="w-10 h-10 bg-white rounded-2xl flex items-center justify-center font-black text-2xl italic tracking-tighter">F</div>
             <h1 className="font-black text-xl italic tracking-tighter leading-none">Focus<br/><span className="text-zinc-500">Time</span></h1>
           </div>
@@ -622,7 +707,17 @@ export function AdminDashboard() {
                         <td className="px-8 py-5 text-[10px] font-black uppercase tracking-widest text-zinc-500">
                           {new Date(u.created_at).toLocaleDateString('pt-PT')}
                         </td>
-                        <td className="px-8 py-5 text-right">
+                        <td className="px-8 py-5 text-right flex justify-end gap-2">
+                          <button 
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setUserToDelete(u);
+                            }}
+                            className="p-2 hover:bg-red-500/10 rounded-lg transition-all text-zinc-500 hover:text-red-500"
+                            title="Eliminar Utilizador"
+                          >
+                            <Trash2 size={18} />
+                          </button>
                           <button className="p-2 hover:bg-white/5 rounded-lg transition-all text-zinc-500 hover:text-white group-hover:translate-x-1">
                             <ChevronRight size={18} />
                           </button>
@@ -644,6 +739,7 @@ export function AdminDashboard() {
 
         <AnimatePresence>
           {selectedUserId && <UserDetailsModal />}
+          {userToDelete && <DeleteConfirmModal />}
         </AnimatePresence>
       </main>
     </div>

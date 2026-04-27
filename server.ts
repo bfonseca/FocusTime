@@ -383,6 +383,31 @@ async function startServer() {
     }
   });
 
+  // Admin: Delete User
+  apiRouter.delete("/admin/users/:id", authenticateToken, isAnyAdmin, async (req: any, res) => {
+    const { id } = req.params;
+    const adminUser = req.user;
+
+    if (adminUser?.id === id) {
+      return res.status(400).json({ error: "Não pode eliminar a sua própria conta através do painel admin." });
+    }
+
+    try {
+      // Log the action before deleting
+      await db.run(
+        "INSERT INTO audit_logs (id, user_id, action, entity_type, entity_id, details) VALUES (?, ?, ?, ?, ?, ?)",
+        [uuidv4(), adminUser?.id, "DELETE_USER", "USER", id, JSON.stringify({ deleted_at: new Date().toISOString() })]
+      );
+
+      await db.run("DELETE FROM users WHERE id = ?", [id]);
+      console.log(`🗑️ [ADMIN] Utilizador eliminado: ${id} por ${adminUser?.email}`);
+      res.json({ success: true });
+    } catch (error: any) {
+      console.error("❌ [ADMIN] Erro ao eliminar utilizador:", error.message);
+      res.status(500).json({ error: "Erro ao eliminar utilizador da base de dados." });
+    }
+  });
+
   // Admin: Stats
   apiRouter.get("/admin/stats", authenticateToken, isAnyAdmin, async (req, res) => {
     try {

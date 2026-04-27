@@ -8,6 +8,7 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { cn } from '../lib/utils';
 import { useI18n } from '../lib/i18n';
+import { UserNav } from '../components/UserNav';
 
 interface Tier {
   id: string;
@@ -68,19 +69,22 @@ export const Pricing = () => {
       <header className="h-20 lg:h-24 bg-white/80 backdrop-blur-md border-b border-zinc-100 sticky top-0 z-50 px-6 lg:px-12 flex items-center justify-between">
         <div className="flex items-center gap-4 lg:gap-8">
            <button 
-             onClick={() => navigate('/login')}
+             onClick={() => navigate(-1)}
              className="w-10 h-10 border border-zinc-200 rounded-xl flex items-center justify-center hover:bg-zinc-50 transition-colors"
            >
              <ChevronLeft size={20} />
            </button>
-           <h1 className="font-black text-xl lg:text-2xl uppercase italic tracking-tighter">{t('pricing_header_title')}</h1>
+           <h1 className="font-black text-xl lg:text-2xl uppercase italic tracking-tighter cursor-pointer" onClick={() => navigate('/')}>{t('pricing_header_title')}</h1>
         </div>
-        <button 
-          onClick={() => navigate('/login')}
-          className="px-6 py-3 bg-black text-white rounded-xl font-bold text-xs uppercase tracking-widest hover:scale-105 transition-transform"
-        >
-          {t('pricing_try_now')}
-        </button>
+        <div className="flex items-center gap-4">
+          <button 
+            onClick={() => navigate('/login')}
+            className="px-6 py-3 bg-zinc-900/5 hover:bg-zinc-900/10 text-zinc-900 rounded-xl font-bold text-xs uppercase tracking-widest transition-all"
+          >
+            Dashboard
+          </button>
+          <UserNav />
+        </div>
       </header>
 
       <main className="p-6 lg:p-12 max-w-7xl mx-auto">

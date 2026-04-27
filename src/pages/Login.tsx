@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { useI18n, Language } from '../lib/i18n';
 import { EditableText } from '../components/EditableText';
+import { UserNav } from '../components/UserNav';
 
 export function Login() {
   const [isLogin, setIsLogin] = useState(true);
@@ -97,15 +98,16 @@ export function Login() {
     };
   }, [login, navigate]);
 
-  React.useEffect(() => {
-    if (token && user) {
-      if (user.role === 'SUPERADMIN' || user.role === 'ADMIN') {
-        navigate('/admin-panel');
-      } else {
-        navigate('/dashboard');
-      }
-    }
-  }, [token, user, navigate]);
+  // Removed auto-redirect to allow navigation throughout the site
+  // React.useEffect(() => {
+  //   if (token && user) {
+  //     if (user.role === 'SUPERADMIN' || user.role === 'ADMIN') {
+  //       navigate('/admin-panel');
+  //     } else {
+  //       navigate('/dashboard');
+  //     }
+  //   }
+  // }, [token, user, navigate]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -155,33 +157,37 @@ export function Login() {
 
   return (
     <div className="min-h-screen bg-bg-primary text-text-primary flex flex-col lg:flex-row font-sans relative">
-      {/* Language Selector */}
-      <div className="absolute top-6 right-6 z-50">
-        <button 
-          onClick={() => setShowLangMenu(!showLangMenu)}
-          className="flex items-center gap-2 px-3 py-2 bg-white border border-border-subtle rounded-xl hover:bg-zinc-50 transition-all font-bold text-[10px] shadow-sm tracking-widest text-black"
-        >
-          <Globe size={14} className="text-text-secondary" />
-          <span className="uppercase">{language}</span>
-        </button>
+      {/* Top Right Navigation: Language + UserNav */}
+      <div className="absolute top-6 right-6 z-50 flex items-center gap-4">
+        {user && <UserNav />}
         
-        {showLangMenu && (
-          <div className="absolute right-0 mt-2 w-40 bg-white border border-border-subtle rounded-xl shadow-xl p-2 z-50">
-            {languages.map((lang) => (
-              <button
-                key={lang.code}
-                onClick={() => {
-                  setLanguage(lang.code);
-                  setShowLangMenu(false);
-                }}
-                className={`w-full text-left px-3 py-2 rounded-lg text-xs font-medium hover:bg-bg-primary transition-colors flex justify-between items-center ${language === lang.code ? 'bg-bg-primary text-black' : 'text-text-secondary'}`}
-              >
-                {lang.label}
-                <span className="text-[10px] opacity-50 font-bold">{lang.flag}</span>
-              </button>
-            ))}
-          </div>
-        )}
+        <div className="relative">
+          <button 
+            onClick={() => setShowLangMenu(!showLangMenu)}
+            className="flex items-center gap-2 px-3 py-2 bg-white border border-border-subtle rounded-xl hover:bg-zinc-50 transition-all font-bold text-[10px] shadow-sm tracking-widest text-black h-11 lg:h-14"
+          >
+            <Globe size={14} className="text-text-secondary" />
+            <span className="uppercase">{language}</span>
+          </button>
+          
+          {showLangMenu && (
+            <div className="absolute right-0 mt-2 w-40 bg-white border border-border-subtle rounded-xl shadow-xl p-2 z-50">
+              {languages.map((lang) => (
+                <button
+                  key={lang.code}
+                  onClick={() => {
+                    setLanguage(lang.code);
+                    setShowLangMenu(false);
+                  }}
+                  className={`w-full text-left px-3 py-2 rounded-lg text-xs font-medium hover:bg-bg-primary transition-colors flex justify-between items-center ${language === lang.code ? 'bg-bg-primary text-black' : 'text-text-secondary'}`}
+                >
+                  {lang.label}
+                  <span className="text-[10px] opacity-50 font-bold">{lang.flag}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Left Decoration - SaaS Style */}

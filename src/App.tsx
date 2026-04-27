@@ -60,10 +60,18 @@ export default function App() {
             } />
             <Route path="/admin" element={<Navigate to="/admin-panel" replace />} />
             <Route path="/admindashboard" element={<Navigate to="/admin-panel" replace />} />
-            <Route path="/" element={<Navigate to="/login" />} />
+            <Route path="/" element={<HomeLoader />} />
           </Routes>
         </BrowserRouter>
       </AuthProvider>
     </I18nProvider>
   );
+}
+
+function HomeLoader() {
+  const { token, user, isLoading } = useAuth();
+  if (isLoading) return <div className="min-h-screen bg-zinc-950" />;
+  
+  // Instead of auto-redirecting, we just show the landing page (Login)
+  return <Login />;
 }

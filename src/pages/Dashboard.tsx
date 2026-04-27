@@ -20,13 +20,13 @@ export function Dashboard() {
   const [isCreatingMission, setIsCreatingMission] = React.useState(false);
   const [activeTab, setActiveTab] = React.useState<'home' | 'missions' | 'participants' | 'groups' | 'reports' | 'subscription'>('home');
 
-  const limits = user ? TIER_LIMITS[user.userType as UserType][user.tier as UserTier] : null;
+  const userType = (user?.userType as UserType) || UserType.INDIVIDUAL;
+  const userTier = (user?.tier as UserTier) || UserTier.GRATUITO;
+  
+  const typeLimits = TIER_LIMITS[userType];
+  const limits = typeLimits ? typeLimits[userTier] : null;
 
   React.useEffect(() => {
-    if ((user?.role === 'SUPERADMIN' || user?.role === 'ADMIN') && window.location.pathname === '/dashboard') {
-      navigate('/admin-panel');
-    }
-    
     fetch('/api/system/status')
       .then(res => res.json())
       .then(data => setDbType(data.dbType))
@@ -37,7 +37,7 @@ export function Dashboard() {
     <div className="min-h-screen bg-black text-white flex flex-col lg:flex-row font-sans">
       {/* Sidebar */}
       <aside className="w-full lg:w-64 border-b lg:border-b-0 lg:border-r border-zinc-900 bg-zinc-950 flex flex-col p-6 h-auto lg:h-screen lg:sticky lg:top-0">
-        <div className="flex items-center gap-3 mb-10 px-2 lg:px-0">
+        <div className="flex items-center gap-3 mb-10 px-2 lg:px-0 cursor-pointer" onClick={() => navigate('/')}>
           <div className="w-8 h-8 bg-white text-black rounded-lg flex items-center justify-center font-bold">FT</div>
           <span className="font-bold text-xl tracking-tight uppercase italic">FocusTime</span>
         </div>
