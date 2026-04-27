@@ -23,7 +23,7 @@ export function UserNav() {
     <div className="relative z-[110]">
       <button 
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-4 bg-zinc-900/50 p-2 pr-6 rounded-2xl border border-zinc-800 cursor-pointer hover:bg-zinc-800 transition-all overflow-hidden group"
+        className="flex items-center gap-4 bg-zinc-900/50 p-2 pr-6 rounded-2xl border border-zinc-800 cursor-pointer hover:bg-zinc-800 transition-all overflow-hidden group ignore-edit"
       >
         {profile.avatarUrl ? (
           <img 
@@ -70,7 +70,7 @@ export function UserNav() {
               <div className="space-y-1">
                 <button 
                   onClick={() => { navigate('/profile'); setIsOpen(false); }}
-                  className="w-full flex items-center gap-3 px-4 py-3 hover:bg-zinc-900 rounded-2xl transition-colors text-zinc-300 hover:text-white group"
+                  className="w-full flex items-center gap-3 px-4 py-3 hover:bg-zinc-900 rounded-2xl transition-colors text-zinc-300 hover:text-white group ignore-edit"
                 >
                   <UserCircle2 size={18} className="text-zinc-500 group-hover:text-primary transition-colors" />
                   <span className="text-xs font-black uppercase tracking-widest">Ver Perfil</span>
@@ -79,7 +79,7 @@ export function UserNav() {
                 {isCompany && (
                   <button 
                     onClick={() => { navigate('/billing'); setIsOpen(false); }}
-                    className="w-full flex items-center gap-3 px-4 py-3 hover:bg-zinc-900 rounded-2xl transition-colors text-zinc-300 hover:text-white group"
+                    className="w-full flex items-center gap-3 px-4 py-3 hover:bg-zinc-900 rounded-2xl transition-colors text-zinc-300 hover:text-white group ignore-edit"
                   >
                     <CreditCard size={18} className="text-zinc-500 group-hover:text-emerald-500 transition-colors" />
                     <span className="text-xs font-black uppercase tracking-widest">Dados Faturação</span>
@@ -91,7 +91,7 @@ export function UserNav() {
 
                 <button 
                   onClick={() => { navigate('/pricing'); setIsOpen(false); }}
-                  className="w-full flex items-center gap-3 px-4 py-3 hover:bg-zinc-900 rounded-2xl transition-colors text-zinc-300 hover:text-white group"
+                  className="w-full flex items-center gap-3 px-4 py-3 hover:bg-zinc-900 rounded-2xl transition-colors text-zinc-300 hover:text-white group ignore-edit"
                 >
                   <CreditCard size={18} className="text-zinc-500 group-hover:text-primary transition-colors" />
                   <span className="text-xs font-black uppercase tracking-widest">Ver Planos</span>
@@ -99,7 +99,7 @@ export function UserNav() {
 
                 <button 
                   onClick={() => { navigate('/demo'); setIsOpen(false); }}
-                  className="w-full flex items-center gap-3 px-4 py-3 hover:bg-zinc-900 rounded-2xl transition-colors text-zinc-300 hover:text-white group"
+                  className="w-full flex items-center gap-3 px-4 py-3 hover:bg-zinc-900 rounded-2xl transition-colors text-zinc-300 hover:text-white group ignore-edit"
                 >
                   <Building2 size={18} className="text-zinc-500 group-hover:text-primary transition-colors" />
                   <span className="text-xs font-black uppercase tracking-widest">Ver Demo</span>
@@ -107,7 +107,7 @@ export function UserNav() {
 
                 <button 
                   onClick={() => { navigate('/dashboard'); setIsOpen(false); }}
-                  className="w-full flex items-center gap-3 px-4 py-3 hover:bg-zinc-900 rounded-2xl transition-colors text-zinc-300 hover:text-white group relative"
+                  className="w-full flex items-center gap-3 px-4 py-3 hover:bg-zinc-900 rounded-2xl transition-colors text-zinc-300 hover:text-white group relative ignore-edit"
                 >
                   <LayoutDashboard size={18} className="text-zinc-500 group-hover:text-primary transition-colors" />
                   <div className="flex flex-col text-left">
@@ -123,7 +123,7 @@ export function UserNav() {
                 {user.role === 'SUPERADMIN' && (
                   <button 
                     onClick={() => { navigate('/admin'); setIsOpen(false); }}
-                    className="w-full flex items-center gap-3 px-4 py-3 hover:bg-zinc-900 rounded-2xl transition-colors text-zinc-300 hover:text-white group"
+                    className="w-full flex items-center gap-3 px-4 py-3 hover:bg-zinc-900 rounded-2xl transition-colors text-zinc-300 hover:text-white group ignore-edit"
                   >
                     <Settings size={18} className="text-zinc-500 group-hover:text-amber-500 transition-colors" />
                     <span className="text-xs font-black uppercase tracking-widest">Administração</span>
@@ -136,7 +136,7 @@ export function UserNav() {
                     <button 
                       onClick={() => setAdminEditMode(!adminEditMode)}
                       className={cn(
-                        "w-full flex items-center justify-between px-3 py-2 rounded-xl transition-all border group/toggle",
+                        "w-full flex items-center justify-between px-3 py-2 rounded-xl transition-all border group/toggle ignore-edit",
                         adminEditMode 
                           ? "bg-primary/10 border-primary/30 text-primary shadow-lg shadow-primary/5" 
                           : "bg-zinc-900/30 border-zinc-800/50 text-zinc-500 hover:border-zinc-700"
@@ -161,7 +161,7 @@ export function UserNav() {
               <div className="mt-2 pt-2 border-t border-zinc-900">
                 <button 
                   onClick={() => logout()}
-                  className="w-full flex items-center gap-3 px-4 py-3 hover:bg-red-500/10 rounded-2xl transition-colors text-red-500 group"
+                  className="w-full flex items-center gap-3 px-4 py-3 hover:bg-red-500/10 rounded-2xl transition-colors text-red-500 group ignore-edit"
                 >
                   <LogOut size={18} />
                   <span className="text-xs font-black uppercase tracking-widest">Sair da Sessão</span>
