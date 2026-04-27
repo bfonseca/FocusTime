@@ -23,6 +23,8 @@ interface Tier {
   has_missions: boolean;
   restrict_modifications: boolean;
   price: number;
+  price_monthly: number;
+  price_annual: number;
   icon_color?: string;
 }
 
@@ -32,15 +34,18 @@ export const Pricing = () => {
   const [tiers, setTiers] = useState<Tier[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [viewMode, setViewMode] = useState<'INDIVIDUAL' | 'COMPANY'>('INDIVIDUAL');
+  const [periodicity, setPeriodicity] = useState<'MONTHLY' | 'ANNUAL'>('ANNUAL');
   const [compareA, setCompareA] = useState<string | null>(null);
   const [compareB, setCompareB] = useState<string | null>(null);
 
   useEffect(() => {
     fetch('/api/tiers')
       .then(async res => {
-        if (!res.ok) {
-          const errorData = await res.json().catch(() => ({}));
-          throw new Error(errorData.error || errorData.message || t('pricing_load_error'));
+        const contentType = res.headers.get('content-type');
+        if (!res.ok || !contentType || !contentType.includes('application/json')) {
+          const text = await res.text();
+          console.error('Non-JSON response from /api/tiers:', text.substring(0, 100));
+          throw new Error(t('pricing_load_error') || 'Erro ao carregar planos');
         }
         return res.json();
       })
@@ -62,6 +67,17 @@ export const Pricing = () => {
   const tierA = tiers.find(t => t.slug === compareA);
   const tierB = tiers.find(t => t.slug === compareB);
 
+  const handleSelectPlan = (tier: any) => {
+    navigate('/login', { 
+      state: { 
+        register: true, 
+        selectedTier: tier.slug, 
+        selectedType: tier.account_type, 
+        selectedPeriodicity: periodicity 
+      } 
+    });
+  };
+
   return (
     <div className="min-h-screen bg-zinc-50 text-zinc-900 font-sans pb-20">
       {/* Header */}
@@ -76,7 +92,7 @@ export const Pricing = () => {
            <h1 className="font-black text-xl lg:text-2xl uppercase italic tracking-tighter">{t('pricing_header_title')}</h1>
         </div>
         <button 
-          onClick={() => navigate('/login')}
+          onClick={() => navigate('/login', { state: { register: true } })}
           className="px-6 py-3 bg-black text-white rounded-xl font-bold text-xs uppercase tracking-widest hover:scale-105 transition-transform"
         >
           {t('pricing_try_now')}
@@ -89,8 +105,8 @@ export const Pricing = () => {
           <p className="text-zinc-500 font-medium text-lg lg:text-xl max-w-2xl mx-auto">{t('pricing_hero_subtitle')}</p>
         </div>
 
-        {/* View Mode Toggle */}
-        <div className="flex justify-center mb-16">
+        {/* View Mode and Periodicity Toggle */}
+        <div className="flex flex-col items-center gap-8 mb-16">
           <div className="p-1.5 bg-zinc-100 rounded-[24px] border border-zinc-200 flex shadow-inner">
             <button 
               onClick={() => setViewMode('INDIVIDUAL')}
@@ -111,6 +127,20 @@ export const Pricing = () => {
               {t('pricing_tab_company')}
             </button>
           </div>
+
+          <div className="flex items-center gap-4">
+             <span className={cn("text-[10px] font-black uppercase tracking-widest transition-colors", periodicity === 'MONTHLY' ? "text-black" : "text-zinc-400")}>Mensal</span>
+             <button 
+               onClick={() => setPeriodicity(periodicity === 'MONTHLY' ? 'ANNUAL' : 'MONTHLY')}
+               className="w-12 h-6 bg-zinc-200 rounded-full relative p-1 transition-colors"
+             >
+                <motion.div 
+                  animate={{ x: periodicity === 'ANNUAL' ? 24 : 0 }}
+                  className="w-4 h-4 bg-black rounded-full"
+                />
+             </button>
+             <span className={cn("text-[10px] font-black uppercase tracking-widest transition-colors", periodicity === 'ANNUAL' ? "text-black" : "text-zinc-400")}>Anual (Desconto🔥)</span>
+          </div>
         </div>
 
         {isLoading ? (
@@ -130,7 +160,7 @@ export const Pricing = () => {
               >
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 justify-center max-w-5xl mx-auto">
                   {tiers.filter(t => t.account_type === viewMode).map(tier => (
-                    <TierCard key={tier.id} tier={tier} />
+                    <TierCard key={tier.id} tier={tier} periodicity={periodicity} onSelect={() => handleSelectPlan(tier)} />
                   ))}
                   {tiers.filter(t => t.account_type === viewMode).length === 0 && (
                     <div className="col-span-full p-12 text-center text-zinc-400 text-xs italic">
@@ -218,10 +248,14 @@ export const Pricing = () => {
   );
 };
 
-const TierCard: React.FC<{ tier: Tier }> = ({ tier }) => {
+const TierCard: React.FC<{ tier: Tier; periodicity: 'MONTHLY' | 'ANNUAL'; onSelect: () => void }> = ({ tier, periodicity, onSelect }) => {
   const { t } = useI18n();
+  const isAnnual = periodicity === 'ANNUAL';
+  const displayPrice = isAnnual ? tier.price_annual : tier.price_monthly;
+  const isFree = tier.slug === 'FREE' || tier.slug === 'GRATUITO' || (tier.price_monthly === 0 && tier.price_annual === 0);
+
   return (
-    <div className="p-8 bg-white border border-zinc-100 rounded-3xl group hover:border-black transition-all hover:translate-x-1 shadow-xl shadow-black/5">
+    <div className="p-8 bg-white border border-zinc-100 rounded-3xl group hover:border-black transition-all hover:translate-x-1 shadow-xl shadow-black/5 flex flex-col h-full">
       <div className="flex justify-between items-start mb-6">
         <div 
           className="w-12 h-12 rounded-xl flex items-center justify-center text-white shadow-lg"
@@ -230,21 +264,42 @@ const TierCard: React.FC<{ tier: Tier }> = ({ tier }) => {
           {tier.account_type === 'COMPANY' ? <Building2 size={24} /> : <Zap size={24} />}
         </div>
         <div className="text-right">
-          <div className="text-2xl font-black italic tracking-tighter">{tier.price}€</div>
-          <div className="text-[8px] font-black uppercase text-zinc-400 tracking-widest">{t('pricing_per_month')}</div>
+          {!isFree ? (
+            <>
+              <div className="text-3xl font-black italic tracking-tighter transition-all">{displayPrice}€<span className="text-xs ml-1">/mês*</span></div>
+              {isAnnual && tier.price_monthly > displayPrice && (
+                <div className="text-sm font-black text-red-500 line-through opacity-60">
+                  {tier.price_monthly}€
+                </div>
+              )}
+              {isAnnual && (
+                <div className="text-[8px] font-black uppercase text-zinc-400 tracking-widest mt-1">
+                  *Valor total por ano ({(tier.price_annual * 12).toFixed(2)}€)
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="text-2xl font-black italic tracking-tighter uppercase">{t('pricing_free') || 'Grátis'}</div>
+          )}
         </div>
       </div>
-      <h4 className="text-2xl font-black uppercase italic tracking-tighter mb-2">{tier.name || t('tier_personalized')}</h4>
-      <p className="text-zinc-500 text-sm font-medium mb-6 line-clamp-2">{tier.description || t('tier_no_description')}</p>
       
-      <div className="space-y-3 mb-8">
-         <FeatureItem label={t('participant_limit_label', { count: tier.participant_limit === 0 ? '∞' : tier.participant_limit })} active={true} />
-         <FeatureItem label={`${tier.timer_limit === 0 ? t('pricing_unlimited') : tier.timer_limit} Timers`} active={true} />
-         <FeatureItem label={t('sidebar_missions') || "Missões"} active={tier.has_missions} />
-         <FeatureItem label={t('group_control') || "Controlo de Grupo"} active={tier.has_groups} />
+      <div className="flex-1">
+        <h4 className="text-2xl font-black uppercase italic tracking-tighter mb-2">{tier.name || t('tier_personalized')}</h4>
+        <p className="text-zinc-500 text-sm font-medium mb-6 line-clamp-2">{tier.description || t('tier_no_description')}</p>
+        
+        <div className="space-y-3 mb-8">
+           <FeatureItem label={t('participant_limit_label', { count: tier.participant_limit === 0 ? '∞' : tier.participant_limit })} active={true} />
+           <FeatureItem label={`${tier.timer_limit === 0 ? t('pricing_unlimited') : tier.timer_limit} Timers`} active={true} />
+           <FeatureItem label={t('sidebar_missions') || "Missões"} active={tier.has_missions} />
+           <FeatureItem label={t('group_control') || "Controlo de Grupo"} active={tier.has_groups} />
+        </div>
       </div>
 
-      <button className="w-full py-4 bg-zinc-50 group-hover:bg-black text-black group-hover:text-white rounded-2xl font-black uppercase tracking-widest text-xs transition-all flex items-center justify-center gap-2">
+      <button 
+        onClick={onSelect}
+        className="w-full py-4 bg-zinc-50 group-hover:bg-black text-black group-hover:text-white rounded-2xl font-black uppercase tracking-widest text-xs transition-all flex items-center justify-center gap-2"
+      >
         {t('pricing_select')} <ArrowRight size={14} />
       </button>
     </div>

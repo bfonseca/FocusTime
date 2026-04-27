@@ -3,8 +3,11 @@ import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { Target, Users, Play, ChevronRight, Loader2, Plus, BarChart2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { useI18n } from '../lib/i18n';
+import { FeatureGate } from './FeatureGate';
 
 export function MissionsList({ openCreateFromExternal, setOpenCreateFromExternal }: { openCreateFromExternal?: boolean, setOpenCreateFromExternal?: (v: boolean) => void }) {
+  const { t } = useI18n();
   const [missions, setMissions] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [isCreating, setIsCreating] = useState(false);
@@ -21,7 +24,15 @@ export function MissionsList({ openCreateFromExternal, setOpenCreateFromExternal
     setEditingMission(null);
     if (setOpenCreateFromExternal) setOpenCreateFromExternal(false);
   };
-  const [newMission, setNewMission] = useState({ name: '', description: '', timer_value: 600, password: '' });
+  const [newMission, setNewMission] = useState({ 
+    name: '', 
+    description: '', 
+    timer_value: 600, 
+    password: '',
+    is_timer: true,
+    duration_mode: 'SAME_AS_MISSION' 
+  });
+  const [durationInput, setDurationInput] = useState('00:10:00');
   const [createError, setCreateError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -31,12 +42,41 @@ export function MissionsList({ openCreateFromExternal, setOpenCreateFromExternal
         name: editingMission.name || '',
         description: editingMission.description || '',
         timer_value: editingMission.timer_value || 600,
-        password: editingMission.password || ''
+        password: editingMission.password || '',
+        is_timer: editingMission.is_timer !== false,
+        duration_mode: editingMission.duration_mode || 'SAME_AS_MISSION'
       });
+      // Convert seconds to HH:mm:ss
+      const hours = Math.floor(editingMission.timer_value / 3600);
+      const minutes = Math.floor((editingMission.timer_value % 3600) / 60);
+      const seconds = editingMission.timer_value % 60;
+      setDurationInput(`${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`);
     } else {
-      setNewMission({ name: '', description: '', timer_value: 600, password: '' });
+      setNewMission({ 
+        name: '', 
+        description: '', 
+        timer_value: 600, 
+        password: '',
+        is_timer: true,
+        duration_mode: 'SAME_AS_MISSION'
+      });
+      setDurationInput('00:10:00');
     }
   }, [editingMission]);
+
+  const handleDurationChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const val = e.target.value;
+    setDurationInput(val);
+    
+    // Parse HH:mm:ss to seconds
+    const parts = val.split(':');
+    if (parts.length === 3) {
+      const h = parseInt(parts[0]) || 0;
+      const m = parseInt(parts[1]) || 0;
+      const s = parseInt(parts[2]) || 0;
+      setNewMission(prev => ({ ...prev, timer_value: (h * 3600) + (m * 60) + s }));
+    }
+  };
 
   useEffect(() => {
     fetchMissions();
@@ -85,17 +125,35 @@ export function MissionsList({ openCreateFromExternal, setOpenCreateFromExternal
     }
   };
 
+  const handleDeleteMission = async (id: string) => {
+    if (!confirm(t('confirm_delete') || 'Tem a certeza que deseja eliminar esta missão?')) return;
+    
+    try {
+      const res = await fetch(`/api/missions/${id}`, {
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('focustime_token')}`
+        }
+      });
+      if (res.ok) {
+        fetchMissions();
+      }
+    } catch (err) {
+      console.error('Failed to delete mission', err);
+    }
+  };
+
   if (loading) return <div className="flex justify-center p-12"><Loader2 className="animate-spin text-text-secondary" /></div>;
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h2 className="text-xl font-bold tracking-tight uppercase italic">Missões Estruturadas iLeve</h2>
+        <h2 className="text-xl font-bold tracking-tight uppercase italic">{t('sidebar_missions') || "Missões"}</h2>
         <button 
           onClick={() => setIsCreating(true)} 
           className="px-4 py-2 bg-white text-black rounded-xl text-[10px] font-black uppercase tracking-widest hover:scale-105 transition-all flex items-center gap-2"
         >
-          <Plus size={14} /> Criar Missão
+          <Plus size={14} /> {t('dash_new_mission') || "Criar Missão"}
         </button>
       </div>
 
@@ -105,6 +163,7 @@ export function MissionsList({ openCreateFromExternal, setOpenCreateFromExternal
             key={mission.id} 
             mission={mission} 
             onEdit={() => setEditingMission(mission)}
+            onDelete={() => handleDeleteMission(mission.id)}
           />
         ))}
         {missions.length === 0 && (
@@ -125,7 +184,7 @@ export function MissionsList({ openCreateFromExternal, setOpenCreateFromExternal
             className="relative w-full max-w-lg bg-zinc-950 border border-zinc-800 rounded-[40px] p-10 overflow-hidden"
           >
             <h3 className="text-2xl font-black uppercase italic tracking-tighter mb-2">
-              {editingMission ? 'Editar Protocolo' : 'Novo Protocolo'}
+              {editingMission ? (t('edit') || 'Editar Protocolo') : (t('dash_new_mission') || 'Novo Protocolo')}
             </h3>
             <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-8">Definição de Parâmetros de Performance em Massa</p>
 
@@ -137,7 +196,7 @@ export function MissionsList({ openCreateFromExternal, setOpenCreateFromExternal
 
             <form onSubmit={handleCreateMission} className="space-y-6">
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest px-1">Nome da Missão</label>
+                <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest px-1">{t('mission_name') || "Nome da Missão"}</label>
                 <input 
                   required
                   type="text"
@@ -148,7 +207,7 @@ export function MissionsList({ openCreateFromExternal, setOpenCreateFromExternal
                 />
               </div>
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest px-1">Descrição</label>
+                <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest px-1">{t('mission_desc') || "Descrição"}</label>
                 <textarea 
                   value={newMission.description}
                   onChange={e => setNewMission({...newMission, description: e.target.value})}
@@ -157,7 +216,7 @@ export function MissionsList({ openCreateFromExternal, setOpenCreateFromExternal
                 />
               </div>
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest px-1">Password de Acesso</label>
+                <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest px-1">{t('mission_password') || "Password de Acesso"}</label>
                 <input 
                   required={!editingMission}
                   type="password"
@@ -169,13 +228,55 @@ export function MissionsList({ openCreateFromExternal, setOpenCreateFromExternal
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest px-1">Duração (Segundos)</label>
+                  <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest px-1">{t('duration_label') || "Duração"} (HH:MM:SS)</label>
                   <input 
-                    type="number"
-                    value={newMission.timer_value}
-                    onChange={e => setNewMission({...newMission, timer_value: Number(e.target.value)})}
+                    type="text"
+                    value={durationInput}
+                    onChange={handleDurationChange}
+                    placeholder="00:00:00"
                     className="w-full px-6 py-4 bg-zinc-900 border border-zinc-800 rounded-[20px] outline-none focus:border-white transition-all text-xs font-bold"
                   />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest px-1">{t('clock_mode') || "Modo do Relógio"}</label>
+                  <div className="flex bg-zinc-900 p-1 rounded-2xl border border-zinc-800">
+                    <button
+                      type="button"
+                      onClick={() => setNewMission({...newMission, is_timer: true})}
+                      className={`flex-1 py-3 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all ${newMission.is_timer ? 'bg-white text-black shadow-lg' : 'text-zinc-500'}`}
+                    >
+                      {t('timer') || "Temporiz."}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setNewMission({...newMission, is_timer: false})}
+                      className={`flex-1 py-3 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all ${!newMission.is_timer ? 'bg-white text-black shadow-lg' : 'text-zinc-500'}`}
+                    >
+                      {t('stopwatch') || "Cronomet."}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest px-1">{t('duration_mode') || "Distribuição de Tempo"}</label>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setNewMission({...newMission, duration_mode: 'SAME_AS_MISSION'})}
+                    className={`p-4 border rounded-[20px] text-left transition-all ${newMission.duration_mode === 'SAME_AS_MISSION' ? 'bg-white border-white' : 'bg-zinc-900 border-zinc-800 text-zinc-500 hover:border-zinc-700'}`}
+                  >
+                    <div className={`text-[9px] font-black uppercase tracking-widest mb-1 ${newMission.duration_mode === 'SAME_AS_MISSION' ? 'text-black' : 'text-white'}`}>{t('duration_total') || "Total da Missão"}</div>
+                    <div className={`text-[8px] font-bold ${newMission.duration_mode === 'SAME_AS_MISSION' ? 'text-zinc-500' : 'text-zinc-600'}`}>{t('duration_total_desc')}</div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setNewMission({...newMission, duration_mode: 'SPLIT_EQUAL'})}
+                    className={`p-4 border rounded-[20px] text-left transition-all ${newMission.duration_mode === 'SPLIT_EQUAL' ? 'bg-white border-white' : 'bg-zinc-900 border-zinc-800 text-zinc-500 hover:border-zinc-700'}`}
+                  >
+                    <div className={`text-[9px] font-black uppercase tracking-widest mb-1 ${newMission.duration_mode === 'SPLIT_EQUAL' ? 'text-black' : 'text-white'}`}>{t('duration_split') || "Partes Iguais"}</div>
+                    <div className={`text-[8px] font-bold ${newMission.duration_mode === 'SPLIT_EQUAL' ? 'text-zinc-500' : 'text-zinc-600'}`}>{t('duration_split_desc')}</div>
+                  </button>
                 </div>
               </div>
               <div className="pt-4 flex gap-4">
@@ -184,7 +285,7 @@ export function MissionsList({ openCreateFromExternal, setOpenCreateFromExternal
                   onClick={handleClose}
                   className="flex-1 py-4 bg-zinc-900 text-white rounded-[20px] font-black uppercase text-[10px] tracking-widest border border-zinc-800 hover:bg-zinc-800 transition-colors"
                 >
-                  Cancelar
+                  {t('cancel') || "Cancelar"}
                 </button>
                 <button 
                   type="submit"
@@ -192,7 +293,7 @@ export function MissionsList({ openCreateFromExternal, setOpenCreateFromExternal
                   className="flex-1 py-4 bg-white text-black rounded-[20px] font-black uppercase text-[10px] tracking-widest hover:scale-105 transition-all flex items-center justify-center gap-2"
                 >
                   {isSaving ? <Loader2 className="animate-spin" size={14} /> : <Play size={14} fill="black" />}
-                  {editingMission ? 'Guardar Missão' : 'Lançar Missão'}
+                  {editingMission ? (t('save') || 'Guardar Missão') : (t('launch') || 'Lançar Missão')}
                 </button>
               </div>
             </form>
@@ -203,8 +304,9 @@ export function MissionsList({ openCreateFromExternal, setOpenCreateFromExternal
   );
 }
 
-const MissionCard: React.FC<{ mission: any, onEdit: () => void }> = ({ mission, onEdit }) => {
+const MissionCard: React.FC<{ mission: any, onEdit: () => void, onDelete: () => void }> = ({ mission, onEdit, onDelete }) => {
   const navigate = useNavigate();
+  const { t } = useI18n();
   return (
     <motion.div 
       whileHover={{ y: -5 }}
@@ -215,36 +317,46 @@ const MissionCard: React.FC<{ mission: any, onEdit: () => void }> = ({ mission, 
           <Target size={24} />
         </div>
         <div className="flex gap-2">
-          <button 
-            onClick={(e) => { e.stopPropagation(); onEdit(); }}
-            className="w-8 h-8 bg-zinc-100 rounded-lg flex items-center justify-center hover:bg-zinc-200 transition-colors"
-          >
-            <ChevronRight size={14} className="rotate-90 md:rotate-0" />
-          </button>
+          <FeatureGate feature="unlimitedEdits" showBadge={false}>
+            <button 
+              onClick={(e) => { e.stopPropagation(); onEdit(); }}
+              className="w-8 h-8 bg-zinc-100 rounded-lg flex items-center justify-center hover:bg-zinc-200 transition-colors"
+            >
+              <ChevronRight size={14} className="rotate-90 md:rotate-0" />
+            </button>
+          </FeatureGate>
+          <FeatureGate feature="canDelete" showBadge={false}>
+            <button 
+              onClick={(e) => { e.stopPropagation(); onDelete(); }}
+              className="w-8 h-8 bg-zinc-100 rounded-lg flex items-center justify-center hover:bg-red-50 hover:text-red-600 transition-colors"
+            >
+              <XIcon size={14} />
+            </button>
+          </FeatureGate>
           <div className="bg-emerald-50 text-emerald-600 text-[10px] font-black uppercase tracking-widest px-2 py-1 rounded-md">
             {mission.status}
           </div>
         </div>
       </div>
 
-      <h3 className="font-black text-xl mb-2 tracking-tight">{mission.name}</h3>
+      <h3 className="font-black text-xl mb-2 tracking-tight line-clamp-1">{mission.name}</h3>
       <p className="text-text-secondary text-sm font-medium mb-8 line-clamp-2">{mission.description}</p>
 
       <div className="flex items-center gap-6 mb-8">
         <div className="flex flex-col">
-          <span className="text-[10px] font-bold uppercase text-text-secondary tracking-widest">Equipas</span>
-          <span className="font-bold">8</span>
+          <span className="text-[10px] font-bold uppercase text-text-secondary tracking-widest">{t('sidebar_groups') || "Equipas"}</span>
+          <span className="font-bold">--</span>
         </div>
         <div className="w-px h-6 bg-border-subtle" />
         <div className="flex flex-col">
-          <span className="text-[10px] font-bold uppercase text-text-secondary tracking-widest">Duração</span>
+          <span className="text-[10px] font-bold uppercase text-text-secondary tracking-widest">{t('duration_label') || "Duração"}</span>
           <span className="font-bold">{Math.floor(mission.timer_value / 60)} min</span>
         </div>
       </div>
 
       <div className="flex gap-2">
         <button className="flex-1 py-3 bg-black text-white rounded-2xl text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-2 group-hover:bg-zinc-800 transition-colors">
-          <Play size={14} className="fill-current" /> Começar
+          <Play size={14} className="fill-current" /> {t('launch') || "Começar"}
         </button>
         <button className="w-12 h-12 bg-zinc-100 rounded-2xl flex items-center justify-center hover:bg-zinc-200 transition-colors">
           <BarChart2 size={18} />
@@ -252,4 +364,10 @@ const MissionCard: React.FC<{ mission: any, onEdit: () => void }> = ({ mission, 
       </div>
     </motion.div>
   );
-}
+};
+
+const XIcon = ({ size }: { size: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M18 6L6 18M6 6l12 12" />
+  </svg>
+);

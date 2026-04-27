@@ -7,7 +7,10 @@ import { useNavigate } from 'react-router-dom';
 import { useI18n } from '../lib/i18n';
 import { cn } from '../lib/utils';
 import { MissionsList } from '../components/MissionsList';
+import { ParticipantsManager } from '../components/ParticipantsManager';
 import { UserNav } from '../components/UserNav';
+import { FeatureGate } from '../components/FeatureGate';
+import { UserTier, UserType, TIER_LIMITS } from '../types/tiers';
 
 export function Dashboard() {
   const { user, logout } = useAuth();
@@ -15,6 +18,9 @@ export function Dashboard() {
   const { t } = useI18n();
   const [dbType, setDbType] = React.useState('...');
   const [isCreatingMission, setIsCreatingMission] = React.useState(false);
+  const [activeTab, setActiveTab] = React.useState<'home' | 'missions' | 'participants' | 'groups' | 'reports' | 'subscription'>('home');
+
+  const limits = user ? TIER_LIMITS[user.userType as UserType][user.tier as UserTier] : null;
 
   React.useEffect(() => {
     if ((user?.role === 'SUPERADMIN' || user?.role === 'ADMIN') && window.location.pathname === '/dashboard') {
@@ -37,11 +43,52 @@ export function Dashboard() {
         </div>
 
         <nav className="flex-1 space-y-1 overflow-x-auto lg:overflow-visible flex lg:flex-col gap-2 lg:gap-1 pb-4 lg:pb-0 scrollbar-hide shrink-0">
-          <SidebarItem icon={<LayoutDashboard size={18} />} label={t('sidebar_home')} active />
-          <SidebarItem icon={<Target size={18} />} label={t('sidebar_missions')} onClick={() => {}} />
-          <SidebarItem icon={<Users size={18} />} label={t('sidebar_groups')} onClick={() => {}} />
-          <SidebarItem icon={<BarChart3 size={18} />} label={t('sidebar_reports')} onClick={() => {}} />
-          <SidebarItem icon={<ShieldCheck size={18} />} label={t('sidebar_subscription')} onClick={() => {}} />
+          <SidebarItem 
+            icon={<LayoutDashboard size={18} />} 
+            label={t('sidebar_home')} 
+            active={activeTab === 'home'} 
+            onClick={() => setActiveTab('home')}
+          />
+          
+          <FeatureGate feature="canUseMissions" showBadge={false}>
+            <SidebarItem 
+              icon={<Target size={18} />} 
+              label={t('sidebar_missions')} 
+              active={activeTab === 'missions'}
+              onClick={() => setActiveTab('missions')} 
+            />
+          </FeatureGate>
+
+          <FeatureGate feature="canUseMissions" showBadge={false}>
+            <SidebarItem 
+              icon={<Users size={18} />} 
+              label={t('sidebar_participants')} 
+              active={activeTab === 'participants'}
+              onClick={() => setActiveTab('participants')}
+            />
+          </FeatureGate>
+
+          <FeatureGate feature="canUseGroups" showBadge={false}>
+            <SidebarItem 
+              icon={<Users size={18} />} 
+              label={t('sidebar_groups')} 
+              active={activeTab === 'groups'}
+              onClick={() => setActiveTab('groups')} 
+            />
+          </FeatureGate>
+
+          <SidebarItem 
+            icon={<BarChart3 size={18} />} 
+            label={t('sidebar_reports')} 
+            active={activeTab === 'reports'}
+            onClick={() => setActiveTab('reports')} 
+          />
+          <SidebarItem 
+            icon={<ShieldCheck size={18} />} 
+            label={t('sidebar_subscription')} 
+            active={activeTab === 'subscription'}
+            onClick={() => setActiveTab('subscription')} 
+          />
         </nav>
 
         {/* Gamification Stats in Sidebar */}
@@ -70,37 +117,89 @@ export function Dashboard() {
           </div>
           <div className="flex items-center gap-4 lg:gap-8">
             <div className="hidden md:flex gap-4">
-              <button 
-                onClick={() => setIsCreatingMission(true)} 
-                className="flex items-center gap-3 bg-white hover:bg-zinc-200 text-black px-6 py-3 rounded-2xl font-black uppercase tracking-widest transition-all active:scale-95 text-[10px]"
-              >
-                <Plus size={16} />
-                {t('dash_new_mission')}
-              </button>
+              <FeatureGate feature="canUseMissions" showBadge={false}>
+                <button 
+                  onClick={() => setIsCreatingMission(true)} 
+                  className="flex items-center gap-3 bg-white hover:bg-zinc-200 text-black px-6 py-3 rounded-2xl font-black uppercase tracking-widest transition-all active:scale-95 text-[10px]"
+                >
+                  <Plus size={16} />
+                  {t('dash_new_mission')}
+                </button>
+              </FeatureGate>
             </div>
 
             <UserNav />
           </div>
         </header>
 
-        {/* Stats Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 lg:gap-6 mb-12">
-          <StatCard icon={<Users className="text-blue-500" />} label={t('active_parts')} value="12" />
-          <StatCard icon={<Clock className="text-emerald-500" />} label={t('total_time')} value="142h" />
-          <StatCard icon={<LayoutDashboard className="text-indigo-500" />} label={t('monthly_sessions')} value="24" />
-        </div>
+        {/* Content Tabs */}
+        <AnimatePresence mode="wait">
+          {activeTab === 'home' && (
+            <motion.div
+              key="home"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              className="space-y-12"
+            >
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 lg:gap-6">
+                <StatCard icon={<Users className="text-blue-500" />} label={t('active_parts')} value="12" />
+                <StatCard icon={<Clock className="text-emerald-500" />} label={t('total_time')} value="142h" />
+                <StatCard icon={<LayoutDashboard className="text-indigo-500" />} label={t('monthly_sessions')} value="24" />
+              </div>
 
-        <div id="missions-section">
-           <MissionsList openCreateFromExternal={isCreatingMission} setOpenCreateFromExternal={setIsCreatingMission} />
-        </div>
+              <div id="missions-section">
+                <FeatureGate feature="canUseMissions" showBadge={false} className="w-full">
+                  <MissionsList openCreateFromExternal={isCreatingMission} setOpenCreateFromExternal={setIsCreatingMission} />
+                </FeatureGate>
+              </div>
 
-        <div className="mt-16">
-          <h2 className="text-xl font-black uppercase italic tracking-widest mb-8">{t('dash_other_groups')}</h2>
-          <div className="p-12 border-2 border-dashed border-zinc-900 rounded-[40px] flex flex-col items-center justify-center text-center opacity-40">
-             <Users size={48} className="mb-4 text-zinc-700" />
-             <p className="font-black uppercase tracking-widest text-xs text-zinc-500 italic">{t('dash_no_individual_groups')}</p>
-          </div>
-        </div>
+              <div className="mt-16">
+                <h2 className="text-xl font-black uppercase italic tracking-widest mb-8">{t('dash_other_groups')}</h2>
+                <FeatureGate feature="canUseGroups" showBadge={false}>
+                  <div className="p-12 border-2 border-dashed border-zinc-900 rounded-[40px] flex flex-col items-center justify-center text-center opacity-40">
+                     <Users size={48} className="mb-4 text-zinc-700" />
+                     <p className="font-black uppercase tracking-widest text-xs text-zinc-500 italic">{t('dash_no_individual_groups')}</p>
+                  </div>
+                </FeatureGate>
+              </div>
+            </motion.div>
+          )}
+
+          {activeTab === 'missions' && (
+            <motion.div
+              key="missions"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+            >
+              <MissionsList openCreateFromExternal={isCreatingMission} setOpenCreateFromExternal={setIsCreatingMission} />
+            </motion.div>
+          )}
+
+          {activeTab === 'participants' && (
+            <motion.div
+              key="participants"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+            >
+              <ParticipantsManager />
+            </motion.div>
+          )}
+          
+          {(['groups', 'reports', 'subscription'] as const).includes(activeTab as any) && (
+             <motion.div
+              key="fallback"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="py-20 flex flex-col items-center justify-center text-zinc-500"
+             >
+               <Plus size={48} className="mb-4 opacity-10 rotate-45" />
+               <p className="font-black uppercase tracking-widest text-xs">{t('coming_soon') || "Em breve"}</p>
+             </motion.div>
+          )}
+        </AnimatePresence>
       </main>
       
       {/* Fixed Status indicator */}

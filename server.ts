@@ -113,32 +113,59 @@ async function startServer() {
   console.log("🚀 [BOOT] startServer() executing...");
   const app = express();
   
-  // Early logging of all requests to debug
+  // 1. ABSOLUTE TOP LOGGING & API ROUTING
   app.use((req, res, next) => {
-    if (req.path.includes('/api/translations')) {
-      console.log(`📡 [REQ] ${req.method} ${req.url} - Headers: ${JSON.stringify(req.headers)}`);
+    if (req.path.startsWith('/api')) {
+      console.log(`📡 [API_HOT] ${req.method} ${req.path}`);
     }
     next();
   });
 
-  // Translations - Public and vital for startup - DEFINED FIRST
-  app.get("/api/translations", async (req, res) => {
+  // HARDENED PUBLIC APIS - Using regex and ensuring early return
+  const publicApi = express.Router();
+  app.use("/api", publicApi);
+
+  publicApi.get(/^\/tiers\/?$/, async (req, res) => {
+    console.log("🎯 [API_TIERS] Fetching tiers...");
     try {
-      if (!db) {
-        return res.json(INITIAL_TRANSLATIONS);
+      if (!db) return res.status(503).json({ error: "Base de dados a iniciar..." });
+      const tiers = await db.all("SELECT * FROM tiers WHERE is_active = TRUE OR is_active IS NULL ORDER BY price_annual ASC");
+      if (!tiers || tiers.length === 0) {
+        return res.json([
+          { name: 'Gratuito', slug: 'FREE', description: 'Essencial.', price_monthly: 0, price_annual: 0 },
+          { name: 'Profissional', slug: 'PRO', description: 'Produtividade.', price_monthly: 12.99, price_annual: 9.99 }
+        ]);
       }
+      return res.json(tiers);
+    } catch (e: any) {
+      console.error("❌ [API_TIERS] error:", e.message);
+      return res.status(500).json({ error: "Internal Server Error" });
+    }
+  });
+
+  publicApi.get(/^\/translations\/?$/, async (req, res) => {
+    console.log("🎯 [API_TRANSLATIONS] Fetching translations...");
+    try {
+      if (!db) return res.json(INITIAL_TRANSLATIONS);
       const translations = await db.all("SELECT * FROM translations ORDER BY key ASC");
-      if (!translations || translations.length === 0) {
-        return res.json(INITIAL_TRANSLATIONS);
-      }
+      if (!translations || translations.length === 0) return res.json(INITIAL_TRANSLATIONS);
       const formatted: Record<string, any> = {};
       translations.forEach((t: any) => {
         formatted[t.key] = { pt: t.pt, en: t.en, fr: t.fr, es: t.es, de: t.de };
       });
-      res.json(formatted);
-    } catch (error: any) {
-      res.json(INITIAL_TRANSLATIONS);
+      return res.json(formatted);
+    } catch (error) {
+      return res.json(INITIAL_TRANSLATIONS);
     }
+  });
+
+  publicApi.get(/^\/system\/status\/?$/, (req, res) => {
+     return res.json({ 
+      status: db ? "online" : "connecting", 
+      dbType: getDbType(),
+      dbError: dbError,
+      env: process.env.NODE_ENV || 'development'
+    });
   });
 
   const httpServer = createServer(app);
@@ -215,41 +242,20 @@ async function startServer() {
     next();
   };
 
+  // Logger and basic setup
   app.use(express.json());
 
-  // API Status - Always accessible
-  app.get("/api/system/status", (req, res) => {
-    res.json({ 
-      status: db ? "online" : "connecting", 
-      dbType: getDbType(),
-      dbError: dbError,
-      env: process.env.NODE_ENV || 'development'
-    });
+  // --- API Router for everything else ---
+  const apiRouter = express.Router();
+  
+  // Mount the API router
+  app.use("/api", apiRouter);
+  
+  apiRouter.use((req, res, next) => {
+    console.log(`📡 [API_ROUTER] ${req.method} ${req.path} (Original: ${req.originalUrl})`);
+    next();
   });
 
-  // --- Tier Validation Middleware ---
-  const validateTierLimits = async (req: AuthRequest, res: express.Response, next: express.NextFunction) => {
-    const { user } = req;
-    if (!user) return res.status(401).json({ error: "Unauthorized" });
-
-    // Admins bypass limits
-    if (user.role === UserRole.SUPERADMIN || user.role === UserRole.ADMIN) {
-      return next();
-    }
-
-    const limits = TIER_LIMITS[user.userType as UserType][user.tier as UserTier];
-    
-    // Check limits based on request type
-    if (req.method === 'POST' && (req.path === '/groups' || req.originalUrl === '/api/groups')) {
-       const groupCount = await db.get("SELECT COUNT(*) as count FROM timer_groups WHERE owner_id = ?", [user.id]);
-       if (groupCount && groupCount.count >= limits.maxGroups) {
-         return res.status(403).json({ error: "Limite de grupos atingido para o seu plano" });
-       }
-    }
-
-    next();
-  };
-  
   const checkModificationsRestriction = async (req: AuthRequest, res: express.Response, next: express.NextFunction) => {
     const { user } = req;
     if (!user) return next();
@@ -264,8 +270,7 @@ async function startServer() {
       
       if (tier && tier.restrict_modifications) {
          if (['POST', 'PUT', 'DELETE', 'PATCH'].includes(req.method)) {
-            // Bloquear se não for uma rota permitida (ex: profile update é permitido?)
-            // Por agora bloqueamos tudo no apiRouter excepto rotas específicas de leitura ou autenticação
+            // Bloquear se não for uma rota permitida
             const bypassPaths = ['/auth/profile', '/system/status'];
             if (bypassPaths.some(p => req.path.includes(p))) {
               return next();
@@ -281,6 +286,34 @@ async function startServer() {
     } catch (e) {
       next();
     }
+  };
+
+  // Database Readiness Middleware
+  apiRouter.use(checkDb);
+
+  // Apply modification restriction to all mutating routes
+  apiRouter.use(checkModificationsRestriction);
+
+  const validateTierLimits = async (req: AuthRequest, res: express.Response, next: express.NextFunction) => {
+    const { user } = req;
+    if (!user) return res.status(401).json({ error: "Unauthorized" });
+
+    // Admins bypass limits
+    if (user.role === UserRole.SUPERADMIN || user.role === UserRole.ADMIN) {
+      return next();
+    }
+
+    const limits = TIER_LIMITS[user.userType as UserType][user.tier as UserTier];
+    
+    // Check limits based on request type
+    if (req.method === 'POST' && (req.path === '/groups' || req.originalUrl === '/api/groups')) {
+       const groupCount = await db.get("SELECT COUNT(*) as count FROM timer_groups WHERE owner_id = ?", [user.id]);
+       if (groupCount && groupCount.count >= limits.maxGroups) {
+          return res.status(403).json({ error: "Limite de grupos atingido para o seu plano" });
+       }
+    }
+
+    next();
   };
 
   // --- Auth Middleware ---
@@ -330,18 +363,7 @@ async function startServer() {
     next();
   });
 
-  // --- API Routes ---
-  const apiRouter = express.Router();
-  
-  apiRouter.use((req, res, next) => {
-    console.log(`📡 [API] ${req.method} ${req.path}`);
-    next();
-  });
-
-  apiRouter.use(checkDb);
-  
-  // Apply modification restriction to all mutating routes except bypasses
-  apiRouter.use(checkModificationsRestriction);
+  // --- API Monitoring ---
 
   // High Performance Analytics (In-memory cache for charts)
   setInterval(() => {
@@ -825,14 +847,14 @@ async function startServer() {
     }
   });
   apiRouter.post("/auth/register", async (req, res) => {
-    const { email, password, fullName, userType } = req.body;
+    const { email, password, fullName, userType, tier, periodicity } = req.body;
     try {
       const hashedPassword = await bcrypt.hash(password, 10);
       const userId = uuidv4();
       const profileMeta = { ...DEFAULT_PROFILE_META, fullName };
       await db.run(
-        "INSERT INTO users (id, email, password_hash, user_type, profile_meta) VALUES (?, ?, ?, ?, ?)",
-        [userId, email, hashedPassword, userType, JSON.stringify(profileMeta)]
+        "INSERT INTO users (id, email, password_hash, user_type, tier, periodicity, profile_meta) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        [userId, email, hashedPassword, userType, tier || 'FREE', periodicity || 'ANNUAL', JSON.stringify(profileMeta)]
       );
       res.status(201).json({ message: "Utilizador registado com sucesso" });
     } catch (error: any) {
@@ -875,44 +897,7 @@ async function startServer() {
     }
   });
 
-  // Administration endpoints for Tiers
-  apiRouter.get("/tiers", async (req, res) => {
-    try {
-      console.log("🔍 [TIERS] Fetching active tiers...");
-      if (!db) throw new Error("Database not initialized");
-      
-      const tiers = await db.all("SELECT * FROM tiers WHERE is_active = TRUE OR is_active IS NULL ORDER BY price ASC");
-      
-      if (tiers.length === 0) {
-        console.log("⚠️ [TIERS] No tiers found. Bootstrapping defaults...");
-        // Auto-bootstrap common tiers if empty
-        const defaultTiers = [
-          { name: 'Gratuito', slug: 'FREE', desc: 'Essencial para foco individual.', price: 0, type: 'INDIVIDUAL', limit: 3, mins: false, groups: false },
-          { name: 'Profissional', slug: 'PRO', desc: 'Para quem leva a produtividade a sério.', price: 9.99, type: 'INDIVIDUAL', limit: 20, mins: true, groups: true },
-          { name: 'Equipa', slug: 'TEAM', desc: 'Sincronização total para pequenas equipas.', price: 29.99, type: 'COMPANY', limit: 50, mins: true, groups: true },
-          { name: 'Empresarial', slug: 'ENTERPRISE', desc: 'Controlo total e métricas avançadas.', price: 99.99, type: 'COMPANY', limit: 0, mins: true, groups: true }
-        ];
-
-        for (const t of defaultTiers) {
-          const id = uuidv4();
-          await db.run(
-            `INSERT INTO tiers (id, name, slug, description, price, account_type, timer_limit, has_missions, has_groups, is_active) 
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, TRUE)`,
-            [id, t.name, t.slug, t.desc, t.price, t.type, t.limit, t.mins, t.groups]
-          );
-        }
-        
-        const newTiers = await db.all("SELECT * FROM tiers WHERE is_active = TRUE ORDER BY price ASC");
-        return res.json(newTiers);
-      }
-
-      res.json(tiers);
-    } catch (error: any) {
-      console.error("❌ [TIERS] Error fetching tiers:", error.message);
-      res.status(500).json({ error: "Erro ao listar tiers", details: error.message });
-    }
-  });
-
+  // Administration endpoints for Tiers — (The public GET /tiers has been moved up)
   apiRouter.get("/admin/tiers", authenticateToken, checkSuperAdmin, async (req, res) => {
     try {
       const tiers = await db.all("SELECT * FROM tiers ORDER BY created_at ASC");
@@ -1173,17 +1158,56 @@ async function startServer() {
 
   // Missions API
   apiRouter.post("/missions", authenticateToken, async (req: AuthRequest, res) => {
-    const { name, description, password, timerSettings, timerValue } = req.body;
+    const { name, description, password, timerSettings, timerValue, is_timer, duration_mode } = req.body;
     try {
       if (!req.user) return res.sendStatus(401);
       const missionId = "MIS-" + Math.random().toString(36).substring(2, 8).toUpperCase();
       await db.run(
-        "INSERT INTO missions (id, owner_id, name, description, password, timer_settings, timer_value) VALUES (?, ?, ?, ?, ?, ?, ?)",
-        [missionId, req.user.id, name, description, password, JSON.stringify(timerSettings || { mode: "DOWN", type: "SIMULTANEOUS" }), timerValue || 300]
+        "INSERT INTO missions (id, owner_id, name, description, password, timer_settings, timer_value, is_timer, duration_mode) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        [missionId, req.user.id, name, description, password, JSON.stringify(timerSettings || { mode: "DOWN", type: "SIMULTANEOUS" }), timerValue || 300, is_timer !== false, duration_mode || 'SAME_AS_MISSION']
       );
       res.status(201).json({ id: missionId });
     } catch (error) {
       res.status(500).json({ error: "Erro ao criar missão" });
+    }
+  });
+
+  apiRouter.put("/missions/:id", authenticateToken, async (req: AuthRequest, res) => {
+    const { id } = req.params;
+    const { name, description, password, timerSettings, timerValue, is_timer, duration_mode, status } = req.body;
+    try {
+      if (!req.user) return res.sendStatus(401);
+      const mission = await db.get("SELECT * FROM missions WHERE id = ? AND owner_id = ?", [id, req.user.id]);
+      if (!mission) return res.status(404).json({ error: "Missão não encontrada" });
+
+      await db.run(
+        `UPDATE missions SET name = ?, description = ?, password = ?, timer_settings = ?, timer_value = ?, is_timer = ?, duration_mode = ?, status = ? WHERE id = ?`,
+        [
+          name || mission.name, 
+          description !== undefined ? description : mission.description, 
+          password !== undefined ? password : mission.password, 
+          timerSettings ? JSON.stringify(timerSettings) : mission.timer_settings, 
+          timerValue || mission.timer_value,
+          is_timer !== undefined ? is_timer : mission.is_timer,
+          duration_mode || mission.duration_mode,
+          status || mission.status, 
+          id
+        ]
+      );
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Erro ao atualizar missão" });
+    }
+  });
+
+  apiRouter.delete("/missions/:id", authenticateToken, async (req: AuthRequest, res) => {
+    const { id } = req.params;
+    try {
+      if (!req.user) return res.sendStatus(401);
+      await db.run("DELETE FROM missions WHERE id = ? AND owner_id = ?", [id, req.user.id]);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Erro ao eliminar missão" });
     }
   });
 
@@ -1241,6 +1265,76 @@ async function startServer() {
       res.json(missions);
     } catch (error) {
       res.status(500).json({ error: "Erro ao listar missões" });
+    }
+  });
+
+  // Participants Registry API
+  apiRouter.get("/participants", authenticateToken, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) return res.sendStatus(401);
+      const participants = await db.all("SELECT * FROM participants WHERE owner_id = ? ORDER BY joined_at DESC", [req.user.id]);
+      res.json(participants);
+    } catch (error) {
+      res.status(500).json({ error: "Erro ao listar participantes" });
+    }
+  });
+
+  apiRouter.post("/participants", authenticateToken, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) return res.sendStatus(401);
+      const { name, photo_url, role, email, phone } = req.body;
+      const id = uuidv4();
+      await db.run(
+        "INSERT INTO participants (id, owner_id, name, photo_url, role, email, phone) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        [id, req.user.id, name, photo_url, role, email, phone]
+      );
+      const newParticipant = await db.get("SELECT * FROM participants WHERE id = ?", [id]);
+      res.status(201).json(newParticipant);
+    } catch (error) {
+      res.status(500).json({ error: "Erro ao criar participante" });
+    }
+  });
+
+  apiRouter.put("/participants/:id", authenticateToken, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) return res.sendStatus(401);
+      const { name, photo_url, role, email, phone } = req.body;
+      await db.run(
+        "UPDATE participants SET name = ?, photo_url = ?, role = ?, email = ?, phone = ? WHERE id = ? AND owner_id = ?",
+        [name, photo_url, role, email, phone, req.params.id, req.user.id]
+      );
+      const updated = await db.get("SELECT * FROM participants WHERE id = ?", [req.params.id]);
+      res.json(updated);
+    } catch (error) {
+      res.status(500).json({ error: "Erro ao atualizar participante" });
+    }
+  });
+
+  apiRouter.delete("/participants/:id", authenticateToken, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) return res.sendStatus(401);
+      await db.run("DELETE FROM participants WHERE id = ? AND owner_id = ?", [req.params.id, req.user.id]);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Erro ao eliminar participante" });
+    }
+  });
+
+  apiRouter.post("/participants/delete-batch", authenticateToken, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) return res.sendStatus(401);
+      const { ids, all } = req.body;
+      
+      if (all) {
+        await db.run("DELETE FROM participants WHERE owner_id = ?", [req.user.id]);
+      } else if (Array.isArray(ids) && ids.length > 0) {
+        const placeholders = ids.map(() => "?").join(",");
+        await db.run(`DELETE FROM participants WHERE owner_id = ? AND id IN (${placeholders})`, [req.user.id, ...ids]);
+      }
+      
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Erro ao eliminar participantes" });
     }
   });
 
@@ -1355,8 +1449,6 @@ async function startServer() {
     }
   });
 
-  app.use("/api", apiRouter);
-
   // --- Socket.io Real-time Logic ---
   io.on("connection", (socket) => {
     console.log("Client connected:", socket.id);
@@ -1402,6 +1494,18 @@ async function startServer() {
     socket.on("disconnect", () => {
       console.log("Client disconnected:", socket.id);
     });
+  });
+
+  // 404 Fallback for API Router to prevent SPA fallback hitting index.html for missing endpoints
+  apiRouter.use((req, res) => {
+    console.warn(`[API] 404 Not Found: ${req.method} ${req.path}`);
+    res.status(404).json({ error: "Endpoint não encontrado", path: req.path });
+  });
+
+  // Final catch-all for /api before Vite to ensure JSON response
+  app.use("/api", (req, res) => {
+    console.warn(`[GLOBAL_API] 404 Not Found fallback: ${req.method} ${req.path}`);
+    res.status(404).json({ error: "API endpoint não encontrado", path: req.path });
   });
 
   // --- Vite Integration ---

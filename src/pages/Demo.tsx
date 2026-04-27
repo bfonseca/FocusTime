@@ -8,6 +8,7 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { Timer } from '../components/Timer';
 import { cn } from '../lib/utils';
+import { useI18n } from '../lib/i18n';
 
 interface SandboxConfig {
   name: string;
@@ -27,6 +28,7 @@ interface LogEntry {
 
 export const Demo = () => {
   const navigate = useNavigate();
+  const { t } = useI18n();
   const [activeTab, setActiveTab] = useState<'individual' | 'group' | 'mission'>('individual');
   const [showConfig, setShowConfig] = useState(false);
   const [history, setHistory] = useState<LogEntry[]>([]);
@@ -36,6 +38,16 @@ export const Demo = () => {
     description: 'Sessão de demonstração iLeve.',
     duration: 60,
     mode: 'TIMER'
+  });
+
+  const [groupConfig, setGroupConfig] = useState({
+    name: 'Esquadrão Beta',
+    description: 'Equipa de intervenção rápida.'
+  });
+
+  const [missionConfig, setMissionConfig] = useState({
+    name: 'Missão Resgate Delta',
+    description: 'Operação de alta prioridade.'
   });
 
   const handleDurationChange = (val: number) => {
@@ -49,7 +61,7 @@ export const Demo = () => {
        const entry: LogEntry = {
          id: timerId + Date.now(),
          name: name,
-         mode: config.mode,
+         mode: config.mode === 'TIMER' ? (t('timer') || 'Temporizador') : (t('stopwatch') || 'Cronómetro'),
          timestamp: new Date().toLocaleTimeString(),
          finalTime: finalTime,
          duration: config.duration
@@ -71,7 +83,7 @@ export const Demo = () => {
            </button>
            <div className="hidden md:flex items-center gap-3">
              <div className="w-8 h-8 bg-black text-white rounded-lg flex items-center justify-center font-bold text-sm">FT</div>
-             <span className="font-bold text-xl uppercase italic tracking-tighter">Sandbox Demo</span>
+             <span className="font-bold text-xl uppercase italic tracking-tighter">{t('demo_sandbox') || "Sandbox Demo"}</span>
            </div>
         </div>
 
@@ -80,19 +92,19 @@ export const Demo = () => {
              active={activeTab === 'individual'} 
              onClick={() => setActiveTab('individual')}
              icon={<Zap size={14} />}
-             label="Individual"
+             label={t('individual') || "Individual"}
            />
            <TabButton 
              active={activeTab === 'group'} 
              onClick={() => setActiveTab('group')}
              icon={<Users size={14} />}
-             label="Grupo"
+             label={t('sidebar_groups') || "Grupo"}
            />
            <TabButton 
              active={activeTab === 'mission'} 
              onClick={() => setActiveTab('mission')}
              icon={<Target size={14} />}
-             label="Missão"
+             label={t('sidebar_missions') || "Missão"}
            />
         </div>
 
@@ -110,7 +122,7 @@ export const Demo = () => {
              onClick={() => navigate('/login')}
              className="hidden md:flex px-6 py-2.5 bg-[#D1FF00] text-black rounded-xl font-black text-[10px] uppercase tracking-widest hover:scale-105 transition-transform shadow-lg shadow-black/10 border border-black/5"
            >
-             Criar Conta Grátis
+             {t('register_btn') || "Criar Conta Grátis"}
            </button>
         </div>
       </header>
@@ -118,12 +130,19 @@ export const Demo = () => {
       <div className="flex-1 flex flex-col lg:flex-row overflow-hidden relative">
         {/* Main Sandbox */}
         <main className="flex-1 p-6 lg:p-12 overflow-y-auto w-full">
-           {config.duration > 180 && (
-             <div className="max-w-4xl mx-auto mb-8 p-4 bg-amber-50 border border-amber-200 rounded-2xl flex items-center gap-4 text-amber-800 text-xs font-bold uppercase tracking-widest">
-                <AlertTriangle size={20} />
-                <span>Modo Demo limitado a 3 minutos (180s)</span>
-             </div>
-           )}
+           <AnimatePresence>
+             {config.duration >= 180 && (
+               <motion.div 
+                 initial={{ opacity: 0, height: 0 }}
+                 animate={{ opacity: 1, height: 'auto' }}
+                 exit={{ opacity: 0, height: 0 }}
+                 className="max-w-5xl mx-auto mb-8 p-4 bg-amber-50 border border-amber-200 rounded-2xl flex items-center gap-4 text-amber-800 text-xs font-bold uppercase tracking-widest"
+               >
+                  <AlertTriangle size={20} className="shrink-0" />
+                  <span>{t('demo_limit_notice') || "Modo Demo limitado a 3 minutos (180s)"}</span>
+               </motion.div>
+             )}
+           </AnimatePresence>
 
            <AnimatePresence mode="wait">
              <motion.div
@@ -134,8 +153,8 @@ export const Demo = () => {
                className="max-w-5xl mx-auto"
              >
                {activeTab === 'individual' && <IndividualDemo config={config} onStop={addHistoryEntry} />}
-               {activeTab === 'group' && <GroupDemo config={config} onStop={addHistoryEntry} />}
-               {activeTab === 'mission' && <MissionDemo config={config} onStop={addHistoryEntry} />}
+               {activeTab === 'group' && <GroupDemo config={config} onStop={addHistoryEntry} groupConfig={groupConfig} />}
+               {activeTab === 'mission' && <MissionDemo config={config} onStop={addHistoryEntry} missionConfig={missionConfig} />}
              </motion.div>
            </AnimatePresence>
 
@@ -144,11 +163,11 @@ export const Demo = () => {
              <section className="max-w-5xl mx-auto mt-20 pt-10 border-t border-zinc-100">
                 <div className="flex items-center gap-2 mb-8">
                    <History size={18} className="text-zinc-400" />
-                   <h3 className="font-black italic uppercase tracking-widest text-sm">Registos da Sessão (Simulado)</h3>
+                   <h3 className="font-black italic uppercase tracking-widest text-sm">{t('demo_history') || "Registos da Sessão (Simulado)"}</h3>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                    {history.map(entry => (
-                     <div key={entry.id} className="p-5 bg-white border border-zinc-100 rounded-2xl flex justify-between items-center group hover:border-black transition-all">
+                     <div key={entry.id} className="p-5 bg-zinc-50 border border-zinc-100 rounded-2xl flex justify-between items-center group hover:border-black hover:bg-white transition-all shadow-sm">
                         <div className="flex flex-col">
                            <span className="text-[9px] font-black uppercase text-zinc-400 tracking-widest mb-1 italic">{entry.timestamp}</span>
                            <span className="font-black text-sm uppercase italic tracking-tight">{entry.name}</span>
@@ -179,28 +198,69 @@ export const Demo = () => {
               </div>
 
               <div className="space-y-8">
-                 <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Nome do Elemento</label>
-                    <input 
-                      type="text" 
-                      value={config.name}
-                      onChange={(e) => setConfig({...config, name: e.target.value})}
-                      className="w-full bg-zinc-50 border border-zinc-100 p-4 rounded-xl text-xs font-bold outline-none focus:border-black transition-all"
-                    />
+                 {/* Individual Config */}
+                 <div className="space-y-4">
+                   <h4 className="text-[9px] font-black uppercase text-[#D1FF00] tracking-widest bg-zinc-950 px-3 py-1 rounded-full w-fit">{t('individual') || "Individual"}</h4>
+                   <div className="space-y-2">
+                      <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest px-1">{t('demo_individual_name') || "Nome Individual"}</label>
+                      <input 
+                        type="text" 
+                        value={config.name}
+                        onChange={(e) => setConfig({...config, name: e.target.value})}
+                        className="w-full bg-zinc-50 border border-zinc-100 p-4 rounded-xl text-xs font-bold outline-none focus:border-black transition-all"
+                      />
+                   </div>
                  </div>
 
-                 <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Descrição</label>
-                    <textarea 
-                      value={config.description}
-                      onChange={(e) => setConfig({...config, description: e.target.value})}
-                      className="w-full bg-zinc-50 border border-zinc-100 p-4 rounded-xl text-xs font-bold outline-none focus:border-black transition-all h-24 resize-none"
-                    />
+                 {/* Group Config */}
+                 <div className="space-y-4 pt-8 border-t border-zinc-100">
+                    <h4 className="text-[9px] font-black uppercase text-zinc-400 tracking-widest">{t('sidebar_groups') || "Grupo"}</h4>
+                    <div className="space-y-2">
+                       <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest px-1">{t('demo_group_name') || "Nome do Grupo"}</label>
+                       <input 
+                         type="text" 
+                         value={groupConfig.name}
+                         onChange={(e) => setGroupConfig({...groupConfig, name: e.target.value})}
+                         className="w-full bg-zinc-50 border border-zinc-100 p-4 rounded-xl text-xs font-bold outline-none focus:border-black transition-all"
+                       />
+                    </div>
+                    <div className="space-y-2">
+                       <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest px-1">{t('demo_group_desc') || "Descrição"}</label>
+                       <input 
+                         type="text" 
+                         value={groupConfig.description}
+                         onChange={(e) => setGroupConfig({...groupConfig, description: e.target.value})}
+                         className="w-full bg-zinc-50 border border-zinc-100 p-4 rounded-xl text-xs font-bold outline-none focus:border-black transition-all"
+                       />
+                    </div>
                  </div>
 
-                 <div className="space-y-4 pt-4 border-t border-zinc-100">
+                 {/* Mission Config */}
+                 <div className="space-y-4 pt-8 border-t border-zinc-100">
+                    <h4 className="text-[9px] font-black uppercase text-zinc-400 tracking-widest">{t('sidebar_missions') || "Missão"}</h4>
+                    <div className="space-y-2">
+                       <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest px-1">{t('mission_name') || "Nome da Missão"}</label>
+                       <input 
+                         type="text" 
+                         value={missionConfig.name}
+                         onChange={(e) => setMissionConfig({...missionConfig, name: e.target.value})}
+                         className="w-full bg-zinc-50 border border-zinc-100 p-4 rounded-xl text-xs font-bold outline-none focus:border-black transition-all"
+                       />
+                    </div>
+                    <div className="space-y-2">
+                       <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest px-1">{t('mission_desc') || "Descrição"}</label>
+                       <input 
+                         type="text" 
+                         value={missionConfig.description}
+                         onChange={(e) => setMissionConfig({...missionConfig, description: e.target.value})}
+                         className="w-full bg-zinc-50 border border-zinc-100 p-4 rounded-xl text-xs font-bold outline-none focus:border-black transition-all"
+                       />
+                    </div>
+                 </div>
+
+                 <div className="space-y-4 pt-8 border-t border-zinc-100">
                     <div className="flex items-center justify-between">
-                       <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Limite de Tempo (SEG)</label>
+                       <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest px-1">{t('duration_label') || "Duração"} (SEG)</label>
                        <span className="text-[10px] font-black text-black">MAX: 180s</span>
                     </div>
                     <div className="flex items-center gap-4">
@@ -217,8 +277,8 @@ export const Demo = () => {
                  </div>
 
                  <div className="space-y-2 pt-4 border-t border-zinc-100">
-                    <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Modo de Operação</label>
-                    <div className="grid grid-cols-2 gap-2 p-1 bg-zinc-100 rounded-xl">
+                    <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest px-1">{t('clock_mode') || "Modo do Relógio"}</label>
+                    <div className="grid grid-cols-2 gap-2 p-1 bg-zinc-100 rounded-xl border border-zinc-200">
                        <button 
                          onClick={() => setConfig({...config, mode: 'TIMER'})}
                          className={cn(
@@ -226,7 +286,7 @@ export const Demo = () => {
                            config.mode === 'TIMER' ? "bg-white text-black shadow-sm" : "text-zinc-500 hover:text-zinc-700"
                          )}
                        >
-                         Temporizador
+                         {t('timer') || "Temporizador"}
                        </button>
                        <button 
                          onClick={() => setConfig({...config, mode: 'STOPWATCH'})}
@@ -235,15 +295,15 @@ export const Demo = () => {
                            config.mode === 'STOPWATCH' ? "bg-white text-black shadow-sm" : "text-zinc-500 hover:text-zinc-700"
                          )}
                        >
-                         Cronómetro
+                         {t('stopwatch') || "Cronómetro"}
                        </button>
                     </div>
                  </div>
 
                  <div className="mt-12 bg-zinc-950 p-6 rounded-3xl text-white">
                     <Save className="text-[#D1FF00] mb-4" size={24} />
-                    <h4 className="text-xs font-black uppercase tracking-widest mb-2 italic">Aviso de Registo</h4>
-                    <p className="text-[9px] font-medium leading-relaxed opacity-60">Os dados guardados durante a demonstração são locais. Cria uma conta para sincronizar entre dispositivos.</p>
+                    <h4 className="text-xs font-black uppercase tracking-widest mb-2 italic">{t('demo_save_notice') || "Aviso de Registo"}</h4>
+                    <p className="text-[9px] font-medium leading-relaxed opacity-60">{t('demo_save_notice') || "Os dados guardados durante a demonstração são locais. Cria uma conta para sincronizar entre dispositivos."}</p>
                  </div>
               </div>
             </motion.aside>
@@ -293,38 +353,38 @@ const IndividualDemo = ({ config, onStop }: { config: SandboxConfig, onStop: any
   );
 };
 
-const GroupDemo = ({ config, onStop }: { config: SandboxConfig, onStop: any }) => {
+const GroupDemo = ({ config, onStop, groupConfig }: { config: SandboxConfig, onStop: any, groupConfig: any }) => {
   return (
     <div>
       <div className="mb-16 text-center">
-        <h2 className="text-4xl font-black italic uppercase tracking-tighter mb-2">{config.name} · Grupo</h2>
-        <p className="text-zinc-500 text-xs font-bold uppercase tracking-widest italic">{config.description}</p>
+        <h2 className="text-4xl font-black italic uppercase tracking-tighter mb-2">{groupConfig.name} · Grupo</h2>
+        <p className="text-zinc-500 text-xs font-bold uppercase tracking-widest italic">{groupConfig.description}</p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
         <div className="p-12 bg-white border border-zinc-100 rounded-[40px] shadow-sm">
           <Timer 
             id="p1"
-            name={`${config.name} - Alpha`}
+            name={`${groupConfig.name} - Alpha`}
             duration={config.duration}
             currentTime={config.mode === 'TIMER' ? config.duration : 0}
             status="STOPPED"
             mode={config.mode}
             onUpdate={(data) => {
-               if (data.status === 'STOPPED') onStop('p1', 'Participante Operacional', data.currentTime, data.status);
+               if (data.status === 'STOPPED') onStop('p1', `${groupConfig.name} - A`, data.currentTime, data.status);
             }}
           />
         </div>
         <div className="p-12 bg-white border border-zinc-100 rounded-[40px] shadow-sm">
           <Timer 
             id="p2"
-            name={`${config.name} - Beta`}
+            name={`${groupConfig.name} - Beta`}
             duration={config.duration}
             currentTime={config.mode === 'TIMER' ? config.duration : 0}
             status="STOPPED"
             mode={config.mode}
             onUpdate={(data) => {
-              if (data.status === 'STOPPED') onStop('p2', 'Unidade de Suporte', data.currentTime, data.status);
+              if (data.status === 'STOPPED') onStop('p2', `${groupConfig.name} - B`, data.currentTime, data.status);
             }}
           />
         </div>
@@ -333,12 +393,12 @@ const GroupDemo = ({ config, onStop }: { config: SandboxConfig, onStop: any }) =
   );
 };
 
-const MissionDemo = ({ config, onStop }: { config: SandboxConfig, onStop: any }) => {
+const MissionDemo = ({ config, onStop, missionConfig }: { config: SandboxConfig, onStop: any, missionConfig: any }) => {
   return (
     <div>
       <div className="mb-16 text-center">
-        <h2 className="text-4xl font-black italic uppercase tracking-tighter mb-2">{config.name} · Missão</h2>
-        <p className="text-zinc-500 text-xs font-bold uppercase tracking-widest italic">{config.description}</p>
+        <h2 className="text-4xl font-black italic uppercase tracking-tighter mb-2">{missionConfig.name} · Missão</h2>
+        <p className="text-zinc-500 text-xs font-bold uppercase tracking-widest italic">{missionConfig.description}</p>
       </div>
 
       <div className="space-y-12">
@@ -347,29 +407,29 @@ const MissionDemo = ({ config, onStop }: { config: SandboxConfig, onStop: any })
               <div className="w-10 h-10 bg-black text-[#D1FF00] rounded-xl flex items-center justify-center">
                 <Target size={20} />
               </div>
-              <h3 className="text-xl font-black italic uppercase tracking-widest">{config.name}</h3>
+              <h3 className="text-xl font-black italic uppercase tracking-widest">{missionConfig.name}</h3>
            </div>
            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
               <Timer 
                 id="m1" 
-                name={`${config.name} / Unidade 01`} 
+                name={`${missionConfig.name} / Unidade 01`} 
                 duration={config.duration} 
                 currentTime={config.mode === 'TIMER' ? config.duration : 0} 
                 status="STOPPED" 
                 mode={config.mode}
                 onUpdate={(data) => {
-                  if (data.status === 'STOPPED') onStop('m1', 'Agente 01', data.currentTime, data.status);
+                  if (data.status === 'STOPPED') onStop('m1', `${missionConfig.name} - 01`, data.currentTime, data.status);
                 }}
               />
               <Timer 
                 id="m2" 
-                name={`${config.name} / Unidade 02`} 
+                name={`${missionConfig.name} / Unidade 02`} 
                 duration={config.duration} 
                 currentTime={config.mode === 'TIMER' ? config.duration : 0} 
                 status="STOPPED" 
                 mode={config.mode}
                 onUpdate={(data) => {
-                  if (data.status === 'STOPPED') onStop('m2', 'Agente 02', data.currentTime, data.status);
+                  if (data.status === 'STOPPED') onStop('m2', `${missionConfig.name} - 02`, data.currentTime, data.status);
                 }}
               />
            </div>

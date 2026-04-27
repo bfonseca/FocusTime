@@ -84,5 +84,45 @@ export const INITIAL_TRANSLATIONS: Record<string, Record<string, string>> = {
   'dash_trophies': { pt: 'Meus Troféus', en: 'My Trophies' },
   'dash_other_groups': { pt: 'Outros Grupos', en: 'Other Groups' },
   'dash_no_individual_groups': { pt: 'Nenhum Grupo Individual Ativo', en: 'No Active Individual Groups' },
-  'user_default': { pt: 'Utilizador', en: 'User' }
+  'user_default': { pt: 'Utilizador', en: 'User' },
+  'upgrade_now': { pt: 'Fazer Upgrade', en: 'Upgrade Now' },
+  'upgrade_notice_desc': { pt: 'O seu plano atual não permite aceder a esta funcionalidade.', en: 'Your current plan does not allow access to this feature.' },
+  
+  // Participants
+  'sidebar_participants': { pt: 'Participantes', en: 'Participants' },
+  'dash_new_participant': { pt: 'Novo Participante', en: 'New Participant' },
+  'dash_no_participants': { pt: 'Nenhum participante encontrado', en: 'No participants found' },
+  'participant_name': { pt: 'Nome', en: 'Name' },
+  'participant_photo': { pt: 'Fotografia', en: 'Photo' },
+  'participant_role': { pt: 'Cargo', en: 'Role' },
+  'participant_email': { pt: 'Email', en: 'Email' },
+  'participant_phone': { pt: 'Telemóvel', en: 'Phone' },
+  'participant_required': { pt: 'Obrigatório', en: 'Required' },
+  'confirm_delete_all': { pt: 'Tem a certeza que deseja eliminar todos os participantes?', en: 'Are you sure you want to delete all participants?' },
+  'confirm_delete_selected': { pt: 'Tem a certeza que deseja eliminar os participantes selecionados?', en: 'Are you sure you want to delete selected participants?' },
+  'delete_all': { pt: 'Eliminar Tudo', en: 'Delete All' },
+  'delete_selected': { pt: 'Eliminar Selecionados', en: 'Delete Selected' },
+  'save_participant': { pt: 'Guardar Participante', en: 'Save Participant' },  
+  // Mission & Timer Modes
+  'mission_name': { pt: 'Nome da Missão', en: 'Mission Name' },
+  'mission_desc': { pt: 'Descrição da Missão', en: 'Mission Description' },
+  'mission_password': { pt: 'Password da Missão', en: 'Mission Password' },
+  'duration_label': { pt: 'Duração', en: 'Duration' },
+  'clock_mode': { pt: 'Modo do Relógio', en: 'Clock Mode' },
+  'timer': { pt: 'Temporizador', en: 'Timer' },
+  'stopwatch': { pt: 'Cronómetro', en: 'Stopwatch' },
+  'duration_mode': { pt: 'Distribuição de Tempo', en: 'Time Distribution' },
+  'duration_total': { pt: 'Total da Missão', en: 'Total Mission Time' },
+  'duration_split': { pt: 'Partes Iguais', en: 'Equal Parts' },
+  'duration_total_desc': { pt: 'Todos os participantes têm a duração total.', en: 'All participants have the total duration.' },
+  'duration_split_desc': { pt: 'O tempo total é dividido pelos participantes.', en: 'Total time is divided among participants.' },
+  
+  // Demo
+  'demo_sandbox': { pt: 'Ambiente de Testes', en: 'Sandbox Demo' },
+  'demo_limit_notice': { pt: 'Modo Demo limitado a 3 minutos (180s)', en: 'Demo mode limited to 3 minutes (180s)' },
+  'demo_history': { pt: 'Registos da Sessão (Simulado)', en: 'Session Records (Simulated)' },
+  'demo_save_notice': { pt: 'Os dados guardados durante a demonstração são locais.', en: 'Data saved during demo is local only.' },
+  'demo_individual_name': { pt: 'Nome Individual', en: 'Individual Name' },
+  'demo_group_name': { pt: 'Nome do Grupo', en: 'Group Name' },
+  'demo_group_desc': { pt: 'Descrição do Grupo', en: 'Group Description' }
 };

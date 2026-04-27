@@ -94,8 +94,9 @@ async function initializeSchema(db: any) {
           password_hash TEXT,
           google_id TEXT UNIQUE,
           user_type TEXT NOT NULL DEFAULT 'INDIVIDUAL',
-          tier TEXT NOT NULL DEFAULT 'GRATUITO',
+          tier TEXT NOT NULL DEFAULT 'FREE',
           role TEXT NOT NULL DEFAULT 'OWNER',
+          periodicity TEXT NOT NULL DEFAULT 'ANNUAL',
           stripe_customer_id TEXT,
           subscription_id TEXT,
           subscription_status TEXT,
@@ -111,8 +112,9 @@ async function initializeSchema(db: any) {
         { name: 'password_hash', type: 'TEXT' },
         { name: 'google_id', type: 'TEXT' },
         { name: 'user_type', type: 'TEXT', default: "'INDIVIDUAL'" },
-        { name: 'tier', type: 'TEXT', default: "'GRATUITO'" },
+        { name: 'tier', type: 'TEXT', default: "'FREE'" },
         { name: 'role', type: 'TEXT', default: "'OWNER'" },
+        { name: 'periodicity', type: 'TEXT', default: "'ANNUAL'" },
         { name: 'stripe_customer_id', type: 'TEXT' },
         { name: 'subscription_id', type: 'TEXT' },
         { name: 'subscription_status', type: 'TEXT' },
@@ -133,6 +135,8 @@ async function initializeSchema(db: any) {
           password TEXT,
           timer_settings JSONB DEFAULT '{"mode": "DOWN", "type": "SIMULTANEOUS"}'::jsonb,
           timer_value INTEGER DEFAULT 300,
+          is_timer BOOLEAN DEFAULT TRUE,
+          duration_mode TEXT DEFAULT 'SAME_AS_MISSION', -- 'SAME_AS_MISSION' or 'SPLIT_EQUAL'
           status TEXT DEFAULT 'ACTIVE',
           created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
         );
@@ -145,6 +149,8 @@ async function initializeSchema(db: any) {
         { name: 'password', type: 'TEXT' },
         { name: 'timer_settings', type: 'JSONB', default: "'{\"mode\": \"DOWN\", \"type\": \"SIMULTANEOUS\"}'" },
         { name: 'timer_value', type: 'INTEGER', default: '300' },
+        { name: 'is_timer', type: 'BOOLEAN', default: 'TRUE' },
+        { name: 'duration_mode', type: 'TEXT', default: "'SAME_AS_MISSION'" },
         { name: 'status', type: 'TEXT', default: "'ACTIVE'" },
         { name: 'created_at', type: 'TIMESTAMP WITH TIME ZONE', default: 'CURRENT_TIMESTAMP' }
       ]
@@ -210,21 +216,29 @@ async function initializeSchema(db: any) {
       createSql: `
         CREATE TABLE IF NOT EXISTS participants (
           id UUID PRIMARY KEY,
+          owner_id UUID REFERENCES users(id) ON DELETE CASCADE,
           group_id TEXT REFERENCES timer_groups(id) ON DELETE CASCADE,
           timer_id UUID REFERENCES timers(id) ON DELETE SET NULL,
           mission_id TEXT REFERENCES missions(id) ON DELETE SET NULL,
           name TEXT NOT NULL,
           photo_url TEXT,
+          role TEXT,
+          email TEXT,
+          phone TEXT,
           joined_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
         );
       `,
       columns: [
         { name: 'id', type: 'UUID' },
+        { name: 'owner_id', type: 'UUID' },
         { name: 'group_id', type: 'TEXT' },
         { name: 'timer_id', type: 'UUID' },
         { name: 'mission_id', type: 'TEXT' },
         { name: 'name', type: 'TEXT' },
         { name: 'photo_url', type: 'TEXT' },
+        { name: 'role', type: 'TEXT' },
+        { name: 'email', type: 'TEXT' },
+        { name: 'phone', type: 'TEXT' },
         { name: 'joined_at', type: 'TIMESTAMP WITH TIME ZONE', default: 'CURRENT_TIMESTAMP' }
       ]
     },
@@ -249,6 +263,8 @@ async function initializeSchema(db: any) {
           has_groups BOOLEAN DEFAULT TRUE,
           has_missions BOOLEAN DEFAULT TRUE,
           price DECIMAL(10, 2) DEFAULT 0.00,
+          price_monthly DECIMAL(10, 2) DEFAULT 0.00,
+          price_annual DECIMAL(10, 2) DEFAULT 0.00,
           feature_flags JSONB DEFAULT '{}',
           is_active BOOLEAN DEFAULT TRUE,
           created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
@@ -273,6 +289,8 @@ async function initializeSchema(db: any) {
         { name: 'has_groups', type: 'BOOLEAN', default: 'TRUE' },
         { name: 'has_missions', type: 'BOOLEAN', default: 'TRUE' },
         { name: 'price', type: 'DECIMAL(10, 2)', default: '0.00' },
+        { name: 'price_monthly', type: 'DECIMAL(10, 2)', default: '0.00' },
+        { name: 'price_annual', type: 'DECIMAL(10, 2)', default: '0.00' },
         { name: 'feature_flags', type: 'JSONB', default: "'{}'" },
         { name: 'is_active', type: 'BOOLEAN', default: 'TRUE' },
         { name: 'created_at', type: 'TIMESTAMP WITH TIME ZONE', default: 'CURRENT_TIMESTAMP' },
@@ -500,6 +518,7 @@ async function initializeSchema(db: any) {
   console.log("🛠️ [DB] Aplicando Chaves Estrangeiras finais...");
   const finalConstraints = [
     { table: 'timer_groups', sql: 'ALTER TABLE timer_groups ADD CONSTRAINT fk_groups_owner FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE' },
+    { table: 'participants', sql: 'ALTER TABLE participants ADD CONSTRAINT fk_participants_owner FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE' },
     { table: 'timers', sql: 'ALTER TABLE timers ADD CONSTRAINT fk_timers_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE' },
     { table: 'timers', sql: 'ALTER TABLE timers ADD CONSTRAINT fk_timers_group FOREIGN KEY (group_id) REFERENCES timer_groups(id) ON DELETE CASCADE' },
     { table: 'participants', sql: 'ALTER TABLE participants ADD CONSTRAINT fk_participants_group FOREIGN KEY (group_id) REFERENCES timer_groups(id) ON DELETE CASCADE' },
@@ -525,6 +544,7 @@ async function initializeSchema(db: any) {
     'CREATE INDEX IF NOT EXISTS idx_timers_user ON timers(user_id)',
     'CREATE INDEX IF NOT EXISTS idx_users_profile_meta_gin ON users USING gin (profile_meta)',
     'CREATE INDEX IF NOT EXISTS idx_participants_group ON participants(group_id)',
+    'CREATE INDEX IF NOT EXISTS idx_participants_owner ON participants(owner_id)',
     'CREATE INDEX IF NOT EXISTS idx_participants_on_mission ON participants(mission_id)'
   ];
 
