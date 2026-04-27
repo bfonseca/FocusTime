@@ -212,7 +212,7 @@ export function Profile() {
                   value={formData.bio}
                   onChange={(e) => setFormData({ ...formData, bio: e.target.value })}
                   rows={4}
-                  className="w-full px-6 py-5 bg-zinc-950 border border-zinc-800 rounded-[24px] focus:border-white focus:ring-4 focus:ring-white/5 outline-none transition-all text-xs font-bold resize-none leading-relaxed"
+                  className="w-full px-4 py-3 bg-zinc-950 border border-zinc-800 rounded-[24px] focus:border-white focus:ring-4 focus:ring-white/5 outline-none transition-all text-xs font-bold resize-none leading-relaxed"
                   placeholder="Conta-nos um pouco sobre ti ou sobre a tua empresa..."
                 />
               </div>
@@ -341,7 +341,7 @@ function InputGroup({ label, icon, value, onChange, disabled, placeholder }: { l
         disabled={disabled}
         onChange={(e) => onChange?.(e.target.value)}
         className={cn(
-          "w-full px-6 py-5 bg-zinc-950 border border-zinc-800 rounded-[20px] outline-none transition-all text-xs font-bold",
+          "w-full px-4 py-3 bg-zinc-950 border border-zinc-800 rounded-[20px] outline-none transition-all text-xs font-bold",
           disabled ? "opacity-50 cursor-not-allowed italic" : "focus:border-white focus:ring-4 focus:ring-white/5 focus:bg-zinc-900/50"
         )}
         placeholder={placeholder}

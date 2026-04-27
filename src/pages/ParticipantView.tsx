@@ -84,7 +84,7 @@ export function ParticipantView() {
   if (!myParticipant) return <div className="text-text-primary p-10 bg-bg-primary h-screen italic font-medium flex items-center justify-center">A sincronizar sessão...</div>;
 
   return (
-    <div className="min-h-screen bg-bg-secondary text-text-primary flex flex-col overflow-hidden font-sans">
+    <div className="min-h-screen bg-bg-secondary text-text-primary flex flex-col overflow-y-auto font-sans relative">
       {/* Audio Gate Overlay */}
       <AnimatePresence>
         {audioGateActive && (
@@ -92,16 +92,16 @@ export function ParticipantView() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[100] bg-black flex flex-col items-center justify-center p-10 text-center"
+            className="fixed inset-0 z-[200] bg-white flex flex-col items-center justify-center p-6 lg:p-10 text-center"
           >
-            <div className="w-24 h-24 bg-white/10 rounded-full flex items-center justify-center mb-8 animate-pulse">
-              <Play className="w-10 h-10 text-white fill-current" />
+            <div className="w-20 h-20 lg:w-24 lg:h-24 bg-bg-primary rounded-full flex items-center justify-center mb-8 animate-pulse border border-border-subtle">
+              <Play className="w-8 h-8 lg:w-10 lg:h-10 text-black fill-current" />
             </div>
-            <h2 className="text-4xl font-black text-white mb-4 uppercase tracking-tighter italic">Motor Sensorial iLeve</h2>
-            <p className="text-zinc-500 max-w-sm mb-12 font-medium">Ativa o som binaural e o feedback tátil de alta fidelidade para esta missão.</p>
+            <h2 className="text-3xl lg:text-4xl font-black text-black mb-4 uppercase tracking-tighter italic">Motor Sensorial iLeve</h2>
+            <p className="text-text-secondary max-w-sm mb-12 text-sm lg:text-base font-medium">Ativa o som binaural e o feedback tátil de alta fidelidade para esta missão.</p>
             <button 
               onClick={handleAudioGate}
-              className="px-12 py-6 bg-white text-black rounded-full font-black uppercase tracking-widest hover:scale-105 transition-transform shadow-2xl shadow-white/10"
+              className="px-10 py-5 lg:px-12 lg:py-6 bg-black text-white rounded-full font-black uppercase tracking-widest hover:scale-105 transition-transform shadow-2xl shadow-black/10 text-xs lg:text-sm"
             >
               Ativar Experiência
             </button>
@@ -109,25 +109,25 @@ export function ParticipantView() {
         )}
       </AnimatePresence>
       {/* Header Bar (Theme Style) */}
-      <header className="h-16 border-b border-border-subtle flex items-center justify-between px-8 bg-white/80 backdrop-blur-md sticky top-0 z-10">
-        <div className="flex items-center gap-6">
+      <header className="h-20 lg:h-16 border-b border-border-subtle flex flex-col lg:flex-row items-center justify-between px-6 lg:px-8 bg-white/80 backdrop-blur-md sticky top-0 z-10 py-2 lg:py-0 gap-2 lg:gap-0">
+        <div className="flex items-center gap-4 lg:gap-6">
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></span>
-            <span className="font-bold text-sm tracking-tight">Sessão em Direto: <span className="text-text-secondary font-medium">{groupInfo?.name}</span></span>
+            <span className="font-bold text-xs lg:text-sm tracking-tight text-black text-left">Sessão em Direto: <span className="text-text-secondary font-medium">{groupInfo?.name}</span></span>
           </div>
-          <span className="text-border-subtle">|</span>
-          <div className="text-xs text-text-secondary font-bold uppercase tracking-widest">Grupo: <span className="text-black font-mono font-bold">TR-{groupId?.slice(0,4).toUpperCase()}</span></div>
+          <span className="hidden lg:inline text-border-subtle">|</span>
+          <div className="text-[10px] lg:text-xs text-text-secondary font-bold uppercase tracking-widest">Grupo: <span className="text-black font-mono font-bold">TR-{groupId?.slice(0,4).toUpperCase()}</span></div>
         </div>
         <div className="flex items-center gap-4">
           <button 
-             onClick={() => navigate('/dashboard')}
-             className="px-4 py-2 text-xs font-bold bg-white border border-border-subtle text-text-primary rounded-full hover:bg-bg-primary transition-all shadow-sm"
+             onClick={() => navigate('/login')}
+             className="px-4 py-2 text-[10px] font-black uppercase tracking-widest bg-white border border-border-subtle text-text-primary rounded-full hover:bg-bg-primary transition-all shadow-sm"
           >
              Sair da Sessão
           </button>
           <button 
              onClick={toggleFullscreen}
-             className="w-10 h-10 flex items-center justify-center rounded-full bg-black text-white hover:scale-105 transition-all shadow-lg shadow-black/10"
+             className="w-10 h-10 flex items-center justify-center rounded-full bg-black text-white hover:scale-105 transition-all shadow-lg shadow-black/5"
           >
              {isFullscreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
           </button>
@@ -135,32 +135,34 @@ export function ParticipantView() {
       </header>
 
       {/* Main Focus Area */}
-      <main className="flex-1 flex flex-col items-center justify-center p-12 relative">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,rgba(0,0,0,0.01)_0%,transparent_60%)] -z-10" />
+      <main className="flex-1 flex flex-col items-center justify-center p-6 lg:p-12 relative min-h-[60vh]">
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,rgba(0,0,0,0.03)_0%,transparent_60%)] -z-10" />
         
         <AnimatePresence mode="wait">
           <motion.div
             key={myParticipant.timerId}
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
-            className="flex flex-col items-center"
+            className="flex flex-col items-center w-full max-w-lg"
           >
-            <Timer 
-              id={myParticipant.timerId}
-              name={myParticipant.name}
-              duration={myParticipant.duration}
-              currentTime={myParticipant.currentTime}
-              status={myParticipant.status}
-              photoUrl={myParticipant.photoUrl}
-              isLarge
-              onUpdate={(data) => {
-                 socket?.emit('timer-update', { groupId, timerId: data.id, currentTime: data.currentTime, status: data.status });
-              }}
-            />
+            <div className="scale-75 md:scale-100">
+              <Timer 
+                id={myParticipant.timerId}
+                name={myParticipant.name}
+                duration={myParticipant.duration}
+                currentTime={myParticipant.currentTime}
+                status={myParticipant.status}
+                photoUrl={myParticipant.photoUrl}
+                isLarge
+                onUpdate={(data) => {
+                   socket?.emit('timer-update', { groupId, timerId: data.id, currentTime: data.currentTime, status: data.status });
+                }}
+              />
+            </div>
 
             {/* Block Progress indicator from theme */}
-            <div className="mt-16 w-64 text-center">
-              <div className="flex justify-between text-[10px] font-bold uppercase tracking-widest mb-3 text-text-secondary">
+            <div className="mt-8 lg:mt-16 w-64 text-center">
+              <div className="flex justify-between text-[10px] font-black uppercase tracking-widest mb-3 text-text-secondary italic">
                 <span>Bloco 3 / 5</span>
                 <span className="text-black">Restante: 02:15</span>
               </div>
@@ -179,17 +181,17 @@ export function ParticipantView() {
       </main>
 
       {/* Participant Grid (Footer From Theme) */}
-      <div className="h-[200px] bg-bg-primary border-t border-border-subtle px-8 py-5">
+      <div className="h-auto min-h-[200px] bg-white border-t border-border-subtle px-6 lg:px-8 py-5">
         <div className="flex items-center justify-between mb-5">
-          <h3 className="text-[10px] font-bold uppercase tracking-[0.2em] text-text-secondary">Participantes Ativos ({participants.length})</h3>
+          <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-text-secondary italic">Participantes Ativos ({participants.length})</h3>
           <div className="flex gap-2">
-             <span className="text-[10px] bg-white px-2.5 py-1 rounded-lg border border-border-subtle font-bold uppercase tracking-tight text-text-secondary">Modo Sequencial</span>
+             <span className="text-[10px] bg-bg-primary px-2.5 py-1 rounded-lg border border-border-subtle font-black uppercase tracking-tighter text-text-secondary">Modo Sequencial</span>
           </div>
         </div>
         
-        <div className="flex gap-4 overflow-x-auto pb-4 scrollbar-hide">
+        <div className="flex gap-4 overflow-x-auto pb-6 scrollbar-hide">
           {participants.map(p => (
-            <motion.div key={p.timerId} layout>
+            <motion.div key={p.timerId} layout className="shrink-0">
               <Timer 
                 id={p.timerId}
                 name={p.name}
@@ -203,7 +205,7 @@ export function ParticipantView() {
           ))}
           
           {/* Invite placeholder from theme */}
-          <div className="min-w-[160px] rounded-2xl border-2 border-dashed border-border-subtle flex items-center justify-center hover:border-text-secondary cursor-pointer transition-colors group bg-transparent">
+          <div className="min-w-[160px] h-[100px] rounded-2xl border-2 border-dashed border-border-subtle flex items-center justify-center hover:border-text-secondary cursor-pointer transition-colors group bg-transparent">
             <div className="flex flex-col items-center gap-1.5">
               <Users size={20} className="text-text-secondary group-hover:text-black" />
               <span className="text-[10px] text-text-secondary font-bold uppercase tracking-wider">Convidar</span>

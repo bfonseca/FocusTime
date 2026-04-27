@@ -191,6 +191,39 @@ async function startServer() {
 
     next();
   };
+  
+  const checkModificationsRestriction = async (req: AuthRequest, res: express.Response, next: express.NextFunction) => {
+    const { user } = req;
+    if (!user) return next();
+
+    // Admins bypass
+    if (user.role === 'SUPERADMIN' || user.role === 'ADMIN') {
+      return next();
+    }
+
+    try {
+      const tier = await db.get("SELECT restrict_modifications FROM tiers WHERE slug = ?", [user.tier]);
+      
+      if (tier && tier.restrict_modifications) {
+         if (['POST', 'PUT', 'DELETE', 'PATCH'].includes(req.method)) {
+            // Bloquear se não for uma rota permitida (ex: profile update é permitido?)
+            // Por agora bloqueamos tudo no apiRouter excepto rotas específicas de leitura ou autenticação
+            const bypassPaths = ['/auth/profile', '/system/status'];
+            if (bypassPaths.some(p => req.path.includes(p))) {
+              return next();
+            }
+
+            return res.status(403).json({ 
+              error: "Funcionalidade Restrita", 
+              message: "O seu plano bloqueia alterações na estrutura de timers, grupos ou missões por motivos de segurança/compliance."
+            });
+         }
+      }
+      next();
+    } catch (e) {
+      next();
+    }
+  };
 
   // --- Auth Middleware ---
   const authenticateToken = (req: AuthRequest, res: express.Response, next: express.NextFunction) => {
@@ -241,6 +274,9 @@ async function startServer() {
   // --- API Routes ---
   const apiRouter = express.Router();
   apiRouter.use(checkDb);
+  
+  // Apply modification restriction to all mutating routes except bypasses
+  apiRouter.use(checkModificationsRestriction);
 
   // Admin: Get Users
   apiRouter.get("/admin/users", authenticateToken, isAnyAdmin, async (req, res) => {
@@ -563,7 +599,7 @@ async function startServer() {
       const { 
         name, slug, description, timer_limit, group_limit, 
         participant_limit, mission_limit, timer_cadence_seconds,
-        can_delete_timers, can_delete_groups, feature_flags,
+        can_delete_timers, can_delete_groups, restrict_modifications, feature_flags,
         account_type, icon_color, has_groups, has_missions
       } = req.body;
       const id = uuidv4();
@@ -571,15 +607,16 @@ async function startServer() {
         `INSERT INTO tiers (
           id, name, slug, description, timer_limit, group_limit, 
           participant_limit, mission_limit, timer_cadence_seconds,
-          can_delete_timers, can_delete_groups, feature_flags,
+          can_delete_timers, can_delete_groups, restrict_modifications, feature_flags,
           account_type, icon_color, has_groups, has_missions
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           id, name, slug, description, 
           timer_limit || 10, group_limit || 5, 
           participant_limit || 10, mission_limit || 5, 
           timer_cadence_seconds || 1,
           can_delete_timers ?? true, can_delete_groups ?? false,
+          restrict_modifications ?? false,
           JSON.stringify(feature_flags || { }),
           account_type || 'INDIVIDUAL', icon_color || '#FFFFFF',
           has_groups ?? true, has_missions ?? true
@@ -597,7 +634,7 @@ async function startServer() {
       const { 
         name, slug, description, timer_limit, group_limit, 
         participant_limit, mission_limit, timer_cadence_seconds,
-        can_delete_timers, can_delete_groups, feature_flags, is_active,
+        can_delete_timers, can_delete_groups, restrict_modifications, feature_flags, is_active,
         account_type, icon_color, has_groups, has_missions
       } = req.body;
       await db.run(
@@ -605,7 +642,7 @@ async function startServer() {
           name = ?, slug = ?, description = ?, timer_limit = ?, 
           group_limit = ?, participant_limit = ?, mission_limit = ?, 
           timer_cadence_seconds = ?, can_delete_timers = ?, 
-          can_delete_groups = ?, feature_flags = ?, is_active = ?, 
+          can_delete_groups = ?, restrict_modifications = ?, feature_flags = ?, is_active = ?, 
           account_type = ?, icon_color = ?, has_groups = ?, has_missions = ?,
           updated_at = CURRENT_TIMESTAMP 
         WHERE id = ?`,
@@ -614,6 +651,7 @@ async function startServer() {
           timer_limit, group_limit, participant_limit, 
           mission_limit, timer_cadence_seconds,
           can_delete_timers, can_delete_groups,
+          restrict_modifications, 
           JSON.stringify(feature_flags || { }), is_active,
           account_type, icon_color, has_groups, has_missions,
           req.params.id

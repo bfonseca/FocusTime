@@ -24,6 +24,7 @@ interface Tier {
   icon_color: string;
   has_groups: boolean;
   has_missions: boolean;
+  restrict_modifications: boolean;
   feature_flags: any;
   is_active: boolean;
 }
@@ -147,6 +148,7 @@ export function TierManager() {
             icon_color: '#FFFFFF',
             has_groups: true,
             has_missions: true,
+            restrict_modifications: false,
             is_active: true 
           })}
           className="px-6 py-3 bg-white text-black rounded-2xl font-black uppercase text-xs tracking-widest flex items-center gap-2 hover:scale-105 transition-transform"
@@ -282,7 +284,7 @@ export function TierManager() {
                       type="text"
                       value={editingTier.name || ''}
                       onChange={(e) => setEditingTier({...editingTier, name: e.target.value})}
-                      className="w-full px-5 py-4 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none"
+                      className="w-full px-4 py-3 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none"
                     />
                   </div>
                   <div className="space-y-2">
@@ -293,7 +295,7 @@ export function TierManager() {
                       value={editingTier.slug || ''}
                       onChange={(e) => setEditingTier({...editingTier, slug: e.target.value.toUpperCase()})}
                       placeholder="EX: GRATUITO, PRO_MONTHLY"
-                      className="w-full px-5 py-4 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none"
+                      className="w-full px-4 py-3 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none"
                     />
                   </div>
                 </div>
@@ -304,7 +306,7 @@ export function TierManager() {
                     <select 
                       value={editingTier.account_type || 'INDIVIDUAL'}
                       onChange={(e) => setEditingTier({...editingTier, account_type: e.target.value as any})}
-                      className="w-full px-5 py-4 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs outline-none"
+                      className="w-full px-4 py-3 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs outline-none"
                     >
                       <option value="INDIVIDUAL">Individual</option>
                       <option value="COMPANY">Empresa / Business</option>
@@ -317,13 +319,13 @@ export function TierManager() {
                         type="color"
                         value={editingTier.icon_color || '#FFFFFF'}
                         onChange={(e) => setEditingTier({...editingTier, icon_color: e.target.value})}
-                        className="w-14 h-12 bg-zinc-900 border border-zinc-800 rounded-xl cursor-pointer p-1"
+                        className="w-12 h-10 bg-zinc-900 border border-zinc-800 rounded-xl cursor-pointer p-1"
                       />
                       <input 
                         type="text"
                         value={editingTier.icon_color || '#FFFFFF'}
                         onChange={(e) => setEditingTier({...editingTier, icon_color: e.target.value})}
-                        className="flex-1 px-5 py-3 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none"
+                        className="flex-1 px-4 py-2.5 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none"
                       />
                     </div>
                   </div>
@@ -335,7 +337,7 @@ export function TierManager() {
                     value={editingTier.description || ''}
                     onChange={(e) => setEditingTier({...editingTier, description: e.target.value})}
                     rows={2}
-                    className="w-full px-5 py-4 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none resize-none"
+                    className="w-full px-4 py-3 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none resize-none"
                   />
                 </div>
 
@@ -346,7 +348,7 @@ export function TierManager() {
                       type="number"
                       value={editingTier.timer_limit || 0}
                       onChange={(e) => setEditingTier({...editingTier, timer_limit: Number(e.target.value)})}
-                      className="w-full px-5 py-4 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none"
+                      className="w-full px-4 py-3 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none"
                     />
                   </div>
                   <div className="space-y-2">
@@ -355,7 +357,7 @@ export function TierManager() {
                       type="number"
                       value={editingTier.group_limit || 0}
                       onChange={(e) => setEditingTier({...editingTier, group_limit: Number(e.target.value)})}
-                      className="w-full px-5 py-4 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none"
+                      className="w-full px-4 py-3 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none"
                     />
                   </div>
                   <div className="space-y-2">
@@ -364,7 +366,7 @@ export function TierManager() {
                       type="number"
                       value={editingTier.participant_limit || 0}
                       onChange={(e) => setEditingTier({...editingTier, participant_limit: Number(e.target.value)})}
-                      className="w-full px-5 py-4 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none"
+                      className="w-full px-4 py-3 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none"
                     />
                   </div>
                   <div className="space-y-2">
@@ -373,7 +375,7 @@ export function TierManager() {
                       type="number"
                       value={editingTier.mission_limit || 0}
                       onChange={(e) => setEditingTier({...editingTier, mission_limit: Number(e.target.value)})}
-                      className="w-full px-5 py-4 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none"
+                      className="w-full px-4 py-3 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none"
                     />
                   </div>
                 </div>
@@ -385,7 +387,7 @@ export function TierManager() {
                       type="number"
                       value={editingTier.timer_cadence_seconds || 1}
                       onChange={(e) => setEditingTier({...editingTier, timer_cadence_seconds: Number(e.target.value)})}
-                      className="w-full px-5 py-4 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none"
+                      className="w-full px-4 py-3 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none"
                     />
                     <p className="text-[8px] text-zinc-500 font-bold uppercase italic">Nº de vezes que pode alterar definições</p>
                   </div>
@@ -394,7 +396,7 @@ export function TierManager() {
                     <select 
                       value={editingTier.has_groups ? 'yes' : 'no'}
                       onChange={(e) => setEditingTier({...editingTier, has_groups: e.target.value === 'yes'})}
-                      className="w-full px-5 py-4 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs outline-none appearance-none"
+                      className="w-full px-4 py-3 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs outline-none appearance-none"
                     >
                       <option value="yes">Sim</option>
                       <option value="no">Não</option>
@@ -405,10 +407,21 @@ export function TierManager() {
                     <select 
                       value={editingTier.has_missions ? 'yes' : 'no'}
                       onChange={(e) => setEditingTier({...editingTier, has_missions: e.target.value === 'yes'})}
-                      className="w-full px-5 py-4 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs outline-none appearance-none"
+                      className="w-full px-4 py-3 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs outline-none appearance-none"
                     >
                       <option value="yes">Sim</option>
                       <option value="no">Não</option>
+                    </select>
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Restringir Alt. Timers/Grupos/User</label>
+                    <select 
+                      value={editingTier.restrict_modifications ? 'yes' : 'no'}
+                      onChange={(e) => setEditingTier({...editingTier, restrict_modifications: e.target.value === 'yes'})}
+                      className="w-full px-4 py-3 bg-zinc-900 border border-zinc-800 rounded-2xl text-emerald-500 text-xs outline-none appearance-none font-bold"
+                    >
+                      <option value="no">Não (Permitir Edição)</option>
+                      <option value="yes">Sim (Bloquear Alterações)</option>
                     </select>
                   </div>
                 </div>
@@ -418,7 +431,7 @@ export function TierManager() {
                   <select 
                     value={editingTier.is_active ? 'active' : 'inactive'}
                     onChange={(e) => setEditingTier({...editingTier, is_active: e.target.value === 'active'})}
-                    className="w-full px-5 py-4 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none appearance-none"
+                    className="w-full px-4 py-3 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none appearance-none"
                   >
                     <option value="active">Disponível para Atribuição</option>
                     <option value="inactive">Descontinuado (Apenas Legacy)</option>
@@ -429,14 +442,14 @@ export function TierManager() {
                   <button 
                     type="button"
                     onClick={() => setEditingTier(null)}
-                    className="flex-1 px-8 py-5 bg-zinc-900 text-white rounded-2xl font-black uppercase text-xs tracking-widest hover:bg-zinc-800 transition-all border border-zinc-800"
+                    className="flex-1 px-6 py-4 bg-zinc-900 text-white rounded-2xl font-black uppercase text-xs tracking-widest hover:bg-zinc-800 transition-all border border-zinc-800"
                   >
                     Cancelar
                   </button>
                   <button 
                     disabled={isSaving}
                     type="submit"
-                    className="flex-1 px-8 py-5 bg-white text-black rounded-2xl font-black uppercase text-xs tracking-widest hover:scale-105 transition-all flex items-center justify-center gap-2"
+                    className="flex-1 px-6 py-4 bg-white text-black rounded-2xl font-black uppercase text-xs tracking-widest hover:scale-105 transition-all flex items-center justify-center gap-2"
                   >
                     {isSaving ? <Loader2 className="animate-spin" size={16} /> : <Save size={16} />}
                     {editingTier.id ? 'Confirmar Edição' : 'Gerar Novo Tier'}

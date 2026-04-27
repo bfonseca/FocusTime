@@ -105,3 +105,27 @@ CREATE INDEX IF NOT EXISTS idx_participants_group ON participants(group_id);
 CREATE INDEX IF NOT EXISTS idx_participants_mission ON participants(mission_id);
 CREATE INDEX IF NOT EXISTS idx_users_profile_meta_gin ON users USING gin (profile_meta);
 
+-- Tiers table
+CREATE TABLE IF NOT EXISTS tiers (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name TEXT UNIQUE NOT NULL,
+  slug TEXT UNIQUE NOT NULL,
+  description TEXT,
+  timer_limit INTEGER DEFAULT 10,
+  group_limit INTEGER DEFAULT 5,
+  participant_limit INTEGER DEFAULT 10,
+  mission_limit INTEGER DEFAULT 5,
+  timer_cadence_seconds INTEGER DEFAULT 1,
+  can_delete_timers BOOLEAN DEFAULT TRUE,
+  can_delete_groups BOOLEAN DEFAULT FALSE,
+  restrict_modifications BOOLEAN DEFAULT FALSE,
+  account_type TEXT DEFAULT 'INDIVIDUAL',
+  icon_color TEXT DEFAULT '#FFFFFF',
+  has_groups BOOLEAN DEFAULT TRUE,
+  has_missions BOOLEAN DEFAULT TRUE,
+  feature_flags JSONB DEFAULT '{}',
+  is_active BOOLEAN DEFAULT TRUE,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+

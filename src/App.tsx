@@ -13,11 +13,12 @@ import { Profile } from './pages/Profile';
 import { GroupJoin } from './pages/GroupJoin';
 import { Billing } from './pages/Billing';
 import { Account } from './pages/Account';
+import { Demo } from './pages/Demo';
 
 function PrivateRoute({ children }: { children: React.ReactNode }) {
   const { token, isLoading } = useAuth();
   if (isLoading) return <div className="min-h-screen bg-black" />;
-  return token ? <>{children}</> : <Navigate to="/login" />;
+  return token ? <div className="dark min-h-screen">{children}</div> : <Navigate to="/login" />;
 }
 
 export default function App() {
@@ -27,6 +28,7 @@ export default function App() {
         <BrowserRouter>
           <Routes>
             <Route path="/login" element={<Login />} />
+            <Route path="/demo" element={<Demo />} />
             <Route path="/group/join" element={<GroupJoin />} />
             <Route path="/group/:groupId" element={<ParticipantView />} />
             <Route path="/dashboard" element={
@@ -56,7 +58,7 @@ export default function App() {
             } />
             <Route path="/admin" element={<Navigate to="/admin-panel" replace />} />
             <Route path="/admindashboard" element={<Navigate to="/admin-panel" replace />} />
-            <Route path="/" element={<Navigate to="/dashboard" />} />
+            <Route path="/" element={<Navigate to="/login" />} />
           </Routes>
         </BrowserRouter>
       </AuthProvider>

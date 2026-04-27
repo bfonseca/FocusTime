@@ -5,6 +5,7 @@
   --font-display: "Inter", sans-serif;
   --font-heading: "Inter", sans-serif;
 
+  /* Default Light Mode */
   --color-bg-primary: #F4F4F7;
   --color-bg-secondary: #FFFFFF;
   --color-text-primary: #1A1A1E;
@@ -12,14 +13,29 @@
   --color-border-subtle: #E2E2E9;
   --color-accent: #000000;
   --color-accent-hover: #3A3A3C;
+  --color-primary: #10B981;
 }
 
 body {
-  @apply font-sans bg-bg-primary text-text-primary;
+  @apply font-sans bg-white text-black;
+}
+
+@layer base {
+  .dark {
+    --color-bg-primary: #000000;
+    --color-bg-secondary: #09090b;
+    --color-text-primary: #ffffff;
+    --color-text-secondary: #a1a1aa;
+    --color-border-subtle: #18181b;
+    --color-accent: #ffffff;
+    --color-accent-hover: #e4e4e7;
+    background-color: #000000;
+    color: #ffffff;
+  }
 }
 
 @layer components {
   .card-minimal {
-    @apply bg-bg-secondary border border-border-subtle rounded-xl shadow-sm transition-all;
+    @apply bg-bg-secondary border border-border-subtle rounded-3xl shadow-sm transition-all;
   }
 }

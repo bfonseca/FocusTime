@@ -75,12 +75,12 @@ export function Login() {
   ];
 
   return (
-    <div className="min-h-screen bg-bg-primary text-text-primary flex font-sans relative">
+    <div className="min-h-screen bg-bg-primary text-text-primary flex flex-col lg:flex-row font-sans relative">
       {/* Language Selector */}
       <div className="absolute top-6 right-6 z-50">
         <button 
           onClick={() => setShowLangMenu(!showLangMenu)}
-          className="flex items-center gap-2 px-3 py-2 bg-white border border-border-subtle rounded-xl hover:bg-bg-primary transition-all font-bold text-[10px] shadow-sm tracking-widest"
+          className="flex items-center gap-2 px-3 py-2 bg-white border border-border-subtle rounded-xl hover:bg-zinc-50 transition-all font-bold text-[10px] shadow-sm tracking-widest text-black"
         >
           <Globe size={14} className="text-text-secondary" />
           <span className="uppercase">{language}</span>
@@ -106,45 +106,46 @@ export function Login() {
       </div>
 
       {/* Left Decoration - SaaS Style */}
-      <div className="hidden lg:flex flex-[1.2] relative overflow-hidden bg-white border-r border-border-subtle">
+      <div className="flex-[1.2] relative overflow-hidden bg-white border-r border-border-subtle pt-24 pb-12 lg:py-0">
         {/* Subtle Background Graphic */}
         <svg className="absolute right-0 bottom-0 w-2/3 h-2/3 text-bg-primary" viewBox="0 0 100 100" fill="none">
           <rect x="40" y="20" width="80" height="120" rx="20" stroke="currentColor" strokeWidth="0.05" transform="rotate(15)" />
           <circle cx="90" cy="80" r="40" stroke="currentColor" strokeWidth="0.05" />
         </svg>
 
-        <div className="relative z-10 p-16 flex flex-col justify-between h-full w-full">
+        <div className="relative z-10 p-8 lg:p-16 flex flex-col justify-between h-full w-full">
           <div className="flex items-center gap-3">
              <div className="w-10 h-10 bg-black text-white rounded-xl flex items-center justify-center font-black text-xl">FT</div>
              <span className="font-bold text-2xl tracking-tighter uppercase text-zinc-900">FocusTime</span>
           </div>
 
-          <div className="flex-1 flex flex-col justify-center max-w-xl mt-20">
-             <h1 className="text-7xl font-black tracking-tighter leading-[1.1] mb-10 text-zinc-900">
+          <div className="flex-1 flex flex-col justify-center max-w-xl mt-12 lg:mt-20">
+             <h1 className="text-4xl md:text-5xl lg:text-7xl font-black tracking-tighter leading-[1.1] mb-6 lg:mb-10 text-zinc-900 uppercase italic">
                O TEMPO É O<br/>TEU MAIOR<br/>ATIVO.
              </h1>
-             <p className="text-text-secondary text-lg font-medium leading-relaxed max-w-sm">
+             <p className="text-text-secondary text-base lg:text-lg font-medium leading-relaxed max-w-sm">
                {t('hero_subtitle')}
              </p>
 
-             <div className="flex items-center gap-6 mt-12 mb-12">
+             <div className="flex items-center gap-6 mt-8 lg:mt-12 mb-8 lg:mb-12">
                 <div className="flex -space-x-4">
                     {[1,2,3,4].map(i => (
-                      <div key={i} className="w-14 h-14 rounded-full border-4 border-white bg-bg-primary shadow-sm overflow-hidden">
+                      <div key={i} className="w-10 h-10 lg:w-14 lg:h-14 rounded-full border-2 border-white bg-bg-primary shadow-sm overflow-hidden">
                         <img src={`https://i.pravatar.cc/150?u=${i}`} alt="user" referrerPolicy="no-referrer" />
                       </div>
                     ))}
                 </div>
                 <div className="text-sm font-medium">
-                  <span className="block text-text-primary font-bold">+5.000 {t('trainers')}</span>
-                  <span className="text-text-secondary font-medium">{t('trust_text')}</span>
+                  <span className="block text-zinc-900 font-bold tracking-tight">+5.000 {t('trainers')}</span>
+                  <span className="text-text-secondary font-medium tracking-tight">{t('trust_text')}</span>
                 </div>
              </div>
 
              <button 
-               className="w-fit flex items-center gap-4 px-10 py-5 bg-white border-2 border-black text-black rounded-2xl font-black uppercase text-lg hover:bg-black hover:text-white transition-all transform hover:-translate-y-1 active:scale-95 shadow-[8px_8px_0px_0px_rgba(0,0,0,0.05)] group"
+               onClick={() => navigate('/demo')}
+               className="w-fit flex items-center gap-4 px-8 py-4 lg:px-10 lg:py-5 bg-black text-white rounded-2xl font-black uppercase text-base lg:text-lg hover:bg-zinc-800 transition-all shadow-[0_0_20px_rgba(0,0,0,0.1)] group"
              >
-               <PlayCircle className="w-6 h-6 group-hover:scale-110 transition-transform" />
+               <PlayCircle className="w-6 h-6 group-hover:scale-110 transition-transform text-primary" />
                {t('demo_btn')}
              </button>
           </div>
@@ -152,23 +153,23 @@ export function Login() {
       </div>
 
       {/* Right Side - Auth Form */}
-      <div className="flex-1 flex items-center justify-center p-8 bg-[#fafafa]">
+      <div className="flex-1 flex items-center justify-center p-8 bg-white lg:bg-[#fafafa]">
         <motion.div 
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
-          className="w-full max-w-sm"
+          className="w-full max-w-sm py-12 lg:py-0"
         >
           <div className="mb-8">
-            <h2 className="text-[32px] font-bold mb-2 tracking-tight text-zinc-900">
+            <h2 className="text-[32px] font-black mb-2 tracking-tight text-zinc-900 uppercase italic">
               {isLogin ? t('welcome_back') : t('create_account')}
             </h2>
-            <p className="text-text-secondary font-medium text-sm">
+            <p className="text-text-secondary font-bold text-[10px] uppercase tracking-[0.2em]">
               {isLogin ? t('login_desc') : t('register_desc')}
             </p>
           </div>
 
           {error && (
-            <div className="mb-6 p-4 bg-red-50 border border-red-100 text-red-600 rounded-xl text-sm font-medium">
+            <div className="mb-6 p-4 bg-red-50 border border-red-100 text-red-600 rounded-xl text-xs font-bold uppercase tracking-widest">
               {error}
             </div>
           )}
@@ -177,13 +178,13 @@ export function Login() {
             {!isLogin && (
               <>
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-bold uppercase text-text-secondary tracking-widest px-1">{t('full_name')}</label>
+                  <label className="text-[10px] font-black uppercase text-text-secondary tracking-widest px-1">{t('full_name')}</label>
                   <input 
                     type="text" 
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     required
-                    className="w-full px-5 py-4 bg-[#f1f3f5] border border-transparent rounded-xl focus:border-black focus:bg-white outline-none transition-all placeholder:text-text-secondary/40 text-sm font-medium"
+                    className="w-full px-4 py-3 bg-[#f1f3f5] border border-transparent rounded-xl focus:border-black focus:bg-white outline-none transition-all placeholder:text-text-secondary/40 text-sm font-medium text-black"
                     placeholder="João Silva"
                   />
                 </div>
@@ -191,20 +192,20 @@ export function Login() {
             )}
 
             <div className="space-y-1.5">
-              <label className="text-[10px] font-bold uppercase text-text-secondary tracking-widest px-1">{t('email_label')}</label>
+              <label className="text-[10px] font-black uppercase text-text-secondary tracking-widest px-1">{t('email_label')}</label>
               <input 
                 type="email" 
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                className="w-full px-5 py-4 bg-[#f1f3f5] border border-transparent rounded-xl focus:border-black focus:bg-white outline-none transition-all placeholder:text-text-secondary/40 text-sm font-medium"
+                className="w-full px-4 py-3 bg-[#f1f3f5] border border-transparent rounded-xl focus:border-black focus:bg-white outline-none transition-all placeholder:text-text-secondary/40 text-sm font-medium text-black"
                 placeholder="nome@empresa.com"
               />
             </div>
 
             <div className="space-y-1.5">
               <div className="flex justify-between px-1">
-                <label className="text-[10px] font-bold uppercase text-text-secondary tracking-widest">{t('password_label')}</label>
+                <label className="text-[10px] font-black uppercase text-text-secondary tracking-widest">{t('password_label')}</label>
                 {isLogin && <button type="button" className="text-[10px] text-zinc-900 font-bold hover:underline">{t('forgot_key')}</button>}
               </div>
               <input 
@@ -212,14 +213,14 @@ export function Login() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
-                className="w-full px-5 py-4 bg-[#f1f3f5] border border-transparent rounded-xl focus:border-black focus:bg-white outline-none transition-all text-sm font-medium"
+                className="w-full px-4 py-3 bg-[#f1f3f5] border border-transparent rounded-xl focus:border-black focus:bg-white outline-none transition-all text-sm font-medium text-black"
                 placeholder="••••••••"
               />
             </div>
 
             <button 
               type="submit"
-              className="w-full py-5 bg-black hover:bg-zinc-800 text-white font-bold rounded-2xl transition-all shadow-lg flex items-center justify-center gap-2 group text-sm"
+              className="w-full py-4 bg-black hover:bg-zinc-800 text-white font-black uppercase tracking-widest rounded-2xl transition-all shadow-lg flex items-center justify-center gap-2 group text-xs"
             >
               {isLogin ? (
                 <>
@@ -234,18 +235,18 @@ export function Login() {
 
           <div className="mt-8 flex items-center gap-4 text-text-secondary">
              <div className="flex-1 h-px bg-zinc-200" />
-             <span className="text-[9px] font-bold uppercase tracking-widest whitespace-nowrap">ou continue com</span>
+             <span className="text-[9px] font-black uppercase tracking-widest whitespace-nowrap">ou continue com</span>
              <div className="flex-1 h-px bg-zinc-200" />
           </div>
 
           <div className="mt-8">
-            <button className="w-full flex items-center justify-center gap-3 py-4 bg-white border border-border-subtle rounded-xl hover:bg-white hover:border-zinc-300 transition-all font-bold text-sm shadow-sm group">
+            <button className="w-full flex items-center justify-center gap-3 py-4 bg-white border border-border-subtle rounded-xl hover:bg-bg-primary hover:border-zinc-300 transition-all font-black uppercase tracking-widest text-[10px] shadow-sm group text-black">
                <Chrome size={18} className="transition-transform group-hover:scale-110" /> Google
             </button>
           </div>
 
           <div className="mt-10 flex flex-col items-center gap-6">
-            <p className="text-zinc-500 text-sm font-medium">
+            <p className="text-text-secondary text-[10px] font-black uppercase tracking-widest">
               {isLogin ? t('no_account') : t('have_account')}{' '}
               <button 
                 onClick={() => setIsLogin(!isLogin)}
@@ -257,7 +258,7 @@ export function Login() {
             
             <button 
               onClick={() => navigate('/group/join')}
-              className="w-full flex items-center justify-center gap-2 py-4 bg-[#ececed] border-2 border-dashed border-zinc-200 rounded-xl hover:border-zinc-400 hover:text-black text-zinc-600 transition-all font-bold text-sm"
+              className="w-full flex items-center justify-center gap-2 py-4 bg-[#f1f3f5] border-2 border-dashed border-zinc-200 rounded-xl hover:border-zinc-400 hover:text-black text-zinc-600 transition-all font-black uppercase tracking-widest text-[10px]"
             >
               <Users size={18} />
               {t('connect_group')}

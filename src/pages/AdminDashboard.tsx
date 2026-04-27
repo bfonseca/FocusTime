@@ -4,7 +4,7 @@ import {
   Users, LayoutDashboard, Settings, Shield, Database, 
   Activity, UserPlus, Mail, Star, Terminal, ChevronLeft, 
   X, Briefcase, User as UserIcon, Clock, HardDrive, Edit3, Trash2,
-  AlertCircle, Check, Loader2
+  AlertCircle, Check, Loader2, Search, ChevronRight
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
@@ -53,6 +53,19 @@ export function AdminDashboard() {
   const [userDetails, setUserDetails] = React.useState<any>(null);
   const [isUpdatingUser, setIsUpdatingUser] = React.useState(false);
   const [availableTiers, setAvailableTiers] = React.useState<any[]>([]);
+  const [userSearch, setUserSearch] = React.useState('');
+  const [typeFilter, setTypeFilter] = React.useState('ALL');
+  const [tierFilter, setTierFilter] = React.useState('ALL');
+
+  const filteredUsers = React.useMemo(() => {
+    return users.filter(u => {
+      const matchesSearch = u.email.toLowerCase().includes(userSearch.toLowerCase()) || 
+                           (u.fullName || '').toLowerCase().includes(userSearch.toLowerCase());
+      const matchesType = typeFilter === 'ALL' || u.user_type === typeFilter;
+      const matchesTier = tierFilter === 'ALL' || u.tier === tierFilter;
+      return matchesSearch && matchesType && matchesTier;
+    });
+  }, [users, userSearch, typeFilter, tierFilter]);
 
   React.useEffect(() => {
     const fetchTiers = async () => {
@@ -236,7 +249,7 @@ export function AdminDashboard() {
                 <select 
                   value={localTier}
                   onChange={(e) => setLocalTier(e.target.value)}
-                  className="w-full px-5 py-4 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none appearance-none"
+                  className="w-full px-4 py-3 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none appearance-none"
                 >
                   {availableTiers.map(t => (
                     <option key={t.id} value={t.slug}>{t.name} {!t.is_active && '(DESATIVADO)'}</option>
@@ -251,7 +264,7 @@ export function AdminDashboard() {
                 <select 
                   value={localUserType}
                   onChange={(e) => setLocalUserType(e.target.value)}
-                  className="w-full px-5 py-4 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none appearance-none"
+                  className="w-full px-4 py-3 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none appearance-none"
                 >
                   <option value="INDIVIDUAL">Individual</option>
                   <option value="COMPANY">Empresa / Business</option>
@@ -262,7 +275,7 @@ export function AdminDashboard() {
                 <select 
                   value={localRole}
                   onChange={(e) => setLocalRole(e.target.value)}
-                  className="w-full px-5 py-4 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none appearance-none"
+                  className="w-full px-4 py-3 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none appearance-none"
                 >
                   <option value="OWNER">Owner (Padrão)</option>
                   <option value="ADMIN">Admin</option>
@@ -484,78 +497,127 @@ export function AdminDashboard() {
               animate={{ opacity: 1, y: 0 }}
               className="bg-zinc-900 border border-zinc-800 rounded-3xl overflow-hidden"
             >
-              <div className="p-6 border-b border-zinc-800 flex justify-between items-center bg-zinc-900/50">
-                <h3 className="font-bold text-lg">Base de Dados de Utilizadores</h3>
-                <div className="flex gap-2">
-                  <span className="bg-zinc-800 px-3 py-1 rounded-full text-xs font-mono text-zinc-400">FILTROS: TODOS</span>
+              <div className="p-8 border-b border-zinc-800 bg-zinc-900/50 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+                <div>
+                  <h3 className="font-black text-white uppercase tracking-widest text-lg italic">Base de Dados de Utilizadores</h3>
+                  <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mt-1">Gestão de acessos e privilégios da plataforma</p>
+                </div>
+                
+                <div className="flex flex-wrap items-center gap-4 w-full md:w-auto">
+                   <div className="relative flex-1 md:w-64">
+                    <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500" size={16} />
+                    <input 
+                      type="text"
+                      placeholder="Pesquisar utilizador..."
+                      value={userSearch}
+                      onChange={(e) => setUserSearch(e.target.value)}
+                      className="w-full pl-11 pr-4 py-3 bg-zinc-950 border border-zinc-800 rounded-xl text-xs focus:ring-2 focus:ring-white/10 outline-none"
+                    />
+                  </div>
+
+                  <select 
+                    value={typeFilter}
+                    onChange={(e) => setTypeFilter(e.target.value)}
+                    className="bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-[10px] font-black uppercase text-zinc-400 outline-none hover:border-zinc-700 transition-colors"
+                  >
+                    <option value="ALL">Todos os Tipos</option>
+                    <option value="INDIVIDUAL">Individual</option>
+                    <option value="COMPANY">Empresa</option>
+                  </select>
+
+                  <select 
+                    value={tierFilter}
+                    onChange={(e) => setTierFilter(e.target.value)}
+                    className="bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-[10px] font-black uppercase text-zinc-400 outline-none hover:border-zinc-700 transition-colors"
+                  >
+                    <option value="ALL">Todos os Planos</option>
+                    {availableTiers.map(t => (
+                      <option key={t.id} value={t.slug}>{t.name}</option>
+                    ))}
+                  </select>
                 </div>
               </div>
+
               <div className="overflow-x-auto">
                 <table className="w-full text-left">
-                  <thead className="bg-zinc-950/50 text-[10px] uppercase tracking-widest text-zinc-500 font-bold">
+                  <thead className="bg-zinc-950/50 text-[10px] uppercase tracking-widest text-zinc-500 font-bold border-b border-zinc-800">
                     <tr>
-                      <th className="px-6 py-4">Utilizador</th>
-                      <th className="px-6 py-4">Tipo</th>
-                      <th className="px-6 py-4">Plano</th>
-                      <th className="px-6 py-4">Status / Role</th>
-                      <th className="px-6 py-4">Registado em</th>
-                      <th className="px-6 py-4 text-right">Ações</th>
+                      <th className="px-8 py-5">Utilizador</th>
+                      <th className="px-8 py-5">Tipo</th>
+                      <th className="px-8 py-5">Plano</th>
+                      <th className="px-8 py-5">Status / Role</th>
+                      <th className="px-8 py-5">Adesão</th>
+                      <th className="px-8 py-5 text-right">Ações</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-zinc-800/50">
-                    {users.map(u => (
+                    {filteredUsers.length === 0 ? (
+                      <tr>
+                        <td colSpan={6} className="px-8 py-12 text-center text-zinc-500">
+                          <AlertCircle size={32} className="mx-auto mb-4 opacity-20" />
+                          <p className="text-xs font-bold uppercase tracking-widest">Nenhum utilizador encontrado com estes critérios</p>
+                        </td>
+                      </tr>
+                    ) : filteredUsers.map(u => (
                       <tr key={u.id} className="hover:bg-zinc-800/30 transition-colors group cursor-pointer" onClick={() => setSelectedUserId(u.id)}>
-                        <td className="px-6 py-4">
-                          <div className="flex items-center gap-3">
+                        <td className="px-8 py-5">
+                          <div className="flex items-center gap-4">
                             {u.profile_meta?.avatarUrl ? (
-                              <img src={u.profile_meta.avatarUrl} className="w-9 h-9 rounded-xl object-cover" alt="" />
+                              <img src={u.profile_meta.avatarUrl} className="w-10 h-10 rounded-[14px] object-cover ring-1 ring-white/5" alt="" />
                             ) : (
-                              <div className="w-9 h-9 rounded-xl bg-zinc-800 flex items-center justify-center font-bold text-sm">
+                              <div className="w-10 h-10 rounded-[14px] bg-zinc-800 flex items-center justify-center font-black text-sm text-primary ring-1 ring-white/5">
                                 {u.fullName?.[0] || '?'}
                               </div>
                             )}
                             <div>
-                              <p className="text-sm font-bold">{u.fullName || 'Utilizador'}</p>
-                              <p className="text-xs text-zinc-500">{u.email}</p>
+                              <p className="text-sm font-black text-white italic">{u.fullName || 'Utilizador'}</p>
+                              <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-tighter">{u.email}</p>
                             </div>
                           </div>
                         </td>
-                        <td className="px-6 py-4">
-                          <span className="text-[10px] font-mono px-2 py-0.5 rounded-full border border-zinc-700 bg-zinc-800/50">
+                        <td className="px-8 py-5">
+                          <span className={cn(
+                            "text-[10px] font-black px-2 py-0.5 rounded-md border uppercase tracking-widest",
+                            u.user_type === 'COMPANY' ? "border-blue-500/20 bg-blue-500/10 text-blue-500" : "border-zinc-700 bg-zinc-800/50 text-zinc-400"
+                          )}>
                             {u.user_type}
                           </span>
                         </td>
-                        <td className="px-6 py-4" onClick={(e) => e.stopPropagation()}>
+                        <td className="px-8 py-5" onClick={(e) => e.stopPropagation()}>
                           <select 
                             value={u.tier}
                             onChange={(e) => handleUpdateUsersList(u.id, { tier: e.target.value })}
-                            className="bg-zinc-950 text-xs border border-zinc-700 rounded-lg p-1 font-bold text-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                            className="bg-zinc-950 text-[10px] font-black uppercase tracking-widest border border-zinc-700 rounded-lg p-2 text-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                           >
-                            <option value="GRATUITO">GRATUITO</option>
-                            <option value="STANDARD">STANDARD</option>
-                            <option value="PRO">PRO</option>
                             {availableTiers.map(t => (
                               <option key={t.id} value={t.slug}>{t.name}</option>
                             ))}
+                            {!availableTiers.find(t => t.slug === u.tier) && (
+                              <option value={u.tier}>{u.tier} (LEGACY)</option>
+                            )}
                           </select>
                         </td>
-                        <td className="px-6 py-4" onClick={(e) => e.stopPropagation()}>
+                        <td className="px-8 py-5" onClick={(e) => e.stopPropagation()}>
                           <select 
                             value={u.role}
                             onChange={(e) => handleUpdateUsersList(u.id, { role: e.target.value })}
-                            className="bg-zinc-950 text-[10px] border border-zinc-700 rounded-lg p-1 font-black uppercase text-zinc-300 focus:outline-none"
+                            className={cn(
+                              "bg-zinc-950 text-[10px] border rounded-lg p-2 font-black uppercase focus:outline-none",
+                              u.role === 'SUPERADMIN' ? "border-purple-500/30 text-purple-400" : 
+                              u.role === 'ADMIN' ? "border-amber-500/30 text-amber-400" : "border-zinc-700 text-zinc-400"
+                            )}
                           >
                             <option value="OWNER">OWNER</option>
                             <option value="ADMIN">ADMIN</option>
                             <option value="SUPERADMIN">SUPERADMIN</option>
                           </select>
                         </td>
-                        <td className="px-6 py-4 text-xs font-mono text-zinc-500">
+                        <td className="px-8 py-5 text-[10px] font-black uppercase tracking-widest text-zinc-500">
                           {new Date(u.created_at).toLocaleDateString('pt-PT')}
                         </td>
-                        <td className="px-6 py-4 text-right">
-                          <button className="text-zinc-500 hover:text-white transition-all">
-                            <Settings size={16} />
+                        <td className="px-8 py-5 text-right">
+                          <button className="p-2 hover:bg-white/5 rounded-lg transition-all text-zinc-500 hover:text-white group-hover:translate-x-1">
+                            <ChevronRight size={18} />
                           </button>
                         </td>
                       </tr>

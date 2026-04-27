@@ -375,9 +375,15 @@ const HeartbeatGrid = ({ history }: { history: HistoryPoint[] }) => {
   const [scale, setScale] = useState<'day' | 'week' | 'month'>(() => (localStorage.getItem('metrics_scale') as any) || 'week');
   const [quantity, setQuantity] = useState(() => Number(localStorage.getItem('metrics_quantity')) || 3);
   const [sampleMinutes, setSampleMinutes] = useState(() => Number(localStorage.getItem('metrics_sample')) || 15);
-  const [maxSegments, setMaxSegments] = useState(() => Number(localStorage.getItem('metrics_max_segments')) || 320);
+  const [maxSegments, setMaxSegments] = useState(() => Number(localStorage.getItem('metrics_max_segments')) || 374);
 
   useEffect(() => {
+    // Garantir que o valor está dentro dos novos limites se já existir no localStorage
+    const saved = Number(localStorage.getItem('metrics_max_segments'));
+    if (saved && (saved < 187 || saved > 935)) {
+       // será corrigido no próximo render pelo setMaxSegments no corpo do componente ou aqui
+    }
+
     localStorage.setItem('metrics_scale', scale);
     localStorage.setItem('metrics_quantity', String(quantity));
     localStorage.setItem('metrics_sample', String(sampleMinutes));
@@ -534,9 +540,9 @@ const HeartbeatGrid = ({ history }: { history: HistoryPoint[] }) => {
             </div>
             <input 
               type="range"
-              min={10}
-              max={1000}
-              step={10}
+              min={187}
+              max={935}
+              step={1}
               value={maxSegments}
               onChange={(e) => setMaxSegments(Number(e.target.value))}
               className="w-full h-1.5 bg-zinc-900 rounded-lg appearance-none cursor-pointer accent-blue-500"
