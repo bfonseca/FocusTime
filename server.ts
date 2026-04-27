@@ -121,15 +121,13 @@ async function startServer() {
     next();
   });
 
-  // HARDENED PUBLIC APIS - Using regex and ensuring early return
-  const publicApi = express.Router();
-  app.use("/api", publicApi);
-
-  publicApi.get(/^\/tiers\/?$/, async (req, res) => {
-    console.log("🎯 [API_TIERS] Fetching tiers...");
+  // HARDENED PUBLIC APIS - Using direct strings for maximum reliability
+  app.get("/api/tiers", async (req, res) => {
+    console.log("🎯 [API_TIERS] Fetching tiers (Direct Route)");
     try {
       if (!db) return res.status(503).json({ error: "Base de dados a iniciar..." });
       const tiers = await db.all("SELECT * FROM tiers WHERE is_active = TRUE OR is_active IS NULL ORDER BY price_annual ASC");
+      
       if (!tiers || tiers.length === 0) {
         return res.json([
           { name: 'Gratuito', slug: 'FREE', description: 'Essencial.', price_monthly: 0, price_annual: 0 },
@@ -143,8 +141,8 @@ async function startServer() {
     }
   });
 
-  publicApi.get(/^\/translations\/?$/, async (req, res) => {
-    console.log("🎯 [API_TRANSLATIONS] Fetching translations...");
+  app.get("/api/translations", async (req, res) => {
+    console.log("🎯 [API_TRANSLATIONS] Fetching translations (Direct Route)");
     try {
       if (!db) return res.json(INITIAL_TRANSLATIONS);
       const translations = await db.all("SELECT * FROM translations ORDER BY key ASC");
@@ -159,7 +157,7 @@ async function startServer() {
     }
   });
 
-  publicApi.get(/^\/system\/status\/?$/, (req, res) => {
+  app.get("/api/system/status", (req, res) => {
      return res.json({ 
       status: db ? "online" : "connecting", 
       dbType: getDbType(),
@@ -167,6 +165,10 @@ async function startServer() {
       env: process.env.NODE_ENV || 'development'
     });
   });
+
+  // Additional public router for secondary public endpoints
+  const publicApi = express.Router();
+  app.use("/api", publicApi);
 
   const httpServer = createServer(app);
   const io = new Server(httpServer, {
