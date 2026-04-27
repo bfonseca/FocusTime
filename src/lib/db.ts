@@ -69,14 +69,16 @@ async function getSqliteDb() {
     sqliteDb = {
       type: 'sqlite',
       run: async (sql: string, params: any[] = []) => {
-        // Converter ? para indexados se necessário, mas better-sqlite3 usa ? nativo
-        return db.prepare(sql).run(params);
+        const processedParams = params.map(p => typeof p === 'boolean' ? (p ? 1 : 0) : p);
+        return db.prepare(sql).run(processedParams);
       },
       get: async (sql: string, params: any[] = []) => {
-        return db.prepare(sql).get(params);
+        const processedParams = params.map(p => typeof p === 'boolean' ? (p ? 1 : 0) : p);
+        return db.prepare(sql).get(processedParams);
       },
       all: async (sql: string, params: any[] = []) => {
-        return db.prepare(sql).all(params);
+        const processedParams = params.map(p => typeof p === 'boolean' ? (p ? 1 : 0) : p);
+        return db.prepare(sql).all(processedParams);
       },
       exec: async (sql: string) => {
         return db.exec(sql);
