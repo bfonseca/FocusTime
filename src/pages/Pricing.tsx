@@ -98,7 +98,7 @@ export const Pricing = () => {
 
       <main className="p-6 lg:p-12 max-w-7xl mx-auto">
         <div className="text-center mb-12">
-          <h2 className="text-4xl lg:text-6xl font-black uppercase italic tracking-tight mb-4">{t('pricing_hero_title')}</h2>
+          <h2 className="text-[28px] lg:text-6xl font-black uppercase italic tracking-tight mb-4">{t('pricing_hero_title')}</h2>
           <p className="text-zinc-500 font-medium text-lg lg:text-xl max-w-2xl mx-auto">{t('pricing_hero_subtitle')}</p>
         </div>
 

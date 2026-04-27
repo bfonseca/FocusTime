@@ -174,23 +174,23 @@ export function GroupJoin() {
                 exit={{ opacity: 0, x: -20 }}
                 className="space-y-6"
               >
-                <div className="space-y-2">
-                  <label className="text-[10px] font-black uppercase text-text-secondary tracking-widest px-1">Código do Grupo</label>
+                <div className="form-group">
+                  <label className="form-label">{t('group_id_label') || "Código do Grupo"}</label>
                   <input 
                     type="text" 
                     value={groupId}
                     onChange={(e) => setGroupId(e.target.value.toUpperCase())}
-                    className="w-full px-6 py-5 bg-bg-primary border border-transparent rounded-2xl focus:border-black focus:bg-white outline-none transition-all font-black text-lg tracking-widest placeholder:font-medium placeholder:tracking-normal"
+                    className="form-input !px-6 !py-5 !bg-zinc-50 !border-transparent !rounded-2xl !font-black !text-lg !tracking-widest !placeholder:font-medium !placeholder:tracking-normal"
                     placeholder="ex: TR-A82B"
                   />
                 </div>
-                <div className="space-y-2">
-                  <label className="text-[10px] font-black uppercase text-text-secondary tracking-widest px-1">Password</label>
+                <div className="form-group">
+                  <label className="form-label">{t('password_label') || "Password"}</label>
                   <input 
                     type="password" 
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full px-6 py-5 bg-bg-primary border border-transparent rounded-2xl focus:border-black focus:bg-white outline-none transition-all font-bold"
+                    className="form-input !px-6 !py-5 !bg-zinc-50 !border-transparent !rounded-2xl !font-bold"
                     placeholder="••••••••"
                   />
                 </div>
@@ -261,13 +261,13 @@ export function GroupJoin() {
                   )}
                 </div>
 
-                <div className="space-y-2">
-                  <label className="text-[10px] font-black uppercase text-text-secondary tracking-widest px-1">Teu Nome</label>
+                <div className="form-group">
+                  <label className="form-label">{t('your_name_label') || "Teu Nome"}</label>
                   <input 
                     type="text" 
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="w-full px-6 py-5 bg-bg-primary border border-transparent rounded-2xl focus:border-black focus:bg-white outline-none transition-all font-bold placeholder:font-medium"
+                    className="form-input !px-6 !py-5 !bg-zinc-50 !border-transparent !rounded-2xl !font-bold !placeholder:font-medium"
                     placeholder="Como te chamam?"
                     autoFocus
                   />

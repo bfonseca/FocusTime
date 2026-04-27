@@ -201,62 +201,62 @@ export const Demo = () => {
                        <h4 className="text-[9px] font-black uppercase text-[#D1FF00] tracking-widest bg-zinc-950 px-3 py-1 rounded-full w-fit">{t('individual') || "Individual"}</h4>
                        <span className="text-[10px] font-bold text-zinc-400">DEMO V1</span>
                     </div>
-                    <div className="space-y-2">
-                       <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest px-1">{t('demo_individual_name') || "Nome Individual"}</label>
+                    <div className="form-group font-sans">
+                       <label className="form-label">{t('demo_individual_name') || "Nome Individual"}</label>
                        <input 
                          type="text" 
                          value={config.name}
                          onChange={(e) => setConfig({...config, name: e.target.value})}
-                         className="w-full bg-zinc-50 border border-zinc-100 p-4 rounded-xl text-xs font-bold outline-none focus:border-black transition-all"
+                         className="form-input !bg-zinc-50 !border-zinc-100 !text-black !p-4 !rounded-xl"
                        />
                     </div>
-                    <div className="space-y-2">
-                       <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest px-1">Descrição Individual</label>
+                    <div className="form-group font-sans">
+                       <label className="form-label font-sans">Descrição Individual</label>
                        <input 
                          type="text" 
                          value={config.description}
                          onChange={(e) => setConfig({...config, description: e.target.value})}
-                         className="w-full bg-zinc-50 border border-zinc-100 p-4 rounded-xl text-xs font-bold outline-none focus:border-black transition-all"
+                         className="form-input !bg-zinc-50 !border-zinc-100 !text-black !p-4 !rounded-xl"
                        />
                     </div>
-                 </div>
+                  </div>
 
-                 {/* Group Config */}
+                  {/* Group Config */}
                  <div className="space-y-4 pt-8 border-t border-zinc-100">
                     <h4 className="text-[9px] font-black uppercase text-zinc-400 tracking-widest">{t('sidebar_groups') || "Grupo"}</h4>
-                    <div className="space-y-2">
-                       <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest px-1">{t('demo_group_name') || "Nome do Grupo"}</label>
+                    <div className="form-group">
+                       <label className="form-label">{t('demo_group_name') || "Nome do Grupo"}</label>
                        <input 
                          type="text" 
                          value={groupConfig.name}
                          onChange={(e) => setGroupConfig({...groupConfig, name: e.target.value})}
-                         className="w-full bg-zinc-50 border border-zinc-100 p-4 rounded-xl text-xs font-bold outline-none focus:border-black transition-all"
+                         className="form-input !bg-zinc-50 !border-zinc-100 !text-black !p-4 !rounded-xl"
                        />
                     </div>
-                    <div className="space-y-2">
-                       <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest px-1">{t('demo_group_desc') || "Descrição"}</label>
+                    <div className="form-group">
+                       <label className="form-label">{t('demo_group_desc') || "Descrição"}</label>
                        <textarea 
                          rows={2}
                          value={groupConfig.description}
                          onChange={(e) => setGroupConfig({...groupConfig, description: e.target.value})}
-                         className="w-full bg-zinc-50 border border-zinc-100 p-4 rounded-xl text-xs font-bold outline-none focus:border-black transition-all resize-none"
+                         className="form-textarea !bg-zinc-50 !border-zinc-100 !text-black !p-4 !rounded-xl"
                        />
                     </div>
                     <div className="grid grid-cols-2 gap-4">
-                       <div className="space-y-2">
-                          <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest px-1">Participantes</label>
+                       <div className="form-group">
+                          <label className="form-label">Participantes</label>
                           <input 
                             type="number" 
                             defaultValue={5}
-                            className="w-full bg-zinc-50 border border-zinc-100 p-4 rounded-xl text-xs font-bold outline-none focus:border-black transition-all"
+                            className="form-input !bg-zinc-50 !border-zinc-100 !text-black !p-4 !rounded-xl"
                           />
                        </div>
-                       <div className="space-y-2">
-                          <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest px-1">Password</label>
+                       <div className="form-group">
+                          <label className="form-label">Password</label>
                           <input 
                             type="password" 
                             placeholder="••••"
-                            className="w-full bg-zinc-50 border border-zinc-100 p-4 rounded-xl text-xs font-bold outline-none focus:border-black transition-all"
+                            className="form-input !bg-zinc-50 !border-zinc-100 !text-black !p-4 !rounded-xl"
                           />
                        </div>
                     </div>
@@ -265,41 +265,41 @@ export const Demo = () => {
                  {/* Mission Config */}
                  <div className="space-y-4 pt-8 border-t border-zinc-100">
                     <h4 className="text-[9px] font-black uppercase text-zinc-400 tracking-widest">{t('sidebar_missions') || "Missão"}</h4>
-                    <div className="space-y-2">
-                       <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest px-1">{t('mission_name') || "Nome da Missão"}</label>
+                    <div className="form-group">
+                       <label className="form-label">{t('mission_name') || "Nome da Missão"}</label>
                        <input 
                          type="text" 
                          value={missionConfig.name}
                          onChange={(e) => setMissionConfig({...missionConfig, name: e.target.value})}
-                         className="w-full bg-zinc-50 border border-zinc-100 p-4 rounded-xl text-xs font-bold outline-none focus:border-black transition-all"
+                         className="form-input !bg-zinc-50 !border-zinc-100 !text-black !p-4 !rounded-xl"
                        />
                     </div>
-                    <div className="space-y-2">
-                       <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest px-1">{t('mission_desc') || "Descrição"}</label>
+                    <div className="form-group">
+                       <label className="form-label">{t('mission_desc') || "Descrição"}</label>
                        <textarea 
                          rows={2}
                          value={missionConfig.description}
                          onChange={(e) => setMissionConfig({...missionConfig, description: e.target.value})}
-                         className="w-full bg-zinc-50 border border-zinc-100 p-4 rounded-xl text-xs font-bold outline-none focus:border-black transition-all resize-none"
+                         className="form-textarea !bg-zinc-50 !border-zinc-100 !text-black !p-4 !rounded-xl"
                        />
                     </div>
                     <div className="grid grid-cols-2 gap-4">
-                       <div className="space-y-2">
-                          <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest px-1">{t('clock_mode') || "Modo Relógio"}</label>
-                          <select className="w-full bg-zinc-50 border border-zinc-100 p-4 rounded-xl text-xs font-bold outline-none">
+                       <div className="form-group">
+                          <label className="form-label">{t('clock_mode') || "Modo Relógio"}</label>
+                          <select className="form-select !bg-zinc-50 !border-zinc-100 !text-black !p-4 !rounded-xl !appearance-auto font-bold">
                              <option>{t('timer') || "Temporizador"}</option>
                              <option>{t('stopwatch') || "Cronómetro"}</option>
                           </select>
                        </div>
-                       <div className="space-y-2">
-                          <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest px-1">{t('duration_mode') || "Distribuição"}</label>
-                          <select className="w-full bg-zinc-50 border border-zinc-100 p-4 rounded-xl text-xs font-bold outline-none font-mono">
+                       <div className="form-group">
+                          <label className="form-label">{t('duration_mode') || "Distribuição"}</label>
+                          <select className="form-select !bg-zinc-50 !border-zinc-100 !text-black !p-4 !rounded-xl !appearance-auto font-mono font-bold">
                              <option>TOTAL</option>
                              <option>DIVIDIDA</option>
                           </select>
                        </div>
                     </div>
-                 </div>
+                  </div>
 
                  <div className="space-y-4 pt-8 border-t border-zinc-100">
                     <div className="flex items-center justify-between">
@@ -397,11 +397,22 @@ const IndividualDemo = ({ config, onStop }: { config: SandboxConfig, onStop: any
 };
 
 const GroupDemo = ({ config, onStop, groupConfig }: { config: SandboxConfig, onStop: any, groupConfig: any }) => {
+  const { t } = useI18n();
   return (
     <div>
       <div className="mb-16 text-center">
         <h2 className="text-4xl font-black italic uppercase tracking-tight mb-2">{groupConfig.name} · Grupo</h2>
-        <p className="text-zinc-500 text-xs font-bold uppercase tracking-widest italic">{groupConfig.description}</p>
+        {groupConfig.description && <p className="text-zinc-500 text-xs font-bold uppercase tracking-widest italic mb-4">{groupConfig.description}</p>}
+        <div className="flex items-center justify-center gap-6 mt-4">
+          <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-[#D1FF00] bg-black px-4 py-2 rounded-full">
+            <Users size={12} />
+            <span>{t('sidebar_participants')}: 5</span>
+          </div>
+          <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-zinc-400 bg-zinc-100 px-4 py-2 rounded-full">
+            <Zap size={12} />
+            <span>ID: B-ALPHA-01</span>
+          </div>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
@@ -437,11 +448,22 @@ const GroupDemo = ({ config, onStop, groupConfig }: { config: SandboxConfig, onS
 };
 
 const MissionDemo = ({ config, onStop, missionConfig }: { config: SandboxConfig, onStop: any, missionConfig: any }) => {
+  const { t } = useI18n();
   return (
     <div>
       <div className="mb-16 text-center">
         <h2 className="text-4xl font-black italic uppercase tracking-tight mb-2">{missionConfig.name} · Missão</h2>
-        <p className="text-zinc-500 text-xs font-bold uppercase tracking-widest italic">{missionConfig.description}</p>
+        {missionConfig.description && <p className="text-zinc-500 text-xs font-bold uppercase tracking-widest italic mb-4">{missionConfig.description}</p>}
+        <div className="flex items-center justify-center gap-6 mt-4">
+          <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-white bg-black px-4 py-2 rounded-full">
+            <Clock size={12} />
+            <span>{config.mode === 'TIMER' ? (t('timer') || 'Temporizador') : (t('stopwatch') || 'Cronómetro')}</span>
+          </div>
+          <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-zinc-400 bg-zinc-100 px-4 py-2 rounded-full">
+            <Layout size={12} />
+            <span>TOTAL</span>
+          </div>
+        </div>
       </div>
 
       <div className="space-y-12">

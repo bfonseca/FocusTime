@@ -195,50 +195,50 @@ export function MissionsList({ openCreateFromExternal, setOpenCreateFromExternal
             )}
 
             <form onSubmit={handleCreateMission} className="space-y-6">
-              <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest px-1">{t('mission_name') || "Nome da Missão"}</label>
+              <div className="form-group">
+                <label className="form-label">{t('mission_name') || "Nome da Missão"}</label>
                 <input 
                   required
                   type="text"
                   value={newMission.name}
                   onChange={e => setNewMission({...newMission, name: e.target.value})}
-                  className="w-full px-6 py-4 bg-zinc-900 border border-zinc-800 rounded-[20px] outline-none focus:border-white transition-all text-xs font-bold"
+                  className="form-input !px-6 !py-4 !bg-zinc-900 !border-zinc-800 !text-white !rounded-[20px]"
                   placeholder="EX: TREINO OPERACIONAL ALPHA"
                 />
               </div>
-              <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest px-1">{t('mission_desc') || "Descrição"}</label>
+              <div className="form-group">
+                <label className="form-label">{t('mission_desc') || "Descrição"}</label>
                 <textarea 
                   value={newMission.description}
                   onChange={e => setNewMission({...newMission, description: e.target.value})}
-                  className="w-full px-6 py-4 bg-zinc-900 border border-zinc-800 rounded-[20px] outline-none focus:border-white transition-all text-xs font-bold min-h-[100px] resize-none"
+                  className="form-textarea !px-6 !py-4 !bg-zinc-900 !border-zinc-800 !text-white !rounded-[20px] !min-h-[100px]"
                   placeholder="Detalhes da operação..."
                 />
               </div>
-              <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest px-1">{t('mission_password') || "Password de Acesso"}</label>
+              <div className="form-group">
+                <label className="form-label">{t('mission_password') || "Password de Acesso"}</label>
                 <input 
                   required={!editingMission}
                   type="password"
                   value={newMission.password}
                   onChange={e => setNewMission({...newMission, password: e.target.value})}
-                  className="w-full px-6 py-4 bg-zinc-900 border border-zinc-800 rounded-[20px] outline-none focus:border-white transition-all text-xs font-bold"
+                  className="form-input !px-6 !py-4 !bg-zinc-900 !border-zinc-800 !text-white !rounded-[20px]"
                   placeholder={editingMission ? "Deixar em branco para manter atual" : "••••••••"}
                 />
               </div>
               <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest px-1">{t('duration_label') || "Duração"} (HH:MM:SS)</label>
+                <div className="form-group">
+                  <label className="form-label">{t('duration_label') || "Duração"} (HH:MM:SS)</label>
                   <input 
                     type="text"
                     value={durationInput}
                     onChange={handleDurationChange}
                     placeholder="00:00:00"
-                    className="w-full px-6 py-4 bg-zinc-900 border border-zinc-800 rounded-[20px] outline-none focus:border-white transition-all text-xs font-bold"
+                    className="form-input !px-6 !py-4 !bg-zinc-900 !border-zinc-800 !text-white !rounded-[20px]"
                   />
                 </div>
-                <div className="space-y-2">
-                  <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest px-1">{t('clock_mode') || "Modo do Relógio"}</label>
+                <div className="form-group">
+                  <label className="form-label">{t('clock_mode') || "Modo do Relógio"}</label>
                   <div className="flex bg-zinc-900 p-1 rounded-2xl border border-zinc-800">
                     <button
                       type="button"
@@ -258,8 +258,8 @@ export function MissionsList({ openCreateFromExternal, setOpenCreateFromExternal
                 </div>
               </div>
 
-              <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest px-1">{t('duration_mode') || "Distribuição de Tempo"}</label>
+              <div className="form-group">
+                <label className="form-label">{t('duration_mode') || "Distribuição de Tempo"}</label>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                   <button
                     type="button"

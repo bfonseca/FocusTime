@@ -40,8 +40,6 @@ export function UserNav() {
           <p className="text-sm font-black text-white italic leading-tight uppercase tracking-widest">{profile.fullName || 'Utilizador'}</p>
           <div className="flex items-center gap-2">
             <span className="text-[9px] text-zinc-500 font-bold uppercase tracking-widest">{user.role}</span>
-            <span className="w-1 h-1 rounded-full bg-zinc-700" />
-            <span className="text-[9px] text-primary font-black uppercase tracking-widest">{user.tier}</span>
           </div>
         </div>
         <ChevronDown 
@@ -88,13 +86,6 @@ export function UserNav() {
                   </button>
                 )}
 
-                <button 
-                  onClick={() => { navigate('/account'); setIsOpen(false); }}
-                  className="w-full flex items-center gap-3 px-4 py-3 hover:bg-zinc-900 rounded-2xl transition-colors text-zinc-300 hover:text-white group"
-                >
-                  <Package size={18} className="text-zinc-500 group-hover:text-blue-500 transition-colors" />
-                  <span className="text-xs font-black uppercase tracking-widest">Plano & Tier</span>
-                </button>
 
                 <div className="h-px bg-zinc-900 my-1 mx-4" />
 

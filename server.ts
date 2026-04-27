@@ -881,12 +881,8 @@ async function startServer() {
     }
   });
 
-  apiRouter.post("/translations", async (req, res) => {
+  apiRouter.post("/translations", authenticateToken, isAnyAdmin, async (req, res) => {
     const user = (req as AuthRequest).user;
-    if (!user || (user.role !== 'SUPERADMIN' && user.role !== 'ADMIN')) {
-      return res.status(403).json({ error: "Acesso negado" });
-    }
-
     const { key, pt, en, fr, es, de } = req.body;
     try {
       const langs = { pt, en, fr, es, de };
@@ -905,12 +901,7 @@ async function startServer() {
     }
   });
 
-  apiRouter.delete("/translations/:key", async (req, res) => {
-    const user = (req as AuthRequest).user;
-    if (!user || (user.role !== 'SUPERADMIN' && user.role !== 'ADMIN')) {
-      return res.status(403).json({ error: "Acesso negado" });
-    }
-
+  apiRouter.delete("/translations/:key", authenticateToken, isAnyAdmin, async (req, res) => {
     const { key } = req.params;
     try {
       await db.run("DELETE FROM translations WHERE key = ?", [key]);

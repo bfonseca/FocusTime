@@ -252,7 +252,7 @@ export function Login() {
           className="w-full max-w-sm py-12 lg:py-0"
         >
           <div className="mb-8">
-            <h2 className="text-[32px] font-black mb-2 text-zinc-900 uppercase italic">
+            <h2 className="text-[28px] lg:text-[32px] font-black mb-2 text-zinc-900 uppercase italic">
               <EditableText tKey={isLogin ? 'welcome_back' : 'create_account'} />
             </h2>
             <EditableText 
@@ -270,35 +270,35 @@ export function Login() {
           <form onSubmit={handleSubmit} className="space-y-6">
             {!isLogin && (
               <>
-                <div className="space-y-1.5">
-                  <label className="text-[10px] font-black uppercase text-text-secondary tracking-widest px-1">{t('full_name')}</label>
+                <div className="form-group">
+                  <label className="form-label">{t('full_name')}</label>
                   <input 
                     type="text" 
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     required
-                    className="w-full px-4 py-3 bg-[#f1f3f5] border border-transparent rounded-xl focus:border-black focus:bg-white outline-none transition-all placeholder:text-text-secondary/40 text-sm font-medium text-black"
+                    className="form-input !px-4 !py-3 !bg-[#f1f3f5] !border-transparent !rounded-xl !text-sm !font-medium !text-black"
                     placeholder="João Silva"
                   />
                 </div>
               </>
             )}
 
-            <div className="space-y-1.5">
-              <label className="text-[10px] font-black uppercase text-text-secondary tracking-widest px-1">{t('email_label')}</label>
+            <div className="form-group">
+              <label className="form-label">{t('email_label')}</label>
               <input 
                 type="email" 
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                className="w-full px-4 py-3 bg-[#f1f3f5] border border-transparent rounded-xl focus:border-black focus:bg-white outline-none transition-all placeholder:text-text-secondary/40 text-sm font-medium text-black"
+                className="form-input !px-4 !py-3 !bg-[#f1f3f5] !border-transparent !rounded-xl !text-sm !font-medium !text-black"
                 placeholder="nome@empresa.com"
               />
             </div>
 
-            <div className="space-y-1.5">
+            <div className="form-group">
               <div className="flex justify-between px-1">
-                <label className="text-[10px] font-black uppercase text-text-secondary tracking-widest">{t('password_label')}</label>
+                <label className="form-label">{t('password_label')}</label>
                 {isLogin && <button type="button" className="text-[10px] text-zinc-900 font-bold hover:underline">{t('forgot_key')}</button>}
               </div>
               <input 
@@ -306,7 +306,7 @@ export function Login() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
-                className="w-full px-4 py-3 bg-[#f1f3f5] border border-transparent rounded-xl focus:border-black focus:bg-white outline-none transition-all text-sm font-medium text-black"
+                className="form-input !px-4 !py-3 !bg-[#f1f3f5] !border-transparent !rounded-xl !text-sm !font-medium !text-black"
                 placeholder="••••••••"
               />
             </div>

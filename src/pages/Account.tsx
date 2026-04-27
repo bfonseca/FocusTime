@@ -73,7 +73,7 @@ export function Account() {
               </div>
               
               <p className="text-[10px] font-black uppercase text-zinc-500 tracking-[0.2em] mb-6">Plano Atual</p>
-              <h2 className="text-3xl font-black italic uppercase tracking-widest text-primary mb-2 leading-none">{user.tier}</h2>
+              <h2 className="text-[22px] lg:text-3xl font-black italic uppercase tracking-widest text-primary mb-2 leading-none">{user.tier}</h2>
               <div className="flex items-center gap-2 mb-8">
                 <span className="w-2 h-2 rounded-full bg-emerald-500" />
                 <span className="text-[10px] font-bold text-zinc-500 uppercase">Faturação Ativa</span>
@@ -103,7 +103,7 @@ export function Account() {
           {/* Upgrade Options */}
           <div className="flex-1 space-y-12">
             <div>
-              <h2 className="text-2xl font-black uppercase italic tracking-widest mb-2 leading-none">Upgrade de Experiência</h2>
+              <h2 className="text-lg lg:text-2xl font-black uppercase italic tracking-widest mb-2 leading-none">Upgrade de Experiência</h2>
               <p className="text-zinc-500 text-xs font-bold uppercase tracking-widest">Selecione o tier que melhor se adapta à sua cadência de foco.</p>
             </div>
 

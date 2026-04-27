@@ -251,12 +251,12 @@ export function AdminDashboard() {
 
             {/* Form Section */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Plano (Tier)</label>
+              <div className="form-group">
+                <label className="form-label">Plano (Tier)</label>
                 <select 
                   value={localTier}
                   onChange={(e) => setLocalTier(e.target.value)}
-                  className="w-full px-4 py-3 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none appearance-none"
+                  className="form-select !bg-zinc-900 !border-zinc-800 !text-white !rounded-2xl"
                 >
                   {availableTiers.map(t => (
                     <option key={t.id} value={t.slug}>{t.name} {!t.is_active && '(DESATIVADO)'}</option>
@@ -266,23 +266,23 @@ export function AdminDashboard() {
                   )}
                 </select>
               </div>
-              <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Tipo de Entidade</label>
+              <div className="form-group">
+                <label className="form-label">Tipo de Entidade</label>
                 <select 
                   value={localUserType}
                   onChange={(e) => setLocalUserType(e.target.value)}
-                  className="w-full px-4 py-3 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none appearance-none"
+                  className="form-select !bg-zinc-900 !border-zinc-800 !text-white !rounded-2xl"
                 >
                   <option value="INDIVIDUAL">Individual</option>
                   <option value="COMPANY">Empresa / Business</option>
                 </select>
               </div>
-              <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Privilégios Administrativos</label>
+              <div className="form-group">
+                <label className="form-label">Privilégios Administrativos</label>
                 <select 
                   value={localRole}
                   onChange={(e) => setLocalRole(e.target.value)}
-                  className="w-full px-4 py-3 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none appearance-none"
+                  className="form-select !bg-zinc-900 !border-zinc-800 !text-white !rounded-2xl"
                 >
                   <option value="OWNER">Owner (Padrão)</option>
                   <option value="ADMIN">Admin</option>
@@ -596,14 +596,14 @@ export function AdminDashboard() {
                 </div>
                 
                 <div className="flex flex-wrap items-center gap-4 w-full md:w-auto">
-                   <div className="relative flex-1 md:w-64">
+                   <div className="relative flex-1 md:w-64 form-group">
                     <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500" size={16} />
                     <input 
                       type="text"
                       placeholder="Pesquisar utilizador..."
                       value={userSearch}
                       onChange={(e) => setUserSearch(e.target.value)}
-                      className="w-full pl-11 pr-4 py-3 bg-zinc-950 border border-zinc-800 rounded-xl text-xs focus:ring-2 focus:ring-white/10 outline-none"
+                      className="form-input !pl-11 !pr-4 !py-3 !bg-zinc-950 !border-zinc-800 !rounded-xl !text-white"
                     />
                   </div>
 
@@ -679,7 +679,7 @@ export function AdminDashboard() {
                           <select 
                             value={u.tier}
                             onChange={(e) => handleUpdateUsersList(u.id, { tier: e.target.value })}
-                            className="bg-zinc-950 text-[10px] font-black uppercase tracking-widest border border-zinc-700 rounded-lg p-2 text-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                            className="form-select !w-auto !py-2 !bg-zinc-950 !border-zinc-700 !rounded-lg !text-primary"
                           >
                             {availableTiers.map(t => (
                               <option key={t.id} value={t.slug}>{t.name}</option>
@@ -694,9 +694,9 @@ export function AdminDashboard() {
                             value={u.role}
                             onChange={(e) => handleUpdateUsersList(u.id, { role: e.target.value })}
                             className={cn(
-                              "bg-zinc-950 text-[10px] border rounded-lg p-2 font-black uppercase focus:outline-none",
-                              u.role === 'SUPERADMIN' ? "border-purple-500/30 text-purple-400" : 
-                              u.role === 'ADMIN' ? "border-amber-500/30 text-amber-400" : "border-zinc-700 text-zinc-400"
+                              "form-select !w-auto !py-2 !bg-zinc-950 !border-zinc-700 !rounded-lg",
+                              u.role === 'SUPERADMIN' ? "!text-purple-400 !border-purple-500/30" : 
+                              u.role === 'ADMIN' ? "!text-amber-400 !border-amber-500/30" : "!text-zinc-400"
                             )}
                           >
                             <option value="OWNER">OWNER</option>

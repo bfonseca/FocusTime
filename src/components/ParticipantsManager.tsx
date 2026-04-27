@@ -175,14 +175,14 @@ export function ParticipantsManager() {
     <div className="space-y-6">
       {/* Header Controls */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="relative flex-1 max-w-md">
+        <div className="relative flex-1 max-w-md form-group">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400" size={18} />
           <input 
             type="text"
             placeholder={t('search') || "Pesquisar..."}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-12 pr-4 py-3 bg-zinc-50 border border-zinc-100 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-black/5"
+            className="form-input !pl-12 !pr-4 !py-3 !bg-zinc-50 !border-zinc-100 !rounded-2xl"
           />
         </div>
 
@@ -356,31 +356,31 @@ export function ParticipantsManager() {
 
                 <form onSubmit={handleSave} className="space-y-6">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div className="space-y-2">
-                      <label className="text-[10px] font-black uppercase tracking-widest text-zinc-400 ml-1">{t('participant_name')}*</label>
+                    <div className="form-group">
+                      <label className="form-label !text-zinc-400">{t('participant_name')}*</label>
                       <input 
                         required
                         type="text" 
                         value={formData.name}
                         onChange={e => setFormData({...formData, name: e.target.value})}
-                        className="w-full px-5 py-4 bg-zinc-50 border border-zinc-100 rounded-2xl text-sm font-bold focus:outline-none focus:ring-4 focus:ring-black/5"
+                        className="form-input !px-5 !py-4 !bg-zinc-50 !border-zinc-100 !rounded-2xl !text-sm !font-bold"
                         placeholder="Ex: João Silva"
                       />
                     </div>
-                    <div className="space-y-2">
-                      <label className="text-[10px] font-black uppercase tracking-widest text-zinc-400 ml-1">{t('participant_role')}</label>
+                    <div className="form-group">
+                      <label className="form-label !text-zinc-400">{t('participant_role')}</label>
                       <input 
                         type="text" 
                         value={formData.role}
                         onChange={e => setFormData({...formData, role: e.target.value})}
-                        className="w-full px-5 py-4 bg-zinc-50 border border-zinc-100 rounded-2xl text-sm font-bold focus:outline-none focus:ring-4 focus:ring-black/5"
+                        className="form-input !px-5 !py-4 !bg-zinc-50 !border-zinc-100 !rounded-2xl !text-sm !font-bold"
                         placeholder="Ex: Designer UX"
                       />
                     </div>
                   </div>
 
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase tracking-widest text-zinc-400 ml-1">{t('participant_photo')} (URL)</label>
+                  <div className="form-group">
+                    <label className="form-label !text-zinc-400">{t('participant_photo')} (URL)</label>
                     <div className="flex gap-4">
                       <div className="w-14 h-14 bg-zinc-50 rounded-2xl border-2 border-dashed border-zinc-200 flex items-center justify-center text-zinc-300 shrink-0 overflow-hidden">
                         {formData.photo_url ? <img src={formData.photo_url} className="w-full h-full object-cover" /> : <Camera size={20} />}
@@ -389,30 +389,30 @@ export function ParticipantsManager() {
                         type="url" 
                         value={formData.photo_url}
                         onChange={e => setFormData({...formData, photo_url: e.target.value})}
-                        className="flex-1 px-5 py-4 bg-zinc-50 border border-zinc-100 rounded-2xl text-sm font-bold focus:outline-none focus:ring-4 focus:ring-black/5"
+                        className="form-input !flex-1 !px-5 !py-4 !bg-zinc-50 !border-zinc-100 !rounded-2xl !text-sm !font-bold"
                         placeholder="https://..."
                       />
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div className="space-y-2">
-                      <label className="text-[10px] font-black uppercase tracking-widest text-zinc-400 ml-1">{t('participant_email')}</label>
+                    <div className="form-group">
+                      <label className="form-label !text-zinc-400">{t('participant_email')}</label>
                       <input 
                         type="email" 
                         value={formData.email}
                         onChange={e => setFormData({...formData, email: e.target.value})}
-                        className="w-full px-5 py-4 bg-zinc-50 border border-zinc-100 rounded-2xl text-sm font-bold focus:outline-none focus:ring-4 focus:ring-black/5"
+                        className="form-input !px-5 !py-4 !bg-zinc-50 !border-zinc-100 !rounded-2xl !text-sm !font-bold"
                         placeholder="exemplo@email.com"
                       />
                     </div>
-                    <div className="space-y-2">
-                      <label className="text-[10px] font-black uppercase tracking-widest text-zinc-400 ml-1">{t('participant_phone')}</label>
+                    <div className="form-group">
+                      <label className="form-label !text-zinc-400">{t('participant_phone')}</label>
                       <input 
                         type="tel" 
                         value={formData.phone}
                         onChange={e => setFormData({...formData, phone: e.target.value})}
-                        className="w-full px-5 py-4 bg-zinc-50 border border-zinc-100 rounded-2xl text-sm font-bold focus:outline-none focus:ring-4 focus:ring-black/5"
+                        className="form-input !px-5 !py-4 !bg-zinc-50 !border-zinc-100 !rounded-2xl !text-sm !font-bold"
                         placeholder="+351 912 345 678"
                       />
                     </div>

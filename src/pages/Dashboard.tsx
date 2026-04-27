@@ -112,7 +112,7 @@ export function Dashboard() {
         <header className="fixed top-0 right-0 left-0 lg:left-64 h-24 bg-black/80 backdrop-blur-md border-b border-zinc-900 z-[100] px-6 lg:px-12 flex items-center justify-between">
           <div className="flex items-center gap-6">
             <div>
-              <h1 className="text-lg lg:text-xl font-black tracking-tight text-white italic leading-tight">
+              <h1 className="text-sm lg:text-xl font-black tracking-tight text-white italic leading-tight">
                 <EditableText tKey="dash_welcome" params={{ name: user?.fullName || t('user_default') }} />
               </h1>
               <EditableText tKey="dash_subtitle" className="text-[9px] lg:text-[10px] text-zinc-500 font-bold uppercase tracking-[0.2em]" as="p" />
@@ -158,7 +158,7 @@ export function Dashboard() {
               </div>
 
               <div className="mt-16">
-                <EditableText tKey="dash_other_groups" as="h2" className="text-xl font-black uppercase italic tracking-widest mb-8" />
+                <EditableText tKey="dash_other_groups" as="h2" className="text-xs lg:text-xl font-black uppercase italic tracking-widest mb-8" />
                 <FeatureGate feature="canUseGroups" showBadge={false}>
                   <div className="p-12 border-2 border-dashed border-zinc-900 rounded-[40px] flex flex-col items-center justify-center text-center opacity-40">
                      <Users size={48} className="mb-4 text-zinc-700" />

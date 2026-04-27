@@ -75,12 +75,13 @@ export function TranslationManager() {
         setEditingRow(null);
         setIsAdding(false);
       } else {
-        const data = await res.json();
-        alert(data.error || 'Erro ao guardar tradução');
+        const data = await res.json().catch(() => ({}));
+        console.error('Server error saving translation:', data);
+        alert(data.error || `Erro ${res.status}: Não foi possível guardar a tradução. Verifique se tem permissões de administrador.`);
       }
-    } catch (err) {
-      console.error(err);
-      alert('Erro de conexão ao guardar tradução');
+    } catch (err: any) {
+      console.error('Connection error saving translation:', err);
+      alert(`Erro de ligação: ${err.message || 'Verifique a sua internet'}`);
     } finally {
       setIsSaving(false);
     }
@@ -143,14 +144,14 @@ export function TranslationManager() {
           </div>
           
           <div className="flex items-center gap-4 w-full md:w-auto">
-            <div className="relative flex-1 md:w-80">
+            <div className="relative flex-1 md:w-80 form-group">
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500" size={16} />
               <input 
                 type="text"
                 placeholder="Procurar chave ou texto..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full pl-11 pr-4 py-4 bg-zinc-950 border border-zinc-800 rounded-2xl text-xs focus:ring-2 focus:ring-primary/20 transition-all outline-none"
+                className="form-input !pl-11 !pr-4 !py-4 !bg-zinc-950 !border-zinc-800 !rounded-2xl"
               />
             </div>
             <button 
@@ -249,62 +250,62 @@ export function TranslationManager() {
 
               <div className="p-10 space-y-8 max-h-[60vh] overflow-y-auto custom-scrollbar">
                 {isAdding && (
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest ml-1">ID da Chave (Snake Case)</label>
+                  <div className="form-group">
+                    <label className="form-label">ID da Chave (Snake Case)</label>
                     <input 
                       type="text"
                       value={editingRow?.key}
                       onChange={(e) => setEditingRow(prev => prev ? ({ ...prev, key: e.target.value }) : null)}
                       placeholder="ex: home_welcome_message"
-                      className="w-full px-6 py-4 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-sm focus:ring-2 focus:ring-primary/20 outline-none transition-all italic"
+                      className="form-input !px-6 !py-4 !bg-zinc-900 !border-zinc-800 !text-white !rounded-2xl !italic"
                     />
                   </div>
                 )}
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest ml-1">Português (PT)</label>
+                  <div className="form-group">
+                    <label className="form-label">Português (PT)</label>
                     <textarea 
                       rows={3}
                       value={editingRow?.pt}
                       onChange={(e) => setEditingRow(prev => prev ? ({ ...prev, pt: e.target.value }) : null)}
-                      className="w-full px-6 py-4 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-sm focus:ring-2 focus:ring-primary/20 outline-none transition-all italic resize-none"
+                      className="form-textarea !px-6 !py-4 !bg-zinc-900 !border-zinc-800 !text-white !rounded-2xl !italic"
                     />
                   </div>
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest ml-1">Inglês (EN)</label>
+                  <div className="form-group">
+                    <label className="form-label">Inglês (EN)</label>
                     <textarea 
                       rows={3}
                       value={editingRow?.en}
                       onChange={(e) => setEditingRow(prev => prev ? ({ ...prev, en: e.target.value }) : null)}
-                      className="w-full px-6 py-4 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-sm focus:ring-2 focus:ring-primary/20 outline-none transition-all italic resize-none"
+                      className="form-textarea !px-6 !py-4 !bg-zinc-900 !border-zinc-800 !text-white !rounded-2xl !italic"
                     />
                   </div>
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest ml-1">Francês (FR)</label>
+                  <div className="form-group">
+                    <label className="form-label">Francês (FR)</label>
                     <textarea 
                       rows={2}
                       value={editingRow?.fr}
                       onChange={(e) => setEditingRow(prev => prev ? ({ ...prev, fr: e.target.value }) : null)}
-                      className="w-full px-6 py-4 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-sm focus:ring-2 focus:ring-primary/20 outline-none transition-all italic resize-none"
+                      className="form-textarea !px-6 !py-4 !bg-zinc-900 !border-zinc-800 !text-white !rounded-2xl !italic"
                     />
                   </div>
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest ml-1">Espanhol (ES)</label>
+                  <div className="form-group">
+                    <label className="form-label">Espanhol (ES)</label>
                     <textarea 
                       rows={2}
                       value={editingRow?.es}
                       onChange={(e) => setEditingRow(prev => prev ? ({ ...prev, es: e.target.value }) : null)}
-                      className="w-full px-6 py-4 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-sm focus:ring-2 focus:ring-primary/20 outline-none transition-all italic resize-none"
+                      className="form-textarea !px-6 !py-4 !bg-zinc-900 !border-zinc-800 !text-white !rounded-2xl !italic"
                     />
                   </div>
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest ml-1">Alemão (DE)</label>
+                  <div className="form-group">
+                    <label className="form-label">Alemão (DE)</label>
                     <textarea 
                       rows={2}
                       value={editingRow?.de}
                       onChange={(e) => setEditingRow(prev => prev ? ({ ...prev, de: e.target.value }) : null)}
-                      className="w-full px-6 py-4 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-sm focus:ring-2 focus:ring-primary/20 outline-none transition-all italic resize-none"
+                      className="form-textarea !px-6 !py-4 !bg-zinc-900 !border-zinc-800 !text-white !rounded-2xl !italic"
                     />
                   </div>
                 </div>

@@ -204,15 +204,15 @@ export function Profile() {
               <InputGroup label="Telemóvel" icon={<Phone size={12} />} value={formData.phone} onChange={(val) => setFormData({...formData, phone: val})} placeholder="+351 9XX XXX XXX" />
               <InputGroup label="Morada / Sede" icon={<MapPin size={12} />} value={formData.address} onChange={(val) => setFormData({...formData, address: val})} />
               
-              <div className="md:col-span-2 space-y-3">
-                <label className="flex items-center gap-2 text-[10px] font-black uppercase text-zinc-500 tracking-widest px-1">
+              <div className="md:col-span-2 form-group">
+                <label className="form-label !text-zinc-500 !flex !items-center !gap-2">
                   <FileText size={12} /> Nota Biográfica
                 </label>
                 <textarea 
                   value={formData.bio}
                   onChange={(e) => setFormData({ ...formData, bio: e.target.value })}
                   rows={4}
-                  className="w-full px-4 py-3 bg-zinc-950 border border-zinc-800 rounded-[24px] focus:border-white focus:ring-4 focus:ring-white/5 outline-none transition-all text-xs font-bold resize-none leading-relaxed"
+                  className="form-textarea !px-4 !py-3 !bg-zinc-950 !border-zinc-800 !rounded-[24px] !text-xs !font-bold !min-h-[120px]"
                   placeholder="Conta-nos um pouco sobre ti ou sobre a tua empresa..."
                 />
               </div>
@@ -331,8 +331,8 @@ export function Profile() {
 
 function InputGroup({ label, icon, value, onChange, disabled, placeholder }: { label: string, icon: React.ReactNode, value: string, onChange?: (v: string) => void, disabled?: boolean, placeholder?: string }) {
   return (
-    <div className="space-y-3">
-      <label className="flex items-center gap-2 text-[10px] font-black uppercase text-zinc-500 tracking-widest px-1">
+    <div className="form-group">
+      <label className="form-label !text-zinc-500 !flex !items-center !gap-2">
         {icon} {label}
       </label>
       <input 
@@ -341,7 +341,7 @@ function InputGroup({ label, icon, value, onChange, disabled, placeholder }: { l
         disabled={disabled}
         onChange={(e) => onChange?.(e.target.value)}
         className={cn(
-          "w-full px-4 py-3 bg-zinc-950 border border-zinc-800 rounded-[20px] outline-none transition-all text-xs font-bold",
+          "form-input !px-4 !py-3 !bg-zinc-950 !border-zinc-800 !rounded-[20px] !text-xs !font-bold",
           disabled ? "opacity-50 cursor-not-allowed italic" : "focus:border-white focus:ring-4 focus:ring-white/5 focus:bg-zinc-900/50"
         )}
         placeholder={placeholder}

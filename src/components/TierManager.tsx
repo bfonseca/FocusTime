@@ -303,65 +303,65 @@ export function TierManager() {
                   </div>
                 )}
                 <div className="grid grid-cols-2 md:grid-cols-12 gap-6">
-                  <div className="md:col-span-4 space-y-2">
-                    <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Nome do Tier</label>
+                  <div className="md:col-span-4 form-group">
+                    <label className="form-label">Nome do Tier</label>
                     <input 
                       required
                       type="text"
                       value={editingTier.name || ''}
                       onChange={(e) => setEditingTier({...editingTier, name: e.target.value})}
-                      className="w-full px-4 py-3 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none"
+                      className="form-input"
                     />
                   </div>
-                  <div className="md:col-span-4 space-y-2">
-                    <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Identificador (SLUG)</label>
+                  <div className="md:col-span-4 form-group">
+                    <label className="form-label">Identificador (SLUG)</label>
                     <input 
                       required
                       type="text"
                       value={editingTier.slug || ''}
                       onChange={(e) => setEditingTier({...editingTier, slug: e.target.value.toUpperCase()})}
                       placeholder="EX: GRATUITO"
-                      className="w-full px-4 py-3 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none"
+                      className="form-input"
                     />
                   </div>
-                  <div className="md:col-span-2 space-y-2">
-                    <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Preço Mensal (€)</label>
+                  <div className="md:col-span-2 form-group">
+                    <label className="form-label">Preço Mensal (€)</label>
                     <input 
                       required
                       type="number"
                       step="0.01"
                       value={editingTier.price ?? 0}
                       onChange={(e) => setEditingTier({...editingTier, price: Number(e.target.value)})}
-                      className="w-full px-4 py-3 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none"
+                      className="form-input"
                     />
                   </div>
-                  <div className="md:col-span-2 space-y-2">
-                    <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Preço Anual (€)</label>
+                  <div className="md:col-span-2 form-group">
+                    <label className="form-label">Preço Anual (€)</label>
                     <input 
                       required
                       type="number"
                       step="0.01"
                       value={editingTier.price_yearly ?? 0}
                       onChange={(e) => setEditingTier({...editingTier, price_yearly: Number(e.target.value)})}
-                      className="w-full px-4 py-3 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none"
+                      className="form-input"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-6">
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Tipo de Conta Destino</label>
+                  <div className="form-group">
+                    <label className="form-label">Tipo de Conta Destino</label>
                     <select 
                       value={editingTier.account_type || 'INDIVIDUAL'}
                       onChange={(e) => setEditingTier({...editingTier, account_type: e.target.value as any})}
-                      className="w-full px-4 py-3 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs outline-none"
+                      className="form-select"
                     >
                       <option value="INDIVIDUAL">Individual</option>
                       <option value="COMPANY">Empresa / Business</option>
                     </select>
                   </div>
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Cor do Icon (HEX / CSS)</label>
+                  <div className="form-group">
+                    <label className="form-label">Cor do Icon (HEX / CSS)</label>
                     <div className="flex gap-2">
                       <input 
                         type="color"
@@ -373,100 +373,100 @@ export function TierManager() {
                         type="text"
                         value={editingTier.icon_color || '#FFFFFF'}
                         onChange={(e) => setEditingTier({...editingTier, icon_color: e.target.value})}
-                        className="flex-1 px-4 py-2.5 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none"
+                        className="flex-1 form-input"
                       />
                     </div>
                   </div>
                 </div>
 
-                <div className="space-y-2">
-                  <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Descrição Comercial</label>
+                <div className="form-group">
+                  <label className="form-label">Descrição Comercial</label>
                   <textarea 
                     value={editingTier.description || ''}
                     onChange={(e) => setEditingTier({...editingTier, description: e.target.value})}
                     rows={2}
-                    className="w-full px-4 py-3 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none resize-none"
+                    className="form-textarea"
                   />
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Limite Timers</label>
+                  <div className="form-group">
+                    <label className="form-label">Limite Timers</label>
                     <input 
                       type="number"
                       value={editingTier.timer_limit || 0}
                       onChange={(e) => setEditingTier({...editingTier, timer_limit: Number(e.target.value)})}
-                      className="w-full px-4 py-3 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none"
+                      className="form-input"
                     />
                   </div>
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Limite Grupos</label>
+                  <div className="form-group">
+                    <label className="form-label">Limite Grupos</label>
                     <input 
                       type="number"
                       value={editingTier.group_limit || 0}
                       onChange={(e) => setEditingTier({...editingTier, group_limit: Number(e.target.value)})}
-                      className="w-full px-4 py-3 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none"
+                      className="form-input"
                     />
                   </div>
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Limite Users</label>
+                  <div className="form-group">
+                    <label className="form-label">Limite Users</label>
                     <input 
                       type="number"
                       value={editingTier.participant_limit || 0}
                       onChange={(e) => setEditingTier({...editingTier, participant_limit: Number(e.target.value)})}
-                      className="w-full px-4 py-3 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none"
+                      className="form-input"
                     />
                   </div>
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Limite Missões</label>
+                  <div className="form-group">
+                    <label className="form-label">Limite Missões</label>
                     <input 
                       type="number"
                       value={editingTier.mission_limit || 0}
                       onChange={(e) => setEditingTier({...editingTier, mission_limit: Number(e.target.value)})}
-                      className="w-full px-4 py-3 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none"
+                      className="form-input"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
-                  <div className="md:col-span-3 space-y-2">
-                    <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Cadência de Alterações</label>
+                  <div className="md:col-span-3 form-group">
+                    <label className="form-label">Cadência de Alterações</label>
                     <input 
                       type="number"
                       value={editingTier.timer_cadence_seconds || 1}
                       onChange={(e) => setEditingTier({...editingTier, timer_cadence_seconds: Number(e.target.value)})}
-                      className="w-full px-4 py-3 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none"
+                      className="form-input"
                     />
                     <p className="text-[8px] text-zinc-500 font-bold uppercase italic">Nº de vezes que pode alterar definições</p>
                   </div>
-                  <div className="md:col-span-3 space-y-2">
-                    <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Restringir Comportamento</label>
+                  <div className="md:col-span-3 form-group">
+                    <label className="form-label">Restringir Comportamento</label>
                     <select 
                       value={editingTier.restrict_modifications ? 'yes' : 'no'}
                       onChange={(e) => setEditingTier({...editingTier, restrict_modifications: e.target.value === 'yes'})}
-                      className="w-full px-4 py-3 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs outline-none appearance-none font-bold"
+                      className="form-select"
                     >
                       <option value="no">Não (Permitir Edição)</option>
                       <option value="yes">Sim (Bloquear Alterações)</option>
                     </select>
                   </div>
-                  <div className="md:col-span-3 space-y-2">
-                    <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Acesso Grupos</label>
+                  <div className="md:col-span-3 form-group">
+                    <label className="form-label">Acesso Grupos</label>
                     <select 
                       value={editingTier.has_groups ? 'yes' : 'no'}
                       onChange={(e) => setEditingTier({...editingTier, has_groups: e.target.value === 'yes'})}
-                      className="w-full px-4 py-3 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs outline-none appearance-none"
+                      className="form-select"
                     >
                       <option value="yes">Sim</option>
                       <option value="no">Não</option>
                     </select>
                   </div>
-                  <div className="md:col-span-3 space-y-2">
-                    <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Acesso Missões</label>
+                  <div className="md:col-span-3 form-group">
+                    <label className="form-label">Acesso Missões</label>
                     <select 
                       value={editingTier.has_missions ? 'yes' : 'no'}
                       onChange={(e) => setEditingTier({...editingTier, has_missions: e.target.value === 'yes'})}
-                      className="w-full px-4 py-3 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs outline-none appearance-none"
+                      className="form-select"
                     >
                       <option value="yes">Sim</option>
                       <option value="no">Não</option>
@@ -474,12 +474,12 @@ export function TierManager() {
                   </div>
                 </div>
 
-                <div className="space-y-2">
-                  <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Estado de Venda</label>
+                <div className="form-group">
+                  <label className="form-label">Estado de Venda</label>
                   <select 
                     value={editingTier.is_active ? 'active' : 'inactive'}
                     onChange={(e) => setEditingTier({...editingTier, is_active: e.target.value === 'active'})}
-                    className="w-full px-4 py-3 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none appearance-none"
+                    className="form-select"
                   >
                     <option value="active">Disponível para Atribuição</option>
                     <option value="inactive">Descontinuado (Apenas Legacy)</option>
