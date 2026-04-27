@@ -115,7 +115,7 @@ export function Dashboard() {
               <h1 className="text-sm lg:text-xl font-black tracking-tight text-white italic leading-tight">
                 <EditableText tKey="dash_welcome" params={{ name: user?.fullName || t('user_default') }} />
               </h1>
-              <EditableText tKey="dash_subtitle" className="text-[9px] lg:text-[10px] text-zinc-500 font-bold uppercase tracking-[0.2em]" as="p" />
+              <EditableText tKey="dash_subtitle" className="heading-caps block" as="p" />
             </div>
           </div>
           <div className="flex items-center gap-4 lg:gap-8">
@@ -123,7 +123,7 @@ export function Dashboard() {
               <FeatureGate feature="canUseMissions" showBadge={false}>
                 <button 
                   onClick={() => setIsCreatingMission(true)} 
-                  className="flex items-center gap-3 bg-white hover:bg-zinc-200 text-black px-6 py-3 rounded-2xl font-black uppercase tracking-widest transition-all active:scale-95 text-[10px]"
+                  className="btn-primary !px-6 !py-3 !text-[10px] !shadow-none"
                 >
                   <Plus size={16} />
                   <EditableText tKey="dash_new_mission" />
@@ -158,11 +158,11 @@ export function Dashboard() {
               </div>
 
               <div className="mt-16">
-                <EditableText tKey="dash_other_groups" as="h2" className="text-xs lg:text-xl font-black uppercase italic tracking-widest mb-8" />
+                <EditableText tKey="dash_other_groups" as="h2" className="heading-2 !text-xs lg:!text-xl mb-8" />
                 <FeatureGate feature="canUseGroups" showBadge={false}>
                   <div className="p-12 border-2 border-dashed border-zinc-900 rounded-[40px] flex flex-col items-center justify-center text-center opacity-40">
                      <Users size={48} className="mb-4 text-zinc-700" />
-                     <EditableText tKey="dash_no_individual_groups" as="p" className="font-black uppercase tracking-widest text-xs text-zinc-500 italic" />
+                     <EditableText tKey="dash_no_individual_groups" as="p" className="heading-caps italic" />
                   </div>
                 </FeatureGate>
               </div>

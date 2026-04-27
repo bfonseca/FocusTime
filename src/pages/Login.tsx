@@ -205,7 +205,7 @@ export function Login() {
           </div>
 
           <div className="flex-1 flex flex-col justify-center items-center lg:items-start max-w-xl mt-12 lg:mt-20">
-             <EditableText tKey="hero_title" as="h1" className="text-4xl md:text-5xl lg:text-7xl font-black tracking-tight leading-[1.1] mb-6 lg:mb-10 text-zinc-900 uppercase italic block" />
+             <EditableText tKey="hero_title" as="h1" className="heading-1 mb-6 lg:mb-10 text-zinc-900 block" />
              
              <EditableText tKey="hero_subtitle" as="p" className="text-text-secondary text-base lg:text-lg font-medium leading-relaxed max-w-sm" />
 
@@ -226,7 +226,7 @@ export function Login() {
              <div className="flex flex-col sm:flex-row items-center gap-4 w-full sm:w-auto">
                <button 
                  onClick={() => navigate('/demo')}
-                 className="w-full sm:w-fit flex items-center justify-center gap-4 px-8 py-4 lg:px-10 lg:py-5 bg-black text-white rounded-2xl font-black uppercase text-base lg:text-lg hover:bg-zinc-800 transition-all shadow-lg group"
+                 className="btn-primary w-full sm:w-fit !bg-black !text-white !px-10 !py-5 shadow-lg group"
                >
                  <PlayCircle className="w-6 h-6 group-hover:scale-110 transition-transform text-primary" />
                  {t('demo_btn')}
@@ -234,7 +234,7 @@ export function Login() {
                
                <button 
                  onClick={() => navigate('/pricing')}
-                 className="w-full sm:w-fit flex items-center justify-center gap-4 px-8 py-4 lg:px-10 lg:py-5 bg-white text-black border border-border-subtle rounded-2xl font-black uppercase text-base lg:text-lg hover:bg-zinc-50 transition-all shadow-sm group"
+                 className="btn-secondary w-full sm:w-fit !bg-white !text-black !px-10 !py-5 shadow-sm group"
                >
                  <Layers className="w-6 h-6 group-hover:rotate-12 transition-transform text-zinc-400" />
                  Planos
@@ -252,12 +252,12 @@ export function Login() {
           className="w-full max-w-sm py-12 lg:py-0"
         >
           <div className="mb-8">
-            <h2 className="text-[28px] lg:text-[32px] font-black mb-2 text-zinc-900 uppercase italic">
+            <h2 className="heading-2 mb-2 text-zinc-900">
               <EditableText tKey={isLogin ? 'welcome_back' : 'create_account'} />
             </h2>
             <EditableText 
               tKey={isLogin ? 'login_desc' : 'register_desc'} 
-              className="text-text-secondary font-bold text-[10px] uppercase tracking-[0.2em] block" 
+              className="heading-caps block" 
             />
           </div>
 
@@ -277,7 +277,7 @@ export function Login() {
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     required
-                    className="form-input !px-4 !py-3 !bg-[#f1f3f5] !border-transparent !rounded-xl !text-sm !font-medium !text-black"
+                    className="form-input !bg-[#f1f3f5] !text-black !border-transparent !text-sm"
                     placeholder="João Silva"
                   />
                 </div>
@@ -291,7 +291,7 @@ export function Login() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                className="form-input !px-4 !py-3 !bg-[#f1f3f5] !border-transparent !rounded-xl !text-sm !font-medium !text-black"
+                className="form-input !bg-[#f1f3f5] !text-black !border-transparent !text-sm"
                 placeholder="nome@empresa.com"
               />
             </div>
@@ -306,14 +306,14 @@ export function Login() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
-                className="form-input !px-4 !py-3 !bg-[#f1f3f5] !border-transparent !rounded-xl !text-sm !font-medium !text-black"
+                className="form-input !bg-[#f1f3f5] !text-black !border-transparent !text-sm"
                 placeholder="••••••••"
               />
             </div>
 
             <button 
               type="submit"
-              className="w-full py-4 bg-black hover:bg-zinc-800 text-white font-black uppercase tracking-widest rounded-2xl transition-all shadow-lg flex items-center justify-center gap-2 group text-xs"
+              className="btn-primary w-full !bg-black !text-white !shadow-lg text-xs"
             >
               {isLogin ? (
                 <>

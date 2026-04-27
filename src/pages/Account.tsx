@@ -57,7 +57,7 @@ export function Account() {
           </button>
           <div>
             <h1 className="text-sm font-black uppercase tracking-widest italic text-white">Minha Conta</h1>
-            <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest">Configuração de Plano e Experiência</p>
+            <p className="heading-caps">Configuração de Plano e Experiência</p>
           </div>
         </div>
         <UserNav />
@@ -67,34 +67,34 @@ export function Account() {
         <div className="flex flex-col md:flex-row gap-12">
           {/* Current Tier Summary */}
           <div className="w-full md:w-80 shrink-0 space-y-8">
-            <div className="bg-zinc-900/50 border border-zinc-800 p-8 rounded-[40px] relative overflow-hidden">
+            <div className="card-premium !bg-zinc-900/50 relative overflow-hidden">
               <div className="absolute top-0 right-0 p-8 opacity-5">
                 <Star size={120} />
               </div>
               
-              <p className="text-[10px] font-black uppercase text-zinc-500 tracking-[0.2em] mb-6">Plano Atual</p>
-              <h2 className="text-[22px] lg:text-3xl font-black italic uppercase tracking-widest text-primary mb-2 leading-none">{user.tier}</h2>
+              <p className="heading-caps mb-6">Plano Atual</p>
+              <h2 className="heading-2 !text-primary mb-2 leading-none">{user.tier}</h2>
               <div className="flex items-center gap-2 mb-8">
                 <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                <span className="text-[10px] font-bold text-zinc-500 uppercase">Faturação Ativa</span>
+                <span className="heading-caps !text-zinc-500">Faturação Ativa</span>
               </div>
 
               <div className="space-y-4 pt-6 border-t border-zinc-800">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-black uppercase text-zinc-500">Tipo Conta</span>
+                  <span className="heading-caps">Tipo Conta</span>
                   <span className="text-xs font-bold italic">{user.user_type}</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-black uppercase text-zinc-500">Membro Desde</span>
+                  <span className="heading-caps">Membro Desde</span>
                   <span className="text-xs font-bold italic">{new Date(user.created_at).toLocaleDateString('pt-PT')}</span>
                 </div>
               </div>
             </div>
 
-            <div className="bg-zinc-900/10 border border-zinc-800 p-8 rounded-[40px] space-y-6">
-              <h3 className="text-xs font-black uppercase tracking-widest italic">Apoio ao Cliente</h3>
+            <div className="card-premium !bg-zinc-900/10 space-y-6">
+              <h3 className="heading-2 !text-xs italic">Apoio ao Cliente</h3>
               <p className="text-[11px] text-zinc-500 leading-relaxed font-bold italic">Precisa de um plano personalizado para a sua empresa ou organização? Contacte o nosso departamento comercial.</p>
-              <button className="w-full py-4 bg-zinc-900 border border-zinc-800 rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-zinc-800 transition-all">
+              <button className="btn-secondary w-full !text-[10px]">
                 Enviar E-mail
               </button>
             </div>
@@ -103,8 +103,8 @@ export function Account() {
           {/* Upgrade Options */}
           <div className="flex-1 space-y-12">
             <div>
-              <h2 className="text-lg lg:text-2xl font-black uppercase italic tracking-widest mb-2 leading-none">Upgrade de Experiência</h2>
-              <p className="text-zinc-500 text-xs font-bold uppercase tracking-widest">Selecione o tier que melhor se adapta à sua cadência de foco.</p>
+              <h2 className="heading-2 !text-white mb-2 leading-none">Upgrade de Experiência</h2>
+              <p className="heading-caps !text-zinc-500">Selecione o tier que melhor se adapta à sua cadência de foco.</p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
@@ -116,8 +116,8 @@ export function Account() {
                 <motion.div 
                   key={tier.id}
                   className={cn(
-                    "p-8 bg-zinc-900/30 border rounded-[48px] relative group transition-all",
-                    tier.slug === user.tier ? "border-primary" : "border-zinc-800 hover:border-zinc-700 hover:scale-[1.02]"
+                    "card-premium !p-8 !bg-zinc-900/30 relative group transition-all",
+                    tier.slug === user.tier ? "!border-primary" : "!border-zinc-800 hover:!border-zinc-700 hover:scale-[1.02]"
                   )}
                 >
                   {tier.slug === user.tier && (
@@ -128,8 +128,8 @@ export function Account() {
 
                   <div className="mb-8 flex justify-between items-start">
                     <div>
-                      <h3 className="text-xl font-black italic uppercase tracking-widest text-white leading-none mb-2">{tier.name}</h3>
-                      <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-tighter italic">{tier.description || 'Foco e consistência absoluta.'}</p>
+                      <h3 className="heading-2 !text-white !text-xl mb-2">{tier.name}</h3>
+                      <p className="heading-caps italic tracking-tight">{tier.description || 'Foco e consistência absoluta.'}</p>
                     </div>
                     <div className="p-4 bg-zinc-950 rounded-3xl border border-zinc-800 shadow-xl group-hover:scale-110 transition-transform">
                       <Zap className={tier.slug === 'PRO' ? 'text-primary' : 'text-zinc-500'} size={24} />
@@ -145,12 +145,7 @@ export function Account() {
 
                   <button 
                     disabled={tier.slug === user.tier}
-                    className={cn(
-                      "w-full py-5 rounded-[24px] font-black uppercase text-[10px] tracking-[0.2em] transition-all flex items-center justify-center gap-2",
-                      tier.slug === user.tier 
-                        ? "bg-zinc-800 text-zinc-500 cursor-not-allowed" 
-                        : "bg-white text-black hover:scale-105 active:scale-95"
-                    )}
+                    className={tier.slug === user.tier ? 'btn-secondary w-full !bg-zinc-800 !text-zinc-500 !text-[10px]' : 'btn-primary w-full !text-[10px]'}
                   >
                     {tier.slug === user.tier ? 'Plano Ativo' : 'Solicitar Upgrade'}
                     {tier.slug !== user.tier && <ArrowRight size={14} />}

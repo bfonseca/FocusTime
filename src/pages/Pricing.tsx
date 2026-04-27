@@ -98,7 +98,7 @@ export const Pricing = () => {
 
       <main className="p-6 lg:p-12 max-w-7xl mx-auto">
         <div className="text-center mb-12">
-          <h2 className="text-[28px] lg:text-6xl font-black uppercase italic tracking-tight mb-4">{t('pricing_hero_title')}</h2>
+          <h2 className="heading-1 !text-center mb-4">{t('pricing_hero_title')}</h2>
           <p className="text-zinc-500 font-medium text-lg lg:text-xl max-w-2xl mx-auto">{t('pricing_hero_subtitle')}</p>
         </div>
 
@@ -234,7 +234,7 @@ export const Pricing = () => {
 const TierCard: React.FC<{ tier: Tier }> = ({ tier }) => {
   const { t } = useI18n();
   return (
-    <div className="p-8 bg-white border border-zinc-100 rounded-3xl group hover:border-black transition-all hover:translate-x-1 shadow-xl shadow-black/5">
+    <div className="card-light group hover:border-black !p-8">
       <div className="flex justify-between items-start mb-6">
         <div 
           className="w-12 h-12 rounded-xl flex items-center justify-center text-white shadow-lg"
@@ -247,7 +247,7 @@ const TierCard: React.FC<{ tier: Tier }> = ({ tier }) => {
           <div className="text-[8px] font-black uppercase text-zinc-400 tracking-widest">{t('pricing_per_month')}</div>
         </div>
       </div>
-      <h4 className="text-2xl font-black uppercase italic tracking-tight mb-2">{tier.name || t('tier_personalized')}</h4>
+      <h4 className="heading-2 !text-2xl mb-2">{tier.name || t('tier_personalized')}</h4>
       <p className="text-zinc-500 text-sm font-medium mb-6 line-clamp-2">{tier.description || t('tier_no_description')}</p>
       
       <div className="space-y-3 mb-8">
@@ -257,7 +257,7 @@ const TierCard: React.FC<{ tier: Tier }> = ({ tier }) => {
          <FeatureItem label={<EditableText tKey="group_control" />} active={tier.has_groups} />
       </div>
 
-      <button className="w-full py-4 bg-zinc-50 group-hover:bg-black text-black group-hover:text-white rounded-2xl font-black uppercase tracking-widest text-xs transition-all flex items-center justify-center gap-2">
+      <button className="btn-primary w-full !bg-zinc-50 group-hover:!bg-black !text-black group-hover:!text-white !py-4">
         {t('pricing_select')} <ArrowRight size={14} />
       </button>
     </div>

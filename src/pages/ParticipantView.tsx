@@ -120,14 +120,14 @@ export function ParticipantView() {
             exit={{ opacity: 0 }}
             className="fixed inset-0 z-[200] bg-white flex flex-col items-center justify-center p-6 lg:p-10 text-center"
           >
-            <div className="w-20 h-20 lg:w-24 lg:h-24 bg-bg-primary rounded-full flex items-center justify-center mb-8 animate-pulse border border-border-subtle">
-              <Play className="w-8 h-8 lg:w-10 lg:h-10 text-black fill-current" />
+            <div className="w-20 h-20 lg:w-24 lg:h-24 bg-bg-primary rounded-full flex items-center justify-center mb-8 animate-pulse border border-border-subtle text-black">
+              <Play className="w-8 h-8 lg:w-10 lg:h-10 fill-current" />
             </div>
-            <h2 className="text-[22px] lg:text-4xl font-black text-black mb-4 uppercase tracking-tight italic">Motor Sensorial iLeve</h2>
+            <h2 className="heading-1 mb-4 text-black !normal-case">Motor Sensorial iLeve</h2>
             <p className="text-text-secondary max-w-sm mb-12 text-sm lg:text-base font-medium">Ativa o som binaural e o feedback tátil de alta fidelidade para esta missão.</p>
             <button 
               onClick={handleAudioGate}
-              className="px-10 py-5 lg:px-12 lg:py-6 bg-black text-white rounded-full font-black uppercase tracking-widest hover:scale-105 transition-transform shadow-2xl shadow-black/10 text-xs lg:text-sm"
+              className="btn-primary !bg-black !text-white !px-12 !py-6 !rounded-full !text-sm"
             >
               Ativar Experiência
             </button>
@@ -164,16 +164,16 @@ export function ParticipantView() {
             <motion.div
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
-              className="bg-[#D1FF00] p-10 rounded-[40px] text-black text-center shadow-2xl relative overflow-hidden"
+              className="card-premium !bg-primary !p-10 !text-black !rounded-[40px] text-center relative overflow-hidden"
             >
               <div className="absolute top-0 right-0 p-4 opacity-10">
                 <Target size={120} />
               </div>
-              <h2 className="text-[28px] lg:text-4xl font-black italic uppercase tracking-tight mb-4">Missão Cumprida!</h2>
+              <h2 className="heading-2 !text-black mb-4">Missão Cumprida!</h2>
               <p className="text-sm font-medium mb-8 max-w-xs mx-auto">Conseguiste manter o foco. Partilha a iLeve com a tua equipa e ganha meses extra de Pro.</p>
               <button 
                 onClick={() => {}}
-                className="w-full bg-black text-white py-4 rounded-2xl font-black uppercase tracking-widest text-xs hover:scale-105 transition-all shadow-xl"
+                className="btn-primary w-full !bg-black !text-white !py-4 shadow-xl"
               >
                 Convidar Equipa
               </button>

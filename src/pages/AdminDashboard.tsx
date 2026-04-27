@@ -307,7 +307,7 @@ export function AdminDashboard() {
             <button 
               onClick={handleSave}
               disabled={isSavingLocal}
-              className="px-8 py-4 bg-white text-black rounded-2xl font-black uppercase text-xs tracking-widest hover:scale-105 transition-all flex items-center gap-2"
+              className="btn-primary !bg-white !text-black !text-xs !shadow-none"
             >
               {isSavingLocal ? <Loader2 className="animate-spin" size={16} /> : <Check size={16} />}
               Concluído
@@ -383,14 +383,14 @@ export function AdminDashboard() {
           <div className="flex gap-4 w-full">
             <button 
               onClick={() => setUserToDelete(null)}
-              className="flex-1 px-6 py-4 rounded-2xl bg-zinc-900 text-zinc-400 font-black uppercase text-[10px] tracking-widest hover:text-white transition-all"
+              className="btn-secondary flex-1 !text-[10px]"
             >
               Cancelar
             </button>
             <button 
               onClick={handleDelete}
               disabled={isDeleting}
-              className="flex-1 px-6 py-4 rounded-2xl bg-red-500 text-white font-black uppercase text-[10px] tracking-widest hover:bg-red-600 transition-all flex items-center justify-center gap-2"
+              className="btn-primary flex-1 !bg-red-500 !text-white !text-[10px] hover:!bg-red-600"
             >
               {isDeleting ? <Loader2 className="animate-spin" size={14} /> : <Trash2 size={14} />}
               Eliminar
@@ -413,7 +413,7 @@ export function AdminDashboard() {
       <aside className="fixed left-0 top-0 bottom-0 w-64 bg-zinc-950 border-r border-zinc-900 flex flex-col z-[105]">
         <div className="p-12">
           <div className="flex items-center gap-3 cursor-pointer" onClick={() => navigate('/')}>
-            <div className="w-10 h-10 bg-white rounded-2xl flex items-center justify-center font-black text-2xl italic tracking-tight">F</div>
+            <div className="w-10 h-10 bg-white rounded-2xl flex items-center justify-center font-black text-2xl italic tracking-tight text-black">F</div>
             <h1 className="font-black text-xl italic tracking-tight leading-none">Focus<br/><span className="text-zinc-500">Time</span></h1>
           </div>
         </div>
@@ -459,7 +459,7 @@ export function AdminDashboard() {
         <header className="fixed top-0 right-0 left-64 h-28 bg-zinc-950/80 backdrop-blur-md border-b border-zinc-900 z-[100] px-12 flex items-center justify-between">
           <div>
             <div className="flex items-center gap-3 mb-1">
-              <h1 className="text-xl font-black uppercase tracking-widest italic text-white leading-none">
+              <h1 className="heading-2 !text-xl text-white">
                 {activeTab === 'overview' && 'Controlo Central'}
                 {activeTab === 'users' && 'Gestão Utilizadores'}
                 {activeTab === 'tiers' && 'Infraestrutura Planos'}
@@ -470,7 +470,7 @@ export function AdminDashboard() {
               </h1>
               <span className="px-2 py-0.5 bg-zinc-900 border border-zinc-800 rounded-md text-[8px] font-black text-primary uppercase">v2.4</span>
             </div>
-            <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-[0.2em]">Sessão Administrativa Segura</p>
+            <p className="heading-caps">Sessão Administrativa Segura</p>
           </div>
 
           <UserNav />

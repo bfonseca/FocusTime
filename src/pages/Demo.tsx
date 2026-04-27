@@ -374,11 +374,11 @@ const IndividualDemo = ({ config, onStop }: { config: SandboxConfig, onStop: any
   return (
     <div className="flex flex-col items-center justify-center min-h-[50vh]">
       <div className="text-center mb-16">
-        <h2 className="text-5xl lg:text-7xl font-black italic uppercase tracking-tight mb-4">{config.name}</h2>
+        <h2 className="heading-1 !text-center mb-4">{config.name}</h2>
         <p className="text-zinc-500 font-medium max-w-2xl mx-auto text-lg">{config.description}</p>
       </div>
       
-      <div className="p-16 bg-white border border-border-subtle rounded-[60px] shadow-2xl shadow-black/5">
+      <div className="card-light !p-16 !rounded-[60px] !shadow-2xl">
         <Timer 
           id="demo-ind"
           name={config.name}
@@ -401,8 +401,8 @@ const GroupDemo = ({ config, onStop, groupConfig }: { config: SandboxConfig, onS
   return (
     <div>
       <div className="mb-16 text-center">
-        <h2 className="text-4xl font-black italic uppercase tracking-tight mb-2">{groupConfig.name} · Grupo</h2>
-        {groupConfig.description && <p className="text-zinc-500 text-xs font-bold uppercase tracking-widest italic mb-4">{groupConfig.description}</p>}
+        <h2 className="heading-2 !text-black mb-2">{groupConfig.name} · Grupo</h2>
+        {groupConfig.description && <p className="heading-caps italic mb-4">{groupConfig.description}</p>}
         <div className="flex items-center justify-center gap-6 mt-4">
           <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-[#D1FF00] bg-black px-4 py-2 rounded-full">
             <Users size={12} />
@@ -416,7 +416,7 @@ const GroupDemo = ({ config, onStop, groupConfig }: { config: SandboxConfig, onS
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-        <div className="p-12 bg-white border border-zinc-100 rounded-[40px] shadow-sm">
+        <div className="card-light !p-12 !rounded-[40px]">
           <Timer 
             id="p1"
             name={`${groupConfig.name} - Alpha`}
@@ -452,8 +452,8 @@ const MissionDemo = ({ config, onStop, missionConfig }: { config: SandboxConfig,
   return (
     <div>
       <div className="mb-16 text-center">
-        <h2 className="text-4xl font-black italic uppercase tracking-tight mb-2">{missionConfig.name} · Missão</h2>
-        {missionConfig.description && <p className="text-zinc-500 text-xs font-bold uppercase tracking-widest italic mb-4">{missionConfig.description}</p>}
+        <h2 className="heading-2 !text-black mb-2">{missionConfig.name} · Missão</h2>
+        {missionConfig.description && <p className="heading-caps italic mb-4">{missionConfig.description}</p>}
         <div className="flex items-center justify-center gap-6 mt-4">
           <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-white bg-black px-4 py-2 rounded-full">
             <Clock size={12} />
@@ -467,7 +467,7 @@ const MissionDemo = ({ config, onStop, missionConfig }: { config: SandboxConfig,
       </div>
 
       <div className="space-y-12">
-        <div className="bg-white border border-zinc-100 rounded-[40px] p-10 shadow-sm">
+        <div className="card-light !p-10 !rounded-[40px]">
            <div className="flex items-center gap-3 mb-10">
               <div className="w-10 h-10 bg-black text-[#D1FF00] rounded-xl flex items-center justify-center">
                 <Target size={20} />
