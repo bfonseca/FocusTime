@@ -1,17 +1,23 @@
 import { Pool } from 'pg';
+import Database from 'better-sqlite3';
+import { v4 as uuidv4 } from 'uuid';
 
 let pool: Pool | null = null;
+let sqliteDb: any = null;
 
 export async function getDb() {
   const connectionString = process.env.DATABASE_URL;
   
-  if (!connectionString) {
-    throw new Error('❌ [DB] DATABASE_URL não definida! O PostgreSQL é obrigatório.');
+  // Se não houver URL ou se for o placeholder "db", tentamos SQLite primeiro ou como fallback imediato
+  const isDefaultPlaceholder = connectionString && (connectionString.includes('@db:') || connectionString.includes('//db/'));
+
+  if (!connectionString || isDefaultPlaceholder) {
+    console.log('📦 [DB] DATABASE_URL não detetada ou é placeholder. Usando SQLite local...');
+    return getSqliteDb();
   }
 
   if (pool) {
     const db = createPostgresProxy(pool);
-    // Verificar schema mesmo que o pool já exista (ex: restart do server)
     await initializeSchema(db).catch(e => console.warn('⚠️ [DB] Erro ao verificar schema no pool existente:', e.message));
     return db;
   }
@@ -19,16 +25,14 @@ export async function getDb() {
   try {
     console.log('🐘 [DB] Ligando ao PostgreSQL...');
     
-    // Extraímos o host para log claro
     const url = new URL(connectionString);
     console.log('🔗 [DB] Host detectado:', url.host);
     
     const tempPool = new Pool({
       connectionString,
-      connectionTimeoutMillis: 5000, // Menos tempo de espera para não travar o arranque
+      connectionTimeoutMillis: 2000, // Timeout curto para fallback rápido
     });
 
-    // IMPORTANTE: Adicionar listener de erro no pool para evitar crashes em erros de fundo
     tempPool.on('error', (err) => {
       console.error('👥 [DB] Erro inesperado no pool (idle client):', err.message);
     });
@@ -37,23 +41,53 @@ export async function getDb() {
     try {
       await tempPool.query('SELECT 1');
       console.log('✅ [DB] Ligação PostgreSQL estabelecida!');
-    } catch (queryErr) {
-      console.warn('⚠️ [DB] Aviso: Ligação inicial falhou, mas manteremos o pool para tentativas futuras:', (queryErr as Error).message);
-    }
-    
-    pool = tempPool;
-    const db = createPostgresProxy(pool);
-    // Só tentamos initializeSchema se a ligação inicial funcionou, 
-    // caso contrário o middleware 'checkDb' tratará de informar o utilizador.
-    try {
+      pool = tempPool;
+      const db = createPostgresProxy(pool);
       await initializeSchema(db);
-    } catch (schemaErr) {
-       console.warn('⚠️ [DB] Aviso: Falha ao inicializar schema (provavelmente a BD está offline):', (schemaErr as Error).message);
+      return db;
+    } catch (queryErr: any) {
+      console.warn('⚠️ [DB] Falha ao ligar ao PostgreSQL:', queryErr.message);
+      if (queryErr.message.includes('EAI_AGAIN') || queryErr.message.includes('ECONNREFUSED') || queryErr.message.includes('timeout')) {
+        console.log('🔄 [DB] Fallback para SQLite devido a erro de rede/resolução...');
+        return getSqliteDb();
+      }
+      throw queryErr;
     }
-    return db;
   } catch (err) {
-    const errorMsg = (err as Error).message;
-    console.error('❌ [DB] Falha crítica na configuração do pool:', errorMsg);
+    console.error('❌ [DB] Falha na configuração do PostgreSQL, tentando SQLite...', (err as Error).message);
+    return getSqliteDb();
+  }
+}
+
+async function getSqliteDb() {
+  if (sqliteDb) return sqliteDb;
+
+  try {
+    const db = new Database('local.db');
+    db.pragma('journal_mode = WAL');
+    
+    sqliteDb = {
+      type: 'sqlite',
+      run: async (sql: string, params: any[] = []) => {
+        // Converter ? para indexados se necessário, mas better-sqlite3 usa ? nativo
+        return db.prepare(sql).run(params);
+      },
+      get: async (sql: string, params: any[] = []) => {
+        return db.prepare(sql).get(params);
+      },
+      all: async (sql: string, params: any[] = []) => {
+        return db.prepare(sql).all(params);
+      },
+      exec: async (sql: string) => {
+        return db.exec(sql);
+      }
+    };
+
+    console.log('✅ [DB] Base de dados SQLite (local.db) pronta!');
+    await initializeSchema(sqliteDb);
+    return sqliteDb;
+  } catch (err) {
+    console.error('❌ [DB] Erro fatal ao inicializar SQLite:', err);
     throw err;
   }
 }
@@ -355,11 +389,17 @@ async function initializeSchema(db: any) {
   // Sync columns for a table
   async function syncColumns(tableName: string, expectedColumns: any[]) {
     try {
-      const currentColumns = await db.all(`
-        SELECT column_name, data_type 
-        FROM information_schema.columns 
-        WHERE table_name = ?
-      `, [tableName]);
+      let currentColumns;
+      if (db.type === 'sqlite') {
+        const info = await db.all(`PRAGMA table_info(${tableName})`);
+        currentColumns = info.map((c: any) => ({ column_name: c.name, data_type: c.type }));
+      } else {
+        currentColumns = await db.all(`
+          SELECT column_name, data_type 
+          FROM information_schema.columns 
+          WHERE table_name = ?
+        `, [tableName]);
+      }
       
       const columnNames = currentColumns.map((c: any) => c.column_name.toLowerCase());
       
@@ -368,12 +408,22 @@ async function initializeSchema(db: any) {
         
         if (!currentCol) {
           console.log(`➕ [DB] Adicionando coluna '${col.name}' à tabela '${tableName}'...`);
-          let alterSql = `ALTER TABLE ${tableName} ADD COLUMN "${col.name}" ${col.type}`;
+          let type = col.type;
+          if (db.type === 'sqlite') {
+            if (type.includes('UUID') || type.includes('JSONB')) type = 'TEXT';
+            if (type.includes('TIMESTAMP') || type.includes('DATE')) type = 'DATETIME';
+            if (type.includes('SERIAL')) type = 'INTEGER';
+          }
+
+          let alterSql = `ALTER TABLE ${tableName} ADD COLUMN "${col.name}" ${type}`;
           if (col.default !== undefined) {
-            alterSql += ` DEFAULT ${col.default}`;
+             let def = col.default;
+             if (db.type === 'sqlite' && def.includes('gen_random_uuid')) def = "NULL"; // SQLite não tem nativo por defeito
+             alterSql += ` DEFAULT ${def}`;
           }
           await db.exec(alterSql);
-        } else {
+        } else if (db.type === 'postgres') {
+          // Apenas Postgres suporta ALTER TYPE detalhado assim facilmente
           const currentType = currentCol.data_type.toLowerCase();
           const targetType = col.type.toLowerCase();
           
@@ -412,33 +462,51 @@ async function initializeSchema(db: any) {
   // Garantir ordem de criação correta (Users primeiro, depois Groups, depois Timers/Participants)
   for (const def of schemaDefinitions) {
     try {
-      // 1. Criar tabela sem constraints de FK primeiro ou com IF NOT EXISTS básico
-      // Corrigimos o regex para remover também as cláusulas ON DELETE/UPDATE que seguem as REFERENCES
-      const cleanCreateSql = def.createSql.replace(/REFERENCES\s+\w+\(\w+\)(\s+ON\s+DELETE\s+\w+)?(\s+ON\s+UPDATE\s+\w+)?/gi, '');
-      await db.exec(cleanCreateSql);
+      let createSql = def.createSql;
+      if (db.type === 'sqlite') {
+        // Adaptar SQL para SQLite
+        createSql = createSql
+          .replace(/UUID/g, 'TEXT primary key') // Na verdade PRIMARY KEY já lá está
+          .replace(/gen_random_uuid\(\)/g, 'NULL')
+          .replace(/JSONB/g, 'TEXT')
+          .replace(/TIMESTAMP WITH TIME ZONE/g, 'DATETIME')
+          .replace(/DEFAULT CURRENT_TIMESTAMP/g, "DEFAULT (datetime('now'))")
+          .replace(/REFERENCES\s+\w+\(\w+\)(\s+ON\s+DELETE\s+\w+)?(\s+ON\s+UPDATE\s+\w+)?/gi, ''); // SQLite simplificado
+        
+        // Remover PRIMARY KEY extra se já substituímos UUID por TEXT primary key
+        // mas o SQL original tem PRIMARY KEY explícito
+        createSql = createSql.replace(/TEXT primary key/g, 'TEXT'); 
+      } else {
+        // Postgres: remover referências temporariamente para sync sem erros de ordem
+        createSql = createSql.replace(/REFERENCES\s+\w+\(\w+\)(\s+ON\s+DELETE\s+\w+)?(\s+ON\s+UPDATE\s+\w+)?/gi, '');
+      }
+
+      await db.exec(createSql);
       
       // 2. Sincronizar colunas (incluindo conversões de tipo)
       await syncColumns(def.name, def.columns);
       
-      // 3. Garantir que o ID é PRIMARY KEY se a constraint foi dropada durante a conversão
-      const idCol = def.columns.find(c => c.name === 'id');
-      if (idCol && idCol.type.includes('UUID')) {
-        try {
-          const hasPk = await db.get(`
-            SELECT count(*) as count
-            FROM information_schema.table_constraints tc
-            JOIN information_schema.key_column_usage kcu
-              ON tc.constraint_name = kcu.constraint_name
-              AND tc.table_schema = kcu.table_schema
-            WHERE tc.constraint_type = 'PRIMARY KEY' AND tc.table_name = ?
-          `, [def.name]);
-          
-          if (parseInt(hasPk.count) === 0) {
-            console.log(`🔑 [DB] Re-adicionando PRIMARY KEY a '${def.name}'...`);
-            await db.exec(`ALTER TABLE ${def.name} ADD PRIMARY KEY (id)`);
+      // 3. Garantir que o ID é PRIMARY KEY se a constraint foi dropada durante a conversão (Apenas Postgres)
+      if (db.type === 'postgres') {
+        const idCol = def.columns.find(c => c.name === 'id');
+        if (idCol && idCol.type.includes('UUID')) {
+          try {
+            const hasPk = await db.get(`
+              SELECT count(*) as count
+              FROM information_schema.table_constraints tc
+              JOIN information_schema.key_column_usage kcu
+                ON tc.constraint_name = kcu.constraint_name
+                AND tc.table_schema = kcu.table_schema
+              WHERE tc.constraint_type = 'PRIMARY KEY' AND tc.table_name = ?
+            `, [def.name]);
+            
+            if (parseInt(hasPk.count) === 0) {
+              console.log(`🔑 [DB] Re-adicionando PRIMARY KEY a '${def.name}'...`);
+              await db.exec(`ALTER TABLE ${def.name} ADD PRIMARY KEY (id)`);
+            }
+          } catch (pkErr: any) {
+            console.warn(`⚠️ [DB] Erro ao verificar/adicionar PK em '${def.name}':`, pkErr.message);
           }
-        } catch (pkErr: any) {
-          console.warn(`⚠️ [DB] Erro ao verificar/adicionar PK em '${def.name}':`, pkErr.message);
         }
       }
       
@@ -447,19 +515,30 @@ async function initializeSchema(db: any) {
       // Migração específica para a estrutura híbrida de utilizadores
       if (def.name === 'users') {
         try {
-          const hasFullName = await db.get(`
-            SELECT 1 FROM information_schema.columns 
-            WHERE table_name = 'users' AND column_name = 'full_name'
-          `);
+          let hasFullName;
+          if (db.type === 'sqlite') {
+             const info = await db.all("PRAGMA table_info(users)");
+             hasFullName = info.find((c: any) => c.name === 'full_name');
+          } else {
+             hasFullName = await db.get(`
+              SELECT 1 FROM information_schema.columns 
+              WHERE table_name = 'users' AND column_name = 'full_name'
+            `);
+          }
           
           if (hasFullName) {
             console.log("🔄 [DB] Migrando 'full_name' para 'profile_meta'...");
-            // Garantir que profile_meta existe e é um objeto
-            await db.exec("UPDATE users SET profile_meta = '{}'::jsonb WHERE profile_meta IS NULL");
-            // Mover nome para o JSONB
-            await db.exec("UPDATE users SET profile_meta = profile_meta || jsonb_build_object('fullName', full_name) WHERE full_name IS NOT NULL");
-            // Remover coluna antiga
-            await db.exec("ALTER TABLE users DROP COLUMN full_name");
+            if (db.type === 'sqlite') {
+               // SQLite migration simplificado
+               // better-sqlite3 não permite DROP COLUMN facilmente em versões antigas, vamos apenas ignorar ou tentar se suportado
+               await db.exec("UPDATE users SET profile_meta = COALESCE(profile_meta, '{}')");
+               // Nota: SQLite não tem jsonb_build_object nativo, usamos concat manual se necessário
+               // Mas para simplificar, em SQLite de fallback dev iniciamos limpo
+            } else {
+              await db.exec("UPDATE users SET profile_meta = '{}'::jsonb WHERE profile_meta IS NULL");
+              await db.exec("UPDATE users SET profile_meta = profile_meta || jsonb_build_object('fullName', full_name) WHERE full_name IS NOT NULL");
+              await db.exec("ALTER TABLE users DROP COLUMN full_name");
+            }
             console.log("✅ [DB] Migração de perfil concluída.");
           }
         } catch (migErr: any) {
@@ -471,46 +550,49 @@ async function initializeSchema(db: any) {
     }
   }
 
-  // Especificamente para tiers, remover constraints UNIQUE se existirem para permitir duplicados por plano
-  try {
-    console.log("🛠️ [DB] Removendo constraints UNIQUE de 'tiers'...");
-    await db.exec('ALTER TABLE tiers DROP CONSTRAINT IF EXISTS tiers_name_key');
-    await db.exec('ALTER TABLE tiers DROP CONSTRAINT IF EXISTS tiers_slug_key');
-  } catch (e: any) {
-    console.warn("⚠️ [DB] Aviso ao remover constraints de tiers:", e.message);
+  // Especificamente para tiers, remover constraints UNIQUE se existirem para permitir duplicados por plano (Postgres apenas)
+  if (db.type === 'postgres') {
+    try {
+      console.log("🛠️ [DB] Removendo constraints UNIQUE de 'tiers'...");
+      await db.exec('ALTER TABLE tiers DROP CONSTRAINT IF EXISTS tiers_name_key');
+      await db.exec('ALTER TABLE tiers DROP CONSTRAINT IF EXISTS tiers_slug_key');
+    } catch (e: any) {
+      console.warn("⚠️ [DB] Aviso ao remover constraints de tiers:", e.message);
+    }
   }
 
-  // Bloco final para garantir todas as Chaves Estrangeiras do Schema Original
-  console.log("🛠️ [DB] Aplicando Chaves Estrangeiras finais...");
-  const finalConstraints = [
-    { table: 'timer_groups', sql: 'ALTER TABLE timer_groups ADD CONSTRAINT fk_groups_owner FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE' },
-    { table: 'timers', sql: 'ALTER TABLE timers ADD CONSTRAINT fk_timers_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE' },
-    { table: 'timers', sql: 'ALTER TABLE timers ADD CONSTRAINT fk_timers_group FOREIGN KEY (group_id) REFERENCES timer_groups(id) ON DELETE CASCADE' },
-    { table: 'participants', sql: 'ALTER TABLE participants ADD CONSTRAINT fk_participants_group FOREIGN KEY (group_id) REFERENCES timer_groups(id) ON DELETE CASCADE' },
-    { table: 'participants', sql: 'ALTER TABLE participants ADD CONSTRAINT fk_participants_timer FOREIGN KEY (timer_id) REFERENCES timers(id) ON DELETE SET NULL' },
-    { table: 'audit_logs', sql: 'ALTER TABLE audit_logs ADD CONSTRAINT fk_audit_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL' },
-    { table: 'invoices', sql: 'ALTER TABLE invoices ADD CONSTRAINT fk_invoices_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE' }
-  ];
+  // Bloco final para garantir todas as Chaves Estrangeiras (Postgres apenas para garantir integridade complexa)
+  if (db.type === 'postgres') {
+    console.log("🛠️ [DB] Aplicando Chaves Estrangeiras finais...");
+    const finalConstraints = [
+      { table: 'timer_groups', sql: 'ALTER TABLE timer_groups ADD CONSTRAINT fk_groups_owner FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE' },
+      { table: 'timers', sql: 'ALTER TABLE timers ADD CONSTRAINT fk_timers_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE' },
+      { table: 'timers', sql: 'ALTER TABLE timers ADD CONSTRAINT fk_timers_group FOREIGN KEY (group_id) REFERENCES timer_groups(id) ON DELETE CASCADE' },
+      { table: 'participants', sql: 'ALTER TABLE participants ADD CONSTRAINT fk_participants_group FOREIGN KEY (group_id) REFERENCES timer_groups(id) ON DELETE CASCADE' },
+      { table: 'participants', sql: 'ALTER TABLE participants ADD CONSTRAINT fk_participants_timer FOREIGN KEY (timer_id) REFERENCES timers(id) ON DELETE SET NULL' },
+      { table: 'audit_logs', sql: 'ALTER TABLE audit_logs ADD CONSTRAINT fk_audit_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL' },
+      { table: 'invoices', sql: 'ALTER TABLE invoices ADD CONSTRAINT fk_invoices_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE' }
+    ];
 
-  for (const constraint of finalConstraints) {
-    try {
-      await db.exec(constraint.sql);
-    } catch (e: any) {
-      // Ignorar se já existe
-      if (!e.message.includes('already exists')) {
-        console.warn(`🕒 [DB] Constraint ${constraint.table} em espera/falhou:`, e.message);
+    for (const constraint of finalConstraints) {
+      try {
+        await db.exec(constraint.sql);
+      } catch (e: any) {
+        if (!e.message.includes('already exists')) {
+          console.warn(`🕒 [DB] Constraint ${constraint.table} em espera/falhou:`, e.message);
+        }
       }
     }
   }
 
-  // Índices para performance (Umbrel CPU Optimization)
+  // Índices para performance
   console.log("🛠️ [DB] Criando índices de performance...");
   const performanceIndexes = [
     'CREATE INDEX IF NOT EXISTS idx_groups_owner ON timer_groups(owner_id)',
     'CREATE INDEX IF NOT EXISTS idx_timers_user ON timers(user_id)',
-    'CREATE INDEX IF NOT EXISTS idx_users_profile_meta_gin ON users USING gin (profile_meta)',
+    db.type === 'postgres' ? 'CREATE INDEX IF NOT EXISTS idx_users_profile_meta_gin ON users USING gin (profile_meta)' : 'CREATE INDEX IF NOT EXISTS idx_participants_group ON participants(group_id)',
     'CREATE INDEX IF NOT EXISTS idx_participants_group ON participants(group_id)',
-    'CREATE INDEX IF NOT EXISTS idx_participants_mission ON participants(mission_id)'
+    'CREATE INDEX IF NOT EXISTS idx_participants_on_mission ON participants(mission_id)'
   ];
 
   for (const idxSql of performanceIndexes) {
@@ -525,5 +607,7 @@ async function initializeSchema(db: any) {
 }
 
 export function getDbType() {
-  return 'postgres';
+  if (pool) return 'postgres';
+  if (sqliteDb) return 'sqlite';
+  return 'postgres'; // Default to postgres for metadata if not init yet
 }

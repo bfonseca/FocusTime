@@ -29,13 +29,17 @@ export const Pricing = () => {
   const navigate = useNavigate();
   const [tiers, setTiers] = useState<Tier[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [viewMode, setViewMode] = useState<'INDIVIDUAL' | 'COMPANY'>('INDIVIDUAL');
   const [compareA, setCompareA] = useState<string | null>(null);
   const [compareB, setCompareB] = useState<string | null>(null);
 
   useEffect(() => {
     fetch('/api/tiers')
-      .then(res => {
-        if (!res.ok) throw new Error('Não foi possível carregar os planos');
+      .then(async res => {
+        if (!res.ok) {
+          const errorData = await res.json().catch(() => ({}));
+          throw new Error(errorData.error || errorData.message || 'Não foi possível carregar os planos');
+        }
         return res.json();
       })
       .then(data => {
@@ -78,9 +82,33 @@ export const Pricing = () => {
       </header>
 
       <main className="p-6 lg:p-12 max-w-7xl mx-auto">
-        <div className="text-center mb-16">
+        <div className="text-center mb-12">
           <h2 className="text-4xl lg:text-6xl font-black uppercase italic tracking-tighter mb-4">Escolhe o teu nível de foco</h2>
           <p className="text-zinc-500 font-medium text-lg lg:text-xl max-w-2xl mx-auto">Desde sessões individuais até operações de missão para empresas globais.</p>
+        </div>
+
+        {/* View Mode Toggle */}
+        <div className="flex justify-center mb-16">
+          <div className="p-1.5 bg-zinc-100 rounded-[24px] border border-zinc-200 flex shadow-inner">
+            <button 
+              onClick={() => setViewMode('INDIVIDUAL')}
+              className={cn(
+                "px-8 py-3 rounded-[18px] text-[10px] font-black uppercase tracking-widest transition-all",
+                viewMode === 'INDIVIDUAL' ? "bg-white text-black shadow-lg" : "text-zinc-400 hover:text-zinc-600"
+              )}
+            >
+              Planos Individuais
+            </button>
+            <button 
+              onClick={() => setViewMode('COMPANY')}
+              className={cn(
+                "px-8 py-3 rounded-[18px] text-[10px] font-black uppercase tracking-widest transition-all",
+                viewMode === 'COMPANY' ? "bg-white text-black shadow-lg" : "text-zinc-400 hover:text-zinc-600"
+              )}
+            >
+              Planos Empresariais
+            </button>
+          </div>
         </div>
 
         {isLoading ? (
@@ -88,38 +116,28 @@ export const Pricing = () => {
             <Loader2 className="animate-spin text-zinc-300" size={48} />
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-24">
-             {/* Individual Section */}
-             <div className="space-y-6">
-                <div className="flex items-center gap-3 px-2">
-                   <User className="text-primary" />
-                   <h3 className="font-black uppercase tracking-widest text-sm">Individual</h3>
+          <div className="overflow-hidden mb-24 min-h-[400px] flex items-center justify-center">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={viewMode}
+                initial={{ x: viewMode === 'INDIVIDUAL' ? -50 : 50, opacity: 0 }}
+                animate={{ x: 0, opacity: 1 }}
+                exit={{ x: viewMode === 'INDIVIDUAL' ? 50 : -50, opacity: 0 }}
+                transition={{ type: "spring", stiffness: 300, damping: 30 }}
+                className="w-full"
+              >
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 justify-center max-w-5xl mx-auto">
+                  {tiers.filter(t => t.account_type === viewMode).map(t => (
+                    <TierCard key={t.id} tier={t} />
+                  ))}
+                  {tiers.filter(t => t.account_type === viewMode).length === 0 && (
+                    <div className="col-span-full p-12 text-center text-zinc-400 text-xs italic">
+                      Nenhum plano {viewMode === 'INDIVIDUAL' ? 'individual' : 'empresarial'} disponível de momento.
+                    </div>
+                  )}
                 </div>
-                <div className="grid grid-cols-1 gap-4">
-                   {tiers.filter(t => t.account_type === 'INDIVIDUAL').map(t => (
-                     <TierCard key={t.id} tier={t} />
-                   ))}
-                   {tiers.filter(t => t.account_type === 'INDIVIDUAL').length === 0 && (
-                     <p className="p-8 text-center text-zinc-400 text-xs italic">Nenhum plano individual disponível de momento.</p>
-                   )}
-                </div>
-             </div>
-
-             {/* Corporate Section */}
-             <div className="space-y-6">
-                <div className="flex items-center gap-3 px-2">
-                   <Building2 className="text-blue-500" />
-                   <h3 className="font-black uppercase tracking-widest text-sm">Empresarial</h3>
-                </div>
-                <div className="grid grid-cols-1 gap-4">
-                   {tiers.filter(t => t.account_type === 'COMPANY').map(t => (
-                     <TierCard key={t.id} tier={t} />
-                   ))}
-                   {tiers.filter(t => t.account_type === 'COMPANY').length === 0 && (
-                     <p className="p-8 text-center text-zinc-400 text-xs italic">Nenhum plano empresarial disponível de momento.</p>
-                   )}
-                </div>
-             </div>
+              </motion.div>
+            </AnimatePresence>
           </div>
         )}
 
@@ -135,17 +153,17 @@ export const Pricing = () => {
                  <select 
                    value={compareA || ''} 
                    onChange={(e) => setCompareA(e.target.value)}
-                   className="flex-1 md:w-48 bg-bg-primary border border-border-subtle rounded-xl px-4 py-3 text-xs font-bold font-mono outline-none"
+                   className="flex-1 md:w-48 bg-zinc-50 border border-zinc-200 rounded-xl px-4 py-3 text-[10px] font-black uppercase tracking-widest outline-none appearance-none cursor-pointer hover:bg-zinc-100 transition-colors"
                  >
-                   {tiers.map(t => <option key={t.id} value={t.slug}>{t.name}</option>)}
+                   {tiers.map(t => <option key={t.id} value={t.slug}>{t.slug}</option>)}
                  </select>
                  <span className="font-black text-xs text-zinc-300 italic">VS</span>
                  <select 
                    value={compareB || ''} 
                    onChange={(e) => setCompareB(e.target.value)}
-                   className="flex-1 md:w-48 bg-bg-primary border border-border-subtle rounded-xl px-4 py-3 text-xs font-bold font-mono outline-none"
+                   className="flex-1 md:w-48 bg-zinc-50 border border-zinc-200 rounded-xl px-4 py-3 text-[10px] font-black uppercase tracking-widest outline-none appearance-none cursor-pointer hover:bg-zinc-100 transition-colors"
                  >
-                   {tiers.map(t => <option key={t.id} value={t.slug}>{t.name}</option>)}
+                   {tiers.map(t => <option key={t.id} value={t.slug}>{t.slug}</option>)}
                  </select>
               </div>
            </div>

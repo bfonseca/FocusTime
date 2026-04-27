@@ -133,7 +133,8 @@ async function startServer() {
           ]
         );
         // Maintenance: Remove data older than 60 days
-        await db.run("DELETE FROM system_metrics_history WHERE created_at < NOW() - INTERVAL '60 days'");
+        const sixtyDaysAgo = getDbType() === 'postgres' ? "NOW() - INTERVAL '60 days'" : "datetime('now', '-60 days')";
+        await db.run(`DELETE FROM system_metrics_history WHERE created_at < ${sixtyDaysAgo}`);
       } catch (error: any) {
         // Silently handle transient connection errors in background job to avoid log spamming
         if (error.message && (error.message.includes('EAI_AGAIN') || error.message.includes('ECONNREFUSED'))) {
@@ -375,10 +376,15 @@ async function startServer() {
       const dbLatency = Date.now() - dbStart;
 
       // Usage Metrics
+      const hourAgo = getDbType() === 'postgres' ? "NOW() - INTERVAL '1 hour'" : "datetime('now', '-1 hour')";
+      const filterActive = getDbType() === 'postgres' 
+        ? `COUNT(*) FILTER (WHERE updated_at > ${hourAgo})`
+        : `SUM(CASE WHEN updated_at > ${hourAgo} THEN 1 ELSE 0 END)`;
+
       const individuals = await db.get(`
         SELECT 
           COUNT(*) as registered,
-          COUNT(*) FILTER (WHERE updated_at > NOW() - INTERVAL '1 hour') as active_sessions,
+          ${filterActive} as active_sessions,
           (SELECT COUNT(*) FROM timers t JOIN users u ON t.user_id = u.id WHERE u.user_type = 'INDIVIDUAL' AND t.status = 'RUNNING') as active_timers
         FROM users WHERE user_type = 'INDIVIDUAL'
       `);
@@ -386,17 +392,21 @@ async function startServer() {
       const companies = await db.get(`
         SELECT 
           COUNT(*) as registered,
-          COUNT(*) FILTER (WHERE updated_at > NOW() - INTERVAL '1 hour') as active_sessions,
+          ${filterActive} as active_sessions,
           (SELECT COUNT(*) FROM timers t JOIN users u ON t.user_id = u.id WHERE (u.user_type = 'PRO' OR u.user_type = 'BUSINESS') AND t.status = 'RUNNING' AND t.id NOT IN (SELECT timer_id FROM participants WHERE timer_id IS NOT NULL)) as active_solo_timers,
           (SELECT COUNT(*) FROM timer_groups WHERE mission_id IS NULL) as active_solo_groups,
           (SELECT COUNT(*) FROM participants p JOIN timer_groups g ON p.group_id = g.id WHERE g.mission_id IS NULL) as active_solo_participants
         FROM users WHERE user_type IN ('PRO', 'BUSINESS', 'EMPRESA')
       `);
 
+      const filterActiveMissions = getDbType() === 'postgres'
+        ? "COUNT(*) FILTER (WHERE status = 'ACTIVE')"
+        : "SUM(CASE WHEN status = 'ACTIVE' THEN 1 ELSE 0 END)";
+
       const missions = await db.get(`
         SELECT 
           COUNT(*) as created,
-          COUNT(*) FILTER (WHERE status = 'ACTIVE') as active,
+          ${filterActiveMissions} as active,
           (SELECT COUNT(*) FROM timer_groups WHERE mission_id IS NOT NULL) as groups_in_missions,
           (SELECT COUNT(*) FROM participants WHERE mission_id IS NOT NULL) as participants_in_missions
         FROM missions WHERE status != 'DELETED'
@@ -447,7 +457,8 @@ async function startServer() {
           ]
         );
         // Maintenance: Remove data older than 60 days
-        await db.run("DELETE FROM system_metrics_history WHERE created_at < NOW() - INTERVAL '60 days'");
+        const sixtyDaysAgoStatus = getDbType() === 'postgres' ? "NOW() - INTERVAL '60 days'" : "datetime('now', '-60 days')";
+        await db.run(`DELETE FROM system_metrics_history WHERE created_at < ${sixtyDaysAgoStatus}`);
       } catch (e) {
         console.error("Erro ao persistir histórico de métricas:", e);
       }
@@ -532,15 +543,128 @@ async function startServer() {
 
   apiRouter.get("/admin/system-metrics/history", async (req, res) => {
     try {
+      const threeWeeksAgo = getDbType() === 'postgres' ? "NOW() - INTERVAL '3 weeks'" : "datetime('now', '-21 days')";
       const history = await db.all(`
         SELECT metric_key as key, metric_value as value, created_at as time
         FROM system_metrics_history 
-        WHERE created_at >= NOW() - INTERVAL '3 weeks'
+        WHERE created_at >= ${threeWeeksAgo}
         ORDER BY created_at ASC
       `);
       res.json(history);
     } catch (error) {
       res.status(500).json({ error: "Erro ao obter histórico" });
+    }
+  });
+
+  // --- Google OAuth ---
+  const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID;
+  const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET;
+
+  apiRouter.get("/auth/google/url", (req, res) => {
+    if (!GOOGLE_CLIENT_ID) {
+      return res.status(500).json({ error: "Google OAuth não configurado no servidor (GOOGLE_CLIENT_ID em falta)" });
+    }
+
+    const rootUrl = "https://accounts.google.com/o/oauth2/v2/auth";
+    const options = {
+      redirect_uri: `${process.env.APP_URL || "http://localhost:3000"}/auth/google/callback`,
+      client_id: GOOGLE_CLIENT_ID,
+      access_type: "offline",
+      response_type: "code",
+      prompt: "consent",
+      scope: [
+        "https://www.googleapis.com/auth/userinfo.profile",
+        "https://www.googleapis.com/auth/userinfo.email",
+      ].join(" "),
+    };
+
+    const qs = new URLSearchParams(options);
+    res.json({ url: `${rootUrl}?${qs.toString()}` });
+  });
+
+  // Dedicated route for the callback (outside apiRouter for popup cleanup)
+  app.get("/auth/google/callback", async (req, res) => {
+    const { code } = req.query;
+    if (!code) return res.send("Código de autorização em falta.");
+
+    try {
+      // 1. Exchange code for tokens
+      const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+          code: code as string,
+          client_id: GOOGLE_CLIENT_ID!,
+          client_secret: GOOGLE_CLIENT_SECRET!,
+          redirect_uri: `${process.env.APP_URL || "http://localhost:3000"}/auth/google/callback`,
+          grant_type: "authorization_code",
+        }),
+      });
+
+      const tokens = await tokenResponse.json();
+      if (tokens.error) throw new Error(tokens.error_description || tokens.error);
+
+      // 2. Get user info
+      const userResponse = await fetch(`https://www.googleapis.com/oauth2/v1/userinfo?alt=json&access_token=${tokens.access_token}`);
+      const googleUser = await userResponse.json();
+
+      if (!db) throw new Error("Base de dados não disponível.");
+
+      // 3. Find or Create User
+      let user = await db.get("SELECT * FROM users WHERE google_id = ? OR email = ?", [googleUser.id, googleUser.email]);
+      
+      if (!user) {
+        const userId = uuidv4();
+        const profileMeta = { ...DEFAULT_PROFILE_META, fullName: googleUser.name, avatarUrl: googleUser.picture };
+        await db.run(
+          "INSERT INTO users (id, email, google_id, profile_meta) VALUES (?, ?, ?, ?)",
+          [userId, googleUser.email, googleUser.id, JSON.stringify(profileMeta)]
+        );
+        user = await db.get("SELECT * FROM users WHERE id = ?", [userId]);
+      } else if (!user.google_id) {
+        // Link existing account
+        await db.run("UPDATE users SET google_id = ? WHERE id = ?", [googleUser.id, user.id]);
+      }
+
+      const profile = mergeProfile(user.profile_meta);
+      const token = jwt.sign(
+        { id: user.id, email: user.email, role: user.role, tier: user.tier, userType: user.user_type },
+        JWT_SECRET,
+        { expiresIn: "24h" }
+      );
+
+      const userData = JSON.stringify({
+        token,
+        user: {
+          id: user.id,
+          email: user.email,
+          fullName: profile.fullName,
+          profile_meta: profile,
+          role: user.role,
+          tier: user.tier,
+          userType: user.user_type
+        }
+      });
+
+      // 4. Send success message to parent window and close
+      res.send(`
+        <html>
+          <body>
+            <script>
+              if (window.opener) {
+                window.opener.postMessage({ type: 'OAUTH_AUTH_SUCCESS', data: ${userData} }, '*');
+                window.close();
+              } else {
+                window.location.href = '/';
+              }
+            </script>
+            <p>Autenticação Google bem-sucedida! A fechar janela...</p>
+          </body>
+        </html>
+      `);
+    } catch (error: any) {
+      console.error("Google OAuth error:", error.message);
+      res.status(500).send(`Erro na autenticação: ${error.message}`);
     }
   });
 
@@ -599,10 +723,38 @@ async function startServer() {
   // Administration endpoints for Tiers
   apiRouter.get("/tiers", async (req, res) => {
     try {
-      const tiers = await db.all("SELECT * FROM tiers WHERE is_active = TRUE ORDER BY price ASC");
+      console.log("🔍 [TIERS] Fetching active tiers...");
+      if (!db) throw new Error("Database not initialized");
+      
+      const tiers = await db.all("SELECT * FROM tiers WHERE is_active = TRUE OR is_active IS NULL ORDER BY price ASC");
+      
+      if (tiers.length === 0) {
+        console.log("⚠️ [TIERS] No tiers found. Bootstrapping defaults...");
+        // Auto-bootstrap common tiers if empty
+        const defaultTiers = [
+          { name: 'Gratuito', slug: 'FREE', desc: 'Essencial para foco individual.', price: 0, type: 'INDIVIDUAL', limit: 3, mins: false, groups: false },
+          { name: 'Profissional', slug: 'PRO', desc: 'Para quem leva a produtividade a sério.', price: 9.99, type: 'INDIVIDUAL', limit: 20, mins: true, groups: true },
+          { name: 'Equipa', slug: 'TEAM', desc: 'Sincronização total para pequenas equipas.', price: 29.99, type: 'COMPANY', limit: 50, mins: true, groups: true },
+          { name: 'Empresarial', slug: 'ENTERPRISE', desc: 'Controlo total e métricas avançadas.', price: 99.99, type: 'COMPANY', limit: 0, mins: true, groups: true }
+        ];
+
+        for (const t of defaultTiers) {
+          const id = uuidv4();
+          await db.run(
+            `INSERT INTO tiers (id, name, slug, description, price, account_type, timer_limit, has_missions, has_groups, is_active) 
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, TRUE)`,
+            [id, t.name, t.slug, t.desc, t.price, t.type, t.limit, t.mins, t.groups]
+          );
+        }
+        
+        const newTiers = await db.all("SELECT * FROM tiers WHERE is_active = TRUE ORDER BY price ASC");
+        return res.json(newTiers);
+      }
+
       res.json(tiers);
-    } catch (error) {
-      res.status(500).json({ error: "Erro ao listar tiers" });
+    } catch (error: any) {
+      console.error("❌ [TIERS] Error fetching tiers:", error.message);
+      res.status(500).json({ error: "Erro ao listar tiers", details: error.message });
     }
   });
 

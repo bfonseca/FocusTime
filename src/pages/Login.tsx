@@ -18,6 +18,55 @@ export function Login() {
   const navigate = useNavigate();
   const { t, language, setLanguage } = useI18n();
 
+  const handleGoogleLogin = async () => {
+    try {
+      const response = await fetch('/api/auth/google/url');
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.error || 'Não foi possível obter URL de autenticação');
+      }
+      const { url } = await response.json();
+
+      const width = 600;
+      const height = 700;
+      const left = window.screenX + (window.outerWidth - width) / 2;
+      const top = window.screenY + (window.outerHeight - height) / 2;
+      
+      const popup = window.open(
+        url,
+        'google_oauth_popup',
+        `width=${width},height=${height},left=${left},top=${top}`
+      );
+
+      if (!popup) {
+        setError('O popup foi bloqueado pelo navegador. Por favor, permita popups.');
+      }
+    } catch (err: any) {
+      setError(err.message);
+    }
+  };
+
+  React.useEffect(() => {
+    const handleMessage = (event: MessageEvent) => {
+      // Validar origem do AI Studio ou localhost
+      const origin = event.origin;
+      if (!origin.endsWith('.run.app') && !origin.includes('localhost')) return;
+
+      if (event.data?.type === 'OAUTH_AUTH_SUCCESS') {
+        const { token, user } = event.data.data;
+        login(token, user);
+        if (user.role === 'SUPERADMIN' || user.role === 'ADMIN') {
+          navigate('/admin-panel');
+        } else {
+          navigate('/dashboard');
+        }
+      }
+    };
+
+    window.addEventListener('message', handleMessage);
+    return () => window.removeEventListener('message', handleMessage);
+  }, [login, navigate]);
+
   React.useEffect(() => {
     if (token && user) {
       if (user.role === 'SUPERADMIN' || user.role === 'ADMIN') {
@@ -250,7 +299,11 @@ export function Login() {
           </div>
 
           <div className="mt-8">
-            <button className="w-full flex items-center justify-center gap-3 py-4 bg-white border border-border-subtle rounded-xl hover:bg-bg-primary hover:border-zinc-300 transition-all font-black uppercase tracking-widest text-[10px] shadow-sm group text-black">
+            <button 
+              type="button"
+              onClick={handleGoogleLogin}
+              className="w-full flex items-center justify-center gap-3 py-4 bg-white border border-border-subtle rounded-xl hover:bg-bg-primary hover:border-zinc-300 transition-all font-black uppercase tracking-widest text-[10px] shadow-sm group text-black"
+            >
                <Chrome size={18} className="transition-transform group-hover:scale-110" /> Google
             </button>
           </div>
