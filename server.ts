@@ -561,13 +561,20 @@ async function startServer() {
   const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET;
 
   apiRouter.get("/auth/google/url", (req, res) => {
+    console.log("🔒 [OAUTH] Generating Google Auth URL...");
     if (!GOOGLE_CLIENT_ID) {
+      console.error("❌ [OAUTH] GOOGLE_CLIENT_ID is missing in environment variables");
       return res.status(500).json({ error: "Google OAuth não configurado no servidor (GOOGLE_CLIENT_ID em falta)" });
     }
 
+    const host = process.env.APP_URL || `${req.protocol}://${req.get('host')}`;
+    const redirect_uri = `${host}/auth/google/callback`;
+    
+    console.log("🔗 [OAUTH] Redirect URI planned:", redirect_uri);
+
     const rootUrl = "https://accounts.google.com/o/oauth2/v2/auth";
     const options = {
-      redirect_uri: `${process.env.APP_URL || "http://localhost:3000"}/auth/google/callback`,
+      redirect_uri,
       client_id: GOOGLE_CLIENT_ID,
       access_type: "offline",
       response_type: "code",
@@ -584,10 +591,22 @@ async function startServer() {
 
   // Dedicated route for the callback (outside apiRouter for popup cleanup)
   app.get("/auth/google/callback", async (req, res) => {
-    const { code } = req.query;
+    const { code, error } = req.query;
+    console.log("📬 [OAUTH] Google Callback received. Code present:", !!code);
+
+    if (error) {
+      console.error("❌ [OAUTH] Google returned an error:", error);
+      return res.status(500).send(`Erro da Google: ${error}`);
+    }
+
     if (!code) return res.send("Código de autorização em falta.");
 
     try {
+      const host = process.env.APP_URL || `${req.protocol}://${req.get('host')}`;
+      const redirect_uri = `${host}/auth/google/callback`;
+
+      console.log("🔄 [OAUTH] Exchanging code for tokens. Using redirect_uri:", redirect_uri);
+
       // 1. Exchange code for tokens
       const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
         method: "POST",
@@ -596,13 +615,18 @@ async function startServer() {
           code: code as string,
           client_id: GOOGLE_CLIENT_ID!,
           client_secret: GOOGLE_CLIENT_SECRET!,
-          redirect_uri: `${process.env.APP_URL || "http://localhost:3000"}/auth/google/callback`,
+          redirect_uri,
           grant_type: "authorization_code",
         }),
       });
 
       const tokens = await tokenResponse.json();
-      if (tokens.error) throw new Error(tokens.error_description || tokens.error);
+      if (tokens.error) {
+        console.error("❌ [OAUTH] Token exchange error:", tokens.error, tokens.error_description);
+        return res.status(401).send(`Erro na troca de tokens: ${tokens.error_description || tokens.error}`);
+      }
+
+      console.log("✅ [OAUTH] Tokens received. Fetching user info...");
 
       // 2. Get user info
       const userResponse = await fetch(`https://www.googleapis.com/oauth2/v1/userinfo?alt=json&access_token=${tokens.access_token}`);
@@ -611,9 +635,11 @@ async function startServer() {
       if (!db) throw new Error("Base de dados não disponível.");
 
       // 3. Find or Create User
+      console.log("👤 [OAUTH] Google User identified:", googleUser.email);
       let user = await db.get("SELECT * FROM users WHERE google_id = ? OR email = ?", [googleUser.id, googleUser.email]);
       
       if (!user) {
+        console.log("🆕 [OAUTH] Creating new user for:", googleUser.email);
         const userId = uuidv4();
         const profileMeta = { ...DEFAULT_PROFILE_META, fullName: googleUser.name, avatarUrl: googleUser.picture };
         await db.run(
@@ -622,7 +648,7 @@ async function startServer() {
         );
         user = await db.get("SELECT * FROM users WHERE id = ?", [userId]);
       } else if (!user.google_id) {
-        // Link existing account
+        console.log("🔗 [OAUTH] Linking Google ID to existing account:", googleUser.email);
         await db.run("UPDATE users SET google_id = ? WHERE id = ?", [googleUser.id, user.id]);
       }
 
@@ -633,7 +659,7 @@ async function startServer() {
         { expiresIn: "24h" }
       );
 
-      const userData = JSON.stringify({
+      const authData = {
         token,
         user: {
           id: user.id,
@@ -644,27 +670,38 @@ async function startServer() {
           tier: user.tier,
           userType: user.user_type
         }
-      });
+      };
+
+      console.log("🚀 [OAUTH] Success. Sending message to opener.");
 
       // 4. Send success message to parent window and close
       res.send(`
         <html>
           <body>
             <script>
-              if (window.opener) {
-                window.opener.postMessage({ type: 'OAUTH_AUTH_SUCCESS', data: ${userData} }, '*');
-                window.close();
-              } else {
-                window.location.href = '/';
-              }
+              (function() {
+                const data = ${JSON.stringify(authData)};
+                if (window.opener) {
+                  window.opener.postMessage({ type: 'OAUTH_AUTH_SUCCESS', data: data }, '*');
+                  setTimeout(() => window.close(), 100);
+                } else {
+                  console.error('Window opener not found');
+                  // Fallback: storage
+                  localStorage.setItem('focustime_auth_direct', JSON.stringify(data));
+                  window.location.href = '/dashboard';
+                }
+              })();
             </script>
-            <p>Autenticação Google bem-sucedida! A fechar janela...</p>
+            <div style="font-family: sans-serif; text-align: center; padding-top: 50px;">
+              <h2>Autenticação Google bem-sucedida!</h2>
+              <p>Esta janela será fechada automaticamente...</p>
+            </div>
           </body>
         </html>
       `);
     } catch (error: any) {
-      console.error("Google OAuth error:", error.message);
-      res.status(500).send(`Erro na autenticação: ${error.message}`);
+      console.error("🚨 [OAUTH] Fatal error in callback:", error.message);
+      res.status(500).send(`Erro crítico na autenticação: ${error.message}`);
     }
   });
 

@@ -48,13 +48,18 @@ export function Login() {
 
   React.useEffect(() => {
     const handleMessage = (event: MessageEvent) => {
-      // Validar origem do AI Studio ou localhost
+      // Validar origem do AI Studio ou localhost ou o domínio de produção
       const origin = event.origin;
-      if (!origin.endsWith('.run.app') && !origin.includes('localhost')) return;
+      const whiteList = ['.run.app', 'localhost', 'focustime.ileve.com.pt'];
+      const isAuthorized = whiteList.some(domain => origin.includes(domain) || origin.endsWith(domain));
+      
+      if (!isAuthorized) return;
 
       if (event.data?.type === 'OAUTH_AUTH_SUCCESS') {
+        console.log("✅ [LOGIN] Google OAuth success signal received.");
         const { token, user } = event.data.data;
         login(token, user);
+        
         if (user.role === 'SUPERADMIN' || user.role === 'ADMIN') {
           navigate('/admin-panel');
         } else {
@@ -63,8 +68,32 @@ export function Login() {
       }
     };
 
+    // Polling fallback para casos onde postMessage falha entre domínios
+    const pollInterval = setInterval(() => {
+      const authDataRaw = localStorage.getItem('focustime_auth_direct');
+      if (authDataRaw) {
+        try {
+          console.log("🔄 [LOGIN] Auth data detected in localStorage fallback.");
+          const { token, user } = JSON.parse(authDataRaw);
+          localStorage.removeItem('focustime_auth_direct');
+          login(token, user);
+          
+          if (user.role === 'SUPERADMIN' || user.role === 'ADMIN') {
+            navigate('/admin-panel');
+          } else {
+            navigate('/dashboard');
+          }
+        } catch (e) {
+          console.error("Error parsing fallback auth data", e);
+        }
+      }
+    }, 1000);
+
     window.addEventListener('message', handleMessage);
-    return () => window.removeEventListener('message', handleMessage);
+    return () => {
+      window.removeEventListener('message', handleMessage);
+      clearInterval(pollInterval);
+    };
   }, [login, navigate]);
 
   React.useEffect(() => {
