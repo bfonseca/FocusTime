@@ -14,9 +14,10 @@ interface TimerProps {
   isLarge?: boolean;
   onUpdate?: (data: { id: string, currentTime: number, status: string }) => void;
   readOnly?: boolean;
+  mode?: 'TIMER' | 'STOPWATCH';
 }
 
-export function Timer({ id, name, duration, currentTime: initialTime, status: initialStatus, photoUrl, isLarge = false, onUpdate, readOnly = false }: TimerProps) {
+export function Timer({ id, name, duration, currentTime: initialTime, status: initialStatus, photoUrl, isLarge = false, onUpdate, readOnly = false, mode = 'TIMER' }: TimerProps) {
   const [timeLeft, setTimeLeft] = useState(initialTime);
   const [status, setStatus] = useState(initialStatus);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
@@ -30,23 +31,36 @@ export function Timer({ id, name, duration, currentTime: initialTime, status: in
     if (status === 'RUNNING') {
       intervalRef.current = setInterval(() => {
         setTimeLeft(prev => {
-          if (prev <= 0) {
-            clearInterval(intervalRef.current!);
-            setStatus('STOPPED');
-            onUpdate?.({ id, currentTime: 0, status: 'STOPPED' });
-            
-            // Sensorial Sync Feedback (Vibration)
-            if ('navigator' in window && navigator.vibrate) {
-              navigator.vibrate([200, 100, 200]);
+          if (mode === 'TIMER') {
+            if (prev <= 0) {
+              clearInterval(intervalRef.current!);
+              setStatus('STOPPED');
+              onUpdate?.({ id, currentTime: 0, status: 'STOPPED' });
+              
+              if ('navigator' in window && navigator.vibrate) {
+                navigator.vibrate([200, 100, 200]);
+              }
+              return 0;
             }
-            
-            return 0;
+            const next = prev - 1;
+            if (next % 5 === 0) {
+               onUpdate?.({ id, currentTime: next, status: 'RUNNING' });
+            }
+            return next;
+          } else {
+            // STOPWATCH mode
+            if (prev >= duration && duration > 0) {
+               clearInterval(intervalRef.current!);
+               setStatus('STOPPED');
+               onUpdate?.({ id, currentTime: duration, status: 'STOPPED' });
+               return duration;
+            }
+            const next = prev + 1;
+            if (next % 5 === 0) {
+              onUpdate?.({ id, currentTime: next, status: 'RUNNING' });
+            }
+            return next;
           }
-          const next = prev - 1;
-          if (next % 5 === 0) {
-             onUpdate?.({ id, currentTime: next, status: 'RUNNING' });
-          }
-          return next;
         });
       }, 1000);
     } else {
@@ -55,7 +69,7 @@ export function Timer({ id, name, duration, currentTime: initialTime, status: in
     return () => {
       if (intervalRef.current) clearInterval(intervalRef.current);
     };
-  }, [status, id, onUpdate]);
+  }, [status, id, onUpdate, mode, duration]);
 
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);

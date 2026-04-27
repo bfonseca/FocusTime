@@ -8,6 +8,7 @@ export function MissionsList({ openCreateFromExternal, setOpenCreateFromExternal
   const [missions, setMissions] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [isCreating, setIsCreating] = useState(false);
+  const [editingMission, setEditingMission] = useState<any | null>(null);
 
   useEffect(() => {
     if (openCreateFromExternal) {
@@ -17,12 +18,25 @@ export function MissionsList({ openCreateFromExternal, setOpenCreateFromExternal
 
   const handleClose = () => {
     setIsCreating(false);
+    setEditingMission(null);
     if (setOpenCreateFromExternal) setOpenCreateFromExternal(false);
   };
   const [newMission, setNewMission] = useState({ name: '', description: '', timer_value: 600, password: '' });
   const [createError, setCreateError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
-  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (editingMission) {
+      setNewMission({
+        name: editingMission.name || '',
+        description: editingMission.description || '',
+        timer_value: editingMission.timer_value || 600,
+        password: editingMission.password || ''
+      });
+    } else {
+      setNewMission({ name: '', description: '', timer_value: 600, password: '' });
+    }
+  }, [editingMission]);
 
   useEffect(() => {
     fetchMissions();
@@ -47,8 +61,12 @@ export function MissionsList({ openCreateFromExternal, setOpenCreateFromExternal
     setIsSaving(true);
     setCreateError(null);
     try {
-      const res = await fetch('/api/missions', {
-        method: 'POST',
+      const isEdit = !!editingMission;
+      const url = isEdit ? `/api/missions/${editingMission.id}` : '/api/missions';
+      const method = isEdit ? 'PUT' : 'POST';
+
+      const res = await fetch(url, {
+        method,
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${localStorage.getItem('focustime_token')}`
@@ -56,10 +74,9 @@ export function MissionsList({ openCreateFromExternal, setOpenCreateFromExternal
         body: JSON.stringify(newMission)
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Erro ao criar missão');
+      if (!res.ok) throw new Error(data.error || 'Erro ao processar missão');
       
       handleClose();
-      setNewMission({ name: '', description: '', timer_value: 600, password: '' });
       fetchMissions();
     } catch (err: any) {
       setCreateError(err.message);
@@ -84,7 +101,11 @@ export function MissionsList({ openCreateFromExternal, setOpenCreateFromExternal
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {missions.map((mission) => (
-          <MissionCard key={mission.id} mission={mission} />
+          <MissionCard 
+            key={mission.id} 
+            mission={mission} 
+            onEdit={() => setEditingMission(mission)}
+          />
         ))}
         {missions.length === 0 && (
           <div className="col-span-full p-12 border-2 border-dashed border-zinc-800 rounded-[40px] flex flex-col items-center justify-center text-center opacity-40">
@@ -94,8 +115,8 @@ export function MissionsList({ openCreateFromExternal, setOpenCreateFromExternal
         )}
       </div>
 
-      {/* Create Mission Modal */}
-      {isCreating && (
+      {/* Create/Edit Mission Modal */}
+      {(isCreating || editingMission) && (
         <div className="fixed inset-0 z-[150] flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/90 backdrop-blur-md" onClick={handleClose} />
           <motion.div 
@@ -103,7 +124,9 @@ export function MissionsList({ openCreateFromExternal, setOpenCreateFromExternal
             animate={{ scale: 1, opacity: 1 }}
             className="relative w-full max-w-lg bg-zinc-950 border border-zinc-800 rounded-[40px] p-10 overflow-hidden"
           >
-            <h3 className="text-2xl font-black uppercase italic tracking-tighter mb-2">Protocolo de Missão</h3>
+            <h3 className="text-2xl font-black uppercase italic tracking-tighter mb-2">
+              {editingMission ? 'Editar Protocolo' : 'Novo Protocolo'}
+            </h3>
             <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-8">Definição de Parâmetros de Performance em Massa</p>
 
             {createError && (
@@ -125,14 +148,23 @@ export function MissionsList({ openCreateFromExternal, setOpenCreateFromExternal
                 />
               </div>
               <div className="space-y-2">
+                <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest px-1">Descrição</label>
+                <textarea 
+                  value={newMission.description}
+                  onChange={e => setNewMission({...newMission, description: e.target.value})}
+                  className="w-full px-6 py-4 bg-zinc-900 border border-zinc-800 rounded-[20px] outline-none focus:border-white transition-all text-xs font-bold min-h-[100px] resize-none"
+                  placeholder="Detalhes da operação..."
+                />
+              </div>
+              <div className="space-y-2">
                 <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest px-1">Password de Acesso</label>
                 <input 
-                  required
+                  required={!editingMission}
                   type="password"
                   value={newMission.password}
                   onChange={e => setNewMission({...newMission, password: e.target.value})}
                   className="w-full px-6 py-4 bg-zinc-900 border border-zinc-800 rounded-[20px] outline-none focus:border-white transition-all text-xs font-bold"
-                  placeholder="••••••••"
+                  placeholder={editingMission ? "Deixar em branco para manter atual" : "••••••••"}
                 />
               </div>
               <div className="grid grid-cols-2 gap-4">
@@ -160,7 +192,7 @@ export function MissionsList({ openCreateFromExternal, setOpenCreateFromExternal
                   className="flex-1 py-4 bg-white text-black rounded-[20px] font-black uppercase text-[10px] tracking-widest hover:scale-105 transition-all flex items-center justify-center gap-2"
                 >
                   {isSaving ? <Loader2 className="animate-spin" size={14} /> : <Play size={14} fill="black" />}
-                  Lançar Missão
+                  {editingMission ? 'Guardar Missão' : 'Lançar Missão'}
                 </button>
               </div>
             </form>
@@ -171,7 +203,7 @@ export function MissionsList({ openCreateFromExternal, setOpenCreateFromExternal
   );
 }
 
-const MissionCard: React.FC<{ mission: any }> = ({ mission }) => {
+const MissionCard: React.FC<{ mission: any, onEdit: () => void }> = ({ mission, onEdit }) => {
   const navigate = useNavigate();
   return (
     <motion.div 
@@ -182,8 +214,16 @@ const MissionCard: React.FC<{ mission: any }> = ({ mission }) => {
         <div className="w-12 h-12 bg-zinc-50 rounded-2xl flex items-center justify-center text-black">
           <Target size={24} />
         </div>
-        <div className="bg-emerald-50 text-emerald-600 text-[10px] font-black uppercase tracking-widest px-2 py-1 rounded-md">
-          {mission.status}
+        <div className="flex gap-2">
+          <button 
+            onClick={(e) => { e.stopPropagation(); onEdit(); }}
+            className="w-8 h-8 bg-zinc-100 rounded-lg flex items-center justify-center hover:bg-zinc-200 transition-colors"
+          >
+            <ChevronRight size={14} className="rotate-90 md:rotate-0" />
+          </button>
+          <div className="bg-emerald-50 text-emerald-600 text-[10px] font-black uppercase tracking-widest px-2 py-1 rounded-md">
+            {mission.status}
+          </div>
         </div>
       </div>
 
