@@ -38,7 +38,7 @@ export function Dashboard() {
 
         <nav className="flex-1 space-y-1 overflow-x-auto lg:overflow-visible flex lg:flex-col gap-2 lg:gap-1 pb-4 lg:pb-0 scrollbar-hide shrink-0">
           <SidebarItem icon={<LayoutDashboard size={18} />} label={t('sidebar_home')} active />
-          <SidebarItem icon={<Target size={18} />} label="Missões" onClick={() => {}} />
+          <SidebarItem icon={<Target size={18} />} label={t('sidebar_missions')} onClick={() => {}} />
           <SidebarItem icon={<Users size={18} />} label={t('sidebar_groups')} onClick={() => {}} />
           <SidebarItem icon={<BarChart3 size={18} />} label={t('sidebar_reports')} onClick={() => {}} />
           <SidebarItem icon={<ShieldCheck size={18} />} label={t('sidebar_subscription')} onClick={() => {}} />
@@ -47,7 +47,7 @@ export function Dashboard() {
         {/* Gamification Stats in Sidebar */}
         <div className="mt-8 p-6 bg-[#D1FF00] rounded-[32px] text-black">
           <div className="flex flex-col">
-            <span className="text-[10px] font-black uppercase tracking-widest opacity-50 mb-4">Meus Troféus</span>
+            <span className="text-[10px] font-black uppercase tracking-widest opacity-50 mb-4">{t('dash_trophies')}</span>
             <div className="flex gap-2">
               <div className="w-8 h-8 bg-black/5 rounded-lg flex items-center justify-center">🏆</div>
               <div className="w-8 h-8 bg-black/5 rounded-lg flex items-center justify-center">🥇</div>
@@ -62,7 +62,9 @@ export function Dashboard() {
         <header className="fixed top-0 right-0 left-0 lg:left-64 h-24 bg-black/80 backdrop-blur-md border-b border-zinc-900 z-[100] px-6 lg:px-12 flex items-center justify-between">
           <div className="flex items-center gap-6">
             <div>
-              <h1 className="text-lg lg:text-xl font-black tracking-tighter text-white italic leading-tight">Olá, {user?.fullName || 'Utilizador'}</h1>
+              <h1 className="text-lg lg:text-xl font-black tracking-tighter text-white italic leading-tight">
+                {t('dash_welcome', { name: user?.fullName || t('user_default') })}
+              </h1>
               <p className="text-[9px] lg:text-[10px] text-zinc-500 font-bold uppercase tracking-[0.2em]">{t('dash_subtitle')}</p>
             </div>
           </div>
@@ -73,7 +75,7 @@ export function Dashboard() {
                 className="flex items-center gap-3 bg-white hover:bg-zinc-200 text-black px-6 py-3 rounded-2xl font-black uppercase tracking-widest transition-all active:scale-95 text-[10px]"
               >
                 <Plus size={16} />
-                Nova Missão
+                {t('dash_new_mission')}
               </button>
             </div>
 
@@ -93,10 +95,10 @@ export function Dashboard() {
         </div>
 
         <div className="mt-16">
-          <h2 className="text-xl font-black uppercase italic tracking-widest mb-8">Outros Grupos</h2>
+          <h2 className="text-xl font-black uppercase italic tracking-widest mb-8">{t('dash_other_groups')}</h2>
           <div className="p-12 border-2 border-dashed border-zinc-900 rounded-[40px] flex flex-col items-center justify-center text-center opacity-40">
              <Users size={48} className="mb-4 text-zinc-700" />
-             <p className="font-black uppercase tracking-widest text-xs text-zinc-500 italic">Nenhum Grupo Individual Ativo</p>
+             <p className="font-black uppercase tracking-widest text-xs text-zinc-500 italic">{t('dash_no_individual_groups')}</p>
           </div>
         </div>
       </main>

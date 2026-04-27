@@ -14,6 +14,9 @@ import { v4 as uuidv4 } from "uuid";
 import { UserTier, UserType, UserRole, TIER_LIMITS } from "./src/types/tiers.js";
 import { getLogs } from "./src/lib/logger.js";
 import dotenv from "dotenv";
+import { INITIAL_TRANSLATIONS } from "./src/constants/initialTranslations.js";
+
+console.log("⚡ [BOOT] Server script starting...");
 
 // Load environment variables
 dotenv.config();
@@ -87,8 +90,57 @@ interface AuthRequest extends express.Request {
   };
 }
 
+async function bootstrapTranslations(db: any) {
+  console.log("🛠️ [BOOTSTRAP] Verificando traduções...");
+  try {
+    const countRes = await db.get("SELECT COUNT(*) as count FROM translations");
+    if (countRes && countRes.count === 0) {
+      console.log("🛠️ [BOOTSTRAP] Tabela de traduções vazia. Populando...");
+      for (const [key, langs] of Object.entries(INITIAL_TRANSLATIONS)) {
+        await db.run(
+          "INSERT INTO translations (id, key, pt, en, fr, es, de) VALUES (?, ?, ?, ?, ?, ?, ?)",
+          [uuidv4(), key, langs.pt || "", langs.en || "", langs.fr || "", langs.es || "", langs.de || ""]
+        );
+      }
+      console.log("🚀 [BOOTSTRAP] Traduções populadas com sucesso.");
+    }
+  } catch (err: any) {
+    console.error("❌ [BOOTSTRAP] Erro ao popular traduções:", err.message);
+  }
+}
+
 async function startServer() {
+  console.log("🚀 [BOOT] startServer() executing...");
   const app = express();
+  
+  // Early logging of all requests to debug
+  app.use((req, res, next) => {
+    if (req.path.includes('/api/translations')) {
+      console.log(`📡 [REQ] ${req.method} ${req.url} - Headers: ${JSON.stringify(req.headers)}`);
+    }
+    next();
+  });
+
+  // Translations - Public and vital for startup - DEFINED FIRST
+  app.get("/api/translations", async (req, res) => {
+    try {
+      if (!db) {
+        return res.json(INITIAL_TRANSLATIONS);
+      }
+      const translations = await db.all("SELECT * FROM translations ORDER BY key ASC");
+      if (!translations || translations.length === 0) {
+        return res.json(INITIAL_TRANSLATIONS);
+      }
+      const formatted: Record<string, any> = {};
+      translations.forEach((t: any) => {
+        formatted[t.key] = { pt: t.pt, en: t.en, fr: t.fr, es: t.es, de: t.de };
+      });
+      res.json(formatted);
+    } catch (error: any) {
+      res.json(INITIAL_TRANSLATIONS);
+    }
+  });
+
   const httpServer = createServer(app);
   const io = new Server(httpServer, {
     cors: {
@@ -107,6 +159,7 @@ async function startServer() {
       db = await getDb();
       if (db) {
         await bootstrapSuperAdmin(db);
+        await bootstrapTranslations(db);
         console.log("✅ [SYSTEM] Database ready and SuperAdmin checked.");
       } else {
         throw new Error("Database proxy returned null");
@@ -279,6 +332,12 @@ async function startServer() {
 
   // --- API Routes ---
   const apiRouter = express.Router();
+  
+  apiRouter.use((req, res, next) => {
+    console.log(`📡 [API] ${req.method} ${req.path}`);
+    next();
+  });
+
   apiRouter.use(checkDb);
   
   // Apply modification restriction to all mutating routes except bypasses
@@ -711,7 +770,60 @@ async function startServer() {
     }
   });
 
-  // Auth: Register
+  // --- Translation Management ---
+  apiRouter.put("/translations/:key", async (req, res) => {
+    // Only admins can change translations
+    const user = (req as AuthRequest).user;
+    if (!user || (user.role !== 'SUPERADMIN' && user.role !== 'ADMIN')) {
+      return res.status(403).json({ error: "Acesso negado" });
+    }
+
+    const { key } = req.params;
+    const { pt, en, fr, es, de } = req.body;
+
+    try {
+      await db.run(
+        "UPDATE translations SET pt = ?, en = ?, fr = ?, es = ?, de = ?, updated_at = CURRENT_TIMESTAMP WHERE key = ?",
+        [pt, en, fr, es, de, key]
+      );
+      res.json({ success: true });
+    } catch (error: any) {
+      res.status(500).json({ error: "Erro ao atualizar tradução" });
+    }
+  });
+
+  apiRouter.post("/translations", async (req, res) => {
+    const user = (req as AuthRequest).user;
+    if (!user || (user.role !== 'SUPERADMIN' && user.role !== 'ADMIN')) {
+      return res.status(403).json({ error: "Acesso negado" });
+    }
+
+    const { key, pt, en, fr, es, de } = req.body;
+    try {
+      await db.run(
+        "INSERT INTO translations (id, key, pt, en, fr, es, de) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        [uuidv4(), key, pt, en, fr, es, de]
+      );
+      res.json({ success: true });
+    } catch (error: any) {
+      res.status(500).json({ error: "Erro ao criar tradução" });
+    }
+  });
+
+  apiRouter.delete("/translations/:key", async (req, res) => {
+    const user = (req as AuthRequest).user;
+    if (!user || (user.role !== 'SUPERADMIN' && user.role !== 'ADMIN')) {
+      return res.status(403).json({ error: "Acesso negado" });
+    }
+
+    const { key } = req.params;
+    try {
+      await db.run("DELETE FROM translations WHERE key = ?", [key]);
+      res.json({ success: true });
+    } catch (error: any) {
+      res.status(500).json({ error: "Erro ao eliminar tradução" });
+    }
+  });
   apiRouter.post("/auth/register", async (req, res) => {
     const { email, password, fullName, userType } = req.body;
     try {
@@ -1309,8 +1421,11 @@ async function startServer() {
 
   const PORT = process.env.PORT || 3000;
   httpServer.listen(Number(PORT), "0.0.0.0", () => {
-    console.log(`Server running on http://localhost:${PORT}`);
+    console.log(`🚀 [BOOT] Server listening on port ${PORT}`);
   });
 }
 
-startServer();
+console.log("⚡ [BOOT] Calling startServer()...");
+startServer().catch(err => {
+  console.error("🚨 [BOOT] Fatal error during startServer():", err);
+});

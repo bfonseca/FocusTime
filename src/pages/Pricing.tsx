@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { cn } from '../lib/utils';
+import { useI18n } from '../lib/i18n';
 
 interface Tier {
   id: string;
@@ -27,6 +28,7 @@ interface Tier {
 
 export const Pricing = () => {
   const navigate = useNavigate();
+  const { t } = useI18n();
   const [tiers, setTiers] = useState<Tier[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [viewMode, setViewMode] = useState<'INDIVIDUAL' | 'COMPANY'>('INDIVIDUAL');
@@ -38,7 +40,7 @@ export const Pricing = () => {
       .then(async res => {
         if (!res.ok) {
           const errorData = await res.json().catch(() => ({}));
-          throw new Error(errorData.error || errorData.message || 'Não foi possível carregar os planos');
+          throw new Error(errorData.error || errorData.message || t('pricing_load_error'));
         }
         return res.json();
       })
@@ -55,7 +57,7 @@ export const Pricing = () => {
       .finally(() => {
         setIsLoading(false);
       });
-  }, []);
+  }, [t]);
 
   const tierA = tiers.find(t => t.slug === compareA);
   const tierB = tiers.find(t => t.slug === compareB);
@@ -71,20 +73,20 @@ export const Pricing = () => {
            >
              <ChevronLeft size={20} />
            </button>
-           <h1 className="font-black text-xl lg:text-2xl uppercase italic tracking-tighter">Planos FocusTime</h1>
+           <h1 className="font-black text-xl lg:text-2xl uppercase italic tracking-tighter">{t('pricing_header_title')}</h1>
         </div>
         <button 
           onClick={() => navigate('/login')}
           className="px-6 py-3 bg-black text-white rounded-xl font-bold text-xs uppercase tracking-widest hover:scale-105 transition-transform"
         >
-          Experimentar Agora
+          {t('pricing_try_now')}
         </button>
       </header>
 
       <main className="p-6 lg:p-12 max-w-7xl mx-auto">
         <div className="text-center mb-12">
-          <h2 className="text-4xl lg:text-6xl font-black uppercase italic tracking-tighter mb-4">Escolhe o teu nível de foco</h2>
-          <p className="text-zinc-500 font-medium text-lg lg:text-xl max-w-2xl mx-auto">Desde sessões individuais até operações de missão para empresas globais.</p>
+          <h2 className="text-4xl lg:text-6xl font-black uppercase italic tracking-tighter mb-4">{t('pricing_hero_title')}</h2>
+          <p className="text-zinc-500 font-medium text-lg lg:text-xl max-w-2xl mx-auto">{t('pricing_hero_subtitle')}</p>
         </div>
 
         {/* View Mode Toggle */}
@@ -97,7 +99,7 @@ export const Pricing = () => {
                 viewMode === 'INDIVIDUAL' ? "bg-white text-black shadow-lg" : "text-zinc-400 hover:text-zinc-600"
               )}
             >
-              Planos Individuais
+              {t('pricing_tab_individual')}
             </button>
             <button 
               onClick={() => setViewMode('COMPANY')}
@@ -106,7 +108,7 @@ export const Pricing = () => {
                 viewMode === 'COMPANY' ? "bg-white text-black shadow-lg" : "text-zinc-400 hover:text-zinc-600"
               )}
             >
-              Planos Empresariais
+              {t('pricing_tab_company')}
             </button>
           </div>
         </div>
@@ -127,12 +129,12 @@ export const Pricing = () => {
                 className="w-full"
               >
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 justify-center max-w-5xl mx-auto">
-                  {tiers.filter(t => t.account_type === viewMode).map(t => (
-                    <TierCard key={t.id} tier={t} />
+                  {tiers.filter(t => t.account_type === viewMode).map(tier => (
+                    <TierCard key={tier.id} tier={tier} />
                   ))}
                   {tiers.filter(t => t.account_type === viewMode).length === 0 && (
                     <div className="col-span-full p-12 text-center text-zinc-400 text-xs italic">
-                      Nenhum plano {viewMode === 'INDIVIDUAL' ? 'individual' : 'empresarial'} disponível de momento.
+                      {t('pricing_no_plans')}
                     </div>
                   )}
                 </div>
@@ -145,8 +147,8 @@ export const Pricing = () => {
         <section className="bg-white border border-zinc-100 rounded-[40px] p-8 lg:p-16 shadow-2xl shadow-black/5 overflow-hidden">
            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-12">
               <div>
-                <h3 className="text-3xl font-black uppercase italic tracking-tighter">Comparador de Performance</h3>
-                <p className="text-text-secondary text-sm font-medium mt-1">Análise detalhada entre dois níveis de acesso.</p>
+                <h3 className="text-3xl font-black uppercase italic tracking-tighter">{t('pricing_compare_title')}</h3>
+                <p className="text-text-secondary text-sm font-medium mt-1">{t('pricing_compare_subtitle')}</p>
               </div>
               
               <div className="flex items-center gap-4 w-full md:w-auto">
@@ -171,40 +173,40 @@ export const Pricing = () => {
            {tierA && tierB && (
              <div className="space-y-8">
                 <CompareRow 
-                  label="Investimento" 
+                  label={t('pricing_compare_investment')} 
                   valA={`${tierA.price}€ /mês`} 
                   valB={`${tierB.price}€ /mês`} 
                   highlight={true}
                 />
                 <CompareRow 
-                  label="Timers Individuais" 
-                  valA={tierA.timer_limit === 0 ? 'Ilimitado' : tierA.timer_limit} 
-                  valB={tierB.timer_limit === 0 ? 'Ilimitado' : tierB.timer_limit} 
+                  label={t('pricing_compare_timers')} 
+                  valA={tierA.timer_limit === 0 ? t('pricing_unlimited') : tierA.timer_limit} 
+                  valB={tierB.timer_limit === 0 ? t('pricing_unlimited') : tierB.timer_limit} 
                 />
                 <CompareRow 
-                  label="Grupos de Trabalho" 
-                  valA={tierA.has_groups ? (tierA.group_limit === 0 ? 'Ilimitado' : tierA.group_limit) : 'Não Disponível'} 
-                  valB={tierB.has_groups ? (tierB.group_limit === 0 ? 'Ilimitado' : tierB.group_limit) : 'Não Disponível'} 
+                  label={t('pricing_compare_groups')} 
+                  valA={tierA.has_groups ? (tierA.group_limit === 0 ? t('pricing_unlimited') : tierA.group_limit) : t('pricing_not_available')} 
+                  valB={tierB.has_groups ? (tierB.group_limit === 0 ? t('pricing_unlimited') : tierB.group_limit) : t('pricing_not_available')} 
                   highlight={tierA.has_groups !== tierB.has_groups}
                 />
                 <CompareRow 
-                  label="Participantes p/ Grupo" 
+                  label={t('pricing_compare_participants')} 
                   valA={tierA.participant_limit} 
                   valB={tierB.participant_limit} 
                 />
                 <CompareRow 
-                  label="Missões Estruturadas" 
-                  valA={tierA.has_missions ? (tierA.mission_limit === 0 ? 'Ilimitado' : tierA.mission_limit) : <X size={16} className="text-red-400" />} 
-                  valB={tierB.has_missions ? (tierB.mission_limit === 0 ? 'Ilimitado' : tierB.mission_limit) : <X size={16} className="text-red-400" />} 
+                  label={t('pricing_compare_missions')} 
+                  valA={tierA.has_missions ? (tierA.mission_limit === 0 ? t('pricing_unlimited') : tierA.mission_limit) : <X size={16} className="text-red-400" />} 
+                  valB={tierB.has_missions ? (tierB.mission_limit === 0 ? t('pricing_unlimited') : tierB.mission_limit) : <X size={16} className="text-red-400" />} 
                   highlight={tierA.has_missions !== tierB.has_missions}
                 />
                 <CompareRow 
-                  label="Restrição de Estrutura" 
-                  valA={tierA.restrict_modifications ? <ShieldCheck size={20} className="text-emerald-500" /> : 'Flexível'} 
-                  valB={tierB.restrict_modifications ? <ShieldCheck size={20} className="text-emerald-500" /> : 'Flexível'} 
+                  label={t('pricing_compare_restriction')} 
+                  valA={tierA.restrict_modifications ? <ShieldCheck size={20} className="text-emerald-500" /> : t('pricing_flexible')} 
+                  valB={tierB.restrict_modifications ? <ShieldCheck size={20} className="text-emerald-500" /> : t('pricing_flexible')} 
                 />
                 <CompareRow 
-                  label="Dashboard de BI" 
+                  label={t('pricing_compare_bi')} 
                   valA={tierA.account_type === 'COMPANY' ? <Check size={20} className="text-blue-500" /> : <X size={16} className="text-red-400" />} 
                   valB={tierB.account_type === 'COMPANY' ? <Check size={20} className="text-blue-500" /> : <X size={16} className="text-red-400" />} 
                 />
@@ -216,35 +218,38 @@ export const Pricing = () => {
   );
 };
 
-const TierCard: React.FC<{ tier: Tier }> = ({ tier }) => (
-  <div className="p-8 bg-white border border-zinc-100 rounded-3xl group hover:border-black transition-all hover:translate-x-1 shadow-xl shadow-black/5">
-    <div className="flex justify-between items-start mb-6">
-      <div 
-        className="w-12 h-12 rounded-xl flex items-center justify-center text-white shadow-lg"
-        style={{ backgroundColor: tier.icon_color || '#000' }}
-      >
-        {tier.account_type === 'COMPANY' ? <Building2 size={24} /> : <Zap size={24} />}
+const TierCard: React.FC<{ tier: Tier }> = ({ tier }) => {
+  const { t } = useI18n();
+  return (
+    <div className="p-8 bg-white border border-zinc-100 rounded-3xl group hover:border-black transition-all hover:translate-x-1 shadow-xl shadow-black/5">
+      <div className="flex justify-between items-start mb-6">
+        <div 
+          className="w-12 h-12 rounded-xl flex items-center justify-center text-white shadow-lg"
+          style={{ backgroundColor: tier.icon_color || '#000' }}
+        >
+          {tier.account_type === 'COMPANY' ? <Building2 size={24} /> : <Zap size={24} />}
+        </div>
+        <div className="text-right">
+          <div className="text-2xl font-black italic tracking-tighter">{tier.price}€</div>
+          <div className="text-[8px] font-black uppercase text-zinc-400 tracking-widest">{t('pricing_per_month')}</div>
+        </div>
       </div>
-      <div className="text-right">
-        <div className="text-2xl font-black italic tracking-tighter">{tier.price}€</div>
-        <div className="text-[8px] font-black uppercase text-zinc-400 tracking-widest">por mês</div>
+      <h4 className="text-2xl font-black uppercase italic tracking-tighter mb-2">{tier.name || t('tier_personalized')}</h4>
+      <p className="text-zinc-500 text-sm font-medium mb-6 line-clamp-2">{tier.description || t('tier_no_description')}</p>
+      
+      <div className="space-y-3 mb-8">
+         <FeatureItem label={t('participant_limit_label', { count: tier.participant_limit === 0 ? '∞' : tier.participant_limit })} active={true} />
+         <FeatureItem label={`${tier.timer_limit === 0 ? t('pricing_unlimited') : tier.timer_limit} Timers`} active={true} />
+         <FeatureItem label={t('sidebar_missions') || "Missões"} active={tier.has_missions} />
+         <FeatureItem label={t('group_control') || "Controlo de Grupo"} active={tier.has_groups} />
       </div>
-    </div>
-    <h4 className="text-2xl font-black uppercase italic tracking-tighter mb-2">{tier.name || 'Personalizado'}</h4>
-    <p className="text-zinc-500 text-sm font-medium mb-6 line-clamp-2">{tier.description || 'Sem descrição.'}</p>
-    
-    <div className="space-y-3 mb-8">
-       <FeatureItem label={`Até ${tier.participant_limit === 0 ? '∞' : tier.participant_limit} participantes`} active={true} />
-       <FeatureItem label={`${tier.timer_limit === 0 ? 'ILIMITADO' : tier.timer_limit} Timers`} active={true} />
-       <FeatureItem label="Missões" active={tier.has_missions} />
-       <FeatureItem label="Controlo de Grupo" active={tier.has_groups} />
-    </div>
 
-    <button className="w-full py-4 bg-zinc-50 group-hover:bg-black text-black group-hover:text-white rounded-2xl font-black uppercase tracking-widest text-xs transition-all flex items-center justify-center gap-2">
-      Seleccionar <ArrowRight size={14} />
-    </button>
-  </div>
-);
+      <button className="w-full py-4 bg-zinc-50 group-hover:bg-black text-black group-hover:text-white rounded-2xl font-black uppercase tracking-widest text-xs transition-all flex items-center justify-center gap-2">
+        {t('pricing_select')} <ArrowRight size={14} />
+      </button>
+    </div>
+  );
+};
 
 const FeatureItem = ({ label, active }: { label: string; active: boolean }) => (
   <div className={cn("flex items-center gap-3 text-xs font-bold", active ? "text-zinc-900" : "text-zinc-300")}>

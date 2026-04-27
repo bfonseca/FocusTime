@@ -4,13 +4,14 @@ import {
   Users, LayoutDashboard, Settings, Shield, Database, 
   Activity, UserPlus, Mail, Star, Terminal, ChevronLeft, 
   X, Briefcase, User as UserIcon, Clock, HardDrive, Edit3, Trash2,
-  AlertCircle, Check, Loader2, Search, ChevronRight
+  AlertCircle, Check, Loader2, Search, ChevronRight, Languages
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { SystemMetrics } from '../components/SystemMetrics';
 import { AdminLogs } from './AdminLogs';
 import { TierManager } from '../components/TierManager';
+import { TranslationManager } from '../components/TranslationManager';
 import { UserNav } from '../components/UserNav';
 import { cn } from '../lib/utils';
 
@@ -45,7 +46,7 @@ interface User {
 export function AdminDashboard() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = React.useState<'overview' | 'users' | 'tiers' | 'metrics' | 'logs'>('overview');
+  const [activeTab, setActiveTab] = React.useState<'overview' | 'users' | 'tiers' | 'metrics' | 'logs' | 'localization'>('overview');
   const [stats, setStats] = React.useState<AdminStats | null>(null);
   const [users, setUsers] = React.useState<User[]>([]);
   const [loading, setLoading] = React.useState(true);
@@ -337,6 +338,7 @@ export function AdminDashboard() {
             { id: 'overview', label: 'Resumo', icon: Activity },
             { id: 'users', label: 'Utilizadores', icon: Users },
             { id: 'tiers', label: 'Planos & Tiers', icon: Star },
+            { id: 'localization', label: 'Traduções', icon: Languages },
             { id: 'metrics', label: 'Métricas', icon: Database },
             { id: 'logs', label: 'Logs Sistema', icon: Terminal },
             { id: 'settings', label: 'Definições', icon: Settings },
@@ -376,6 +378,7 @@ export function AdminDashboard() {
                 {activeTab === 'overview' && 'Controlo Central'}
                 {activeTab === 'users' && 'Gestão Utilizadores'}
                 {activeTab === 'tiers' && 'Infraestrutura Planos'}
+                {activeTab === 'localization' && 'Gestão de Línguas'}
                 {activeTab === 'metrics' && 'Saúde Sistema'}
                 {activeTab === 'logs' && 'Logs Plataforma'}
                 {activeTab === 'settings' && 'Definições Globais'}
@@ -633,6 +636,7 @@ export function AdminDashboard() {
           )}
 
           {activeTab === 'tiers' && <TierManager />}
+          {activeTab === 'localization' && <TranslationManager />}
 
           {activeTab === 'metrics' && <SystemMetrics />}
           {activeTab === 'logs' && <AdminLogs />}
