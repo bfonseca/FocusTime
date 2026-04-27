@@ -4,7 +4,7 @@ import {
   Users, LayoutDashboard, Settings, Shield, Database, 
   Activity, UserPlus, Mail, Star, Terminal, ChevronLeft, 
   X, Briefcase, User as UserIcon, Clock, HardDrive, Edit3, Trash2,
-  AlertCircle
+  AlertCircle, Check, Loader2
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
@@ -18,6 +18,17 @@ interface AdminStats {
   users: number;
   groups: number;
   timers: number;
+  missions: number;
+  new: {
+    users: number;
+    usersItems: string[];
+    groups: number;
+    groupsItems: string[];
+    timers: number;
+    timersItems: string[];
+    missions: number;
+    missionsItems: string[];
+  };
 }
 
 interface User {
@@ -81,8 +92,10 @@ export function AdminDashboard() {
     const fetchData = async () => {
       try {
         const token = localStorage.getItem('focustime_token');
+        const lastAccess = localStorage.getItem('last_admin_access') || new Date().toISOString();
+        
         const [statsRes, usersRes] = await Promise.all([
-          fetch('/api/admin/stats', {
+          fetch(`/api/admin/stats?since=${encodeURIComponent(lastAccess)}`, {
             headers: { 'Authorization': `Bearer ${token}` }
           }),
           fetch('/api/admin/users', {
@@ -95,6 +108,9 @@ export function AdminDashboard() {
           const usersData = await usersRes.json();
           setStats(statsData);
           setUsers(usersData);
+          
+          // Update last access after showing what's new
+          localStorage.setItem('last_admin_access', new Date().toISOString());
         }
       } catch (error) {
         console.error("Erro ao carregar dados admin:", error);
@@ -134,7 +150,23 @@ export function AdminDashboard() {
   };
 
   const UserDetailsModal = () => {
+    const [localTier, setLocalTier] = React.useState(userDetails?.tier);
+    const [localUserType, setLocalUserType] = React.useState(userDetails?.user_type);
+    const [localRole, setLocalRole] = React.useState(userDetails?.role);
+    const [isSavingLocal, setIsSavingLocal] = React.useState(false);
+
     if (!userDetails) return null;
+
+    const handleSave = async () => {
+      setIsSavingLocal(true);
+      await handleUpdateUsersList(userDetails.id, { 
+        tier: localTier, 
+        userType: localUserType, 
+        role: localRole 
+      });
+      setIsSavingLocal(false);
+      setSelectedUserId(null);
+    };
 
     return (
       <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
@@ -202,24 +234,23 @@ export function AdminDashboard() {
               <div className="space-y-2">
                 <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Plano (Tier)</label>
                 <select 
-                  value={userDetails.tier}
-                  onChange={(e) => handleUpdateUsersList(userDetails.id, { tier: e.target.value })}
+                  value={localTier}
+                  onChange={(e) => setLocalTier(e.target.value)}
                   className="w-full px-5 py-4 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none appearance-none"
                 >
                   {availableTiers.map(t => (
                     <option key={t.id} value={t.slug}>{t.name} {!t.is_active && '(DESATIVADO)'}</option>
                   ))}
-                  {/* Handle legacy/deleted tiers */}
-                  {!availableTiers.find(t => t.slug === userDetails.tier) && (
-                    <option value={userDetails.tier}>{userDetails.tier} (LEGACY - RECOMENDADO UPGRADE)</option>
+                  {!availableTiers.find(t => t.slug === localTier) && (
+                    <option value={localTier}>{localTier} (LEGACY - RECOMENDADO UPGRADE)</option>
                   )}
                 </select>
               </div>
               <div className="space-y-2">
                 <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Tipo de Entidade</label>
                 <select 
-                  value={userDetails.user_type}
-                  onChange={(e) => handleUpdateUsersList(userDetails.id, { userType: e.target.value })}
+                  value={localUserType}
+                  onChange={(e) => setLocalUserType(e.target.value)}
                   className="w-full px-5 py-4 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none appearance-none"
                 >
                   <option value="INDIVIDUAL">Individual</option>
@@ -229,8 +260,8 @@ export function AdminDashboard() {
               <div className="space-y-2">
                 <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Privilégios Administrativos</label>
                 <select 
-                  value={userDetails.role}
-                  onChange={(e) => handleUpdateUsersList(userDetails.id, { role: e.target.value })}
+                  value={localRole}
+                  onChange={(e) => setLocalRole(e.target.value)}
                   className="w-full px-5 py-4 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none appearance-none"
                 >
                   <option value="OWNER">Owner (Padrão)</option>
@@ -246,7 +277,7 @@ export function AdminDashboard() {
                 <p className="text-xs font-bold text-amber-500 uppercase tracking-widest mb-1">Nota de Segurança</p>
                 <p className="text-[10px] text-amber-500/80 leading-relaxed italic">
                   Alterar o tier ou privilégios de um utilizador afeta instantaneamente as suas capacidades operacionais e limites de timers. 
-                  Se selecionar um tier desativado, o utilizador manterá o acesso até ser migrado para um tier ativo.
+                  As alterações só serão aplicadas ao clicar em "Concluído".
                 </p>
               </div>
             </div>
@@ -254,9 +285,11 @@ export function AdminDashboard() {
 
           <div className="p-8 bg-zinc-900/30 border-t border-zinc-900 flex justify-end">
             <button 
-              onClick={() => setSelectedUserId(null)}
-              className="px-8 py-4 bg-white text-black rounded-2xl font-black uppercase text-xs tracking-widest hover:scale-105 transition-all"
+              onClick={handleSave}
+              disabled={isSavingLocal}
+              className="px-8 py-4 bg-white text-black rounded-2xl font-black uppercase text-xs tracking-widest hover:scale-105 transition-all flex items-center gap-2"
             >
+              {isSavingLocal ? <Loader2 className="animate-spin" size={16} /> : <Check size={16} />}
               Concluído
             </button>
           </div>
@@ -345,22 +378,101 @@ export function AdminDashboard() {
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
-              className="grid grid-cols-1 md:grid-cols-3 gap-6"
+              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6"
             >
-              <div className="bg-zinc-900 border border-zinc-800 p-8 rounded-3xl relative overflow-hidden group">
+              <button 
+                onClick={() => setActiveTab('users')}
+                className="bg-zinc-900 border border-zinc-800 p-8 rounded-3xl relative overflow-hidden group text-left hover:scale-[1.02] transition-all"
+              >
                 <Users size={64} className="absolute -right-4 -bottom-4 text-primary/5 transition-transform group-hover:scale-110" />
-                <h3 className="text-zinc-500 text-sm font-bold uppercase mb-2">Total de Utilizadores</h3>
+                <div className="flex justify-between items-start mb-2">
+                  <h3 className="text-zinc-500 text-sm font-bold uppercase">Total Utilizadores</h3>
+                  {stats?.new?.users ? (
+                    <span className="bg-primary/10 text-primary text-[8px] font-black px-2 py-0.5 rounded-full border border-primary/20">
+                      +{stats.new.users} NOVOS
+                    </span>
+                  ) : null}
+                </div>
                 <p className="text-6xl font-black tabular-nums">{stats?.users || 0}</p>
-              </div>
+                {stats?.new?.usersItems && stats.new.usersItems.length > 0 && (
+                  <div className="mt-4 pt-4 border-t border-zinc-800/50">
+                    <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-2">Recentes:</p>
+                    <div className="flex flex-wrap gap-1">
+                      {stats.new.usersItems.map((name, i) => (
+                        <span key={i} className="text-[9px] font-bold text-zinc-400 bg-zinc-800 px-1.5 py-0.5 rounded border border-zinc-700">{name}</span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </button>
+
               <div className="bg-zinc-900 border border-zinc-800 p-8 rounded-3xl relative overflow-hidden group">
                 <LayoutDashboard size={64} className="absolute -right-4 -bottom-4 text-primary/5 transition-transform group-hover:scale-110" />
-                <h3 className="text-zinc-500 text-sm font-bold uppercase mb-2">Grupos Ativos</h3>
+                <div className="flex justify-between items-start mb-2">
+                  <h3 className="text-zinc-500 text-sm font-bold uppercase">Grupos Ativos</h3>
+                  {stats?.new?.groups ? (
+                    <span className="bg-blue-500/10 text-blue-500 text-[8px] font-black px-2 py-0.5 rounded-full border border-blue-500/20">
+                      +{stats.new.groups} NOVOS
+                    </span>
+                  ) : null}
+                </div>
                 <p className="text-6xl font-black tabular-nums">{stats?.groups || 0}</p>
+                {stats?.new?.groupsItems && stats.new.groupsItems.length > 0 && (
+                  <div className="mt-4 pt-4 border-t border-zinc-800/50">
+                    <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-2">Recentes:</p>
+                    <div className="flex flex-wrap gap-1">
+                      {stats.new.groupsItems.map((name, i) => (
+                        <span key={i} className="text-[9px] font-bold text-zinc-400 bg-zinc-800 px-1.5 py-0.5 rounded border border-zinc-700">{name}</span>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
+
+              <div className="bg-zinc-900 border border-zinc-800 p-8 rounded-3xl relative overflow-hidden group">
+                <Shield size={64} className="absolute -right-4 -bottom-4 text-primary/5 transition-transform group-hover:scale-110" />
+                <div className="flex justify-between items-start mb-2">
+                  <h3 className="text-zinc-500 text-sm font-bold uppercase">Missões</h3>
+                  {stats?.new?.missions ? (
+                    <span className="bg-purple-500/10 text-purple-500 text-[8px] font-black px-2 py-0.5 rounded-full border border-purple-500/20">
+                      +{stats.new.missions} NOVAS
+                    </span>
+                  ) : null}
+                </div>
+                <p className="text-6xl font-black tabular-nums">{stats?.missions || 0}</p>
+                {stats?.new?.missionsItems && stats.new.missionsItems.length > 0 && (
+                  <div className="mt-4 pt-4 border-t border-zinc-800/50">
+                    <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-2">Recentes:</p>
+                    <div className="flex flex-wrap gap-1">
+                      {stats.new.missionsItems.map((name, i) => (
+                        <span key={i} className="text-[9px] font-bold text-zinc-400 bg-zinc-800 px-1.5 py-0.5 rounded border border-zinc-700">{name}</span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+
               <div className="bg-zinc-900 border border-zinc-800 p-8 rounded-3xl relative overflow-hidden group">
                 <Activity size={64} className="absolute -right-4 -bottom-4 text-primary/5 transition-transform group-hover:scale-110" />
-                <h3 className="text-zinc-500 text-sm font-bold uppercase mb-2">Timers Criados</h3>
+                <div className="flex justify-between items-start mb-2">
+                  <h3 className="text-zinc-500 text-sm font-bold uppercase">Timers Criados</h3>
+                  {stats?.new?.timers ? (
+                    <span className="bg-emerald-500/10 text-emerald-500 text-[8px] font-black px-2 py-0.5 rounded-full border border-emerald-500/20">
+                      +{stats.new.timers} NOVOS
+                    </span>
+                  ) : null}
+                </div>
                 <p className="text-6xl font-black tabular-nums">{stats?.timers || 0}</p>
+                {stats?.new?.timersItems && stats.new.timersItems.length > 0 && (
+                  <div className="mt-4 pt-4 border-t border-zinc-800/50">
+                    <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-2">Recentes:</p>
+                    <div className="flex flex-wrap gap-1">
+                      {stats.new.timersItems.map((name, i) => (
+                        <span key={i} className="text-[9px] font-bold text-zinc-400 bg-zinc-800 px-1.5 py-0.5 rounded border border-zinc-700">{name}</span>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             </motion.div>
           )}

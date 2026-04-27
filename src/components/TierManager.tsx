@@ -20,6 +20,10 @@ interface Tier {
   timer_cadence_seconds: number;
   can_delete_timers: boolean;
   can_delete_groups: boolean;
+  account_type: 'INDIVIDUAL' | 'COMPANY';
+  icon_color: string;
+  has_groups: boolean;
+  has_missions: boolean;
   feature_flags: any;
   is_active: boolean;
 }
@@ -139,6 +143,10 @@ export function TierManager() {
             timer_cadence_seconds: 1,
             can_delete_timers: true,
             can_delete_groups: false,
+            account_type: 'INDIVIDUAL',
+            icon_color: '#FFFFFF',
+            has_groups: true,
+            has_missions: true,
             is_active: true 
           })}
           className="px-6 py-3 bg-white text-black rounded-2xl font-black uppercase text-xs tracking-widest flex items-center gap-2 hover:scale-105 transition-transform"
@@ -169,8 +177,11 @@ export function TierManager() {
             )}
             
             <div className="flex items-start justify-between mb-6">
-              <div className="p-4 bg-zinc-900 rounded-2xl group-hover:scale-110 transition-transform">
-                <Shield className={cn("text-white", !tier.is_active && "text-zinc-500")} size={24} />
+              <div 
+                className="p-4 bg-zinc-900 rounded-2xl group-hover:scale-110 transition-transform border border-zinc-800"
+                style={{ borderColor: tier.icon_color + '40' }}
+              >
+                <Shield style={{ color: tier.icon_color || '#FFFFFF' }} size={24} />
               </div>
               <div className="flex gap-2 text-zinc-500">
                 <button 
@@ -199,7 +210,10 @@ export function TierManager() {
 
             <div className="space-y-4">
               <div>
-                <h3 className="font-black text-white uppercase tracking-widest text-sm italic">{tier.name}</h3>
+                <div className="flex items-center gap-2">
+                  <h3 className="font-black text-white uppercase tracking-widest text-sm italic">{tier.name}</h3>
+                  <span className="text-[8px] font-black px-1.5 py-0.5 rounded-full bg-zinc-900 text-zinc-500 border border-zinc-800">{tier.account_type}</span>
+                </div>
                 <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-tighter">{tier.slug}</p>
               </div>
               
@@ -212,7 +226,7 @@ export function TierManager() {
                   <Clock size={12} />
                   <span className="text-[10px] font-black uppercase">{tier.timer_limit} Timers</span>
                 </div>
-                <div className="flex items-center gap-2 text-blue-500">
+                <div className={cn("flex items-center gap-2", tier.has_groups ? "text-blue-500" : "text-zinc-700 strike-through")}>
                   <Plus size={12} />
                   <span className="text-[10px] font-black uppercase">{tier.group_limit} Grupos</span>
                 </div>
@@ -222,7 +236,7 @@ export function TierManager() {
                 </div>
                 <div className="flex items-center gap-2 text-primary">
                   <Zap size={12} />
-                  <span className="text-[10px] font-black uppercase">CAD: {tier.timer_cadence_seconds}s</span>
+                  <span className="text-[10px] font-black uppercase">LIMITE: {tier.timer_cadence_seconds}</span>
                 </div>
               </div>
             </div>
@@ -284,6 +298,37 @@ export function TierManager() {
                   </div>
                 </div>
 
+                <div className="grid grid-cols-2 gap-6">
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Tipo de Conta Destino</label>
+                    <select 
+                      value={editingTier.account_type || 'INDIVIDUAL'}
+                      onChange={(e) => setEditingTier({...editingTier, account_type: e.target.value as any})}
+                      className="w-full px-5 py-4 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs outline-none"
+                    >
+                      <option value="INDIVIDUAL">Individual</option>
+                      <option value="COMPANY">Empresa / Business</option>
+                    </select>
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Cor do Icon (HEX / CSS)</label>
+                    <div className="flex gap-2">
+                      <input 
+                        type="color"
+                        value={editingTier.icon_color || '#FFFFFF'}
+                        onChange={(e) => setEditingTier({...editingTier, icon_color: e.target.value})}
+                        className="w-14 h-12 bg-zinc-900 border border-zinc-800 rounded-xl cursor-pointer p-1"
+                      />
+                      <input 
+                        type="text"
+                        value={editingTier.icon_color || '#FFFFFF'}
+                        onChange={(e) => setEditingTier({...editingTier, icon_color: e.target.value})}
+                        className="flex-1 px-5 py-3 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none"
+                      />
+                    </div>
+                  </div>
+                </div>
+
                 <div className="space-y-2">
                   <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Descrição Comercial</label>
                   <textarea 
@@ -335,20 +380,20 @@ export function TierManager() {
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                   <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Cadência Timer (s)</label>
+                    <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Cadência de Alterações</label>
                     <input 
                       type="number"
-                      step="0.1"
                       value={editingTier.timer_cadence_seconds || 1}
                       onChange={(e) => setEditingTier({...editingTier, timer_cadence_seconds: Number(e.target.value)})}
                       className="w-full px-5 py-4 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none"
                     />
+                    <p className="text-[8px] text-zinc-500 font-bold uppercase italic">Nº de vezes que pode alterar definições</p>
                   </div>
                   <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Eliminar Timers</label>
+                    <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Acesso a Grupos</label>
                     <select 
-                      value={editingTier.can_delete_timers ? 'yes' : 'no'}
-                      onChange={(e) => setEditingTier({...editingTier, can_delete_timers: e.target.value === 'yes'})}
+                      value={editingTier.has_groups ? 'yes' : 'no'}
+                      onChange={(e) => setEditingTier({...editingTier, has_groups: e.target.value === 'yes'})}
                       className="w-full px-5 py-4 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs outline-none appearance-none"
                     >
                       <option value="yes">Sim</option>
@@ -356,10 +401,10 @@ export function TierManager() {
                     </select>
                   </div>
                   <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Eliminar Grupos</label>
+                    <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Acesso a Missões</label>
                     <select 
-                      value={editingTier.can_delete_groups ? 'yes' : 'no'}
-                      onChange={(e) => setEditingTier({...editingTier, can_delete_groups: e.target.value === 'yes'})}
+                      value={editingTier.has_missions ? 'yes' : 'no'}
+                      onChange={(e) => setEditingTier({...editingTier, has_missions: e.target.value === 'yes'})}
                       className="w-full px-5 py-4 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs outline-none appearance-none"
                     >
                       <option value="yes">Sim</option>
@@ -405,3 +450,4 @@ export function TierManager() {
     </div>
   );
 }
+

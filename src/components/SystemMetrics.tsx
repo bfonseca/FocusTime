@@ -372,9 +372,17 @@ export const SystemMetrics = () => {
 };
 
 const HeartbeatGrid = ({ history }: { history: HistoryPoint[] }) => {
-  const [scale, setScale] = useState<'day' | 'week' | 'month'>('week');
-  const [quantity, setQuantity] = useState(3); // default 3 weeks
-  const [sampleMinutes, setSampleMinutes] = useState(15);
+  const [scale, setScale] = useState<'day' | 'week' | 'month'>(() => (localStorage.getItem('metrics_scale') as any) || 'week');
+  const [quantity, setQuantity] = useState(() => Number(localStorage.getItem('metrics_quantity')) || 3);
+  const [sampleMinutes, setSampleMinutes] = useState(() => Number(localStorage.getItem('metrics_sample')) || 15);
+  const [maxSegments, setMaxSegments] = useState(() => Number(localStorage.getItem('metrics_max_segments')) || 320);
+
+  useEffect(() => {
+    localStorage.setItem('metrics_scale', scale);
+    localStorage.setItem('metrics_quantity', String(quantity));
+    localStorage.setItem('metrics_sample', String(sampleMinutes));
+    localStorage.setItem('metrics_max_segments', String(maxSegments));
+  }, [scale, quantity, sampleMinutes, maxSegments]);
 
   const segments = useMemo(() => {
     let totalMs = 0;
@@ -385,9 +393,9 @@ const HeartbeatGrid = ({ history }: { history: HistoryPoint[] }) => {
     const windowSizeMs = sampleMinutes * 60 * 1000;
     let segmentCount = Math.floor(totalMs / windowSizeMs);
     
-    // Constraint: Max 320 bars
-    if (segmentCount > 320) {
-      segmentCount = 320;
+    // Constraint based on manual slider
+    if (segmentCount > maxSegments) {
+      segmentCount = maxSegments;
     }
     
     const now = Date.now();
@@ -405,43 +413,40 @@ const HeartbeatGrid = ({ history }: { history: HistoryPoint[] }) => {
       const pingsInSegment = heartbeats.filter(h => h.timestamp >= segmentStart && h.timestamp < segmentEnd);
       
       // We expect 1 ping per minute ideally. 
-      // If we sample every X minutes, we expect X pings.
-      const expectedPings = sampleMinutes;
+      const expectedPings = Math.max(1, Math.round(sampleMinutes));
       const actualPings = pingsInSegment.length;
       
-      let color = '#3f3f46'; // zinc-700 (Unknown/Future data or no pings recorded yet)
+      let color = '#3f3f46'; // zinc-700
       let label = 'Sem dados registados';
 
       const downMinutes = Math.max(0, expectedPings - actualPings);
       const downRatio = downMinutes / expectedPings;
 
-      if (actualPings === expectedPings) {
-        color = '#10B981'; // emerald-500 (100% Up)
+      if (actualPings >= expectedPings) {
+        color = '#10B981'; // emerald-500
         label = '100% Estabilidade';
       } else if (actualPings === 0) {
-        // If it's in the past and no pings, it was down
         if (segmentEnd < now - 60000) {
-           color = '#EF4444'; // red-500 (100% Down)
+           color = '#EF4444'; // red-500
            label = '100% Interrupção';
         }
       } else {
-        // Logic of "terços"
         if (downRatio <= 0.33) {
           color = '#FACC15'; // yellow-400
-          label = `Instabilidade ligeira (< ${Math.round(expectedPings/3)}m)`;
+          label = `Instabilidade ligeira`;
         } else if (downRatio <= 0.66) {
           color = '#FB923C'; // orange-400
-          label = `Instabilidade moderada (< ${Math.round(2*expectedPings/3)}m)`;
+          label = `Instabilidade moderada`;
         } else {
           color = '#8B5CF6'; // violet-500
-          label = `Instabilidade crítica (> ${Math.round(2*expectedPings/3)}m)`;
+          label = `Instabilidade crítica`;
         }
       }
 
       result.unshift({ color, label, time: new Date(segmentStart).toLocaleString() });
     }
     return result;
-  }, [history, scale, quantity, sampleMinutes]);
+  }, [history, scale, quantity, sampleMinutes, maxSegments]);
 
   return (
     <div className="flex flex-col h-full">
@@ -458,7 +463,7 @@ const HeartbeatGrid = ({ history }: { history: HistoryPoint[] }) => {
 
       {/* Selectors Area */}
       <div className="mt-8 space-y-6 pt-6 border-t border-zinc-900">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
           {/* Scale Selector */}
           <div className="space-y-3">
             <div className="flex justify-between items-center">
@@ -505,17 +510,36 @@ const HeartbeatGrid = ({ history }: { history: HistoryPoint[] }) => {
           {/* Sample Selector */}
           <div className="space-y-3">
             <div className="flex justify-between items-center">
-              <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Amostragem</label>
-              <span className="text-[10px] font-bold text-white uppercase">{sampleMinutes >= 60 ? `${Math.round(sampleMinutes/60)}h` : `${sampleMinutes}m`}</span>
+              <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Amostragem (Min: 15s)</label>
+              <span className="text-[10px] font-bold text-white uppercase">
+                {sampleMinutes < 1 ? '15s' : sampleMinutes >= 60 ? `${Math.round(sampleMinutes/60)}h` : `${sampleMinutes}m`}
+              </span>
             </div>
             <input 
               type="range"
-              min={1}
+              min={0.25}
               max={1440} // 1 day
-              step={sampleMinutes < 15 ? 1 : sampleMinutes < 60 ? 5 : 15}
+              step={sampleMinutes < 1 ? 0.25 : sampleMinutes < 15 ? 1 : sampleMinutes < 60 ? 5 : 15}
               value={sampleMinutes}
               onChange={(e) => setSampleMinutes(Number(e.target.value))}
-              className="w-full h-1.5 bg-zinc-900 rounded-lg appearance-none cursor-pointer accent-emerald-500"
+              className="w-full h-1.5 bg-zinc-900 rounded-lg appearance-none cursor-pointer accent-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.2)]"
+            />
+          </div>
+
+          {/* Max Blocks Selector */}
+          <div className="space-y-3">
+            <div className="flex justify-between items-center">
+              <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Nº de Blocos</label>
+              <span className="text-[10px] font-bold text-white uppercase">{maxSegments}</span>
+            </div>
+            <input 
+              type="range"
+              min={10}
+              max={1000}
+              step={10}
+              value={maxSegments}
+              onChange={(e) => setMaxSegments(Number(e.target.value))}
+              className="w-full h-1.5 bg-zinc-900 rounded-lg appearance-none cursor-pointer accent-blue-500"
             />
           </div>
         </div>
@@ -528,7 +552,7 @@ const HeartbeatGrid = ({ history }: { history: HistoryPoint[] }) => {
             <span className="flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-purple-500" /> &gt;66% DOWN</span>
             <span className="flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-red-500" /> 100% DOWN</span>
           </div>
-          <span className="text-zinc-600">Visualizando {segments.length} blocos (máx 320)</span>
+          <span className="text-zinc-600">Visualizando {segments.length} blocos</span>
         </div>
       </div>
     </div>

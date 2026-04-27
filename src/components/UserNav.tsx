@@ -23,7 +23,6 @@ export function UserNav() {
     <div className="relative z-[110]">
       <button 
         onClick={() => setIsOpen(!isOpen)}
-        onMouseEnter={() => setIsOpen(true)}
         className="flex items-center gap-4 bg-zinc-900/50 p-2 pr-6 rounded-2xl border border-zinc-800 cursor-pointer hover:bg-zinc-800 transition-all overflow-hidden group"
       >
         {profile.avatarUrl ? (
@@ -56,20 +55,19 @@ export function UserNav() {
           <>
             <div 
               className="fixed inset-0 z-[-1]" 
-              onMouseEnter={() => setIsOpen(false)}
               onClick={() => setIsOpen(false)}
             />
             <motion.div
               initial={{ opacity: 0, y: 10, scale: 0.95 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 10, scale: 0.95 }}
-              className="absolute right-0 mt-3 w-72 bg-zinc-950 border border-zinc-800 rounded-[32px] shadow-2xl overflow-hidden p-2"
-              onMouseLeave={() => setIsOpen(false)}
+              className="absolute right-0 top-full pt-3 w-72 z-50"
             >
-              <div className="px-4 py-4 mb-2 border-b border-zinc-900">
-                <p className="text-[10px] font-black text-zinc-500 uppercase tracking-[0.2em] mb-1">Conta Ativa</p>
-                <p className="text-xs font-bold text-white truncate">{user.email}</p>
-              </div>
+              <div className="bg-zinc-950 border border-zinc-800 rounded-[32px] shadow-2xl overflow-hidden p-2">
+                <div className="px-4 py-4 mb-2 border-b border-zinc-900">
+                  <p className="text-[10px] font-black text-zinc-500 uppercase tracking-[0.2em] mb-1">Conta Ativa</p>
+                  <p className="text-xs font-bold text-white truncate">{user.email}</p>
+                </div>
 
               <div className="space-y-1">
                 <button 
@@ -118,10 +116,11 @@ export function UserNav() {
                   <span className="text-xs font-black uppercase tracking-widest">Sair da Sessão</span>
                 </button>
               </div>
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
+            </div>
+          </motion.div>
+        </>
+      )}
+    </AnimatePresence>
     </div>
   );
 }

@@ -271,13 +271,38 @@ async function startServer() {
   // Admin: Stats
   apiRouter.get("/admin/stats", authenticateToken, isAnyAdmin, async (req, res) => {
     try {
+      const { since } = req.query;
+      const sinceDate = since ? new Date(since as string).toISOString() : null;
+
       const userCount = await db.get("SELECT COUNT(*) as count FROM users");
       const groupCount = await db.get("SELECT COUNT(*) as count FROM timer_groups");
       const timerCount = await db.get("SELECT COUNT(*) as count FROM timers");
+      const missionCount = await db.get("SELECT COUNT(*) as count FROM missions WHERE status != 'DELETED'");
+
+      let newItems: any = { users: [], groups: [], timers: [], missions: [] };
+
+      if (sinceDate) {
+        newItems.users = await db.all("SELECT email as name FROM users WHERE created_at > ? LIMIT 5", [sinceDate]);
+        newItems.groups = await db.all("SELECT name FROM timer_groups WHERE created_at > ? LIMIT 5", [sinceDate]);
+        newItems.timers = await db.all("SELECT name FROM timers WHERE created_at > ? LIMIT 5", [sinceDate]);
+        newItems.missions = await db.all("SELECT name FROM missions WHERE created_at > ? AND status != 'DELETED' LIMIT 5", [sinceDate]);
+      }
+
       res.json({
         users: userCount?.count || 0,
         groups: groupCount?.count || 0,
-        timers: timerCount?.count || 0
+        timers: timerCount?.count || 0,
+        missions: missionCount?.count || 0,
+        new: {
+          users: newItems.users.length,
+          usersItems: newItems.users.map((i: any) => i.name),
+          groups: newItems.groups.length,
+          groupsItems: newItems.groups.map((i: any) => i.name),
+          timers: newItems.timers.length,
+          timersItems: newItems.timers.map((i: any) => i.name),
+          missions: newItems.missions.length,
+          missionsItems: newItems.missions.map((i: any) => i.name)
+        }
       });
     } catch (error) {
       res.status(500).json({ error: "Erro ao obter estatísticas" });
@@ -538,22 +563,26 @@ async function startServer() {
       const { 
         name, slug, description, timer_limit, group_limit, 
         participant_limit, mission_limit, timer_cadence_seconds,
-        can_delete_timers, can_delete_groups, feature_flags 
+        can_delete_timers, can_delete_groups, feature_flags,
+        account_type, icon_color, has_groups, has_missions
       } = req.body;
       const id = uuidv4();
       await db.run(
         `INSERT INTO tiers (
           id, name, slug, description, timer_limit, group_limit, 
           participant_limit, mission_limit, timer_cadence_seconds,
-          can_delete_timers, can_delete_groups, feature_flags
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          can_delete_timers, can_delete_groups, feature_flags,
+          account_type, icon_color, has_groups, has_missions
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           id, name, slug, description, 
           timer_limit || 10, group_limit || 5, 
           participant_limit || 10, mission_limit || 5, 
           timer_cadence_seconds || 1,
           can_delete_timers ?? true, can_delete_groups ?? false,
-          JSON.stringify(feature_flags || { })
+          JSON.stringify(feature_flags || { }),
+          account_type || 'INDIVIDUAL', icon_color || '#FFFFFF',
+          has_groups ?? true, has_missions ?? true
         ]
       );
       res.json({ id, name, slug, description });
@@ -568,7 +597,8 @@ async function startServer() {
       const { 
         name, slug, description, timer_limit, group_limit, 
         participant_limit, mission_limit, timer_cadence_seconds,
-        can_delete_timers, can_delete_groups, feature_flags, is_active 
+        can_delete_timers, can_delete_groups, feature_flags, is_active,
+        account_type, icon_color, has_groups, has_missions
       } = req.body;
       await db.run(
         `UPDATE tiers SET 
@@ -576,6 +606,7 @@ async function startServer() {
           group_limit = ?, participant_limit = ?, mission_limit = ?, 
           timer_cadence_seconds = ?, can_delete_timers = ?, 
           can_delete_groups = ?, feature_flags = ?, is_active = ?, 
+          account_type = ?, icon_color = ?, has_groups = ?, has_missions = ?,
           updated_at = CURRENT_TIMESTAMP 
         WHERE id = ?`,
         [
@@ -583,7 +614,9 @@ async function startServer() {
           timer_limit, group_limit, participant_limit, 
           mission_limit, timer_cadence_seconds,
           can_delete_timers, can_delete_groups,
-          JSON.stringify(feature_flags || { }), is_active, req.params.id
+          JSON.stringify(feature_flags || { }), is_active,
+          account_type, icon_color, has_groups, has_missions,
+          req.params.id
         ]
       );
       res.json({ success: true });
