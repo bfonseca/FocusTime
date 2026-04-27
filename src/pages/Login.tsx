@@ -201,11 +201,11 @@ export function Login() {
         <div className="relative z-10 p-8 lg:p-16 flex flex-col justify-between h-full w-full items-center lg:items-start text-center lg:text-left">
           <div className="flex items-center gap-3">
              <div className="w-10 h-10 bg-black text-white rounded-xl flex items-center justify-center font-black text-xl">FT</div>
-             <span className="font-bold text-2xl tracking-tighter uppercase text-zinc-900">FocusTime</span>
+             <span className="font-bold text-2xl uppercase text-zinc-900">FocusTime</span>
           </div>
 
           <div className="flex-1 flex flex-col justify-center items-center lg:items-start max-w-xl mt-12 lg:mt-20">
-             <EditableText tKey="hero_title" as="h1" className="text-4xl md:text-5xl lg:text-7xl font-black tracking-tighter leading-[1.1] mb-6 lg:mb-10 text-zinc-900 uppercase italic block" />
+             <EditableText tKey="hero_title" as="h1" className="text-4xl md:text-5xl lg:text-7xl font-black tracking-tight leading-[1.1] mb-6 lg:mb-10 text-zinc-900 uppercase italic block" />
              
              <EditableText tKey="hero_subtitle" as="p" className="text-text-secondary text-base lg:text-lg font-medium leading-relaxed max-w-sm" />
 
@@ -252,7 +252,7 @@ export function Login() {
           className="w-full max-w-sm py-12 lg:py-0"
         >
           <div className="mb-8">
-            <h2 className="text-[32px] font-black mb-2 tracking-tight text-zinc-900 uppercase italic">
+            <h2 className="text-[32px] font-black mb-2 text-zinc-900 uppercase italic">
               <EditableText tKey={isLogin ? 'welcome_back' : 'create_account'} />
             </h2>
             <EditableText 

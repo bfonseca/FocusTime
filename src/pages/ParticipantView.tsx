@@ -123,7 +123,7 @@ export function ParticipantView() {
             <div className="w-20 h-20 lg:w-24 lg:h-24 bg-bg-primary rounded-full flex items-center justify-center mb-8 animate-pulse border border-border-subtle">
               <Play className="w-8 h-8 lg:w-10 lg:h-10 text-black fill-current" />
             </div>
-            <h2 className="text-3xl lg:text-4xl font-black text-black mb-4 uppercase tracking-tighter italic">Motor Sensorial iLeve</h2>
+            <h2 className="text-3xl lg:text-4xl font-black text-black mb-4 uppercase tracking-tight italic">Motor Sensorial iLeve</h2>
             <p className="text-text-secondary max-w-sm mb-12 text-sm lg:text-base font-medium">Ativa o som binaural e o feedback tátil de alta fidelidade para esta missão.</p>
             <button 
               onClick={handleAudioGate}
@@ -169,7 +169,7 @@ export function ParticipantView() {
               <div className="absolute top-0 right-0 p-4 opacity-10">
                 <Target size={120} />
               </div>
-              <h2 className="text-4xl font-black italic uppercase tracking-tighter mb-4">Missão Cumprida!</h2>
+              <h2 className="text-4xl font-black italic uppercase tracking-tight mb-4">Missão Cumprida!</h2>
               <p className="text-sm font-medium mb-8 max-w-xs mx-auto">Conseguiste manter o foco. Partilha a iLeve com a tua equipa e ganha meses extra de Pro.</p>
               <button 
                 onClick={() => {}}
@@ -224,7 +224,7 @@ export function ParticipantView() {
         <div className="flex items-center justify-between mb-5">
           <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-text-secondary italic">Participantes Ativos ({participants.length})</h3>
           <div className="flex gap-2">
-             <span className="text-[10px] bg-bg-primary px-2.5 py-1 rounded-lg border border-border-subtle font-black uppercase tracking-tighter text-text-secondary">Modo Sequencial</span>
+             <span className="text-[10px] bg-bg-primary px-2.5 py-1 rounded-lg border border-border-subtle font-black uppercase tracking-tight text-text-secondary">Modo Sequencial</span>
           </div>
         </div>
         

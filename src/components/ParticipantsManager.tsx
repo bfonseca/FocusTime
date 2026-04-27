@@ -273,7 +273,7 @@ export function ParticipantsManager() {
                 )}
               </div>
 
-              <h3 className="font-black text-lg tracking-tight mb-1">{participant.name}</h3>
+              <h3 className="font-black text-lg mb-1">{participant.name}</h3>
               {participant.role && (
                 <p className="text-[10px] font-black uppercase tracking-widest text-zinc-400 mb-4">{participant.role}</p>
               )}
@@ -345,7 +345,7 @@ export function ParticipantsManager() {
                       {editingParticipant ? <Edit2 size={24} /> : <Plus size={24} />}
                     </div>
                     <div>
-                      <h2 className="text-2xl font-black tracking-tight">{editingParticipant ? t('edit') : t('dash_new_participant')}</h2>
+                      <h2 className="text-2xl font-black">{editingParticipant ? t('edit') : t('dash_new_participant')}</h2>
                       <p className="text-xs font-medium text-zinc-500 uppercase tracking-widest">{t('participant_required')}</p>
                     </div>
                   </div>

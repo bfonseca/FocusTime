@@ -25,6 +25,7 @@ interface Tier {
   has_missions: boolean;
   restrict_modifications: boolean;
   price: number;
+  price_yearly: number;
   icon_color?: string;
 }
 
@@ -75,7 +76,7 @@ export const Pricing = () => {
            >
              <ChevronLeft size={20} />
            </button>
-           <h1 className="font-black text-xl lg:text-2xl uppercase italic tracking-tighter cursor-pointer" onClick={() => navigate('/')}>{t('pricing_header_title')}</h1>
+           <h1 className="font-black text-xl lg:text-2xl uppercase italic tracking-tight cursor-pointer" onClick={() => navigate('/')}>{t('pricing_header_title')}</h1>
         </div>
         <div className="flex items-center gap-4">
           <button 
@@ -90,7 +91,7 @@ export const Pricing = () => {
 
       <main className="p-6 lg:p-12 max-w-7xl mx-auto">
         <div className="text-center mb-12">
-          <h2 className="text-4xl lg:text-6xl font-black uppercase italic tracking-tighter mb-4">{t('pricing_hero_title')}</h2>
+          <h2 className="text-4xl lg:text-6xl font-black uppercase italic tracking-tight mb-4">{t('pricing_hero_title')}</h2>
           <p className="text-zinc-500 font-medium text-lg lg:text-xl max-w-2xl mx-auto">{t('pricing_hero_subtitle')}</p>
         </div>
 
@@ -152,7 +153,7 @@ export const Pricing = () => {
         <section className="bg-white border border-zinc-100 rounded-[40px] p-8 lg:p-16 shadow-2xl shadow-black/5 overflow-hidden">
            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-12">
               <div>
-                <h3 className="text-3xl font-black uppercase italic tracking-tighter">{t('pricing_compare_title')}</h3>
+                <h3 className="text-3xl font-black uppercase italic tracking-tight">{t('pricing_compare_title')}</h3>
                 <p className="text-text-secondary text-sm font-medium mt-1">{t('pricing_compare_subtitle')}</p>
               </div>
               
@@ -235,11 +236,11 @@ const TierCard: React.FC<{ tier: Tier }> = ({ tier }) => {
           {tier.account_type === 'COMPANY' ? <Building2 size={24} /> : <Zap size={24} />}
         </div>
         <div className="text-right">
-          <div className="text-2xl font-black italic tracking-tighter">{tier.price}€</div>
+          <div className="text-2xl font-black italic tracking-tight">{tier.price}€</div>
           <div className="text-[8px] font-black uppercase text-zinc-400 tracking-widest">{t('pricing_per_month')}</div>
         </div>
       </div>
-      <h4 className="text-2xl font-black uppercase italic tracking-tighter mb-2">{tier.name || t('tier_personalized')}</h4>
+      <h4 className="text-2xl font-black uppercase italic tracking-tight mb-2">{tier.name || t('tier_personalized')}</h4>
       <p className="text-zinc-500 text-sm font-medium mb-6 line-clamp-2">{tier.description || t('tier_no_description')}</p>
       
       <div className="space-y-3 mb-8">

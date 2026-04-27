@@ -413,8 +413,8 @@ export function AdminDashboard() {
       <aside className="fixed left-0 top-0 bottom-0 w-64 bg-zinc-950 border-r border-zinc-900 flex flex-col z-[105]">
         <div className="p-12">
           <div className="flex items-center gap-3 cursor-pointer" onClick={() => navigate('/')}>
-            <div className="w-10 h-10 bg-white rounded-2xl flex items-center justify-center font-black text-2xl italic tracking-tighter">F</div>
-            <h1 className="font-black text-xl italic tracking-tighter leading-none">Focus<br/><span className="text-zinc-500">Time</span></h1>
+            <div className="w-10 h-10 bg-white rounded-2xl flex items-center justify-center font-black text-2xl italic tracking-tight">F</div>
+            <h1 className="font-black text-xl italic tracking-tight leading-none">Focus<br/><span className="text-zinc-500">Time</span></h1>
           </div>
         </div>
 

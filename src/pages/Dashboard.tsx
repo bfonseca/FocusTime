@@ -40,7 +40,7 @@ export function Dashboard() {
       <aside className="w-full lg:w-64 border-b lg:border-b-0 lg:border-r border-zinc-900 bg-zinc-950 flex flex-col p-6 h-auto lg:h-screen lg:sticky lg:top-0">
         <div className="flex items-center gap-3 mb-10 px-2 lg:px-0 cursor-pointer" onClick={() => navigate('/')}>
           <div className="w-8 h-8 bg-white text-black rounded-lg flex items-center justify-center font-bold">FT</div>
-          <EditableText tKey="logo_text" className="font-bold text-xl tracking-tight uppercase italic" />
+          <EditableText tKey="logo_text" className="font-bold text-xl uppercase italic" />
         </div>
 
         <nav className="flex-1 space-y-1 overflow-x-auto lg:overflow-visible flex lg:flex-col gap-2 lg:gap-1 pb-4 lg:pb-0 scrollbar-hide shrink-0">
@@ -112,7 +112,7 @@ export function Dashboard() {
         <header className="fixed top-0 right-0 left-0 lg:left-64 h-24 bg-black/80 backdrop-blur-md border-b border-zinc-900 z-[100] px-6 lg:px-12 flex items-center justify-between">
           <div className="flex items-center gap-6">
             <div>
-              <h1 className="text-lg lg:text-xl font-black tracking-tighter text-white italic leading-tight">
+              <h1 className="text-lg lg:text-xl font-black tracking-tight text-white italic leading-tight">
                 <EditableText tKey="dash_welcome" params={{ name: user?.fullName || t('user_default') }} />
               </h1>
               <EditableText tKey="dash_subtitle" className="text-[9px] lg:text-[10px] text-zinc-500 font-bold uppercase tracking-[0.2em]" as="p" />
@@ -236,7 +236,7 @@ function StatCard({ icon, label, value }: { icon: React.ReactNode, label: React.
         {icon}
       </div>
       <div className="text-zinc-500 text-[10px] font-black uppercase tracking-widest mb-2 italic">{label}</div>
-      <div className="text-3xl font-black tracking-tight tabular-nums">{value}</div>
+      <div className="text-3xl font-black tabular-nums">{value}</div>
     </div>
   );
 }

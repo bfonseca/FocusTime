@@ -105,8 +105,8 @@ export function Timer({ id, name, duration, currentTime: initialTime, status: in
             {status === 'RUNNING' && <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-emerald-500 border-2 border-white rounded-full"></div>}
           </div>
           <div>
-            <p className="text-[11px] font-bold text-text-secondary uppercase tracking-tight">{name}</p>
-            <p className={cn("text-xl font-mono tracking-tighter tabular-nums", status === 'STOPPED' && "text-text-secondary")}>
+            <p className="text-[11px] font-bold text-text-secondary uppercase">{name}</p>
+            <p className={cn("text-xl font-mono tracking-tight tabular-nums", status === 'STOPPED' && "text-text-secondary")}>
               {formatTime(timeLeft)}
             </p>
           </div>
@@ -148,7 +148,7 @@ export function Timer({ id, name, duration, currentTime: initialTime, status: in
       </span>
       
       <div className={cn(
-        "font-bold tracking-tighter leading-none mb-10 tabular-nums flex items-baseline",
+        "font-bold tracking-tight leading-none mb-10 tabular-nums flex items-baseline",
         isLarge ? "text-[140px]" : "text-4xl"
       )}>
         {formatTime(timeLeft).split(':')[0]}

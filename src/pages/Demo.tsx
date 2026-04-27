@@ -85,7 +85,7 @@ export const Demo = () => {
            </button>
            <div className="hidden md:flex items-center gap-3 cursor-pointer" onClick={() => navigate('/')}>
              <div className="w-8 h-8 bg-black text-white rounded-lg flex items-center justify-center font-bold text-sm">FT</div>
-             <span className="font-bold text-xl uppercase italic tracking-tighter">{t('demo_sandbox') || "Sandbox Demo"}</span>
+             <span className="font-bold text-xl uppercase italic tracking-tight">{t('demo_sandbox') || "Sandbox Demo"}</span>
            </div>
         </div>
 
@@ -328,7 +328,7 @@ const IndividualDemo = ({ config, onStop }: { config: SandboxConfig, onStop: any
   return (
     <div className="flex flex-col items-center justify-center min-h-[50vh]">
       <div className="text-center mb-16">
-        <h2 className="text-5xl lg:text-7xl font-black italic uppercase tracking-tighter mb-4">{config.name}</h2>
+        <h2 className="text-5xl lg:text-7xl font-black italic uppercase tracking-tight mb-4">{config.name}</h2>
         <p className="text-zinc-500 font-medium max-w-2xl mx-auto text-lg">{config.description}</p>
       </div>
       
@@ -354,7 +354,7 @@ const GroupDemo = ({ config, onStop, groupConfig }: { config: SandboxConfig, onS
   return (
     <div>
       <div className="mb-16 text-center">
-        <h2 className="text-4xl font-black italic uppercase tracking-tighter mb-2">{groupConfig.name} · Grupo</h2>
+        <h2 className="text-4xl font-black italic uppercase tracking-tight mb-2">{groupConfig.name} · Grupo</h2>
         <p className="text-zinc-500 text-xs font-bold uppercase tracking-widest italic">{groupConfig.description}</p>
       </div>
 
@@ -394,7 +394,7 @@ const MissionDemo = ({ config, onStop, missionConfig }: { config: SandboxConfig,
   return (
     <div>
       <div className="mb-16 text-center">
-        <h2 className="text-4xl font-black italic uppercase tracking-tighter mb-2">{missionConfig.name} · Missão</h2>
+        <h2 className="text-4xl font-black italic uppercase tracking-tight mb-2">{missionConfig.name} · Missão</h2>
         <p className="text-zinc-500 text-xs font-bold uppercase tracking-widest italic">{missionConfig.description}</p>
       </div>
 

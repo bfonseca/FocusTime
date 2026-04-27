@@ -26,6 +26,7 @@ interface Tier {
   has_missions: boolean;
   restrict_modifications: boolean;
   price: number;
+  price_yearly: number;
   feature_flags: any;
   is_active: boolean;
 }
@@ -157,6 +158,7 @@ export function TierManager() {
             has_missions: true,
             restrict_modifications: false,
             price: 0,
+            price_yearly: 0,
             is_active: true 
           })}
           className="px-6 py-3 bg-white text-black rounded-2xl font-black uppercase text-xs tracking-widest flex items-center gap-2 hover:scale-105 transition-transform"
@@ -232,9 +234,13 @@ export function TierManager() {
               </p>
 
               <div className="pt-4 border-t border-zinc-900 grid grid-cols-2 gap-2 mt-4 text-zinc-500">
-                <div className="flex items-center gap-2">
-                  <span className="text-[10px] font-black uppercase">Preço:</span>
+                <div className="flex flex-col">
+                  <span className="text-[10px] font-black uppercase">Mensal:</span>
                   <span className="text-[10px] font-black text-white">{tier.price}€</span>
+                </div>
+                <div className="flex flex-col">
+                  <span className="text-[10px] font-black uppercase">Anual:</span>
+                  <span className="text-[10px] font-black text-white">{tier.price_yearly}€</span>
                 </div>
                 <div className="flex items-center gap-2 text-emerald-500">
                   <Clock size={12} />
@@ -296,8 +302,8 @@ export function TierManager() {
                     {error}
                   </div>
                 )}
-                <div className="grid grid-cols-2 md:grid-cols-3 gap-6">
-                  <div className="space-y-2">
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+                  <div className="md:col-span-1 space-y-2">
                     <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Nome do Tier</label>
                     <input 
                       required
@@ -307,25 +313,36 @@ export function TierManager() {
                       className="w-full px-4 py-3 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none"
                     />
                   </div>
-                  <div className="space-y-2">
+                  <div className="md:col-span-1 space-y-2">
                     <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Identificador (SLUG)</label>
                     <input 
                       required
                       type="text"
                       value={editingTier.slug || ''}
                       onChange={(e) => setEditingTier({...editingTier, slug: e.target.value.toUpperCase()})}
-                      placeholder="EX: GRATUITO, PRO_MONTHLY"
+                      placeholder="EX: GRATUITO"
                       className="w-full px-4 py-3 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none"
                     />
                   </div>
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Preço (€)</label>
+                  <div className="md:col-span-1 space-y-2">
+                    <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Preço Mensal (€)</label>
                     <input 
                       required
                       type="number"
                       step="0.01"
                       value={editingTier.price ?? 0}
                       onChange={(e) => setEditingTier({...editingTier, price: Number(e.target.value)})}
+                      className="w-full px-4 py-3 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none"
+                    />
+                  </div>
+                  <div className="md:col-span-1 space-y-2">
+                    <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Preço Anual (€)</label>
+                    <input 
+                      required
+                      type="number"
+                      step="0.01"
+                      value={editingTier.price_yearly ?? 0}
+                      onChange={(e) => setEditingTier({...editingTier, price_yearly: Number(e.target.value)})}
                       className="w-full px-4 py-3 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none"
                     />
                   </div>

@@ -295,7 +295,7 @@ export const SystemMetrics = () => {
               <div className="p-10">
                 <div className="flex justify-between items-center mb-10">
                   <div>
-                    <h3 className="text-2xl font-black text-white italic uppercase tracking-tighter">{selectedMetric.label}</h3>
+                    <h3 className="text-2xl font-black text-white italic uppercase tracking-tight">{selectedMetric.label}</h3>
                     <p className="text-zinc-500 text-sm font-medium">Histórico adaptativo de evolução temporal</p>
                   </div>
                   <div className="flex gap-3">
@@ -603,7 +603,7 @@ const TechCard = ({ id, icon, label, value, subtitle, onClick }: { id: string, i
       <BarChart2 className="w-4 h-4 text-zinc-700 opacity-0 group-hover:opacity-100 transition-opacity" />
     </div>
     <p className="text-zinc-500 text-[10px] font-black uppercase tracking-widest mb-1">{label}</p>
-    <h3 className="text-3xl font-black text-white mb-2 italic tracking-tighter">{value}</h3>
-    <p className="text-[10px] text-zinc-600 font-bold uppercase tracking-tight">{subtitle}</p>
+    <h3 className="text-3xl font-black text-white mb-2 italic tracking-tight">{value}</h3>
+    <p className="text-[10px] text-zinc-600 font-bold uppercase">{subtitle}</p>
   </motion.div>
 );

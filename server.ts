@@ -1023,7 +1023,7 @@ async function startServer() {
         name, slug, description, timer_limit, group_limit, 
         participant_limit, mission_limit, timer_cadence_seconds,
         can_delete_timers, can_delete_groups, restrict_modifications, feature_flags,
-        account_type, icon_color, has_groups, has_missions, price
+        account_type, icon_color, has_groups, has_missions, price, price_yearly
       } = req.body;
 
       if (!name) return res.status(400).json({ error: "O nome do tier é obrigatório." });
@@ -1035,8 +1035,8 @@ async function startServer() {
           id, name, slug, description, timer_limit, group_limit, 
           participant_limit, mission_limit, timer_cadence_seconds,
           can_delete_timers, can_delete_groups, restrict_modifications, feature_flags,
-          account_type, icon_color, has_groups, has_missions, price
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          account_type, icon_color, has_groups, has_missions, price, price_yearly
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           id, name, slug, description, 
           timer_limit || 10, group_limit || 5, 
@@ -1046,7 +1046,7 @@ async function startServer() {
           restrict_modifications ?? false,
           JSON.stringify(feature_flags || { }),
           account_type || 'INDIVIDUAL', icon_color || '#FFFFFF',
-          has_groups ?? true, has_missions ?? true, price || 0
+          has_groups ?? true, has_missions ?? true, price || 0, price_yearly || 0
         ]
       );
       res.json({ id, name, slug, description });
@@ -1062,7 +1062,7 @@ async function startServer() {
         name, slug, description, timer_limit, group_limit, 
         participant_limit, mission_limit, timer_cadence_seconds,
         can_delete_timers, can_delete_groups, restrict_modifications, feature_flags, is_active,
-        account_type, icon_color, has_groups, has_missions, price
+        account_type, icon_color, has_groups, has_missions, price, price_yearly
       } = req.body;
 
       if (!name) return res.status(400).json({ error: "O nome do tier é obrigatório." });
@@ -1074,7 +1074,7 @@ async function startServer() {
           group_limit = ?, participant_limit = ?, mission_limit = ?, 
           timer_cadence_seconds = ?, can_delete_timers = ?, 
           can_delete_groups = ?, restrict_modifications = ?, feature_flags = ?, is_active = ?, 
-          account_type = ?, icon_color = ?, has_groups = ?, has_missions = ?, price = ?,
+          account_type = ?, icon_color = ?, has_groups = ?, has_missions = ?, price = ?, price_yearly = ?,
           updated_at = CURRENT_TIMESTAMP 
         WHERE id = ?`,
         [
@@ -1084,7 +1084,7 @@ async function startServer() {
           can_delete_timers, can_delete_groups,
           restrict_modifications, 
           JSON.stringify(feature_flags || { }), is_active,
-          account_type, icon_color, has_groups, has_missions, price || 0,
+          account_type, icon_color, has_groups, has_missions, price || 0, price_yearly || 0,
           req.params.id
         ]
       );
@@ -1130,15 +1130,21 @@ async function startServer() {
         `INSERT INTO tiers (
           id, name, slug, description, timer_limit, group_limit, 
           participant_limit, mission_limit, timer_cadence_seconds,
-          can_delete_timers, can_delete_groups, feature_flags
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          can_delete_timers, can_delete_groups, restrict_modifications, 
+          feature_flags, account_type, icon_color, has_groups, has_missions,
+          price, price_yearly
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           id, newName, newSlug, original.description, 
           original.timer_limit, original.group_limit, 
           original.participant_limit, original.mission_limit, 
           original.timer_cadence_seconds,
           original.can_delete_timers, original.can_delete_groups,
-          JSON.stringify(original.feature_flags)
+          original.restrict_modifications,
+          JSON.stringify(original.feature_flags),
+          original.account_type, original.icon_color,
+          original.has_groups, original.has_missions,
+          original.price, original.price_yearly
         ]
       );
       
