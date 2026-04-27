@@ -3,6 +3,7 @@ import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { I18nProvider } from './lib/i18n';
+import { HelmetProvider } from 'react-helmet-async';
 import { ParticipantView } from './pages/ParticipantView';
 import { Login } from './pages/Login';
 import { Dashboard } from './pages/Dashboard';
@@ -24,47 +25,49 @@ function PrivateRoute({ children }: { children: React.ReactNode }) {
 
 export default function App() {
   return (
-    <I18nProvider>
-      <AuthProvider>
-        <BrowserRouter>
-          <Routes>
-            <Route path="/login" element={<Login />} />
-            <Route path="/demo" element={<Demo />} />
-            <Route path="/pricing" element={<Pricing />} />
-            <Route path="/group/join" element={<GroupJoin />} />
-            <Route path="/group/:groupId" element={<ParticipantView />} />
-            <Route path="/dashboard" element={
-              <PrivateRoute>
-                <Dashboard />
-              </PrivateRoute>
-            } />
-            <Route path="/profile" element={
-              <PrivateRoute>
-                <Profile />
-              </PrivateRoute>
-            } />
-            <Route path="/billing" element={
-              <PrivateRoute>
-                <Billing />
-              </PrivateRoute>
-            } />
-            <Route path="/account" element={
-              <PrivateRoute>
-                <Account />
-              </PrivateRoute>
-            } />
-            <Route path="/admin-panel" element={
-              <PrivateRoute>
-                <AdminDashboard />
-              </PrivateRoute>
-            } />
-            <Route path="/admin" element={<Navigate to="/admin-panel" replace />} />
-            <Route path="/admindashboard" element={<Navigate to="/admin-panel" replace />} />
-            <Route path="/" element={<HomeLoader />} />
-          </Routes>
-        </BrowserRouter>
-      </AuthProvider>
-    </I18nProvider>
+    <HelmetProvider>
+      <I18nProvider>
+        <AuthProvider>
+          <BrowserRouter>
+            <Routes>
+              <Route path="/login" element={<Login />} />
+              <Route path="/demo" element={<Demo />} />
+              <Route path="/pricing" element={<Pricing />} />
+              <Route path="/group/join" element={<GroupJoin />} />
+              <Route path="/group/:groupId" element={<ParticipantView />} />
+              <Route path="/dashboard" element={
+                <PrivateRoute>
+                  <Dashboard />
+                </PrivateRoute>
+              } />
+              <Route path="/profile" element={
+                <PrivateRoute>
+                  <Profile />
+                </PrivateRoute>
+              } />
+              <Route path="/billing" element={
+                <PrivateRoute>
+                  <Billing />
+                </PrivateRoute>
+              } />
+              <Route path="/account" element={
+                <PrivateRoute>
+                  <Account />
+                </PrivateRoute>
+              } />
+              <Route path="/admin-panel" element={
+                <PrivateRoute>
+                  <AdminDashboard />
+                </PrivateRoute>
+              } />
+              <Route path="/admin" element={<Navigate to="/admin-panel" replace />} />
+              <Route path="/admindashboard" element={<Navigate to="/admin-panel" replace />} />
+              <Route path="/" element={<HomeLoader />} />
+            </Routes>
+          </BrowserRouter>
+        </AuthProvider>
+      </I18nProvider>
+    </HelmetProvider>
   );
 }
 

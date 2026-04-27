@@ -100,3 +100,8 @@ body {
     @apply bg-white border border-zinc-100 rounded-[32px] p-8 lg:p-12 shadow-sm transition-all;
   }
 }
+
+.admin-edit-active a, 
+.admin-edit-active button {
+  cursor: text !important;
+}

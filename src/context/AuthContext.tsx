@@ -72,6 +72,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(newUser);
   };
 
+  useEffect(() => {
+    if (adminEditMode) {
+      const handleGlobalClick = (e: MouseEvent) => {
+        const target = e.target as HTMLElement;
+        const clickable = target.closest('a, button');
+        // Only intercept if NOT inside an EditableText that is being edited
+        // Actually, EditableText already stops propagation on click.
+        // But we want to prevent navigation on ALL links/buttons even if they DON'T have EditableText inside.
+        if (clickable) {
+          // If it's a link or button, we prevent default to stop navigation/submit
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      };
+
+      document.addEventListener('click', handleGlobalClick, true);
+      document.body.classList.add('admin-edit-active');
+      return () => {
+        document.removeEventListener('click', handleGlobalClick, true);
+        document.body.classList.remove('admin-edit-active');
+      };
+    }
+  }, [adminEditMode]);
+
   return (
     <AuthContext.Provider value={{ 
       user, 

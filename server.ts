@@ -802,12 +802,17 @@ async function startServer() {
   });
 
   // --- Translation Management ---
+  const stripTags = (str: string) => str.replace(/<[^>]*>?/gm, '');
+
   apiRouter.post("/translations/update", authenticateToken, isAnyAdmin, async (req, res) => {
-    const { key, lang, newValue } = req.body;
+    let { key, lang, newValue } = req.body;
     
     if (!key || !lang || newValue === undefined) {
       return res.status(400).json({ error: "Parâmetros em falta (key, lang, newValue)" });
     }
+
+    // Sanitize input: Strip HTML tags but keep line breaks
+    newValue = stripTags(newValue);
 
     try {
       // Use UPSERT pattern for PostgreSQL or separate update for SQLite

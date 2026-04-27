@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useI18n } from '../lib/i18n';
 import { Check, Loader2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import clsx from 'clsx';
 
 interface EditableTextProps {
   tKey: string;
@@ -16,20 +17,20 @@ export function EditableText({ tKey, params, className = "", as: Component = "sp
   const { user, token, adminEditMode } = useAuth();
   const { t, language, refreshTranslations } = useI18n();
   const [isEditing, setIsEditing] = useState(false);
-  const [value, setValue] = useState('');
+  const [localValue, setLocalValue] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
-  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const elementRef = useRef<HTMLElement>(null);
 
   const canEdit = adminEditMode && (user?.role === 'SUPERADMIN' || user?.role === 'ADMIN');
 
   useEffect(() => {
-    setValue(t(tKey, params));
+    setLocalValue(t(tKey, params));
   }, [t, tKey, params, language]);
 
-  const handleSave = async () => {
+  const handleSave = async (newValue: string) => {
     const originalValue = t(tKey, params);
-    if (value === originalValue) {
+    if (newValue === originalValue) {
       setIsEditing(false);
       return;
     }
@@ -45,7 +46,7 @@ export function EditableText({ tKey, params, className = "", as: Component = "sp
         body: JSON.stringify({
           key: tKey,
           lang: language,
-          newValue: value
+          newValue: newValue
         })
       });
 
@@ -54,101 +55,104 @@ export function EditableText({ tKey, params, className = "", as: Component = "sp
         setShowSuccess(true);
         setTimeout(() => setShowSuccess(false), 2000);
       } else {
-        setValue(originalValue);
+        // Revert on error
+        if (elementRef.current) elementRef.current.innerText = originalValue;
       }
     } catch (error) {
       console.error('Failed to save translation:', error);
-      setValue(originalValue);
+      if (elementRef.current) elementRef.current.innerText = originalValue;
     } finally {
       setIsSaving(false);
       setIsEditing(false);
     }
   };
 
-  if (!canEdit) {
-    return <Component className={className}>{t(tKey, params)}</Component>;
-  }
+  const handleBlur = () => {
+    if (elementRef.current) {
+      const newValue = elementRef.current.innerText;
+      handleSave(newValue);
+    }
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    // Save on Enter (if single line context) or Shift+Enter for newline if we want multi-line
+    // The user said: "ao pressionar Enter (em campos de linha única)"
+    // We'll assume if it's h1-h4 it's single line, p/div multi
+    const isSingleLine = ['h1', 'h2', 'h3', 'h4', 'span'].includes(Component);
+    
+    if (e.key === 'Enter') {
+      if (isSingleLine || (!e.shiftKey)) {
+        e.preventDefault();
+        elementRef.current?.blur();
+      }
+    }
+    if (e.key === 'Escape') {
+      if (elementRef.current) elementRef.current.innerText = t(tKey, params);
+      setIsEditing(false);
+      elementRef.current?.blur();
+    }
+  };
+
+  // Inherit all font properties + visual states
+  const editStyles = canEdit ? {
+    cursor: 'text',
+    whiteSpace: 'pre-wrap' as const,
+    outline: 'none',
+    transition: 'all 0.2s ease',
+  } : {};
+
+  const stateClass = canEdit ? (
+    isEditing 
+      ? "editing-active ring-2 ring-primary ring-offset-2 border-primary shadow-[0_0_15px_rgba(209,255,0,0.3)] bg-white/5" 
+      : showSuccess
+        ? "ring-2 ring-green-500 shadow-[0_0_15px_rgba(34,197,94,0.4)] border-green-500"
+        : "hover:border-dashed hover:border-white/40 border-transparent border"
+  ) : "";
 
   return (
     <Component 
-      className={`relative inline-block group cursor-pointer border-b border-white/5 hover:border-white/40 px-0.5 rounded transition-all duration-200 ${isEditing ? 'z-50' : ''} ${className}`}
+      ref={elementRef as any}
+      contentEditable={canEdit}
+      suppressContentEditableWarning={true}
+      className={clsx(
+        "relative",
+        canEdit && "rounded px-1 -mx-1",
+        stateClass,
+        className
+      )}
+      style={editStyles}
+      onFocus={() => setIsEditing(true)}
+      onBlur={handleBlur}
+      onKeyDown={handleKeyDown}
       onClick={(e) => {
-        if (!isEditing) {
+        if (canEdit) {
+          e.preventDefault();
           e.stopPropagation();
-          setIsEditing(true);
-          setTimeout(() => {
-            if (inputRef.current) {
-              inputRef.current.focus();
-              // Position cursor at end
-              inputRef.current.selectionStart = inputRef.current.value.length;
-              inputRef.current.selectionEnd = inputRef.current.value.length;
-            }
-          }, 50);
         }
       }}
     >
-      <AnimatePresence mode="wait">
-        {isEditing ? (
-          <motion.div 
-            key="editing"
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.95 }}
-            className="absolute inset-0 -m-2 p-2 bg-zinc-900/95 border border-zinc-700/50 rounded-md shadow-2xl backdrop-blur-sm flex items-center min-w-max w-auto overflow-visible"
-            onClick={e => e.stopPropagation()}
+      {localValue}
+      <AnimatePresence>
+        {isSaving && (
+          <motion.span
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            className="absolute -top-8 left-1/2 -translate-x-1/2 bg-zinc-800 text-[10px] px-2 py-1 rounded border border-zinc-700 whitespace-nowrap flex items-center gap-1.5 shadow-lg z-[100] pointer-events-none"
           >
-            <textarea
-              ref={inputRef}
-              value={value}
-              onChange={(e) => setValue(e.target.value)}
-              onBlur={handleSave}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey) {
-                  e.preventDefault();
-                  handleSave();
-                }
-                if (e.key === 'Escape') {
-                  setValue(t(tKey, params));
-                  setIsEditing(false);
-                }
-              }}
-              className="w-full bg-transparent text-white p-0 outline-none resize-none font-inherit leading-normal block min-w-[120px] whitespace-pre-wrap"
-              rows={Math.max(1, value.split('\n').length)}
-              style={{ height: 'auto', minHeight: '1.5em' }}
-            />
-          </motion.div>
-        ) : (
-          <motion.span 
-            key="display"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="inline-block"
+            <Loader2 className="w-3 h-3 animate-spin text-primary" />
+            a guardar...
+          </motion.span>
+        )}
+        {showSuccess && !isSaving && (
+          <motion.span
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            className="absolute -top-8 left-1/2 -translate-x-1/2 bg-green-500/20 text-green-400 text-[10px] px-2 py-1 rounded border border-green-500/30 whitespace-nowrap flex items-center gap-1.5 shadow-lg z-[100] pointer-events-none"
           >
-            {t(tKey, params)}
-            <AnimatePresence>
-              {isSaving && (
-                <motion.span
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0 }}
-                  className="absolute -top-8 left-1/2 -translate-x-1/2 bg-zinc-800 text-[10px] px-2 py-1 rounded border border-zinc-700 whitespace-nowrap flex items-center gap-1.5 shadow-lg z-[60]"
-                >
-                  <Loader2 className="w-3 h-3 animate-spin text-accent" />
-                  a guardar...
-                </motion.span>
-              )}
-              {showSuccess && !isSaving && (
-                <motion.span
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0 }}
-                  className="absolute -top-8 left-1/2 -translate-x-1/2 bg-green-500/20 text-green-400 text-[10px] px-2 py-1 rounded border border-green-500/30 whitespace-nowrap flex items-center gap-1.5 shadow-lg z-[60]"
-                >
-                  <Check className="w-3 h-3" />
-                  guardado
-                </motion.span>
-              )}
-            </AnimatePresence>
+            <Check className="w-3 h-3" />
+            guardado
           </motion.span>
         )}
       </AnimatePresence>

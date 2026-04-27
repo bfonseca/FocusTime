@@ -14,6 +14,8 @@ import { TierManager } from '../components/TierManager';
 import { TranslationManager } from '../components/TranslationManager';
 import { UserNav } from '../components/UserNav';
 import { cn } from '../lib/utils';
+import { EditableText } from '../components/EditableText';
+import { EditableImage } from '../components/EditableImage';
 
 interface AdminStats {
   users: number;
@@ -414,7 +416,11 @@ export function AdminDashboard() {
         <div className="p-12">
           <div className="flex items-center gap-3 cursor-pointer" onClick={() => navigate('/')}>
             <div className="w-10 h-10 bg-white rounded-2xl flex items-center justify-center font-black text-2xl italic tracking-tight text-black">F</div>
-            <h1 className="font-black text-xl italic tracking-tight leading-none">Focus<br/><span className="text-zinc-500">Time</span></h1>
+            <div className="font-black text-xl italic tracking-tight leading-none">
+              <EditableText tKey="site_name" as="h1" />
+              <br/>
+              <EditableText tKey="site_tagline" as="span" className="text-zinc-500" />
+            </div>
           </div>
         </div>
 

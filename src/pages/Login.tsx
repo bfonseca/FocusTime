@@ -7,6 +7,7 @@ import { useNavigate } from 'react-router-dom';
 import { useI18n, Language } from '../lib/i18n';
 import { EditableText } from '../components/EditableText';
 import { UserNav } from '../components/UserNav';
+import { SEOHelmet } from '../components/SEOHelmet';
 
 export function Login() {
   const [isLogin, setIsLogin] = useState(true);
@@ -157,6 +158,11 @@ export function Login() {
 
   return (
     <div className="min-h-screen bg-bg-primary text-text-primary flex flex-col lg:flex-row font-sans relative">
+      <SEOHelmet 
+        titleKey="seo_login_title" 
+        descriptionKey="seo_login_desc" 
+        defaultTitle="FocusTime - Alta Performance"
+      />
       {/* Top Right Navigation: Language + UserNav */}
       <div className="absolute top-6 right-6 z-50 flex items-center gap-4">
         {user && <UserNav />}
