@@ -13,6 +13,10 @@ import { getDb, getDbType } from "./src/lib/db.js";
 import { v4 as uuidv4 } from "uuid";
 import { UserTier, UserType, UserRole, TIER_LIMITS } from "./src/types/tiers.js";
 import { getLogs } from "./src/lib/logger.js";
+import dotenv from "dotenv";
+
+// Load environment variables
+dotenv.config();
 
 // --- Global Error Handlers ---
 process.on('unhandledRejection', (reason) => {
