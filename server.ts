@@ -557,8 +557,8 @@ async function startServer() {
   });
 
   // --- Google OAuth ---
-  const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID;
-  const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET;
+  const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID?.trim();
+  const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET?.trim();
 
   apiRouter.get("/auth/google/url", (req, res) => {
     console.log("🔒 [OAUTH] Generating Google Auth URL...");
@@ -570,6 +570,7 @@ async function startServer() {
     const host = process.env.APP_URL || `${req.protocol}://${req.get('host')}`;
     const redirect_uri = `${host}/auth/google/callback`;
     
+    console.log("🔗 [OAUTH] Client ID being used:", GOOGLE_CLIENT_ID.substring(0, 10) + "...");
     console.log("🔗 [OAUTH] Redirect URI planned:", redirect_uri);
 
     const rootUrl = "https://accounts.google.com/o/oauth2/v2/auth";
@@ -586,7 +587,8 @@ async function startServer() {
     };
 
     const qs = new URLSearchParams(options);
-    res.json({ url: `${rootUrl}?${qs.toString()}` });
+    const finalUrl = `${rootUrl}?${qs.toString()}`;
+    res.json({ url: finalUrl });
   });
 
   // Dedicated route for the callback (outside apiRouter for popup cleanup)
