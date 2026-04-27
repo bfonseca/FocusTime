@@ -41,9 +41,16 @@ export const Pricing = () => {
   useEffect(() => {
     fetch('/api/tiers')
       .then(async res => {
+        const contentType = res.headers.get("content-type");
         if (!res.ok) {
-          const errorData = await res.json().catch(() => ({}));
-          throw new Error(errorData.error || errorData.message || t('pricing_load_error'));
+          if (contentType && contentType.includes("application/json")) {
+            const errorData = await res.json();
+            throw new Error(errorData.error || errorData.message || (t('pricing_load_error') as string));
+          }
+          throw new Error(`HTTP Error ${res.status}: ${t('pricing_load_error')}`);
+        }
+        if (!contentType || !contentType.includes("application/json")) {
+          throw new Error("Invalid server response (Expected JSON)");
         }
         return res.json();
       })

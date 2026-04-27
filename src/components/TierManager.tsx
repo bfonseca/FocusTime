@@ -302,8 +302,8 @@ export function TierManager() {
                     {error}
                   </div>
                 )}
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-                  <div className="md:col-span-1 space-y-2">
+                <div className="grid grid-cols-2 md:grid-cols-12 gap-6">
+                  <div className="md:col-span-4 space-y-2">
                     <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Nome do Tier</label>
                     <input 
                       required
@@ -313,7 +313,7 @@ export function TierManager() {
                       className="w-full px-4 py-3 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none"
                     />
                   </div>
-                  <div className="md:col-span-1 space-y-2">
+                  <div className="md:col-span-4 space-y-2">
                     <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Identificador (SLUG)</label>
                     <input 
                       required
@@ -324,7 +324,7 @@ export function TierManager() {
                       className="w-full px-4 py-3 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none"
                     />
                   </div>
-                  <div className="md:col-span-1 space-y-2">
+                  <div className="md:col-span-2 space-y-2">
                     <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Preço Mensal (€)</label>
                     <input 
                       required
@@ -335,7 +335,7 @@ export function TierManager() {
                       className="w-full px-4 py-3 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none"
                     />
                   </div>
-                  <div className="md:col-span-1 space-y-2">
+                  <div className="md:col-span-2 space-y-2">
                     <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Preço Anual (€)</label>
                     <input 
                       required

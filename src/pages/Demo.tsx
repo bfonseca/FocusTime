@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   Play, Pause, RotateCcw, Users, Target, Layout, 
-  ChevronLeft, PlayCircle, Clock, Zap, Info, Settings2, History, AlertTriangle, Save
+  ChevronLeft, PlayCircle, Clock, Zap, Info, Settings2, History, AlertTriangle, Save, X
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Timer } from '../components/Timer';
@@ -32,7 +32,7 @@ export const Demo = () => {
   const navigate = useNavigate();
   const { t } = useI18n();
   const [activeTab, setActiveTab] = useState<'individual' | 'group' | 'mission'>('individual');
-  const [showConfig, setShowConfig] = useState(false);
+  const [showConfig, setShowConfig] = useState(true);
   const [history, setHistory] = useState<LogEntry[]>([]);
   
   const [config, setConfig] = useState<SandboxConfig>({
@@ -191,22 +191,34 @@ export const Demo = () => {
             >
               <div className="flex items-center justify-between mb-10">
                  <EditableText tKey="sandbox_params" as="h3" className="text-lg font-black uppercase italic tracking-tighter" />
-                 <button onClick={() => setShowConfig(false)} className="lg:hidden text-zinc-400"><X size={24} /></button>
+                 <button onClick={() => setShowConfig(false)} className="lg:hidden text-zinc-400 focus:outline-none"><X size={24} /></button>
               </div>
 
-              <div className="space-y-8">
+              <div className="space-y-8 pb-12">
                  {/* Individual Config */}
                  <div className="space-y-4">
-                   <h4 className="text-[9px] font-black uppercase text-[#D1FF00] tracking-widest bg-zinc-950 px-3 py-1 rounded-full w-fit">{t('individual') || "Individual"}</h4>
-                   <div className="space-y-2">
-                      <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest px-1">{t('demo_individual_name') || "Nome Individual"}</label>
-                      <input 
-                        type="text" 
-                        value={config.name}
-                        onChange={(e) => setConfig({...config, name: e.target.value})}
-                        className="w-full bg-zinc-50 border border-zinc-100 p-4 rounded-xl text-xs font-bold outline-none focus:border-black transition-all"
-                      />
-                   </div>
+                    <div className="flex items-center justify-between">
+                       <h4 className="text-[9px] font-black uppercase text-[#D1FF00] tracking-widest bg-zinc-950 px-3 py-1 rounded-full w-fit">{t('individual') || "Individual"}</h4>
+                       <span className="text-[10px] font-bold text-zinc-400">DEMO V1</span>
+                    </div>
+                    <div className="space-y-2">
+                       <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest px-1">{t('demo_individual_name') || "Nome Individual"}</label>
+                       <input 
+                         type="text" 
+                         value={config.name}
+                         onChange={(e) => setConfig({...config, name: e.target.value})}
+                         className="w-full bg-zinc-50 border border-zinc-100 p-4 rounded-xl text-xs font-bold outline-none focus:border-black transition-all"
+                       />
+                    </div>
+                    <div className="space-y-2">
+                       <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest px-1">Descrição Individual</label>
+                       <input 
+                         type="text" 
+                         value={config.description}
+                         onChange={(e) => setConfig({...config, description: e.target.value})}
+                         className="w-full bg-zinc-50 border border-zinc-100 p-4 rounded-xl text-xs font-bold outline-none focus:border-black transition-all"
+                       />
+                    </div>
                  </div>
 
                  {/* Group Config */}
@@ -223,12 +235,30 @@ export const Demo = () => {
                     </div>
                     <div className="space-y-2">
                        <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest px-1">{t('demo_group_desc') || "Descrição"}</label>
-                       <input 
-                         type="text" 
+                       <textarea 
+                         rows={2}
                          value={groupConfig.description}
                          onChange={(e) => setGroupConfig({...groupConfig, description: e.target.value})}
-                         className="w-full bg-zinc-50 border border-zinc-100 p-4 rounded-xl text-xs font-bold outline-none focus:border-black transition-all"
+                         className="w-full bg-zinc-50 border border-zinc-100 p-4 rounded-xl text-xs font-bold outline-none focus:border-black transition-all resize-none"
                        />
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                       <div className="space-y-2">
+                          <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest px-1">Participantes</label>
+                          <input 
+                            type="number" 
+                            defaultValue={5}
+                            className="w-full bg-zinc-50 border border-zinc-100 p-4 rounded-xl text-xs font-bold outline-none focus:border-black transition-all"
+                          />
+                       </div>
+                       <div className="space-y-2">
+                          <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest px-1">Password</label>
+                          <input 
+                            type="password" 
+                            placeholder="••••"
+                            className="w-full bg-zinc-50 border border-zinc-100 p-4 rounded-xl text-xs font-bold outline-none focus:border-black transition-all"
+                          />
+                       </div>
                     </div>
                  </div>
 
@@ -246,12 +276,28 @@ export const Demo = () => {
                     </div>
                     <div className="space-y-2">
                        <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest px-1">{t('mission_desc') || "Descrição"}</label>
-                       <input 
-                         type="text" 
+                       <textarea 
+                         rows={2}
                          value={missionConfig.description}
                          onChange={(e) => setMissionConfig({...missionConfig, description: e.target.value})}
-                         className="w-full bg-zinc-50 border border-zinc-100 p-4 rounded-xl text-xs font-bold outline-none focus:border-black transition-all"
+                         className="w-full bg-zinc-50 border border-zinc-100 p-4 rounded-xl text-xs font-bold outline-none focus:border-black transition-all resize-none"
                        />
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                       <div className="space-y-2">
+                          <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest px-1">{t('clock_mode') || "Modo Relógio"}</label>
+                          <select className="w-full bg-zinc-50 border border-zinc-100 p-4 rounded-xl text-xs font-bold outline-none">
+                             <option>{t('timer') || "Temporizador"}</option>
+                             <option>{t('stopwatch') || "Cronómetro"}</option>
+                          </select>
+                       </div>
+                       <div className="space-y-2">
+                          <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest px-1">{t('duration_mode') || "Distribuição"}</label>
+                          <select className="w-full bg-zinc-50 border border-zinc-100 p-4 rounded-xl text-xs font-bold outline-none font-mono">
+                             <option>TOTAL</option>
+                             <option>DIVIDIDA</option>
+                          </select>
+                       </div>
                     </div>
                  </div>
 
@@ -274,7 +320,7 @@ export const Demo = () => {
                  </div>
 
                  <div className="space-y-2 pt-4 border-t border-zinc-100">
-                    <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest px-1">{t('clock_mode') || "Modo do Relógio"}</label>
+                    <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest px-1">{t('clock_mode') || "Modo do Relógio Global"}</label>
                     <div className="grid grid-cols-2 gap-2 p-1 bg-zinc-100 rounded-xl border border-zinc-200">
                        <button 
                          onClick={() => setConfig({...config, mode: 'TIMER'})}
@@ -300,7 +346,7 @@ export const Demo = () => {
                  <div className="mt-12 bg-zinc-950 p-6 rounded-3xl text-white">
                     <Save className="text-[#D1FF00] mb-4" size={24} />
                     <h4 className="text-xs font-black uppercase tracking-widest mb-2 italic">{t('demo_save_notice') || "Aviso de Registo"}</h4>
-                    <p className="text-[9px] font-medium leading-relaxed opacity-60">{t('demo_save_notice') || "Os dados guardados durante a demonstração são locais. Cria uma conta para sincronizar entre dispositivos."}</p>
+                    <p className="text-[9px] font-medium leading-relaxed opacity-60">Os dados guardados durante a demonstração são locais. Cria uma conta para sincronizar entre dispositivos e aceder a todas as ferramentas premium.</p>
                  </div>
               </div>
             </motion.aside>
@@ -435,9 +481,3 @@ const MissionDemo = ({ config, onStop, missionConfig }: { config: SandboxConfig,
     </div>
   );
 };
-
-const X = ({ size }: { size: number }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M18 6L6 18M6 6l12 12" />
-  </svg>
-);
