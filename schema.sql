@@ -99,11 +99,24 @@ CREATE TABLE IF NOT EXISTS system_metrics_history (
   created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
+-- Translations table (Long format for better indexing and real-time editing)
+CREATE TABLE IF NOT EXISTS translations (
+  id UUID PRIMARY KEY,
+  key TEXT NOT NULL,
+  lang TEXT NOT NULL,
+  value TEXT NOT NULL,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE(key, lang)
+);
+
 -- Performance Indexes
 CREATE INDEX IF NOT EXISTS idx_timers_user ON timers(user_id);
 CREATE INDEX IF NOT EXISTS idx_participants_group ON participants(group_id);
 CREATE INDEX IF NOT EXISTS idx_participants_mission ON participants(mission_id);
 CREATE INDEX IF NOT EXISTS idx_users_profile_meta_gin ON users USING gin (profile_meta);
+CREATE INDEX IF NOT EXISTS idx_translations_key ON translations(key);
+CREATE INDEX IF NOT EXISTS idx_translations_lang ON translations(lang);
 
 -- Tiers table
 CREATE TABLE IF NOT EXISTS tiers (

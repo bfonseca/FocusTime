@@ -342,24 +342,19 @@ async function initializeSchema(db: any) {
       createSql: `
         CREATE TABLE IF NOT EXISTS translations (
           id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-          key TEXT UNIQUE NOT NULL,
-          pt TEXT NOT NULL,
-          en TEXT NOT NULL,
-          fr TEXT,
-          es TEXT,
-          de TEXT,
+          key TEXT NOT NULL,
+          lang TEXT NOT NULL,
+          value TEXT NOT NULL,
           created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-          updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+          updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+          UNIQUE(key, lang)
         );
       `,
       columns: [
         { name: 'id', type: 'UUID' },
         { name: 'key', type: 'TEXT' },
-        { name: 'pt', type: 'TEXT' },
-        { name: 'en', type: 'TEXT' },
-        { name: 'fr', type: 'TEXT' },
-        { name: 'es', type: 'TEXT' },
-        { name: 'de', type: 'TEXT' },
+        { name: 'lang', type: 'TEXT' },
+        { name: 'value', type: 'TEXT' },
         { name: 'created_at', type: 'TIMESTAMP WITH TIME ZONE', default: 'CURRENT_TIMESTAMP' },
         { name: 'updated_at', type: 'TIMESTAMP WITH TIME ZONE', default: 'CURRENT_TIMESTAMP' }
       ]
@@ -442,6 +437,18 @@ async function initializeSchema(db: any) {
   // Garantir ordem de criação correta (Users primeiro, depois Groups, depois Timers/Participants)
   for (const def of schemaDefinitions) {
     try {
+      if (def.name === 'translations') {
+         // Check if it's the old format
+         const hasPt = await db.get(`
+            SELECT 1 FROM information_schema.columns 
+            WHERE table_name = 'translations' AND column_name = 'pt'
+         `);
+         if (hasPt) {
+           console.log("🔄 [DB] Detectado formato antigo de traduções. Migrando...");
+           await db.exec("DROP TABLE translations CASCADE");
+         }
+      }
+
       let createSql = def.createSql;
       // Postgres: remover referências temporariamente para sync sem erros de ordem
       createSql = createSql.replace(/REFERENCES\s+\w+\(\w+\)(\s+ON\s+DELETE\s+\w+)?(\s+ON\s+UPDATE\s+\w+)?/gi, '');

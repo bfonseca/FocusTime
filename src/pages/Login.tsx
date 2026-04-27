@@ -5,6 +5,7 @@ import { LogIn, UserPlus, Timer, ArrowRight, Chrome, Globe, PlayCircle, Users, L
 import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { useI18n, Language } from '../lib/i18n';
+import { EditableText } from '../components/EditableText';
 
 export function Login() {
   const [isLogin, setIsLogin] = useState(true);
@@ -198,12 +199,9 @@ export function Login() {
           </div>
 
           <div className="flex-1 flex flex-col justify-center items-center lg:items-start max-w-xl mt-12 lg:mt-20">
-             <h1 className="text-4xl md:text-5xl lg:text-7xl font-black tracking-tighter leading-[1.1] mb-6 lg:mb-10 text-zinc-900 uppercase italic">
-               O TEMPO É O<br/>TEU MAIOR<br/>ATIVO.
-             </h1>
-             <p className="text-text-secondary text-base lg:text-lg font-medium leading-relaxed max-w-sm">
-               {t('hero_subtitle')}
-             </p>
+             <EditableText tKey="hero_title" as="h1" className="text-4xl md:text-5xl lg:text-7xl font-black tracking-tighter leading-[1.1] mb-6 lg:mb-10 text-zinc-900 uppercase italic block" />
+             
+             <EditableText tKey="hero_subtitle" as="p" className="text-text-secondary text-base lg:text-lg font-medium leading-relaxed max-w-sm" />
 
              <div className="flex flex-col sm:flex-row items-center gap-6 mt-8 lg:mt-12 mb-8 lg:mb-12">
                 <div className="flex -space-x-4">
@@ -249,11 +247,12 @@ export function Login() {
         >
           <div className="mb-8">
             <h2 className="text-[32px] font-black mb-2 tracking-tight text-zinc-900 uppercase italic">
-              {isLogin ? t('welcome_back') : t('create_account')}
+              <EditableText tKey={isLogin ? 'welcome_back' : 'create_account'} />
             </h2>
-            <p className="text-text-secondary font-bold text-[10px] uppercase tracking-[0.2em]">
-              {isLogin ? t('login_desc') : t('register_desc')}
-            </p>
+            <EditableText 
+              tKey={isLogin ? 'login_desc' : 'register_desc'} 
+              className="text-text-secondary font-bold text-[10px] uppercase tracking-[0.2em] block" 
+            />
           </div>
 
           {error && (

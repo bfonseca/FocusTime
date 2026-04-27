@@ -23,6 +23,8 @@ interface AuthContextType {
   logout: () => void;
   updateUser: (user: User) => void;
   isLoading: boolean;
+  adminEditMode: boolean;
+  setAdminEditMode: (mode: boolean) => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -31,6 +33,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(localStorage.getItem('focustime_token'));
   const [isLoading, setIsLoading] = useState(true);
+  const [adminEditMode, setAdminEditMode] = useState(localStorage.getItem('admin_edit_mode') === 'true');
+
+  const toggleAdminEditMode = (mode: boolean) => {
+    setAdminEditMode(mode);
+    localStorage.setItem('admin_edit_mode', String(mode));
+  };
 
   useEffect(() => {
     if (token) {
@@ -65,7 +73,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, token, login, logout, updateUser, isLoading }}>
+    <AuthContext.Provider value={{ 
+      user, 
+      token, 
+      login, 
+      logout, 
+      updateUser, 
+      isLoading,
+      adminEditMode,
+      setAdminEditMode: toggleAdminEditMode
+    }}>
       {children}
     </AuthContext.Provider>
   );

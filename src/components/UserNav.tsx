@@ -10,7 +10,7 @@ import { useAuth } from '../context/AuthContext';
 import { cn } from '../lib/utils';
 
 export function UserNav() {
-  const { user, logout } = useAuth();
+  const { user, logout, adminEditMode, setAdminEditMode } = useAuth();
   const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState(false);
 
@@ -104,6 +104,33 @@ export function UserNav() {
                     <Settings size={18} className="text-zinc-500 group-hover:text-amber-500 transition-colors" />
                     <span className="text-xs font-black uppercase tracking-widest">Administração</span>
                   </button>
+                )}
+
+                {(user.role === 'SUPERADMIN' || user.role === 'ADMIN') && (
+                  <div className="px-4 py-3 mt-1 border-t border-zinc-900/50">
+                    <p className="text-[9px] font-black text-zinc-500 uppercase tracking-[0.2em] mb-3">Edição iLeve</p>
+                    <button 
+                      onClick={() => setAdminEditMode(!adminEditMode)}
+                      className={cn(
+                        "w-full flex items-center justify-between px-3 py-2 rounded-xl transition-all border group/toggle",
+                        adminEditMode 
+                          ? "bg-primary/10 border-primary/30 text-primary shadow-lg shadow-primary/5" 
+                          : "bg-zinc-900/30 border-zinc-800/50 text-zinc-500 hover:border-zinc-700"
+                      )}
+                    >
+                      <span className="text-[10px] font-black uppercase tracking-widest">Edição Inline</span>
+                      <div className={cn(
+                        "w-7 h-4 rounded-full relative transition-colors duration-300",
+                        adminEditMode ? "bg-primary" : "bg-zinc-700"
+                      )}>
+                        <motion.div 
+                          animate={{ x: adminEditMode ? 12 : 0 }}
+                          transition={{ type: "spring", stiffness: 500, damping: 30 }}
+                          className="absolute inset-y-0.5 left-0.5 w-3 h-3 bg-white rounded-full shadow-sm" 
+                        />
+                      </div>
+                    </button>
+                  </div>
                 )}
               </div>
 

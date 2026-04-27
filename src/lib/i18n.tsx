@@ -1,6 +1,7 @@
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { INITIAL_TRANSLATIONS } from '../constants/initialTranslations';
+import { io } from 'socket.io-client';
 
 export type Language = 'pt' | 'en' | 'fr' | 'es' | 'de';
 
@@ -25,6 +26,22 @@ export const I18nProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [language, setLanguageState] = useState<Language>('pt');
   const [dynamicTranslations, setDynamicTranslations] = useState<TranslationData>(INITIAL_TRANSLATIONS);
   const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const socket = io();
+    socket.on('translation_updated', ({ key, lang, newValue }) => {
+      setDynamicTranslations(prev => {
+        const updated = { ...prev };
+        if (!updated[key]) updated[key] = {};
+        updated[key][lang] = newValue;
+        return updated;
+      });
+    });
+
+    return () => {
+      socket.disconnect();
+    };
+  }, []);
 
   const fetchTranslations = async () => {
     try {

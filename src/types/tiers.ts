@@ -15,6 +15,7 @@ export type UserType = typeof UserType[keyof typeof UserType];
 export const UserRole = {
   SUPERADMIN: 'SUPERADMIN',
   ADMIN: 'ADMIN',
+  EDITOR: 'EDITOR',
   OWNER: 'OWNER',
   PARTICIPANT: 'PARTICIPANT'
 } as const;

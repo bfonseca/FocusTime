@@ -97,10 +97,12 @@ async function bootstrapTranslations(db: any) {
     if (countRes && countRes.count === 0) {
       console.log("🛠️ [BOOTSTRAP] Tabela de traduções vazia. Populando...");
       for (const [key, langs] of Object.entries(INITIAL_TRANSLATIONS)) {
-        await db.run(
-          "INSERT INTO translations (id, key, pt, en, fr, es, de) VALUES (?, ?, ?, ?, ?, ?, ?)",
-          [uuidv4(), key, langs.pt || "", langs.en || "", langs.fr || "", langs.es || "", langs.de || ""]
-        );
+        for (const [lang, value] of Object.entries(langs)) {
+          await db.run(
+            "INSERT INTO translations (id, key, lang, value) VALUES (?, ?, ?, ?)",
+            [uuidv4(), key, lang, value]
+          );
+        }
       }
       console.log("🚀 [BOOTSTRAP] Traduções populadas com sucesso.");
     }
@@ -133,7 +135,8 @@ async function startServer() {
       }
       const formatted: Record<string, any> = {};
       translations.forEach((t: any) => {
-        formatted[t.key] = { pt: t.pt, en: t.en, fr: t.fr, es: t.es, de: t.de };
+        if (!formatted[t.key]) formatted[t.key] = {};
+        formatted[t.key][t.lang] = t.value;
       });
       res.json(formatted);
     } catch (error: any) {
@@ -300,8 +303,8 @@ async function startServer() {
   // Admin Middleware
   const isAnyAdmin = (req: AuthRequest, res: express.Response, next: express.NextFunction) => {
     const role = req.user?.role;
-    if (role === UserRole.SUPERADMIN || role === UserRole.ADMIN) return next();
-    return res.status(403).json({ error: "Acesso negado. Apenas Administradores." });
+    if (role === UserRole.SUPERADMIN || role === UserRole.ADMIN || role === UserRole.EDITOR) return next();
+    return res.status(403).json({ error: "Acesso negado. Apenas Administradores ou Editores." });
   };
 
   const checkSuperAdmin = (req: AuthRequest, res: express.Response, next: express.NextFunction) => {
@@ -771,21 +774,77 @@ async function startServer() {
   });
 
   // --- Translation Management ---
-  apiRouter.put("/translations/:key", async (req, res) => {
-    // Only admins can change translations
-    const user = (req as AuthRequest).user;
-    if (!user || (user.role !== 'SUPERADMIN' && user.role !== 'ADMIN')) {
-      return res.status(403).json({ error: "Acesso negado" });
+  apiRouter.post("/translations/update", authenticateToken, isAnyAdmin, async (req, res) => {
+    const { key, lang, newValue } = req.body;
+    
+    if (!key || !lang || newValue === undefined) {
+      return res.status(400).json({ error: "Parâmetros em falta (key, lang, newValue)" });
     }
 
+    try {
+      // Use UPSERT pattern for PostgreSQL or separate update for SQLite
+      if (getDbType() === 'postgres') {
+        await db.run(
+          `INSERT INTO translations (id, key, lang, value, updated_at) 
+           VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)
+           ON CONFLICT (key, lang) 
+           DO UPDATE SET value = EXCLUDED.value, updated_at = EXCLUDED.updated_at`,
+          [uuidv4(), key, lang, newValue]
+        );
+      } else {
+        // SQLite fallback
+        const existing = await db.get("SELECT 1 FROM translations WHERE key = ? AND lang = ?", [key, lang]);
+        if (existing) {
+          await db.run(
+            "UPDATE translations SET value = ?, updated_at = CURRENT_TIMESTAMP WHERE key = ? AND lang = ?",
+            [newValue, key, lang]
+          );
+        } else {
+          await db.run(
+            "INSERT INTO translations (id, key, lang, value) VALUES (?, ?, ?, ?)",
+            [uuidv4(), key, lang, newValue]
+          );
+        }
+      }
+
+      console.log(`✅ [TRANSLATION] Key updated: ${key} (${lang}) -> ${newValue}`);
+      
+      // Emit changes via Socket.IO if needed for real-time reactivity
+      io.emit('translation_updated', { key, lang, newValue });
+      
+      res.json({ success: true });
+    } catch (error: any) {
+      console.error("❌ [TRANSLATION] Erro ao atualizar:", error.message);
+      res.status(500).json({ error: "Erro ao atualizar tradução" });
+    }
+  });
+
+  apiRouter.put("/translations/:key", authenticateToken, isAnyAdmin, async (req, res) => {
     const { key } = req.params;
     const { pt, en, fr, es, de } = req.body;
 
     try {
-      await db.run(
-        "UPDATE translations SET pt = ?, en = ?, fr = ?, es = ?, de = ?, updated_at = CURRENT_TIMESTAMP WHERE key = ?",
-        [pt, en, fr, es, de, key]
-      );
+      const langs = { pt, en, fr, es, de };
+      for (const [lang, value] of Object.entries(langs)) {
+        if (value !== undefined) {
+          if (getDbType() === 'postgres') {
+            await db.run(
+              `INSERT INTO translations (id, key, lang, value, updated_at) 
+               VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)
+               ON CONFLICT (key, lang) 
+               DO UPDATE SET value = EXCLUDED.value, updated_at = EXCLUDED.updated_at`,
+              [uuidv4(), key, lang, value]
+            );
+          } else {
+            const existing = await db.get("SELECT 1 FROM translations WHERE key = ? AND lang = ?", [key, lang]);
+            if (existing) {
+              await db.run("UPDATE translations SET value = ?, updated_at = CURRENT_TIMESTAMP WHERE key = ? AND lang = ?", [value, key, lang]);
+            } else {
+              await db.run("INSERT INTO translations (id, key, lang, value) VALUES (?, ?, ?, ?)", [uuidv4(), key, lang, value]);
+            }
+          }
+        }
+      }
       res.json({ success: true });
     } catch (error: any) {
       res.status(500).json({ error: "Erro ao atualizar tradução" });
