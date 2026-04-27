@@ -1,7 +1,7 @@
 
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
-import { LogIn, UserPlus, Timer, ArrowRight, Chrome, Globe, PlayCircle, Users, Layers } from 'lucide-react';
+import { LogIn, UserPlus, Timer, ArrowRight, Chrome, Globe, PlayCircle, Users, Layers, FileText } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { useI18n, Language } from '../lib/i18n';
@@ -229,21 +229,29 @@ export function Login() {
                 </div>
              </div>
 
-             <div className="flex flex-col sm:flex-row items-center gap-4 w-full sm:w-auto">
+             <div className="flex flex-col sm:flex-row items-center gap-3 mt-8 lg:mt-12 mb-8 lg:mb-12 w-full sm:w-auto">
                <button 
                  onClick={() => navigate('/demo')}
-                 className="btn-primary w-full sm:w-fit !bg-black !text-white !px-10 !py-5 shadow-lg group"
+                 className="btn-primary w-full sm:w-fit !bg-black !text-white !px-4 !py-3 !text-[11px] shadow-lg group"
                >
-                 <PlayCircle className="w-6 h-6 group-hover:scale-110 transition-transform text-primary" />
+                 <PlayCircle className="w-5 h-5 group-hover:scale-110 transition-transform text-primary" />
                  {t('demo_btn')}
                </button>
                
                <button 
                  onClick={() => navigate('/pricing')}
-                 className="btn-secondary w-full sm:w-fit !bg-white !text-black !px-10 !py-5 shadow-sm group"
+                 className="btn-secondary w-full sm:w-fit !bg-white !text-black !px-4 !py-3 !text-[11px] shadow-sm group"
                >
-                 <Layers className="w-6 h-6 group-hover:rotate-12 transition-transform text-zinc-400" />
+                 <Layers className="w-5 h-5 group-hover:rotate-12 transition-transform text-zinc-400" />
                  Planos
+               </button>
+
+               <button 
+                 onClick={() => navigate('/blog')}
+                 className="btn-secondary w-full sm:w-fit !bg-white !text-black !px-4 !py-3 !text-[11px] shadow-sm group"
+               >
+                 <FileText className="w-5 h-5 group-hover:rotate-12 transition-transform text-zinc-400" />
+                 Blog
                </button>
              </div>
           </div>
@@ -349,11 +357,11 @@ export function Login() {
           </div>
 
           <div className="mt-10 flex flex-col items-center gap-6">
-            <p className="text-text-secondary text-sm font-black uppercase tracking-widest text-center">
+            <p className="text-text-secondary text-sm font-medium tracking-tight text-center">
               {isLogin ? t('no_account') : t('have_account')}{' '}
               <button 
                 onClick={() => setIsLogin(!isLogin)}
-                className="text-zinc-900 text-base font-black hover:underline underline-offset-4 block sm:inline-block mt-2 sm:mt-0"
+                className="text-zinc-900 font-black hover:underline underline-offset-4 block sm:inline-block mt-2 sm:mt-0 uppercase text-[11px] tracking-widest"
               >
                 {isLogin ? t('create_now') : t('login_now')}
               </button>

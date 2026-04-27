@@ -124,5 +124,11 @@ export const INITIAL_TRANSLATIONS: Record<string, Record<string, string>> = {
   'demo_save_notice': { pt: 'Os dados guardados durante a demonstração são locais.', en: 'Data saved during demo is local only.' },
   'demo_individual_name': { pt: 'Nome Individual', en: 'Individual Name' },
   'demo_group_name': { pt: 'Nome do Grupo', en: 'Group Name' },
-  'demo_group_desc': { pt: 'Descrição do Grupo', en: 'Group Description' }
+  'demo_group_desc': { pt: 'Descrição do Grupo', en: 'Group Description' },
+  
+  // Blog & SEO
+  'blog_seo_title': { pt: 'Blog FocusTime - Insights de Alta Performance', en: 'FocusTime Blog - High Performance Insights' },
+  'blog_seo_desc': { pt: 'Explora artigos sobre gestão de tempo, produtividade e a ciência do foco.', en: 'Explore articles on time management, productivity, and the science of focus.' },
+  'blog_post_seo_title': { pt: 'Artigo - FocusTime Insights', en: 'Article - FocusTime Insights' },
+  'blog_post_seo_desc': { pt: 'Lê insights exclusivos da equipa iLeve sobre performance radical.', en: 'Read exclusive insights from the iLeve team on radical performance.' }
 };

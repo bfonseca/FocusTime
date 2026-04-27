@@ -16,6 +16,8 @@ import { Billing } from './pages/Billing';
 import { Account } from './pages/Account';
 import { Demo } from './pages/Demo';
 import { Pricing } from './pages/Pricing';
+import { Blog } from './pages/Blog';
+import { BlogPost } from './pages/BlogPost';
 
 function PrivateRoute({ children }: { children: React.ReactNode }) {
   const { token, isLoading } = useAuth();
@@ -33,6 +35,8 @@ export default function App() {
               <Route path="/login" element={<Login />} />
               <Route path="/demo" element={<Demo />} />
               <Route path="/pricing" element={<Pricing />} />
+              <Route path="/blog" element={<Blog />} />
+              <Route path="/blog/:slug" element={<BlogPost />} />
               <Route path="/group/join" element={<GroupJoin />} />
               <Route path="/group/:groupId" element={<ParticipantView />} />
               <Route path="/dashboard" element={

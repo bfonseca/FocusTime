@@ -16,6 +16,7 @@ import { UserNav } from '../components/UserNav';
 import { cn } from '../lib/utils';
 import { EditableText } from '../components/EditableText';
 import { EditableImage } from '../components/EditableImage';
+import { BlogManager } from '../components/BlogManager';
 
 interface AdminStats {
   users: number;
@@ -429,6 +430,7 @@ export function AdminDashboard() {
             { id: 'overview', label: 'Resumo', icon: Activity },
             { id: 'users', label: 'Utilizadores', icon: Users },
             { id: 'tiers', label: 'Planos & Tiers', icon: Star },
+            { id: 'blog', label: 'Blog Editorial', icon: FileText },
             { id: 'localization', label: 'Traduções', icon: Languages },
             { id: 'metrics', label: 'Métricas', icon: Database },
             { id: 'logs', label: 'Logs Sistema', icon: Terminal },
@@ -469,6 +471,7 @@ export function AdminDashboard() {
                 {activeTab === 'overview' && 'Controlo Central'}
                 {activeTab === 'users' && 'Gestão Utilizadores'}
                 {activeTab === 'tiers' && 'Infraestrutura Planos'}
+                {activeTab === 'blog' && 'Editorial & Blog'}
                 {activeTab === 'localization' && 'Gestão de Línguas'}
                 {activeTab === 'metrics' && 'Saúde Sistema'}
                 {activeTab === 'logs' && 'Logs Plataforma'}
@@ -737,6 +740,7 @@ export function AdminDashboard() {
           )}
 
           {activeTab === 'tiers' && <TierManager />}
+          {activeTab === 'blog' && <BlogManager />}
           {activeTab === 'localization' && <TranslationManager />}
 
           {activeTab === 'metrics' && <SystemMetrics />}

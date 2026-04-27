@@ -377,6 +377,35 @@ async function initializeSchema(db: any) {
         { name: 'metric_value', type: 'FLOAT' },
         { name: 'created_at', type: 'TIMESTAMP WITH TIME ZONE', default: 'CURRENT_TIMESTAMP' }
       ]
+    },
+    {
+      name: 'blog_posts',
+      createSql: `
+        CREATE TABLE IF NOT EXISTS blog_posts (
+          id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+          title TEXT NOT NULL,
+          subtitle TEXT,
+          content TEXT NOT NULL,
+          image_url TEXT,
+          slug TEXT UNIQUE,
+          published_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+          is_published BOOLEAN DEFAULT TRUE,
+          created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+          updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+        );
+      `,
+      columns: [
+        { name: 'id', type: 'UUID' },
+        { name: 'title', type: 'TEXT' },
+        { name: 'subtitle', type: 'TEXT' },
+        { name: 'content', type: 'TEXT' },
+        { name: 'image_url', type: 'TEXT' },
+        { name: 'slug', type: 'TEXT' },
+        { name: 'published_at', type: 'TIMESTAMP WITH TIME ZONE', default: 'CURRENT_TIMESTAMP' },
+        { name: 'is_published', type: 'BOOLEAN', default: 'TRUE' },
+        { name: 'created_at', type: 'TIMESTAMP WITH TIME ZONE', default: 'CURRENT_TIMESTAMP' },
+        { name: 'updated_at', type: 'TIMESTAMP WITH TIME ZONE', default: 'CURRENT_TIMESTAMP' }
+      ]
     }
   ];
 

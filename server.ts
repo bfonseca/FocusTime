@@ -1151,6 +1151,88 @@ async function startServer() {
     }
   });
 
+  // --- Blog API ---
+  apiRouter.get("/blog", async (req, res) => {
+    try {
+      const { admin } = req.query;
+      let sql = "SELECT * FROM blog_posts WHERE is_published = TRUE AND published_at <= CURRENT_TIMESTAMP ORDER BY published_at DESC";
+      if (admin === 'true') {
+        sql = "SELECT * FROM blog_posts ORDER BY published_at DESC";
+      }
+      const posts = await db.all(sql);
+      res.json(posts);
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  apiRouter.get("/blog/:slugOrId", async (req, res) => {
+    try {
+      const { slugOrId } = req.params;
+      let post;
+      
+      // Try by ID first if it looks like a UUID
+      if (slugOrId.length > 30) {
+        post = await db.get("SELECT * FROM blog_posts WHERE id = ?::uuid", [slugOrId]);
+      }
+      
+      if (!post) {
+        post = await db.get("SELECT * FROM blog_posts WHERE slug = ?", [slugOrId]);
+      }
+
+      if (!post) return res.status(404).json({ error: "Post não encontrado" });
+      res.json(post);
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  apiRouter.post("/admin/blog", authenticateToken, isAnyAdmin, async (req, res) => {
+    const { title, subtitle, content, image_url, slug, published_at, is_published } = req.body;
+    try {
+      const id = uuidv4();
+      const finalSlug = slug || title.toLowerCase().replace(/[^\w\s]/gi, '').replace(/\s+/g, '-');
+      const finalPublishedAt = published_at || new Date().toISOString();
+      
+      await db.run(
+        "INSERT INTO blog_posts (id, title, subtitle, content, image_url, slug, published_at, is_published) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        [id, title, subtitle, content, image_url, finalSlug, finalPublishedAt, is_published === undefined ? true : is_published]
+      );
+      
+      const post = await db.get("SELECT * FROM blog_posts WHERE id = ?", [id]);
+      res.status(201).json(post);
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  apiRouter.put("/admin/blog/:id", authenticateToken, isAnyAdmin, async (req, res) => {
+    const { id } = req.params;
+    const { title, subtitle, content, image_url, slug, published_at, is_published } = req.body;
+    try {
+      const finalSlug = slug || title.toLowerCase().replace(/[^\w\s]/gi, '').replace(/\s+/g, '-');
+      
+      await db.run(
+        "UPDATE blog_posts SET title = ?, subtitle = ?, content = ?, image_url = ?, slug = ?, published_at = ?, is_published = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+        [title, subtitle, content, image_url, finalSlug, published_at, is_published, id]
+      );
+      
+      const post = await db.get("SELECT * FROM blog_posts WHERE id = ?", [id]);
+      res.json(post);
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  apiRouter.delete("/admin/blog/:id", authenticateToken, isAnyAdmin, async (req, res) => {
+    try {
+      await db.run("DELETE FROM blog_posts WHERE id = ?", [req.params.id]);
+      res.json({ message: "Post eliminado" });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
   // User details for Admin modal
   apiRouter.get("/admin/users/:id/details", authenticateToken, checkSuperAdmin, async (req, res) => {
     try {
