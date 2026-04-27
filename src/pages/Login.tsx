@@ -1,52 +1,24 @@
 
-import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
-import { LogIn, UserPlus, Timer, ArrowRight, Chrome, Globe, PlayCircle, Users, Layers, Building2, User as UserIcon } from 'lucide-react';
+import React, { useState } from 'react';
+import { motion } from 'motion/react';
+import { LogIn, UserPlus, Timer, ArrowRight, Chrome, Globe, PlayCircle, Users, Layers } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useI18n, Language } from '../lib/i18n';
-import { cn } from '../lib/utils';
 
 export function Login() {
-  const location = useLocation();
-  const [isLogin, setIsLogin] = useState(!(location.state as any)?.register);
+  const [isLogin, setIsLogin] = useState(true);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
-  const [userType, setUserType] = useState<'INDIVIDUAL' | 'COMPANY'>((location.state as any)?.selectedType || 'INDIVIDUAL');
-  const [selectedTier, setSelectedTier] = useState<string>((location.state as any)?.selectedTier || 'FREE');
-  const [periodicity, setPeriodicity] = useState<'MONTHLY' | 'ANNUAL'>((location.state as any)?.selectedPeriodicity || 'ANNUAL');
-  const [tiers, setTiers] = useState<any[]>([]);
-  
+  const [userType, setUserType] = useState<'INDIVIDUAL' | 'COMPANY'>('INDIVIDUAL');
   const [error, setError] = useState('');
   const [showLangMenu, setShowLangMenu] = useState(false);
   const { login, token, user } = useAuth();
   const navigate = useNavigate();
   const { t, language, setLanguage } = useI18n();
 
-  useEffect(() => {
-    fetch('/api/tiers')
-      .then(async res => {
-        const contentType = res.headers.get('content-type');
-        if (!res.ok || !contentType || !contentType.includes('application/json')) {
-          const text = await res.text();
-          console.error('Non-JSON response from /api/tiers:', text.substring(0, 100));
-          throw new Error('Erro ao carregar planos. Por favor, recarregue a página.');
-        }
-        return res.json();
-      })
-      .then(data => setTiers(data))
-      .catch(err => {
-        console.error('Failed to load tiers', err);
-        setError(err.message);
-      });
-  }, []);
-
-  const currentTier = tiers.find(t => t.slug === selectedTier);
-  const totalPrice = currentTier ? (periodicity === 'ANNUAL' ? (currentTier.price_annual * 12).toFixed(2) : currentTier.price_monthly) : 0;
-
   const handleGoogleLogin = async () => {
-    // ... same as before
     try {
       const response = await fetch('/api/auth/google/url');
       if (!response.ok) {
@@ -138,9 +110,7 @@ export function Login() {
     e.preventDefault();
     setError('');
     const endpoint = isLogin ? '/api/auth/login' : '/api/auth/register';
-    const body = isLogin 
-      ? { email, password } 
-      : { email, password, fullName, userType, tier: selectedTier, periodicity };
+    const body = isLogin ? { email, password } : { email, password, fullName, userType };
 
     try {
       const res = await fetch(endpoint, {
@@ -306,77 +276,6 @@ export function Login() {
                     placeholder="João Silva"
                   />
                 </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-1.5">
-                    <label className="text-[10px] font-black uppercase text-text-secondary tracking-widest px-1">Tipo de Conta</label>
-                    <div className="flex p-1 bg-[#f1f3f5] rounded-xl">
-                      <button 
-                        type="button"
-                        onClick={() => setUserType('INDIVIDUAL')}
-                        className={cn("flex-1 py-2 rounded-lg transition-all", userType === 'INDIVIDUAL' ? "bg-white text-black shadow-sm" : "text-zinc-400")}
-                      >
-                        <UserIcon size={14} className="mx-auto" />
-                      </button>
-                      <button 
-                        type="button"
-                        onClick={() => setUserType('COMPANY')}
-                        className={cn("flex-1 py-2 rounded-lg transition-all", userType === 'COMPANY' ? "bg-white text-black shadow-sm" : "text-zinc-400")}
-                      >
-                        <Building2 size={14} className="mx-auto" />
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label className="text-[10px] font-black uppercase text-text-secondary tracking-widest px-1">Periodicidade</label>
-                    <div className="flex p-1 bg-[#f1f3f5] rounded-xl">
-                      <button 
-                        type="button"
-                        onClick={() => setPeriodicity('MONTHLY')}
-                        className={cn("flex-1 py-2 text-[9px] font-black uppercase tracking-widest rounded-lg transition-all", periodicity === 'MONTHLY' ? "bg-white text-black shadow-sm" : "text-zinc-400")}
-                      >
-                        Mês
-                      </button>
-                      <button 
-                        type="button"
-                        onClick={() => setPeriodicity('ANNUAL')}
-                        className={cn("flex-1 py-2 text-[9px] font-black uppercase tracking-widest rounded-lg transition-all", periodicity === 'ANNUAL' ? "bg-white text-black shadow-sm" : "text-zinc-400")}
-                      >
-                        Ano
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="text-[10px] font-black uppercase text-text-secondary tracking-widest px-1">Plano Pretendido</label>
-                  <select 
-                    value={selectedTier}
-                    onChange={(e) => setSelectedTier(e.target.value)}
-                    className="w-full px-4 py-3 bg-[#f1f3f5] border border-transparent rounded-xl focus:border-black focus:bg-white outline-none transition-all text-sm font-bold text-black appearance-none"
-                  >
-                    {tiers.filter(t => t.account_type === userType).map(plan => (
-                      <option key={plan.id} value={plan.slug}>{plan.name}</option>
-                    ))}
-                    {tiers.filter(t => t.account_type === userType).length === 0 && (
-                       <option disabled value="">Não há planos ativos</option>
-                    )}
-                  </select>
-                </div>
-
-                {currentTier && (
-                  <div className="p-4 bg-zinc-900 rounded-2xl flex items-center justify-between text-white shadow-xl">
-                    <div className="flex flex-col">
-                       <span className="text-[8px] font-black uppercase tracking-[0.2em] text-zinc-500">Total a Pagar</span>
-                       <span className="text-xl font-black italic">{totalPrice}€</span>
-                    </div>
-                    <div className="text-right">
-                       <span className="block text-[10px] font-black uppercase tracking-widest text-[#D1FF00]">{currentTier.name}</span>
-                       <span className="text-[8px] font-medium text-zinc-400">{periodicity === 'ANNUAL' ? 'Faturação Anual' : 'Faturação Mensal'}</span>
-                    </div>
-                  </div>
-                )}
               </>
             )}
 

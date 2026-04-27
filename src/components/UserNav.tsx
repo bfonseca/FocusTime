@@ -8,7 +8,6 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { cn } from '../lib/utils';
-import { getTierName, UserTier } from '../types/tiers';
 
 export function UserNav() {
   const { user, logout } = useAuth();
@@ -19,7 +18,6 @@ export function UserNav() {
 
   const profile = user.profile_meta || {};
   const isCompany = user.user_type === 'COMPANY';
-  const tierName = getTierName(user.tier as UserTier);
 
   return (
     <div className="relative z-[110]">
@@ -43,7 +41,7 @@ export function UserNav() {
           <div className="flex items-center gap-2">
             <span className="text-[9px] text-zinc-500 font-bold uppercase tracking-widest">{user.role}</span>
             <span className="w-1 h-1 rounded-full bg-zinc-700" />
-            <span className="text-[9px] text-primary font-black uppercase tracking-widest">{tierName}</span>
+            <span className="text-[9px] text-primary font-black uppercase tracking-widest">{user.tier}</span>
           </div>
         </div>
         <ChevronDown 

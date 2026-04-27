@@ -113,62 +113,33 @@ async function startServer() {
   console.log("🚀 [BOOT] startServer() executing...");
   const app = express();
   
-  // 1. ABSOLUTE TOP LOGGING & API ROUTING
+  // Early logging of all requests to debug
   app.use((req, res, next) => {
-    if (req.path.startsWith('/api')) {
-      console.log(`📡 [API_HOT] ${req.method} ${req.path}`);
+    if (req.path.includes('/api/translations')) {
+      console.log(`📡 [REQ] ${req.method} ${req.url} - Headers: ${JSON.stringify(req.headers)}`);
     }
     next();
   });
 
-  // HARDENED PUBLIC APIS - Using direct strings for maximum reliability
-  app.get("/api/tiers", async (req, res) => {
-    console.log("🎯 [API_TIERS] Fetching tiers (Direct Route)");
-    try {
-      if (!db) return res.status(503).json({ error: "Base de dados a iniciar..." });
-      const tiers = await db.all("SELECT * FROM tiers WHERE is_active = TRUE OR is_active IS NULL ORDER BY price_annual ASC");
-      
-      if (!tiers || tiers.length === 0) {
-        return res.json([
-          { name: 'Gratuito', slug: 'FREE', description: 'Essencial.', price_monthly: 0, price_annual: 0 },
-          { name: 'Profissional', slug: 'PRO', description: 'Produtividade.', price_monthly: 12.99, price_annual: 9.99 }
-        ]);
-      }
-      return res.json(tiers);
-    } catch (e: any) {
-      console.error("❌ [API_TIERS] error:", e.message);
-      return res.status(500).json({ error: "Internal Server Error" });
-    }
-  });
-
+  // Translations - Public and vital for startup - DEFINED FIRST
   app.get("/api/translations", async (req, res) => {
-    console.log("🎯 [API_TRANSLATIONS] Fetching translations (Direct Route)");
     try {
-      if (!db) return res.json(INITIAL_TRANSLATIONS);
+      if (!db) {
+        return res.json(INITIAL_TRANSLATIONS);
+      }
       const translations = await db.all("SELECT * FROM translations ORDER BY key ASC");
-      if (!translations || translations.length === 0) return res.json(INITIAL_TRANSLATIONS);
+      if (!translations || translations.length === 0) {
+        return res.json(INITIAL_TRANSLATIONS);
+      }
       const formatted: Record<string, any> = {};
       translations.forEach((t: any) => {
         formatted[t.key] = { pt: t.pt, en: t.en, fr: t.fr, es: t.es, de: t.de };
       });
-      return res.json(formatted);
-    } catch (error) {
-      return res.json(INITIAL_TRANSLATIONS);
+      res.json(formatted);
+    } catch (error: any) {
+      res.json(INITIAL_TRANSLATIONS);
     }
   });
-
-  app.get("/api/system/status", (req, res) => {
-     return res.json({ 
-      status: db ? "online" : "connecting", 
-      dbType: getDbType(),
-      dbError: dbError,
-      env: process.env.NODE_ENV || 'development'
-    });
-  });
-
-  // Additional public router for secondary public endpoints
-  const publicApi = express.Router();
-  app.use("/api", publicApi);
 
   const httpServer = createServer(app);
   const io = new Server(httpServer, {
@@ -244,58 +215,19 @@ async function startServer() {
     next();
   };
 
-  // Logger and basic setup
   app.use(express.json());
 
-  // --- API Router for everything else ---
-  const apiRouter = express.Router();
-  
-  // Mount the API router
-  app.use("/api", apiRouter);
-  
-  apiRouter.use((req, res, next) => {
-    console.log(`📡 [API_ROUTER] ${req.method} ${req.path} (Original: ${req.originalUrl})`);
-    next();
+  // API Status - Always accessible
+  app.get("/api/system/status", (req, res) => {
+    res.json({ 
+      status: db ? "online" : "connecting", 
+      dbType: getDbType(),
+      dbError: dbError,
+      env: process.env.NODE_ENV || 'development'
+    });
   });
 
-  const checkModificationsRestriction = async (req: AuthRequest, res: express.Response, next: express.NextFunction) => {
-    const { user } = req;
-    if (!user) return next();
-
-    // Admins bypass
-    if (user.role === 'SUPERADMIN' || user.role === 'ADMIN') {
-      return next();
-    }
-
-    try {
-      const tier = await db.get("SELECT restrict_modifications FROM tiers WHERE slug = ?", [user.tier]);
-      
-      if (tier && tier.restrict_modifications) {
-         if (['POST', 'PUT', 'DELETE', 'PATCH'].includes(req.method)) {
-            // Bloquear se não for uma rota permitida
-            const bypassPaths = ['/auth/profile', '/system/status'];
-            if (bypassPaths.some(p => req.path.includes(p))) {
-              return next();
-            }
-
-            return res.status(403).json({ 
-              error: "Funcionalidade Restrita", 
-              message: "O seu plano bloqueia alterações na estrutura de timers, grupos ou missões por motivos de segurança/compliance."
-            });
-         }
-      }
-      next();
-    } catch (e) {
-      next();
-    }
-  };
-
-  // Database Readiness Middleware
-  apiRouter.use(checkDb);
-
-  // Apply modification restriction to all mutating routes
-  apiRouter.use(checkModificationsRestriction);
-
+  // --- Tier Validation Middleware ---
   const validateTierLimits = async (req: AuthRequest, res: express.Response, next: express.NextFunction) => {
     const { user } = req;
     if (!user) return res.status(401).json({ error: "Unauthorized" });
@@ -311,11 +243,44 @@ async function startServer() {
     if (req.method === 'POST' && (req.path === '/groups' || req.originalUrl === '/api/groups')) {
        const groupCount = await db.get("SELECT COUNT(*) as count FROM timer_groups WHERE owner_id = ?", [user.id]);
        if (groupCount && groupCount.count >= limits.maxGroups) {
-          return res.status(403).json({ error: "Limite de grupos atingido para o seu plano" });
+         return res.status(403).json({ error: "Limite de grupos atingido para o seu plano" });
        }
     }
 
     next();
+  };
+  
+  const checkModificationsRestriction = async (req: AuthRequest, res: express.Response, next: express.NextFunction) => {
+    const { user } = req;
+    if (!user) return next();
+
+    // Admins bypass
+    if (user.role === 'SUPERADMIN' || user.role === 'ADMIN') {
+      return next();
+    }
+
+    try {
+      const tier = await db.get("SELECT restrict_modifications FROM tiers WHERE slug = ?", [user.tier]);
+      
+      if (tier && tier.restrict_modifications) {
+         if (['POST', 'PUT', 'DELETE', 'PATCH'].includes(req.method)) {
+            // Bloquear se não for uma rota permitida (ex: profile update é permitido?)
+            // Por agora bloqueamos tudo no apiRouter excepto rotas específicas de leitura ou autenticação
+            const bypassPaths = ['/auth/profile', '/system/status'];
+            if (bypassPaths.some(p => req.path.includes(p))) {
+              return next();
+            }
+
+            return res.status(403).json({ 
+              error: "Funcionalidade Restrita", 
+              message: "O seu plano bloqueia alterações na estrutura de timers, grupos ou missões por motivos de segurança/compliance."
+            });
+         }
+      }
+      next();
+    } catch (e) {
+      next();
+    }
   };
 
   // --- Auth Middleware ---
@@ -365,7 +330,18 @@ async function startServer() {
     next();
   });
 
-  // --- API Monitoring ---
+  // --- API Routes ---
+  const apiRouter = express.Router();
+  
+  apiRouter.use((req, res, next) => {
+    console.log(`📡 [API] ${req.method} ${req.path}`);
+    next();
+  });
+
+  apiRouter.use(checkDb);
+  
+  // Apply modification restriction to all mutating routes except bypasses
+  apiRouter.use(checkModificationsRestriction);
 
   // High Performance Analytics (In-memory cache for charts)
   setInterval(() => {
@@ -401,40 +377,6 @@ async function startServer() {
       res.json({ success: true });
     } catch (error) {
       res.status(500).json({ error: "Erro ao atualizar utilizador" });
-    }
-  });
-
-  // Admin: Delete User
-  apiRouter.delete("/api/admin/users/:id", authenticateToken, checkSuperAdmin, async (req, res) => {
-    const { id } = req.params;
-    const { user: currentUser } = req as any;
-
-    if (currentUser.id === id) {
-      return res.status(400).json({ error: "Não se pode eliminar a si próprio." });
-    }
-
-    try {
-      // Check if user exists
-      const targetUser = await db.get("SELECT email, role FROM users WHERE id = ?", [id]);
-      if (!targetUser) {
-        return res.status(404).json({ error: "Utilizador não encontrado." });
-      }
-
-      // Prevents deleting other SUPERADMINs unless it's the very first one or similar logic
-      // But for simplicity, we allow SUPERADMIN to delete anyone else.
-      
-      // Data cleanup - delete linked data
-      await db.run("DELETE FROM timers WHERE owner_id = ?", [id]);
-      await db.run("DELETE FROM timer_groups WHERE owner_id = ?", [id]);
-      await db.run("DELETE FROM system_logs WHERE user_id = ?", [id]);
-      
-      // Finally delete user
-      await db.run("DELETE FROM users WHERE id = ?", [id]);
-      
-      res.json({ success: true, message: `Utilizador ${targetUser.email} eliminado com sucesso.` });
-    } catch (error: any) {
-      console.error("❌ [ADMIN_DELETE_USER] Error:", error.message);
-      res.status(500).json({ error: "Erro ao eliminar utilizador." });
     }
   });
 
@@ -883,14 +825,14 @@ async function startServer() {
     }
   });
   apiRouter.post("/auth/register", async (req, res) => {
-    const { email, password, fullName, userType, tier, periodicity } = req.body;
+    const { email, password, fullName, userType } = req.body;
     try {
       const hashedPassword = await bcrypt.hash(password, 10);
       const userId = uuidv4();
       const profileMeta = { ...DEFAULT_PROFILE_META, fullName };
       await db.run(
-        "INSERT INTO users (id, email, password_hash, user_type, tier, periodicity, profile_meta) VALUES (?, ?, ?, ?, ?, ?, ?)",
-        [userId, email, hashedPassword, userType, tier || 'FREE', periodicity || 'ANNUAL', JSON.stringify(profileMeta)]
+        "INSERT INTO users (id, email, password_hash, user_type, profile_meta) VALUES (?, ?, ?, ?, ?)",
+        [userId, email, hashedPassword, userType, JSON.stringify(profileMeta)]
       );
       res.status(201).json({ message: "Utilizador registado com sucesso" });
     } catch (error: any) {
@@ -933,7 +875,44 @@ async function startServer() {
     }
   });
 
-  // Administration endpoints for Tiers — (The public GET /tiers has been moved up)
+  // Administration endpoints for Tiers
+  apiRouter.get("/tiers", async (req, res) => {
+    try {
+      console.log("🔍 [TIERS] Fetching active tiers...");
+      if (!db) throw new Error("Database not initialized");
+      
+      const tiers = await db.all("SELECT * FROM tiers WHERE is_active = TRUE OR is_active IS NULL ORDER BY price ASC");
+      
+      if (tiers.length === 0) {
+        console.log("⚠️ [TIERS] No tiers found. Bootstrapping defaults...");
+        // Auto-bootstrap common tiers if empty
+        const defaultTiers = [
+          { name: 'Gratuito', slug: 'FREE', desc: 'Essencial para foco individual.', price: 0, type: 'INDIVIDUAL', limit: 3, mins: false, groups: false },
+          { name: 'Profissional', slug: 'PRO', desc: 'Para quem leva a produtividade a sério.', price: 9.99, type: 'INDIVIDUAL', limit: 20, mins: true, groups: true },
+          { name: 'Equipa', slug: 'TEAM', desc: 'Sincronização total para pequenas equipas.', price: 29.99, type: 'COMPANY', limit: 50, mins: true, groups: true },
+          { name: 'Empresarial', slug: 'ENTERPRISE', desc: 'Controlo total e métricas avançadas.', price: 99.99, type: 'COMPANY', limit: 0, mins: true, groups: true }
+        ];
+
+        for (const t of defaultTiers) {
+          const id = uuidv4();
+          await db.run(
+            `INSERT INTO tiers (id, name, slug, description, price, account_type, timer_limit, has_missions, has_groups, is_active) 
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, TRUE)`,
+            [id, t.name, t.slug, t.desc, t.price, t.type, t.limit, t.mins, t.groups]
+          );
+        }
+        
+        const newTiers = await db.all("SELECT * FROM tiers WHERE is_active = TRUE ORDER BY price ASC");
+        return res.json(newTiers);
+      }
+
+      res.json(tiers);
+    } catch (error: any) {
+      console.error("❌ [TIERS] Error fetching tiers:", error.message);
+      res.status(500).json({ error: "Erro ao listar tiers", details: error.message });
+    }
+  });
+
   apiRouter.get("/admin/tiers", authenticateToken, checkSuperAdmin, async (req, res) => {
     try {
       const tiers = await db.all("SELECT * FROM tiers ORDER BY created_at ASC");
@@ -1485,6 +1464,8 @@ async function startServer() {
     }
   });
 
+  app.use("/api", apiRouter);
+
   // --- Socket.io Real-time Logic ---
   io.on("connection", (socket) => {
     console.log("Client connected:", socket.id);
@@ -1530,18 +1511,6 @@ async function startServer() {
     socket.on("disconnect", () => {
       console.log("Client disconnected:", socket.id);
     });
-  });
-
-  // 404 Fallback for API Router to prevent SPA fallback hitting index.html for missing endpoints
-  apiRouter.use((req, res) => {
-    console.warn(`[API] 404 Not Found: ${req.method} ${req.path}`);
-    res.status(404).json({ error: "Endpoint não encontrado", path: req.path });
-  });
-
-  // Final catch-all for /api before Vite to ensure JSON response
-  app.use("/api", (req, res) => {
-    console.warn(`[GLOBAL_API] 404 Not Found fallback: ${req.method} ${req.path}`);
-    res.status(404).json({ error: "API endpoint não encontrado", path: req.path });
   });
 
   // --- Vite Integration ---

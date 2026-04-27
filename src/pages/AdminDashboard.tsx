@@ -57,8 +57,6 @@ export function AdminDashboard() {
   const [userSearch, setUserSearch] = React.useState('');
   const [typeFilter, setTypeFilter] = React.useState('ALL');
   const [tierFilter, setTierFilter] = React.useState('ALL');
-  const [userToDelete, setUserToDelete] = React.useState<User | null>(null);
-  const [isDeleting, setIsDeleting] = React.useState(false);
 
   const filteredUsers = React.useMemo(() => {
     return users.filter(u => {
@@ -311,98 +309,6 @@ export function AdminDashboard() {
             >
               {isSavingLocal ? <Loader2 className="animate-spin" size={16} /> : <Check size={16} />}
               Concluído
-            </button>
-          </div>
-        </motion.div>
-      </div>
-    );
-  };
-
-  const DeleteConfirmationModal = () => {
-    if (!userToDelete) return null;
-
-    const onConfirm = async () => {
-      setIsDeleting(true);
-      try {
-        const token = localStorage.getItem('focustime_token');
-        const res = await fetch(`/api/admin/users/${userToDelete.id}`, {
-          method: 'DELETE',
-          headers: { 'Authorization': `Bearer ${token}` }
-        });
-
-        if (!res.ok) {
-          const data = await res.json();
-          throw new Error(data.error || 'Erro ao eliminar utilizador');
-        }
-
-        setUsers(prev => prev.filter(u => u.id !== userToDelete.id));
-        setUserToDelete(null);
-      } catch (error: any) {
-        alert(error.message);
-      } finally {
-        setIsDeleting(false);
-      }
-    };
-
-    return (
-      <div className="fixed inset-0 z-[110] flex items-center justify-center p-4">
-        <motion.div 
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          className="absolute inset-0 bg-black/90 backdrop-blur-md"
-          onClick={() => setUserToDelete(null)}
-        />
-        <motion.div 
-          initial={{ scale: 0.9, opacity: 0, y: 20 }}
-          animate={{ scale: 1, opacity: 1, y: 0 }}
-          exit={{ scale: 0.9, opacity: 0, y: 20 }}
-          className="relative w-full max-w-md bg-zinc-950 border border-zinc-800 rounded-[40px] overflow-hidden flex flex-col"
-        >
-          <div className="p-10 text-center">
-            <div className="w-24 h-24 mx-auto mb-6 relative">
-              {userToDelete.profile_meta?.avatarUrl ? (
-                <img 
-                  src={userToDelete.profile_meta.avatarUrl} 
-                  className="w-full h-full rounded-[32px] object-cover ring-4 ring-red-500/20" 
-                  alt="" 
-                />
-              ) : (
-                <div className="w-full h-full rounded-[32px] bg-zinc-900 flex items-center justify-center text-3xl font-black text-primary ring-4 ring-red-500/20">
-                  {userToDelete.fullName?.[0] || '?'}
-                </div>
-              )}
-              <div className="absolute -bottom-2 -right-2 bg-red-500 p-2 rounded-xl shadow-lg border-4 border-zinc-950">
-                <Trash2 size={16} className="text-white" />
-              </div>
-            </div>
-
-            <h3 className="text-xl font-black text-white uppercase italic tracking-widest mb-2">Eliminar Utilizador?</h3>
-            <p className="text-zinc-500 text-xs font-bold uppercase tracking-widest leading-relaxed px-4">
-              Estás prestes a eliminar <span className="text-white">{userToDelete.fullName || userToDelete.email}</span> permanentemente.
-            </p>
-            
-            <div className="mt-8 p-4 bg-red-500/5 border border-red-500/10 rounded-2xl">
-              <p className="text-[10px] text-red-400 font-bold uppercase tracking-widest text-center italic">
-                Esta ação é irreversível e removerá todos os timers e dados associados.
-              </p>
-            </div>
-          </div>
-
-          <div className="p-8 bg-zinc-900/30 border-t border-zinc-800 flex gap-4">
-            <button 
-              onClick={() => setUserToDelete(null)}
-              className="flex-1 px-6 py-4 bg-zinc-900 text-zinc-500 rounded-2xl font-black uppercase text-[10px] tracking-widest hover:text-white transition-all"
-            >
-              Cancelar
-            </button>
-            <button 
-              onClick={onConfirm}
-              disabled={isDeleting}
-              className="flex-1 px-6 py-4 bg-red-500 text-white rounded-2xl font-black uppercase text-[10px] tracking-widest hover:bg-red-600 hover:scale-105 transition-all flex items-center justify-center gap-2"
-            >
-              {isDeleting ? <Loader2 className="animate-spin" size={14} /> : <Trash2 size={14} />}
-              Confirmar
             </button>
           </div>
         </motion.div>
@@ -716,16 +622,7 @@ export function AdminDashboard() {
                         <td className="px-8 py-5 text-[10px] font-black uppercase tracking-widest text-zinc-500">
                           {new Date(u.created_at).toLocaleDateString('pt-PT')}
                         </td>
-                        <td className="px-8 py-5 text-right space-x-2">
-                          <button 
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setUserToDelete(u);
-                            }}
-                            className="p-2 hover:bg-red-500/10 rounded-lg transition-all text-zinc-500 hover:text-red-500"
-                          >
-                            <Trash2 size={18} />
-                          </button>
+                        <td className="px-8 py-5 text-right">
                           <button className="p-2 hover:bg-white/5 rounded-lg transition-all text-zinc-500 hover:text-white group-hover:translate-x-1">
                             <ChevronRight size={18} />
                           </button>
@@ -747,10 +644,6 @@ export function AdminDashboard() {
 
         <AnimatePresence>
           {selectedUserId && <UserDetailsModal />}
-        </AnimatePresence>
-
-        <AnimatePresence>
-          {userToDelete && <DeleteConfirmationModal />}
         </AnimatePresence>
       </main>
     </div>

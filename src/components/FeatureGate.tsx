@@ -21,7 +21,7 @@ export function FeatureGate({ feature, children, fallback, className, showBadge 
   const [showTooltip, setShowTooltip] = React.useState(false);
 
   const userType = (user?.userType as UserType) || UserType.INDIVIDUAL;
-  const userTier = (user?.tier as UserTier) || UserTier.FREE;
+  const userTier = (user?.tier as UserTier) || UserTier.GRATUITO;
   const limits = TIER_LIMITS[userType][userTier];
   
   const hasAccess = !!limits[feature];
