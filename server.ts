@@ -535,27 +535,60 @@ async function startServer() {
 
   apiRouter.post("/admin/tiers", authenticateToken, checkSuperAdmin, async (req, res) => {
     try {
-      const { name, slug, description, timer_limit, feature_flags } = req.body;
+      const { 
+        name, slug, description, timer_limit, group_limit, 
+        participant_limit, mission_limit, timer_cadence_seconds,
+        can_delete_timers, can_delete_groups, feature_flags 
+      } = req.body;
       const id = uuidv4();
       await db.run(
-        "INSERT INTO tiers (id, name, slug, description, timer_limit, feature_flags) VALUES (?, ?, ?, ?, ?, ?)",
-        [id, name, slug, description, timer_limit, JSON.stringify(feature_flags || { })]
+        `INSERT INTO tiers (
+          id, name, slug, description, timer_limit, group_limit, 
+          participant_limit, mission_limit, timer_cadence_seconds,
+          can_delete_timers, can_delete_groups, feature_flags
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          id, name, slug, description, 
+          timer_limit || 10, group_limit || 5, 
+          participant_limit || 10, mission_limit || 5, 
+          timer_cadence_seconds || 1,
+          can_delete_timers ?? true, can_delete_groups ?? false,
+          JSON.stringify(feature_flags || { })
+        ]
       );
-      res.json({ id, name, slug, description, timer_limit });
+      res.json({ id, name, slug, description });
     } catch (error) {
+      console.error("Error creating tier:", error);
       res.status(500).json({ error: "Erro ao criar tier" });
     }
   });
 
   apiRouter.put("/admin/tiers/:id", authenticateToken, checkSuperAdmin, async (req, res) => {
     try {
-      const { name, slug, description, timer_limit, feature_flags, is_active } = req.body;
+      const { 
+        name, slug, description, timer_limit, group_limit, 
+        participant_limit, mission_limit, timer_cadence_seconds,
+        can_delete_timers, can_delete_groups, feature_flags, is_active 
+      } = req.body;
       await db.run(
-        "UPDATE tiers SET name = ?, slug = ?, description = ?, timer_limit = ?, feature_flags = ?, is_active = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
-        [name, slug, description, timer_limit, JSON.stringify(feature_flags || { }), is_active, req.params.id]
+        `UPDATE tiers SET 
+          name = ?, slug = ?, description = ?, timer_limit = ?, 
+          group_limit = ?, participant_limit = ?, mission_limit = ?, 
+          timer_cadence_seconds = ?, can_delete_timers = ?, 
+          can_delete_groups = ?, feature_flags = ?, is_active = ?, 
+          updated_at = CURRENT_TIMESTAMP 
+        WHERE id = ?`,
+        [
+          name, slug, description, 
+          timer_limit, group_limit, participant_limit, 
+          mission_limit, timer_cadence_seconds,
+          can_delete_timers, can_delete_groups,
+          JSON.stringify(feature_flags || { }), is_active, req.params.id
+        ]
       );
       res.json({ success: true });
     } catch (error) {
+      console.error("Error updating tier:", error);
       res.status(500).json({ error: "Erro ao atualizar tier" });
     }
   });
@@ -588,12 +621,23 @@ async function startServer() {
       if (!original) return res.status(404).json({ error: "Tier não encontrado" });
 
       const id = uuidv4();
-      const newSlug = `${original.slug}-copy-${generateShortId(4)}`;
+      const newSlug = `${original.slug}-COPY-${generateShortId(4)}`;
       const newName = `${original.name} (Cópia)`;
       
       await db.run(
-        "INSERT INTO tiers (id, name, slug, description, timer_limit, feature_flags) VALUES (?, ?, ?, ?, ?, ?)",
-        [id, newName, newSlug, original.description, original.timer_limit, JSON.stringify(original.feature_flags)]
+        `INSERT INTO tiers (
+          id, name, slug, description, timer_limit, group_limit, 
+          participant_limit, mission_limit, timer_cadence_seconds,
+          can_delete_timers, can_delete_groups, feature_flags
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          id, newName, newSlug, original.description, 
+          original.timer_limit, original.group_limit, 
+          original.participant_limit, original.mission_limit, 
+          original.timer_cadence_seconds,
+          original.can_delete_timers, original.can_delete_groups,
+          JSON.stringify(original.feature_flags)
+        ]
       );
       
       const duplicated = await db.get("SELECT * FROM tiers WHERE id = ?", [id]);
@@ -630,12 +674,22 @@ async function startServer() {
   apiRouter.put("/admin/users/:id/update-role-tier", authenticateToken, checkSuperAdmin, async (req, res) => {
     try {
       const { tier, userType, role } = req.body;
+      const targetUserType = userType || req.body.user_type;
+      
+      const currentUser = await db.get("SELECT tier, user_type, role FROM users WHERE id = ?", [req.params.id]);
+      if (!currentUser) return res.status(404).json({ error: "Utilizador não encontrado" });
+
+      const finalTier = tier !== undefined ? tier : currentUser.tier;
+      const finalUserType = targetUserType !== undefined ? targetUserType : currentUser.user_type;
+      const finalRole = role !== undefined ? role : currentUser.role;
+
       await db.run(
         "UPDATE users SET tier = ?, user_type = ?, role = ? WHERE id = ?",
-        [tier, userType, role, req.params.id]
+        [finalTier, finalUserType, finalRole, req.params.id]
       );
       res.json({ success: true });
     } catch (error) {
+      console.error("Error updating user:", error);
       res.status(500).json({ error: "Erro ao atualizar utilizador" });
     }
   });

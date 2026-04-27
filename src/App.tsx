@@ -11,6 +11,8 @@ import { AdminLogs } from './pages/AdminLogs';
 import { SystemMetrics } from './components/SystemMetrics';
 import { Profile } from './pages/Profile';
 import { GroupJoin } from './pages/GroupJoin';
+import { Billing } from './pages/Billing';
+import { Account } from './pages/Account';
 
 function PrivateRoute({ children }: { children: React.ReactNode }) {
   const { token, isLoading } = useAuth();
@@ -35,6 +37,16 @@ export default function App() {
             <Route path="/profile" element={
               <PrivateRoute>
                 <Profile />
+              </PrivateRoute>
+            } />
+            <Route path="/billing" element={
+              <PrivateRoute>
+                <Billing />
+              </PrivateRoute>
+            } />
+            <Route path="/account" element={
+              <PrivateRoute>
+                <Account />
               </PrivateRoute>
             } />
             <Route path="/admin-panel" element={

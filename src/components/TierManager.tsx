@@ -3,7 +3,8 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   Plus, Search, Edit2, Trash2, Copy, Check, X, Shield, 
-  Clock, Zap, AlertCircle, Loader2, ChevronRight, Save
+  Clock, Zap, AlertCircle, Loader2, ChevronRight, Save,
+  Users
 } from 'lucide-react';
 import { cn } from '../lib/utils';
 
@@ -13,6 +14,12 @@ interface Tier {
   slug: string;
   description: string;
   timer_limit: number;
+  group_limit: number;
+  participant_limit: number;
+  mission_limit: number;
+  timer_cadence_seconds: number;
+  can_delete_timers: boolean;
+  can_delete_groups: boolean;
   feature_flags: any;
   is_active: boolean;
 }
@@ -121,7 +128,19 @@ export function TierManager() {
           />
         </div>
         <button 
-          onClick={() => setEditingTier({ name: '', slug: '', description: '', timer_limit: 10, is_active: true })}
+          onClick={() => setEditingTier({ 
+            name: '', 
+            slug: '', 
+            description: '', 
+            timer_limit: 10, 
+            group_limit: 5,
+            participant_limit: 10,
+            mission_limit: 5,
+            timer_cadence_seconds: 1,
+            can_delete_timers: true,
+            can_delete_groups: false,
+            is_active: true 
+          })}
           className="px-6 py-3 bg-white text-black rounded-2xl font-black uppercase text-xs tracking-widest flex items-center gap-2 hover:scale-105 transition-transform"
         >
           <Plus size={18} />
@@ -153,24 +172,24 @@ export function TierManager() {
               <div className="p-4 bg-zinc-900 rounded-2xl group-hover:scale-110 transition-transform">
                 <Shield className={cn("text-white", !tier.is_active && "text-zinc-500")} size={24} />
               </div>
-              <div className="flex gap-2">
+              <div className="flex gap-2 text-zinc-500">
                 <button 
                   onClick={() => handleDuplicate(tier.id)}
-                  className="p-2 hover:bg-white/10 rounded-xl transition-colors text-zinc-400 hover:text-white"
+                  className="p-2 hover:bg-white/10 rounded-xl transition-colors hover:text-white"
                   title="Duplicar"
                 >
                   <Copy size={16} />
                 </button>
                 <button 
                   onClick={() => setEditingTier(tier)}
-                  className="p-2 hover:bg-white/10 rounded-xl transition-colors text-zinc-400 hover:text-white"
+                  className="p-2 hover:bg-white/10 rounded-xl transition-colors hover:text-white"
                   title="Editar"
                 >
                   <Edit2 size={16} />
                 </button>
                 <button 
                   onClick={() => handleDelete(tier.id)}
-                  className="p-2 hover:bg-red-500/10 rounded-xl transition-colors text-zinc-400 hover:text-red-500"
+                  className="p-2 hover:bg-red-500/10 rounded-xl transition-colors hover:text-red-500"
                   title="Remover"
                 >
                   <Trash2 size={16} />
@@ -188,14 +207,22 @@ export function TierManager() {
                 {tier.description || 'Sem descrição definida.'}
               </p>
 
-              <div className="pt-4 border-t border-zinc-900 flex items-center justify-between">
+              <div className="pt-4 border-t border-zinc-900 grid grid-cols-2 gap-2 mt-4">
                 <div className="flex items-center gap-2 text-emerald-500">
-                  <Clock size={14} />
-                  <span className="text-xs font-black">{tier.timer_limit} Timers</span>
+                  <Clock size={12} />
+                  <span className="text-[10px] font-black uppercase">{tier.timer_limit} Timers</span>
                 </div>
-                <div className="flex items-center gap-2 text-zinc-500">
-                  <Zap size={14} />
-                  <span className="text-[10px] font-bold uppercase">Features ON</span>
+                <div className="flex items-center gap-2 text-blue-500">
+                  <Plus size={12} />
+                  <span className="text-[10px] font-black uppercase">{tier.group_limit} Grupos</span>
+                </div>
+                <div className="flex items-center gap-2 text-amber-500">
+                  <Users size={12} />
+                  <span className="text-[10px] font-black uppercase">{tier.participant_limit} Users</span>
+                </div>
+                <div className="flex items-center gap-2 text-primary">
+                  <Zap size={12} />
+                  <span className="text-[10px] font-black uppercase">CAD: {tier.timer_cadence_seconds}s</span>
                 </div>
               </div>
             </div>
@@ -206,7 +233,7 @@ export function TierManager() {
       {/* Editor Modal */}
       <AnimatePresence>
         {editingTier && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-[120] flex items-center justify-center p-4">
             <motion.div 
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -218,21 +245,21 @@ export function TierManager() {
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
-              className="relative w-full max-w-xl bg-zinc-950 border border-zinc-800 rounded-[40px] overflow-hidden flex flex-col"
+              className="relative w-full max-w-3xl bg-zinc-950 border border-zinc-800 rounded-[40px] overflow-hidden flex flex-col max-h-[90vh]"
             >
               <div className="p-8 flex justify-between items-center border-b border-zinc-900">
                 <div>
                   <h3 className="font-black text-white uppercase tracking-widest text-sm italic">
                     {editingTier.id ? 'Editar Tier' : 'Novo Tier'}
                   </h3>
-                  <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mt-1">Configuração de Limites e Acessos</p>
+                  <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mt-1">Configuração de Limites e Permissões Avançadas</p>
                 </div>
                 <button onClick={() => setEditingTier(null)} className="p-2 hover:bg-white/10 rounded-xl transition-colors text-white">
                   <X size={20} />
                 </button>
               </div>
 
-              <form onSubmit={handleSave} className="p-8 space-y-6">
+              <form onSubmit={handleSave} className="p-8 space-y-8 overflow-y-auto custom-scrollbar">
                 <div className="grid grid-cols-2 gap-6">
                   <div className="space-y-2">
                     <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Nome do Tier</label>
@@ -251,24 +278,25 @@ export function TierManager() {
                       type="text"
                       value={editingTier.slug || ''}
                       onChange={(e) => setEditingTier({...editingTier, slug: e.target.value.toUpperCase()})}
+                      placeholder="EX: GRATUITO, PRO_MONTHLY"
                       className="w-full px-5 py-4 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none"
                     />
                   </div>
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Descrição</label>
+                  <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Descrição Comercial</label>
                   <textarea 
                     value={editingTier.description || ''}
                     onChange={(e) => setEditingTier({...editingTier, description: e.target.value})}
-                    rows={3}
+                    rows={2}
                     className="w-full px-5 py-4 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none resize-none"
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
                   <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Limite de Timers</label>
+                    <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Limite Timers</label>
                     <input 
                       type="number"
                       value={editingTier.timer_limit || 0}
@@ -277,25 +305,88 @@ export function TierManager() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Estado</label>
+                    <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Limite Grupos</label>
+                    <input 
+                      type="number"
+                      value={editingTier.group_limit || 0}
+                      onChange={(e) => setEditingTier({...editingTier, group_limit: Number(e.target.value)})}
+                      className="w-full px-5 py-4 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Limite Users</label>
+                    <input 
+                      type="number"
+                      value={editingTier.participant_limit || 0}
+                      onChange={(e) => setEditingTier({...editingTier, participant_limit: Number(e.target.value)})}
+                      className="w-full px-5 py-4 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Limite Missões</label>
+                    <input 
+                      type="number"
+                      value={editingTier.mission_limit || 0}
+                      onChange={(e) => setEditingTier({...editingTier, mission_limit: Number(e.target.value)})}
+                      className="w-full px-5 py-4 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Cadência Timer (s)</label>
+                    <input 
+                      type="number"
+                      step="0.1"
+                      value={editingTier.timer_cadence_seconds || 1}
+                      onChange={(e) => setEditingTier({...editingTier, timer_cadence_seconds: Number(e.target.value)})}
+                      className="w-full px-5 py-4 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Eliminar Timers</label>
                     <select 
-                      value={editingTier.is_active ? 'active' : 'inactive'}
-                      onChange={(e) => setEditingTier({...editingTier, is_active: e.target.value === 'active'})}
-                      className="w-full px-5 py-4 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none appearance-none"
+                      value={editingTier.can_delete_timers ? 'yes' : 'no'}
+                      onChange={(e) => setEditingTier({...editingTier, can_delete_timers: e.target.value === 'yes'})}
+                      className="w-full px-5 py-4 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs outline-none appearance-none"
                     >
-                      <option value="active">Ativo</option>
-                      <option value="inactive">Desativado</option>
+                      <option value="yes">Sim</option>
+                      <option value="no">Não</option>
+                    </select>
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Eliminar Grupos</label>
+                    <select 
+                      value={editingTier.can_delete_groups ? 'yes' : 'no'}
+                      onChange={(e) => setEditingTier({...editingTier, can_delete_groups: e.target.value === 'yes'})}
+                      className="w-full px-5 py-4 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs outline-none appearance-none"
+                    >
+                      <option value="yes">Sim</option>
+                      <option value="no">Não</option>
                     </select>
                   </div>
                 </div>
 
-                <div className="pt-6 flex gap-4">
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Estado de Venda</label>
+                  <select 
+                    value={editingTier.is_active ? 'active' : 'inactive'}
+                    onChange={(e) => setEditingTier({...editingTier, is_active: e.target.value === 'active'})}
+                    className="w-full px-5 py-4 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none appearance-none"
+                  >
+                    <option value="active">Disponível para Atribuição</option>
+                    <option value="inactive">Descontinuado (Apenas Legacy)</option>
+                  </select>
+                </div>
+
+                <div className="pt-2 flex gap-4">
                   <button 
                     type="button"
                     onClick={() => setEditingTier(null)}
                     className="flex-1 px-8 py-5 bg-zinc-900 text-white rounded-2xl font-black uppercase text-xs tracking-widest hover:bg-zinc-800 transition-all border border-zinc-800"
                   >
-                    Descartar
+                    Cancelar
                   </button>
                   <button 
                     disabled={isSaving}
@@ -303,7 +394,7 @@ export function TierManager() {
                     className="flex-1 px-8 py-5 bg-white text-black rounded-2xl font-black uppercase text-xs tracking-widest hover:scale-105 transition-all flex items-center justify-center gap-2"
                   >
                     {isSaving ? <Loader2 className="animate-spin" size={16} /> : <Save size={16} />}
-                    {editingTier.id ? 'Salvar Alterações' : 'Criar Tier'}
+                    {editingTier.id ? 'Confirmar Edição' : 'Gerar Novo Tier'}
                   </button>
                 </div>
               </form>

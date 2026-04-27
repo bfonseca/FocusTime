@@ -1,7 +1,7 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
-  Users, LayoutDashboard, Settings, LogOut, Shield, Database, 
+  Users, LayoutDashboard, Settings, Shield, Database, 
   Activity, UserPlus, Mail, Star, Terminal, ChevronLeft, 
   X, Briefcase, User as UserIcon, Clock, HardDrive, Edit3, Trash2,
   AlertCircle
@@ -11,6 +11,7 @@ import { useAuth } from '../context/AuthContext';
 import { SystemMetrics } from '../components/SystemMetrics';
 import { AdminLogs } from './AdminLogs';
 import { TierManager } from '../components/TierManager';
+import { UserNav } from '../components/UserNav';
 import { cn } from '../lib/utils';
 
 interface AdminStats {
@@ -108,6 +109,7 @@ export function AdminDashboard() {
   const handleUpdateUsersList = async (userId: string, updates: any) => {
     try {
       const token = localStorage.getItem('focustime_token');
+      // Map userType to user_type for backend if necessary (server already handles both now)
       const res = await fetch(`/api/admin/users/${userId}/update-role-tier`, {
         method: 'PUT',
         headers: {
@@ -117,7 +119,13 @@ export function AdminDashboard() {
         body: JSON.stringify(updates)
       });
       if (res.ok) {
-        setUsers(prev => prev.map(u => u.id === userId ? { ...u, ...updates } : u));
+        // Map updates to snake_case for local state consistency
+        const stateUpdates = { ...updates };
+        if (updates.userType) {
+          stateUpdates.user_type = updates.userType;
+          delete stateUpdates.userType;
+        }
+        setUsers(prev => prev.map(u => u.id === userId ? { ...u, ...stateUpdates } : u));
         if (selectedUserId === userId) fetchUserDetails(userId);
       }
     } catch (error) {
@@ -266,97 +274,68 @@ export function AdminDashboard() {
   return (
     <div className="min-h-screen bg-zinc-950 text-white font-sans selection:bg-primary/30">
       {/* Sidebar */}
-      <aside className="fixed left-0 top-0 bottom-0 w-64 bg-zinc-900 border-r border-zinc-800 p-6 flex flex-col z-50">
-        <div className="flex items-center gap-3 mb-10 px-2">
-          <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center text-zinc-950">
-            <Shield size={20} />
+      <aside className="fixed left-0 top-0 bottom-0 w-64 bg-zinc-950 border-r border-zinc-900 flex flex-col z-[105]">
+        <div className="p-12">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-white rounded-2xl flex items-center justify-center font-black text-2xl italic tracking-tighter">F</div>
+            <h1 className="font-black text-xl italic tracking-tighter leading-none">Focus<br/><span className="text-zinc-500">Time</span></h1>
           </div>
-          <span className="font-bold text-xl tracking-tighter uppercase">AdminPanel</span>
         </div>
 
-        <nav className="flex-1 space-y-1">
-          <button 
-            onClick={() => setActiveTab('overview')}
-            className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all ${activeTab === 'overview' ? 'bg-primary text-zinc-950 shadow-lg shadow-primary/20' : 'text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100'}`}
-          >
-            <Activity size={18} /> Resumo
-          </button>
-          <button 
-            onClick={() => setActiveTab('users')}
-            className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all ${activeTab === 'users' ? 'bg-primary text-zinc-950 shadow-lg shadow-primary/20' : 'text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100'}`}
-          >
-            <Users size={18} /> Utilizadores
-          </button>
-          <button 
-            onClick={() => setActiveTab('tiers')}
-            className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all ${activeTab === 'tiers' ? 'bg-primary text-zinc-950 shadow-lg shadow-primary/20' : 'text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100'}`}
-          >
-            <Star size={18} /> Planos/Tiers
-          </button>
-          
-          <div className="pt-4 mt-4 border-t border-zinc-800/50 space-y-1">
-            <p className="text-[10px] font-black text-zinc-600 uppercase tracking-widest px-4 mb-2">Monitorização</p>
-            <button 
-              onClick={() => setActiveTab('metrics')}
-              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all ${activeTab === 'metrics' ? 'bg-primary text-zinc-950 shadow-lg shadow-primary/20' : 'text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100'}`}
+        <nav className="flex-1 px-6 space-y-4">
+          {[
+            { id: 'overview', label: 'Resumo', icon: Activity },
+            { id: 'users', label: 'Utilizadores', icon: Users },
+            { id: 'tiers', label: 'Planos & Tiers', icon: Star },
+            { id: 'metrics', label: 'Métricas', icon: Database },
+            { id: 'logs', label: 'Logs Sistema', icon: Terminal },
+            { id: 'settings', label: 'Definições', icon: Settings },
+          ].map(tab => (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id as any)}
+              className={cn(
+                "w-full flex items-center gap-4 px-6 py-4 rounded-2xl transition-all group",
+                activeTab === tab.id 
+                  ? "bg-zinc-900 text-white shadow-xl shadow-black/20" 
+                  : "text-zinc-500 hover:text-white hover:bg-zinc-900/50"
+              )}
             >
-              <Activity size={18} /> Saúde do Sistema
+              <tab.icon size={18} className={cn("transition-colors", activeTab === tab.id ? "text-primary" : "group-hover:text-white")} />
+              <span className="text-xs font-black uppercase tracking-widest">{tab.label}</span>
             </button>
-            <button 
-              onClick={() => setActiveTab('logs')}
-              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all ${activeTab === 'logs' ? 'bg-primary text-zinc-950 shadow-lg shadow-primary/20' : 'text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100'}`}
-            >
-              <Terminal size={18} /> Logs Express
-            </button>
-          </div>
+          ))}
         </nav>
 
-        <div className="mt-auto space-y-2">
-          <button 
-            onClick={() => navigate('/dashboard')}
-            className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100 transition-all border border-zinc-800"
-          >
-            <LayoutDashboard size={18} /> Dashboard App
-          </button>
-          <button 
-            onClick={logout}
-            className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-red-400 hover:bg-red-500/10 transition-all"
-          >
-            <LogOut size={18} /> Encerrar Sessão
-          </button>
+        <div className="p-8">
+          <div className="p-6 bg-zinc-900/50 rounded-[32px] border border-zinc-800">
+            <p className="text-[10px] font-black uppercase text-zinc-500 tracking-[0.2em] mb-4 text-center">Modo Admin</p>
+            <div className="flex justify-center">
+              <Shield className="text-primary animate-pulse" size={32} />
+            </div>
+          </div>
         </div>
       </aside>
 
       {/* Main Content */}
-      <main className="ml-64 p-10 max-w-[1400px]">
-        <header className="mb-10 flex items-center justify-between">
+      <main className="ml-64 p-12 min-h-screen pt-36">
+        <header className="fixed top-0 right-0 left-64 h-28 bg-zinc-950/80 backdrop-blur-md border-b border-zinc-900 z-[100] px-12 flex items-center justify-between">
           <div>
-            <h1 className="text-4xl font-black tracking-tight mb-2 uppercase">
-              {activeTab === 'overview' && 'RESUMO DO SISTEMA'}
-              {activeTab === 'users' && 'GESTÃO DE UTILIZADORES'}
-              {activeTab === 'tiers' && 'CONFIGURAÇÃO DE PLANOS'}
-              {activeTab === 'metrics' && 'SAÚDE DO SISTEMA'}
-              {activeTab === 'logs' && 'REGISTOS DA PLATAFORMA'}
-            </h1>
-            <p className="text-zinc-500 text-sm font-mono uppercase tracking-widest">Controlo Total - FocusTime Platform</p>
+            <div className="flex items-center gap-3 mb-1">
+              <h1 className="text-xl font-black uppercase tracking-widest italic text-white leading-none">
+                {activeTab === 'overview' && 'Controlo Central'}
+                {activeTab === 'users' && 'Gestão Utilizadores'}
+                {activeTab === 'tiers' && 'Infraestrutura Planos'}
+                {activeTab === 'metrics' && 'Saúde Sistema'}
+                {activeTab === 'logs' && 'Logs Plataforma'}
+                {activeTab === 'settings' && 'Definições Globais'}
+              </h1>
+              <span className="px-2 py-0.5 bg-zinc-900 border border-zinc-800 rounded-md text-[8px] font-black text-primary uppercase">v2.4</span>
+            </div>
+            <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-[0.2em]">Sessão Administrativa Segura</p>
           </div>
 
-          <div 
-            onClick={() => navigate('/profile')}
-            className="flex items-center gap-4 bg-zinc-900/50 p-2 pr-6 rounded-2xl border border-zinc-800 cursor-pointer hover:bg-zinc-800/80 transition-all overflow-hidden"
-          >
-            {user?.profile_meta?.avatarUrl ? (
-              <img src={user.profile_meta.avatarUrl} alt="" className="w-10 h-10 rounded-xl object-cover ring-1 ring-white/10" />
-            ) : (
-              <div className="w-10 h-10 rounded-xl bg-zinc-800 flex items-center justify-center font-bold text-primary">
-                {(user as any)?.fullName?.[0] || '?'}
-              </div>
-            )}
-            <div>
-              <p className="text-sm font-bold leading-none">{(user as any)?.fullName || 'Admin'}</p>
-              <span className="text-[10px] text-primary font-mono uppercase font-black">{user?.role || '...'}</span>
-            </div>
-          </div>
+          <UserNav />
         </header>
 
         <AnimatePresence mode="wait">
