@@ -404,6 +404,40 @@ async function startServer() {
     }
   });
 
+  // Admin: Delete User
+  apiRouter.delete("/api/admin/users/:id", authenticateToken, checkSuperAdmin, async (req, res) => {
+    const { id } = req.params;
+    const { user: currentUser } = req as any;
+
+    if (currentUser.id === id) {
+      return res.status(400).json({ error: "Não se pode eliminar a si próprio." });
+    }
+
+    try {
+      // Check if user exists
+      const targetUser = await db.get("SELECT email, role FROM users WHERE id = ?", [id]);
+      if (!targetUser) {
+        return res.status(404).json({ error: "Utilizador não encontrado." });
+      }
+
+      // Prevents deleting other SUPERADMINs unless it's the very first one or similar logic
+      // But for simplicity, we allow SUPERADMIN to delete anyone else.
+      
+      // Data cleanup - delete linked data
+      await db.run("DELETE FROM timers WHERE owner_id = ?", [id]);
+      await db.run("DELETE FROM timer_groups WHERE owner_id = ?", [id]);
+      await db.run("DELETE FROM system_logs WHERE user_id = ?", [id]);
+      
+      // Finally delete user
+      await db.run("DELETE FROM users WHERE id = ?", [id]);
+      
+      res.json({ success: true, message: `Utilizador ${targetUser.email} eliminado com sucesso.` });
+    } catch (error: any) {
+      console.error("❌ [ADMIN_DELETE_USER] Error:", error.message);
+      res.status(500).json({ error: "Erro ao eliminar utilizador." });
+    }
+  });
+
   // Admin: Stats
   apiRouter.get("/admin/stats", authenticateToken, isAnyAdmin, async (req, res) => {
     try {
