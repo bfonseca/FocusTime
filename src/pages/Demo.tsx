@@ -302,10 +302,10 @@ const GroupDemo = ({ config, onStop }: { config: SandboxConfig, onStop: any }) =
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-        <div className="p-12 bg-white border border-border-subtle rounded-[40px] shadow-sm">
+        <div className="p-12 bg-white border border-zinc-100 rounded-[40px] shadow-sm">
           <Timer 
             id="p1"
-            name="Participante Operacional"
+            name={`${config.name} - Alpha`}
             duration={config.duration}
             currentTime={config.mode === 'TIMER' ? config.duration : 0}
             status="STOPPED"
@@ -315,10 +315,10 @@ const GroupDemo = ({ config, onStop }: { config: SandboxConfig, onStop: any }) =
             }}
           />
         </div>
-        <div className="p-12 bg-white border border-border-subtle rounded-[40px] shadow-sm">
+        <div className="p-12 bg-white border border-zinc-100 rounded-[40px] shadow-sm">
           <Timer 
             id="p2"
-            name="Unidade de Suporte"
+            name={`${config.name} - Beta`}
             duration={config.duration}
             currentTime={config.mode === 'TIMER' ? config.duration : 0}
             status="STOPPED"
@@ -342,17 +342,17 @@ const MissionDemo = ({ config, onStop }: { config: SandboxConfig, onStop: any })
       </div>
 
       <div className="space-y-12">
-        <div className="bg-white border border-border-subtle rounded-[40px] p-10 shadow-sm">
+        <div className="bg-white border border-zinc-100 rounded-[40px] p-10 shadow-sm">
            <div className="flex items-center gap-3 mb-10">
               <div className="w-10 h-10 bg-black text-[#D1FF00] rounded-xl flex items-center justify-center">
-                <Users size={20} />
+                <Target size={20} />
               </div>
-              <h3 className="text-xl font-black italic uppercase tracking-widest">Esquadrão Sandbox</h3>
+              <h3 className="text-xl font-black italic uppercase tracking-widest">{config.name}</h3>
            </div>
            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
               <Timer 
                 id="m1" 
-                name="Agente 01" 
+                name={`${config.name} / Unidade 01`} 
                 duration={config.duration} 
                 currentTime={config.mode === 'TIMER' ? config.duration : 0} 
                 status="STOPPED" 
@@ -363,7 +363,7 @@ const MissionDemo = ({ config, onStop }: { config: SandboxConfig, onStop: any })
               />
               <Timer 
                 id="m2" 
-                name="Agente 02" 
+                name={`${config.name} / Unidade 02`} 
                 duration={config.duration} 
                 currentTime={config.mode === 'TIMER' ? config.duration : 0} 
                 status="STOPPED" 

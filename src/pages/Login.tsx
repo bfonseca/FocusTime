@@ -256,11 +256,11 @@ export function Login() {
           </div>
 
           <div className="mt-10 flex flex-col items-center gap-6">
-            <p className="text-text-secondary text-xs font-black uppercase tracking-widest">
+            <p className="text-text-secondary text-sm font-black uppercase tracking-widest text-center">
               {isLogin ? t('no_account') : t('have_account')}{' '}
               <button 
                 onClick={() => setIsLogin(!isLogin)}
-                className="text-zinc-900 text-sm font-black hover:underline underline-offset-4 ml-1"
+                className="text-zinc-900 text-base font-black hover:underline underline-offset-4 block sm:inline-block mt-2 sm:mt-0"
               >
                 {isLogin ? t('create_now') : t('login_now')}
               </button>

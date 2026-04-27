@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   Check, X, ChevronLeft, Building2, User, 
-  ArrowRight, ShieldCheck, Zap, Layers, BarChart3
+  ArrowRight, ShieldCheck, Zap, Layers, BarChart3, Loader2
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { cn } from '../lib/utils';
@@ -21,6 +21,7 @@ interface Tier {
   has_groups: boolean;
   has_missions: boolean;
   restrict_modifications: boolean;
+  price: number;
   icon_color?: string;
 }
 
@@ -33,13 +34,21 @@ export const Pricing = () => {
 
   useEffect(() => {
     fetch('/api/tiers')
-      .then(res => res.json())
+      .then(res => {
+        if (!res.ok) throw new Error('Não foi possível carregar os planos');
+        return res.json();
+      })
       .then(data => {
         setTiers(data);
         if (data.length >= 2) {
           setCompareA(data[0].slug);
           setCompareB(data[1].slug);
         }
+      })
+      .catch(err => {
+        console.error('Fetch error:', err);
+      })
+      .finally(() => {
         setIsLoading(false);
       });
   }, []);
@@ -48,9 +57,9 @@ export const Pricing = () => {
   const tierB = tiers.find(t => t.slug === compareB);
 
   return (
-    <div className="min-h-screen bg-bg-primary text-text-primary font-sans pb-20">
+    <div className="min-h-screen bg-zinc-50 text-zinc-900 font-sans pb-20">
       {/* Header */}
-      <header className="h-20 lg:h-24 bg-white/80 backdrop-blur-md border-b border-border-subtle sticky top-0 z-50 px-6 lg:px-12 flex items-center justify-between">
+      <header className="h-20 lg:h-24 bg-white/80 backdrop-blur-md border-b border-zinc-100 sticky top-0 z-50 px-6 lg:px-12 flex items-center justify-between">
         <div className="flex items-center gap-4 lg:gap-8">
            <button 
              onClick={() => navigate('/login')}
@@ -58,11 +67,11 @@ export const Pricing = () => {
            >
              <ChevronLeft size={20} />
            </button>
-           <h1 className="font-black text-xl lg:text-2xl uppercase italic tracking-tighter">Planos iLeve</h1>
+           <h1 className="font-black text-xl lg:text-2xl uppercase italic tracking-tighter">Planos FocusTime</h1>
         </div>
         <button 
           onClick={() => navigate('/login')}
-          className="px-6 py-2.5 bg-black text-white rounded-xl font-bold text-xs uppercase tracking-widest hover:scale-105 transition-transform"
+          className="px-6 py-3 bg-black text-white rounded-xl font-bold text-xs uppercase tracking-widest hover:scale-105 transition-transform"
         >
           Experimentar Agora
         </button>
@@ -71,40 +80,51 @@ export const Pricing = () => {
       <main className="p-6 lg:p-12 max-w-7xl mx-auto">
         <div className="text-center mb-16">
           <h2 className="text-4xl lg:text-6xl font-black uppercase italic tracking-tighter mb-4">Escolhe o teu nível de foco</h2>
-          <p className="text-text-secondary font-medium text-lg lg:text-xl max-w-2xl mx-auto">Desde sessões individuais até operações de missão para empresas globais.</p>
+          <p className="text-zinc-500 font-medium text-lg lg:text-xl max-w-2xl mx-auto">Desde sessões individuais até operações de missão para empresas globais.</p>
         </div>
 
-        {/* Vertical Tiers Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-24">
-           {/* Individual Section */}
-           <div className="space-y-6">
-              <div className="flex items-center gap-3 px-2">
-                 <User className="text-primary" />
-                 <h3 className="font-black uppercase tracking-widest text-sm">Individual</h3>
-              </div>
-              <div className="grid grid-cols-1 gap-4">
-                 {tiers.filter(t => t.account_type === 'INDIVIDUAL').map(t => (
-                   <TierCard key={t.id} tier={t} />
-                 ))}
-              </div>
-           </div>
+        {isLoading ? (
+          <div className="flex justify-center p-12">
+            <Loader2 className="animate-spin text-zinc-300" size={48} />
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-24">
+             {/* Individual Section */}
+             <div className="space-y-6">
+                <div className="flex items-center gap-3 px-2">
+                   <User className="text-primary" />
+                   <h3 className="font-black uppercase tracking-widest text-sm">Individual</h3>
+                </div>
+                <div className="grid grid-cols-1 gap-4">
+                   {tiers.filter(t => t.account_type === 'INDIVIDUAL').map(t => (
+                     <TierCard key={t.id} tier={t} />
+                   ))}
+                   {tiers.filter(t => t.account_type === 'INDIVIDUAL').length === 0 && (
+                     <p className="p-8 text-center text-zinc-400 text-xs italic">Nenhum plano individual disponível de momento.</p>
+                   )}
+                </div>
+             </div>
 
-           {/* Corporate Section */}
-           <div className="space-y-6">
-              <div className="flex items-center gap-3 px-2">
-                 <Building2 className="text-blue-500" />
-                 <h3 className="font-black uppercase tracking-widest text-sm">Empresarial</h3>
-              </div>
-              <div className="grid grid-cols-1 gap-4">
-                 {tiers.filter(t => t.account_type === 'COMPANY').map(t => (
-                   <TierCard key={t.id} tier={t} />
-                 ))}
-              </div>
-           </div>
-        </div>
+             {/* Corporate Section */}
+             <div className="space-y-6">
+                <div className="flex items-center gap-3 px-2">
+                   <Building2 className="text-blue-500" />
+                   <h3 className="font-black uppercase tracking-widest text-sm">Empresarial</h3>
+                </div>
+                <div className="grid grid-cols-1 gap-4">
+                   {tiers.filter(t => t.account_type === 'COMPANY').map(t => (
+                     <TierCard key={t.id} tier={t} />
+                   ))}
+                   {tiers.filter(t => t.account_type === 'COMPANY').length === 0 && (
+                     <p className="p-8 text-center text-zinc-400 text-xs italic">Nenhum plano empresarial disponível de momento.</p>
+                   )}
+                </div>
+             </div>
+          </div>
+        )}
 
         {/* Comparison Tool */}
-        <section className="bg-white border border-border-subtle rounded-[40px] p-8 lg:p-16 shadow-2xl shadow-black/5 overflow-hidden">
+        <section className="bg-white border border-zinc-100 rounded-[40px] p-8 lg:p-16 shadow-2xl shadow-black/5 overflow-hidden">
            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-12">
               <div>
                 <h3 className="text-3xl font-black uppercase italic tracking-tighter">Comparador de Performance</h3>
@@ -132,6 +152,12 @@ export const Pricing = () => {
 
            {tierA && tierB && (
              <div className="space-y-8">
+                <CompareRow 
+                  label="Investimento" 
+                  valA={`${tierA.price}€ /mês`} 
+                  valB={`${tierB.price}€ /mês`} 
+                  highlight={true}
+                />
                 <CompareRow 
                   label="Timers Individuais" 
                   valA={tierA.timer_limit === 0 ? 'Ilimitado' : tierA.timer_limit} 
@@ -173,7 +199,7 @@ export const Pricing = () => {
 };
 
 const TierCard: React.FC<{ tier: Tier }> = ({ tier }) => (
-  <div className="p-8 bg-white border border-border-subtle rounded-3xl group hover:border-black transition-all hover:translate-x-1">
+  <div className="p-8 bg-white border border-zinc-100 rounded-3xl group hover:border-black transition-all hover:translate-x-1 shadow-xl shadow-black/5">
     <div className="flex justify-between items-start mb-6">
       <div 
         className="w-12 h-12 rounded-xl flex items-center justify-center text-white shadow-lg"
@@ -181,19 +207,22 @@ const TierCard: React.FC<{ tier: Tier }> = ({ tier }) => (
       >
         {tier.account_type === 'COMPANY' ? <Building2 size={24} /> : <Zap size={24} />}
       </div>
-      <span className="text-[10px] font-black uppercase tracking-widest bg-bg-primary px-3 py-1 rounded-full">{tier.slug}</span>
+      <div className="text-right">
+        <div className="text-2xl font-black italic tracking-tighter">{tier.price}€</div>
+        <div className="text-[8px] font-black uppercase text-zinc-400 tracking-widest">por mês</div>
+      </div>
     </div>
-    <h4 className="text-2xl font-black uppercase italic tracking-tighter mb-2">{tier.name}</h4>
-    <p className="text-text-secondary text-sm font-medium mb-6 line-clamp-2">{tier.description}</p>
+    <h4 className="text-2xl font-black uppercase italic tracking-tighter mb-2">{tier.name || 'Personalizado'}</h4>
+    <p className="text-zinc-500 text-sm font-medium mb-6 line-clamp-2">{tier.description || 'Sem descrição.'}</p>
     
     <div className="space-y-3 mb-8">
        <FeatureItem label={`Até ${tier.participant_limit === 0 ? '∞' : tier.participant_limit} participantes`} active={true} />
-       <FeatureItem label="Sincronização Cloud" active={true} />
+       <FeatureItem label={`${tier.timer_limit === 0 ? 'ILIMITADO' : tier.timer_limit} Timers`} active={true} />
        <FeatureItem label="Missões" active={tier.has_missions} />
        <FeatureItem label="Controlo de Grupo" active={tier.has_groups} />
     </div>
 
-    <button className="w-full py-4 bg-bg-primary group-hover:bg-black text-black group-hover:text-white rounded-2xl font-black uppercase tracking-widest text-xs transition-all flex items-center justify-center gap-2">
+    <button className="w-full py-4 bg-zinc-50 group-hover:bg-black text-black group-hover:text-white rounded-2xl font-black uppercase tracking-widest text-xs transition-all flex items-center justify-center gap-2">
       Seleccionar <ArrowRight size={14} />
     </button>
   </div>

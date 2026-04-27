@@ -25,6 +25,7 @@ interface Tier {
   has_groups: boolean;
   has_missions: boolean;
   restrict_modifications: boolean;
+  price: number;
   feature_flags: any;
   is_active: boolean;
 }
@@ -155,6 +156,7 @@ export function TierManager() {
             has_groups: true,
             has_missions: true,
             restrict_modifications: false,
+            price: 0,
             is_active: true 
           })}
           className="px-6 py-3 bg-white text-black rounded-2xl font-black uppercase text-xs tracking-widest flex items-center gap-2 hover:scale-105 transition-transform"
@@ -229,7 +231,11 @@ export function TierManager() {
                 {tier.description || 'Sem descrição definida.'}
               </p>
 
-              <div className="pt-4 border-t border-zinc-900 grid grid-cols-2 gap-2 mt-4">
+              <div className="pt-4 border-t border-zinc-900 grid grid-cols-2 gap-2 mt-4 text-zinc-500">
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] font-black uppercase">Preço:</span>
+                  <span className="text-[10px] font-black text-white">{tier.price}€</span>
+                </div>
                 <div className="flex items-center gap-2 text-emerald-500">
                   <Clock size={12} />
                   <span className="text-[10px] font-black uppercase">{tier.timer_limit} Timers</span>
@@ -244,7 +250,9 @@ export function TierManager() {
                 </div>
                 <div className="flex items-center gap-2 text-primary">
                   <Zap size={12} />
-                  <span className="text-[10px] font-black uppercase">LIMITE: {tier.timer_cadence_seconds}</span>
+                  <span className="text-[10px] font-black uppercase">
+                    limite por mês: {tier.restrict_modifications ? tier.timer_cadence_seconds : 'Sem Limite'}
+                  </span>
                 </div>
               </div>
             </div>
@@ -288,7 +296,7 @@ export function TierManager() {
                     {error}
                   </div>
                 )}
-                <div className="grid grid-cols-2 gap-6">
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-6">
                   <div className="space-y-2">
                     <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Nome do Tier</label>
                     <input 
@@ -307,6 +315,17 @@ export function TierManager() {
                       value={editingTier.slug || ''}
                       onChange={(e) => setEditingTier({...editingTier, slug: e.target.value.toUpperCase()})}
                       placeholder="EX: GRATUITO, PRO_MONTHLY"
+                      className="w-full px-4 py-3 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Preço (€)</label>
+                    <input 
+                      required
+                      type="number"
+                      step="0.01"
+                      value={editingTier.price ?? 0}
+                      onChange={(e) => setEditingTier({...editingTier, price: Number(e.target.value)})}
                       className="w-full px-4 py-3 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none"
                     />
                   </div>
@@ -403,19 +422,19 @@ export function TierManager() {
                     />
                     <p className="text-[8px] text-zinc-500 font-bold uppercase italic">Nº de vezes que pode alterar definições</p>
                   </div>
-                  <div className="md:col-span-5 space-y-2">
+                  <div className="md:col-span-3 space-y-2">
                     <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Restringir Comportamento</label>
                     <select 
                       value={editingTier.restrict_modifications ? 'yes' : 'no'}
                       onChange={(e) => setEditingTier({...editingTier, restrict_modifications: e.target.value === 'yes'})}
-                      className="w-full px-4 py-3 bg-zinc-900 border border-zinc-800 rounded-2xl text-emerald-500 text-xs outline-none appearance-none font-bold"
+                      className="w-full px-4 py-3 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs outline-none appearance-none font-bold"
                     >
                       <option value="no">Não (Permitir Edição)</option>
                       <option value="yes">Sim (Bloquear Alterações)</option>
                     </select>
                   </div>
-                  <div className="md:col-span-2 space-y-2">
-                    <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Grupos</label>
+                  <div className="md:col-span-3 space-y-2">
+                    <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Acesso Grupos</label>
                     <select 
                       value={editingTier.has_groups ? 'yes' : 'no'}
                       onChange={(e) => setEditingTier({...editingTier, has_groups: e.target.value === 'yes'})}
@@ -425,8 +444,8 @@ export function TierManager() {
                       <option value="no">Não</option>
                     </select>
                   </div>
-                  <div className="md:col-span-2 space-y-2">
-                    <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Missões</label>
+                  <div className="md:col-span-3 space-y-2">
+                    <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Acesso Missões</label>
                     <select 
                       value={editingTier.has_missions ? 'yes' : 'no'}
                       onChange={(e) => setEditingTier({...editingTier, has_missions: e.target.value === 'yes'})}
