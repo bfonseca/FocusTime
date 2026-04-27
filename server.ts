@@ -254,6 +254,7 @@ async function startServer() {
   // --- API Monitoring ---
   let totalRequests = 0;
   let eventLoopLag = 0;
+  const metricsHistory: any[] = [];
   
   // Measure Event Loop Lag
   setInterval(() => {
@@ -277,6 +278,17 @@ async function startServer() {
   
   // Apply modification restriction to all mutating routes except bypasses
   apiRouter.use(checkModificationsRestriction);
+
+  // High Performance Analytics (In-memory cache for charts)
+  setInterval(() => {
+    if (metricsHistory.length > 500) metricsHistory.shift();
+    metricsHistory.push({
+      timestamp: Date.now(),
+      requests: totalRequests,
+      lag: eventLoopLag,
+      mem: process.memoryUsage().heapUsed / 1024 / 1024
+    });
+  }, 10000);
 
   // Admin: Get Users
   apiRouter.get("/admin/users", authenticateToken, isAnyAdmin, async (req, res) => {
@@ -851,6 +863,53 @@ async function startServer() {
     }
   });
 
+  // Universal Join with Mission Password
+  apiRouter.post("/missions/join", async (req, res) => {
+    const { missionId, password, participantName, photoUrl } = req.body;
+    try {
+      const mission = await db.get("SELECT * FROM missions WHERE id = ?", [missionId]);
+      if (!mission || (mission.password && mission.password !== password)) {
+        return res.status(401).json({ error: "Credencial de missão inválida" });
+      }
+
+      // Find or create an available active group for this mission
+      // Simple logic: find a group that is NOT full, or join a specific group if provided
+      const groupId = req.body.groupId;
+      let targetGroupId = groupId;
+
+      if (!targetGroupId) {
+         const existingGroup = await db.get("SELECT id FROM timer_groups WHERE mission_id = ? ORDER BY created_at DESC LIMIT 1", [missionId]);
+         if (existingGroup) {
+            targetGroupId = existingGroup.id;
+         } else {
+            // Create a default group for this mission if none exists
+            targetGroupId = generateShortId(8);
+            await db.run(
+              "INSERT INTO timer_groups (id, owner_id, mission_id, name, control_mode, max_time_per_user) VALUES (?, ?, ?, ?, ?, ?)",
+              [targetGroupId, mission.owner_id, missionId, `Grupo Missão ${mission.name}`, 'SHARED', mission.timer_value]
+            );
+         }
+      }
+
+      const participantId = uuidv4();
+      const timerId = uuidv4();
+      
+      await db.run(
+        'INSERT INTO timers (id, group_id, name, duration, "current_seconds") VALUES (?, ?, ?, ?, ?)',
+        [timerId, targetGroupId, participantName, mission.timer_value, mission.timer_value]
+      );
+
+      await db.run(
+        "INSERT INTO participants (id, group_id, mission_id, name, photo_url, timer_id) VALUES (?, ?, ?, ?, ?, ?)",
+        [participantId, targetGroupId, missionId, participantName, photoUrl, timerId]
+      );
+
+      res.json({ participantId, timerId, groupId: targetGroupId, missionId });
+    } catch (error) {
+      res.status(500).json({ error: "Erro ao entrar na missão" });
+    }
+  });
+
   apiRouter.get("/missions", authenticateToken, async (req: AuthRequest, res) => {
     try {
       if (!req.user) return res.sendStatus(401);
@@ -979,34 +1038,41 @@ async function startServer() {
     console.log("Client connected:", socket.id);
 
     socket.on("join-group", (data) => {
-      const groupId = typeof data === 'string' ? data : data.groupId;
-      const missionId = typeof data === 'object' ? data.missionId : null;
+      const gId = typeof data === 'string' ? data : data.groupId;
+      const mId = typeof data === 'object' ? data.missionId : null;
       
-      socket.join(`group:${groupId}`);
-      if (missionId) {
-        socket.join(`mission:${missionId}`);
+      socket.join(`group:${gId}`);
+      if (mId) {
+        socket.join(`mission:${mId}`);
       }
-      console.log(`Socket ${socket.id} joined group:${groupId} ${missionId ? `(mission:${missionId})` : ''}`);
+      console.log(`Socket ${socket.id} joined group:${gId} ${mId ? `(mission:${mId})` : ''}`);
     });
 
-      socket.on("timer-update", (data) => {
-        const { groupId, missionId, timerId, currentTime, status } = data;
-        const syncData = { 
-          timerId, 
-          current_seconds: currentTime, 
-          status, 
-          serverTimestamp: Date.now() 
-        };
+    socket.on("timer-update", (data) => {
+      const { groupId, missionId, timerId, currentTime, status } = data;
+      const syncData = { 
+        timerId, 
+        currentTime, // Use currentTime to match client expectations
+        status, 
+        serverTimestamp: Date.now() 
+      };
 
-      socket.to(`group:${groupId}`).emit("timer-synced", syncData);
+      // Broadcast to group members
+      io.to(`group:${groupId}`).emit("timer-synced", syncData);
       
       if (missionId) {
-        // Also sync to mission room for centralized monitoring
-        socket.to(`mission:${missionId}`).emit("mission-update", { 
+        // Also sync to mission room for centralized monitoring and leaderboard
+        io.to(`mission:${missionId}`).emit("mission-update", { 
           groupId, 
           ...syncData 
         });
       }
+    });
+
+    socket.on("mission-event", (data) => {
+       const { missionId, type, payload } = data;
+       // Broadcast sensory events like PULSE or GLOW to every group in the mission
+       io.to(`mission:${missionId}`).emit("mission-pulse", { type, payload });
     });
 
     socket.on("disconnect", () => {

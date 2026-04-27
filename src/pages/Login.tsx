@@ -1,7 +1,7 @@
 
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
-import { LogIn, UserPlus, Timer, ArrowRight, Chrome, Globe, PlayCircle, Users } from 'lucide-react';
+import { LogIn, UserPlus, Timer, ArrowRight, Chrome, Globe, PlayCircle, Users, Layers } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { useI18n, Language } from '../lib/i18n';
@@ -113,13 +113,13 @@ export function Login() {
           <circle cx="90" cy="80" r="40" stroke="currentColor" strokeWidth="0.05" />
         </svg>
 
-        <div className="relative z-10 p-8 lg:p-16 flex flex-col justify-between h-full w-full">
+        <div className="relative z-10 p-8 lg:p-16 flex flex-col justify-between h-full w-full items-center lg:items-start text-center lg:text-left">
           <div className="flex items-center gap-3">
              <div className="w-10 h-10 bg-black text-white rounded-xl flex items-center justify-center font-black text-xl">FT</div>
              <span className="font-bold text-2xl tracking-tighter uppercase text-zinc-900">FocusTime</span>
           </div>
 
-          <div className="flex-1 flex flex-col justify-center max-w-xl mt-12 lg:mt-20">
+          <div className="flex-1 flex flex-col justify-center items-center lg:items-start max-w-xl mt-12 lg:mt-20">
              <h1 className="text-4xl md:text-5xl lg:text-7xl font-black tracking-tighter leading-[1.1] mb-6 lg:mb-10 text-zinc-900 uppercase italic">
                O TEMPO É O<br/>TEU MAIOR<br/>ATIVO.
              </h1>
@@ -127,7 +127,7 @@ export function Login() {
                {t('hero_subtitle')}
              </p>
 
-             <div className="flex items-center gap-6 mt-8 lg:mt-12 mb-8 lg:mb-12">
+             <div className="flex flex-col sm:flex-row items-center gap-6 mt-8 lg:mt-12 mb-8 lg:mb-12">
                 <div className="flex -space-x-4">
                     {[1,2,3,4].map(i => (
                       <div key={i} className="w-10 h-10 lg:w-14 lg:h-14 rounded-full border-2 border-white bg-bg-primary shadow-sm overflow-hidden">
@@ -141,13 +141,23 @@ export function Login() {
                 </div>
              </div>
 
-             <button 
-               onClick={() => navigate('/demo')}
-               className="w-fit flex items-center gap-4 px-8 py-4 lg:px-10 lg:py-5 bg-black text-white rounded-2xl font-black uppercase text-base lg:text-lg hover:bg-zinc-800 transition-all shadow-[0_0_20px_rgba(0,0,0,0.1)] group"
-             >
-               <PlayCircle className="w-6 h-6 group-hover:scale-110 transition-transform text-primary" />
-               {t('demo_btn')}
-             </button>
+             <div className="flex flex-col sm:flex-row items-center gap-4 w-full sm:w-auto">
+               <button 
+                 onClick={() => navigate('/demo')}
+                 className="w-full sm:w-fit flex items-center justify-center gap-4 px-8 py-4 lg:px-10 lg:py-5 bg-black text-white rounded-2xl font-black uppercase text-base lg:text-lg hover:bg-zinc-800 transition-all shadow-lg group"
+               >
+                 <PlayCircle className="w-6 h-6 group-hover:scale-110 transition-transform text-primary" />
+                 {t('demo_btn')}
+               </button>
+               
+               <button 
+                 onClick={() => navigate('/pricing')}
+                 className="w-full sm:w-fit flex items-center justify-center gap-4 px-8 py-4 lg:px-10 lg:py-5 bg-white text-black border border-border-subtle rounded-2xl font-black uppercase text-base lg:text-lg hover:bg-zinc-50 transition-all shadow-sm group"
+               >
+                 <Layers className="w-6 h-6 group-hover:rotate-12 transition-transform text-zinc-400" />
+                 Planos
+               </button>
+             </div>
           </div>
         </div>
       </div>
@@ -246,11 +256,11 @@ export function Login() {
           </div>
 
           <div className="mt-10 flex flex-col items-center gap-6">
-            <p className="text-text-secondary text-[10px] font-black uppercase tracking-widest">
+            <p className="text-text-secondary text-xs font-black uppercase tracking-widest">
               {isLogin ? t('no_account') : t('have_account')}{' '}
               <button 
                 onClick={() => setIsLogin(!isLogin)}
-                className="text-zinc-900 font-black hover:underline"
+                className="text-zinc-900 text-sm font-black hover:underline underline-offset-4 ml-1"
               >
                 {isLogin ? t('create_now') : t('login_now')}
               </button>

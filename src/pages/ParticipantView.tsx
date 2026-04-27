@@ -1,12 +1,16 @@
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { io, Socket } from 'socket.io-client';
 import { Timer } from '../components/Timer';
 import { motion, AnimatePresence } from 'motion/react';
-import { Users, User, ArrowLeft, Maximize2, Minimize2, Play } from 'lucide-react';
+import { 
+  Users, User, ArrowLeft, Maximize2, Minimize2, Play, Activity, Smartphone, Zap, 
+  Target
+} from 'lucide-react';
 import { audioEngine } from '../services/AudioEngine';
 import { bluetoothService } from '../services/BluetoothService';
+import { cn } from '../lib/utils';
 
 export function ParticipantView() {
   const { groupId } = useParams();
@@ -18,6 +22,7 @@ export function ParticipantView() {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [audioGateActive, setAudioGateActive] = useState(true);
   const [bpm, setBpm] = useState<number | null>(null);
+  const [glowColor, setGlowColor] = useState('transparent');
 
   useEffect(() => {
     const newSocket = io();
@@ -50,9 +55,14 @@ export function ParticipantView() {
       // Audio Sync Logic
       if (data.status === 'RUNNING') {
         audioEngine.startNoise('brown');
+        triggerSensorialFeedback('RUNNING');
       } else if (data.status === 'STOPPED' || data.status === 'PAUSED') {
         audioEngine.stopAll();
       }
+    });
+
+    newSocket.on('mission-pulse', (data: any) => {
+       triggerSensorialFeedback('PULSE');
     });
 
     return () => {
@@ -61,6 +71,18 @@ export function ParticipantView() {
       bluetoothService.disconnect();
     };
   }, [groupId]);
+
+  const triggerSensorialFeedback = (type: string) => {
+    if (navigator.vibrate) {
+       if (type === 'RUNNING') navigator.vibrate([100, 50, 100]);
+       if (type === 'PULSE') navigator.vibrate(50);
+    }
+    
+    if (type === 'RUNNING') {
+       setGlowColor('rgba(16, 185, 129, 0.15)');
+       setTimeout(() => setGlowColor('transparent'), 1000);
+    }
+  };
 
   const toggleFullscreen = () => {
     if (!document.fullscreenElement) {
@@ -84,7 +106,10 @@ export function ParticipantView() {
   if (!myParticipant) return <div className="text-text-primary p-10 bg-bg-primary h-screen italic font-medium flex items-center justify-center">A sincronizar sessão...</div>;
 
   return (
-    <div className="min-h-screen bg-bg-secondary text-text-primary flex flex-col overflow-y-auto font-sans relative">
+    <div 
+      className="min-h-screen bg-bg-secondary text-text-primary flex flex-col overflow-y-auto font-sans relative transition-all duration-1000"
+      style={{ boxShadow: `inset 0 0 100px ${glowColor}` }}
+    >
       {/* Audio Gate Overlay */}
       <AnimatePresence>
         {audioGateActive && (
@@ -139,44 +164,62 @@ export function ParticipantView() {
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,rgba(0,0,0,0.03)_0%,transparent_60%)] -z-10" />
         
         <AnimatePresence mode="wait">
-          <motion.div
-            key={myParticipant.timerId}
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="flex flex-col items-center w-full max-w-lg"
-          >
-            <div className="scale-75 md:scale-100">
-              <Timer 
-                id={myParticipant.timerId}
-                name={myParticipant.name}
-                duration={myParticipant.duration}
-                currentTime={myParticipant.currentTime}
-                status={myParticipant.status}
-                photoUrl={myParticipant.photoUrl}
-                isLarge
-                onUpdate={(data) => {
-                   socket?.emit('timer-update', { groupId, timerId: data.id, currentTime: data.currentTime, status: data.status });
-                }}
-              />
-            </div>
-
-            {/* Block Progress indicator from theme */}
-            <div className="mt-8 lg:mt-16 w-64 text-center">
-              <div className="flex justify-between text-[10px] font-black uppercase tracking-widest mb-3 text-text-secondary italic">
-                <span>Bloco 3 / 5</span>
-                <span className="text-black">Restante: 02:15</span>
+          {myParticipant.currentTime === 0 && myParticipant.status !== 'STOPPED' ? (
+            <motion.div
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              className="bg-[#D1FF00] p-10 rounded-[40px] text-black text-center shadow-2xl relative overflow-hidden"
+            >
+              <div className="absolute top-0 right-0 p-4 opacity-10">
+                <Target size={120} />
               </div>
-              <div className="flex gap-1.5">
-                <div className="h-2 flex-1 bg-black rounded-full"></div>
-                <div className="h-2 flex-1 bg-black rounded-full"></div>
-                <div className="h-2 flex-1 bg-bg-primary rounded-full overflow-hidden">
-                   <div className="h-full bg-black w-[45%]"></div>
+              <h2 className="text-4xl font-black italic uppercase tracking-tighter mb-4">Missão Cumprida!</h2>
+              <p className="text-sm font-medium mb-8 max-w-xs mx-auto">Conseguiste manter o foco. Partilha a iLeve com a tua equipa e ganha meses extra de Pro.</p>
+              <button 
+                onClick={() => {}}
+                className="w-full bg-black text-white py-4 rounded-2xl font-black uppercase tracking-widest text-xs hover:scale-105 transition-all shadow-xl"
+              >
+                Convidar Equipa
+              </button>
+            </motion.div>
+          ) : (
+            <motion.div
+              key={myParticipant.timerId}
+              initial={{ opacity: 0, y: 15 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="flex flex-col items-center w-full max-w-lg"
+            >
+              <div className="scale-75 md:scale-100">
+                <Timer 
+                  id={myParticipant.timerId}
+                  name={myParticipant.name}
+                  duration={myParticipant.duration}
+                  currentTime={myParticipant.currentTime}
+                  status={myParticipant.status}
+                  photoUrl={myParticipant.photoUrl}
+                  isLarge
+                  onUpdate={(data) => {
+                     socket?.emit('timer-update', { groupId, missionId: groupInfo?.mission_id, timerId: data.id, currentTime: data.currentTime, status: data.status });
+                  }}
+                />
+              </div>
+              
+              {/* Block Progress indicator from theme */}
+              <div className="mt-8 lg:mt-16 w-64 text-center">
+                <div className="flex justify-between text-[10px] font-black uppercase tracking-widest mb-3 text-text-secondary italic">
+                  <span>Sessão em Curso</span>
+                  <span className="text-black">Progresso Ativo</span>
                 </div>
-                <div className="h-2 flex-1 bg-bg-primary rounded-full"></div>
-                <div className="h-2 flex-1 bg-bg-primary rounded-full"></div>
+                <div className="flex gap-1.5">
+                  <div className={cn("h-2 flex-1 rounded-full", myParticipant.currentTime < myParticipant.duration * 0.8 ? "bg-black" : "bg-bg-primary")}></div>
+                  <div className={cn("h-2 flex-1 rounded-full", myParticipant.currentTime < myParticipant.duration * 0.6 ? "bg-black" : "bg-bg-primary")}></div>
+                  <div className={cn("h-2 flex-1 rounded-full", myParticipant.currentTime < myParticipant.duration * 0.4 ? "bg-black" : "bg-bg-primary")}></div>
+                  <div className={cn("h-2 flex-1 rounded-full", myParticipant.currentTime < myParticipant.duration * 0.2 ? "bg-black" : "bg-bg-primary")}></div>
+                  <div className={cn("h-2 flex-1 rounded-full", myParticipant.currentTime === 0 ? "bg-black" : "bg-bg-primary")}></div>
+                </div>
               </div>
-            </div>
-          </motion.div>
+            </motion.div>
+          )}
         </AnimatePresence>
       </main>
 

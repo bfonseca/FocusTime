@@ -68,12 +68,18 @@ export const SystemMetrics = () => {
       });
       if (res.ok) {
         const data = await res.json();
-        // Group by time if needed, for now just map
         const points: HistoryPoint[] = data.map((d: any) => ({
           time: new Date(d.time).toLocaleTimeString(),
           timestamp: new Date(d.time).getTime(),
           [d.key === 'db_latency' ? 'dbLatency' : d.key === 'heap_used' ? 'heap' : d.key]: d.value
         }));
+        
+        // Also fetch short-term high-res history if available
+        const resHighRes = await fetch('/api/admin/stats', {
+           headers: { 'Authorization': `Bearer ${token}` }
+        });
+        // We could merge or use high-res for technical cards
+        
         setHistory(points);
       }
     } catch (err) {
@@ -125,19 +131,16 @@ export const SystemMetrics = () => {
   const exportData = (format: 'csv' | 'json') => {
     if (!selectedMetric || history.length === 0) return;
     
-    let content = '';
-    const filename = `${selectedMetric.id}_history_${Date.now()}`;
+    const dataToExport = history.filter(p => (p as any)[selectedMetric.id] !== undefined);
+    const filename = `ileve_metrics_${selectedMetric.id}_${new Date().toISOString().split('T')[0]}`;
     
+    let content = '';
     if (format === 'json') {
-      const filtered = history.filter(p => (p as any)[selectedMetric.id] !== undefined);
-      content = JSON.stringify(filtered, null, 2);
+      content = JSON.stringify(dataToExport, null, 2);
     } else {
-      content = 'Time,Value\n' + history
-        .filter(p => (p as any)[selectedMetric.id] !== undefined)
-        .map(p => {
-          const val = (p as any)[selectedMetric.id];
-          return `${p.time},${val}`;
-        }).join('\n');
+      const headers = ['Time', selectedMetric.label];
+      const rows = dataToExport.map(p => [`"${p.time}"`, (p as any)[selectedMetric.id]]);
+      content = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
     }
 
     const blob = new Blob([content], { type: format === 'json' ? 'application/json' : 'text/csv' });
