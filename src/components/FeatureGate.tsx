@@ -3,7 +3,7 @@ import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Crown, Lock } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { TIER_LIMITS, UserType, UserTier, TierConfig } from '../types/tiers';
+import { getTierLimits, TierConfig } from '../types/tiers';
 import { cn } from '../lib/utils';
 import { useI18n } from '../lib/i18n';
 
