@@ -57,7 +57,7 @@ export function Dashboard() {
             />
           </FeatureGate>
 
-          <FeatureGate feature="canUseMissions" showBadge={false}>
+          <FeatureGate feature="canUseParticipants" showBadge={false}>
             <SidebarItem 
               icon={<Users size={18} />} 
               label={<EditableText tKey="sidebar_participants" />} 
@@ -173,7 +173,9 @@ export function Dashboard() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
             >
-              <MissionsList openCreateFromExternal={isCreatingMission} setOpenCreateFromExternal={setIsCreatingMission} />
+              <FeatureGate feature="canUseMissions" className="w-full">
+                <MissionsList openCreateFromExternal={isCreatingMission} setOpenCreateFromExternal={setIsCreatingMission} />
+              </FeatureGate>
             </motion.div>
           )}
 
@@ -184,7 +186,9 @@ export function Dashboard() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
             >
-              <ParticipantsManager />
+              <FeatureGate feature="canUseParticipants" className="w-full">
+                <ParticipantsManager />
+              </FeatureGate>
             </motion.div>
           )}
 
@@ -195,7 +199,9 @@ export function Dashboard() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
             >
-              <GroupsManager />
+              <FeatureGate feature="canUseGroups" className="w-full">
+                <GroupsManager />
+              </FeatureGate>
             </motion.div>
           )}
           

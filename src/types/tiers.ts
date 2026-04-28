@@ -31,6 +31,7 @@ export interface TierConfig {
   canDelete: boolean;
   canUseMissions: boolean;
   canUseGroups: boolean;
+  canUseParticipants: boolean;
   editsPerMonth: number;
 }
 
@@ -46,6 +47,7 @@ export const TIER_LIMITS: Record<UserType, Record<UserTier, TierConfig>> = {
       canDelete: false,
       canUseMissions: true,
       canUseGroups: true,
+      canUseParticipants: true,
       editsPerMonth: 1,
     },
     [UserTier.STANDARD]: {
@@ -58,6 +60,7 @@ export const TIER_LIMITS: Record<UserType, Record<UserTier, TierConfig>> = {
       canDelete: false,
       canUseMissions: true,
       canUseGroups: true,
+      canUseParticipants: true,
       editsPerMonth: 2,
     },
     [UserTier.PRO]: {
@@ -70,6 +73,7 @@ export const TIER_LIMITS: Record<UserType, Record<UserTier, TierConfig>> = {
       canDelete: true,
       canUseMissions: true,
       canUseGroups: true,
+      canUseParticipants: true,
       editsPerMonth: -1, // unlimited
     },
   },
@@ -84,6 +88,7 @@ export const TIER_LIMITS: Record<UserType, Record<UserTier, TierConfig>> = {
       canDelete: false,
       canUseMissions: false,
       canUseGroups: true,
+      canUseParticipants: true,
       editsPerMonth: 1,
     },
     [UserTier.STANDARD]: {
@@ -96,6 +101,7 @@ export const TIER_LIMITS: Record<UserType, Record<UserTier, TierConfig>> = {
       canDelete: false,
       canUseMissions: true,
       canUseGroups: true,
+      canUseParticipants: true,
       editsPerMonth: 5,
     },
     [UserTier.PRO]: {
@@ -108,6 +114,7 @@ export const TIER_LIMITS: Record<UserType, Record<UserTier, TierConfig>> = {
       canDelete: true,
       canUseMissions: true,
       canUseGroups: true,
+      canUseParticipants: true,
       editsPerMonth: -1, // unlimited
     },
   },
@@ -129,6 +136,7 @@ export function getTierLimits(userType?: string, userTier?: string, tier_info?: 
       canDelete: tier_info.can_delete_timers ?? true,
       canUseMissions: !!tier_info.has_missions,
       canUseGroups: !!tier_info.has_groups,
+      canUseParticipants: !!tier_info.has_missions || !!tier_info.has_groups,
       editsPerMonth: tier_info.timer_cadence_seconds ?? 1,
     };
   }

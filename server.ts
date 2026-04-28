@@ -252,10 +252,24 @@ async function startServer() {
         maxMissions: tier.mission_limit || 0,
         maxParticipants: tier.participant_limit || 0,
         maxParticipantsPerGroup: tier.participant_limit || 0, // Fallback
-        canDelete: tier.can_delete_timers || true,
+        canDelete: !!tier.can_delete_timers,
         unlimitedEdits: tier.timer_cadence_seconds === -1,
-        editsPerMonth: tier.timer_cadence_seconds || 1
+        editsPerMonth: tier.timer_cadence_seconds || 1,
+        hasMissions: !!tier.has_missions,
+        hasGroups: !!tier.has_groups
       };
+
+      // Check access to features first
+      const url = req.originalUrl || req.url;
+      if (url.includes('/api/missions') && !limits.hasMissions && req.method !== 'GET') {
+         return res.status(403).json({ error: "O seu plano não permite missões" });
+      }
+      if (url.includes('/api/groups') && !limits.hasGroups && req.method !== 'GET') {
+         return res.status(403).json({ error: "O seu plano não permite grupos" });
+      }
+      if (url.includes('/api/participants') && !limits.hasMissions && !limits.hasGroups && req.method !== 'GET') {
+         return res.status(403).json({ error: "O seu plano não permite gerir participantes" });
+      }
 
       // Check limits based on request type
       if (req.method === 'POST') {
