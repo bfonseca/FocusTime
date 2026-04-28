@@ -73,30 +73,35 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   useEffect(() => {
+    const handleGlobalClick = (e: MouseEvent) => {
+      if (!adminEditMode) return;
+
+      const target = e.target as HTMLElement;
+      
+      // If it has .ignore-edit, let it pass
+      if (target.closest('.ignore-edit')) {
+        return;
+      }
+
+      const clickable = target.closest('a, button');
+      if (clickable) {
+        // If it's a link or button, we prevent default to stop navigation/submit
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+
     if (adminEditMode) {
-      const handleGlobalClick = (e: MouseEvent) => {
-        const target = e.target as HTMLElement;
-        const clickable = target.closest('a, button');
-        
-        // If it has .ignore-edit, let it pass
-        if (target.closest('.ignore-edit')) {
-          return;
-        }
-
-        if (clickable) {
-          // If it's a link or button, we prevent default to stop navigation/submit
-          e.preventDefault();
-          e.stopPropagation();
-        }
-      };
-
-      document.addEventListener('click', handleGlobalClick, true);
       document.body.classList.add('admin-edit-active');
-      return () => {
-        document.removeEventListener('click', handleGlobalClick, true);
-        document.body.classList.remove('admin-edit-active');
-      };
+      document.addEventListener('click', handleGlobalClick, true);
+    } else {
+      document.body.classList.remove('admin-edit-active');
     }
+
+    return () => {
+      document.removeEventListener('click', handleGlobalClick, true);
+      document.body.classList.remove('admin-edit-active');
+    };
   }, [adminEditMode]);
 
   return (

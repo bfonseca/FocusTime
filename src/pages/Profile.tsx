@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { User, Mail, Phone, MapPin, FileText, Camera, Save, ChevronLeft, Loader2, CheckCircle2, Upload, RefreshCw, X } from 'lucide-react';
+import { User, Mail, Phone, MapPin, FileEdit, Camera, Save, ChevronLeft, Loader2, CheckCircle2, Upload, RefreshCw, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useI18n } from '../lib/i18n';
@@ -206,7 +206,7 @@ export function Profile() {
               
               <div className="md:col-span-2 form-group">
                 <label className="form-label !text-zinc-500 !flex !items-center !gap-2">
-                  <FileText size={12} /> Nota Biográfica
+                  <FileEdit size={12} /> Nota Biográfica
                 </label>
                 <textarea 
                   value={formData.bio}

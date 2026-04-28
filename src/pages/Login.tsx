@@ -1,7 +1,7 @@
 
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
-import { LogIn, UserPlus, Timer, ArrowRight, Chrome, Globe, PlayCircle, Users, Layers, FileText } from 'lucide-react';
+import { LogIn, UserPlus, Timer, ArrowRight, Chrome, Globe, PlayCircle, Users, Layers, FileEdit } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { useI18n, Language } from '../lib/i18n';
@@ -232,7 +232,7 @@ export function Login() {
              <div className="flex flex-col sm:flex-row items-center gap-3 mt-8 lg:mt-12 mb-8 lg:mb-12 w-full sm:w-auto">
                <button 
                  onClick={() => navigate('/demo')}
-                 className="btn-primary w-full sm:w-fit !bg-black !text-white !px-4 !py-3 !text-[12px] shadow-lg group"
+                 className="btn-primary w-full sm:w-fit !bg-black !text-white !px-4 !py-2.5 !text-sm shadow-lg group"
                >
                  <PlayCircle className="w-5 h-5 group-hover:scale-110 transition-transform text-primary" />
                  {t('demo_btn')}
@@ -240,7 +240,7 @@ export function Login() {
                
                <button 
                  onClick={() => navigate('/pricing')}
-                 className="btn-secondary w-full sm:w-fit !bg-white !text-black !px-4 !py-3 !text-[12px] shadow-sm group"
+                 className="btn-secondary w-full sm:w-fit !bg-white !text-black !px-4 !py-2.5 !text-sm shadow-sm group"
                >
                  <Layers className="w-5 h-5 group-hover:rotate-12 transition-transform text-zinc-400" />
                  Planos
@@ -248,9 +248,9 @@ export function Login() {
 
                <button 
                  onClick={() => navigate('/blog')}
-                 className="btn-secondary w-full sm:w-fit !bg-white !text-black !px-4 !py-3 !text-[12px] shadow-sm group"
+                 className="btn-secondary w-full sm:w-fit !bg-white !text-black !px-4 !py-2.5 !text-sm shadow-sm group"
                >
-                 <FileText className="w-5 h-5 group-hover:rotate-12 transition-transform text-zinc-400" />
+                 <FileEdit className="w-5 h-5 group-hover:rotate-12 transition-transform text-zinc-400" />
                  Blog
                </button>
              </div>

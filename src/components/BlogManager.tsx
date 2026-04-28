@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Edit2, Trash2, Calendar, Image as ImageIcon, Save, X, Search, Check, AlertCircle, FileText, ExternalLink, Loader2 } from 'lucide-react';
+import { Plus, Edit2, Trash2, Calendar, Image as ImageIcon, Save, X, Search, Check, AlertCircle, FileEdit, ExternalLink, Loader2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useAuth } from '../context/AuthContext';
 import { useI18n } from '../lib/i18n';
@@ -195,7 +195,7 @@ export function BlogManager() {
 
           {filteredPosts.length === 0 && !loading && (
              <div className="py-20 text-center border-2 border-dashed border-zinc-900 rounded-[40px] opacity-40">
-                <FileText size={48} className="mx-auto mb-4 text-zinc-700" />
+                <FileEdit size={48} className="mx-auto mb-4 text-zinc-700" />
                 <p className="heading-caps">Nenhum artigo encontrado</p>
              </div>
           )}

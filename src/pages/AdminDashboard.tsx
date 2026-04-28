@@ -4,7 +4,7 @@ import {
   Users, LayoutDashboard, Settings, Shield, Database, 
   Activity, UserPlus, Mail, Star, Terminal, ChevronLeft, 
   X, Briefcase, User as UserIcon, Clock, HardDrive, Edit3, Trash2,
-  AlertCircle, Check, Loader2, Search, ChevronRight, Languages
+  AlertCircle, Check, Loader2, Search, ChevronRight, Languages, FileEdit
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
@@ -49,7 +49,7 @@ interface User {
 export function AdminDashboard() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = React.useState<'overview' | 'users' | 'tiers' | 'metrics' | 'logs' | 'localization'>('overview');
+  const [activeTab, setActiveTab] = React.useState<'overview' | 'users' | 'tiers' | 'metrics' | 'logs' | 'localization' | 'blog' | 'settings'>('overview');
   const [stats, setStats] = React.useState<AdminStats | null>(null);
   const [users, setUsers] = React.useState<User[]>([]);
   const [loading, setLoading] = React.useState(true);
@@ -430,7 +430,7 @@ export function AdminDashboard() {
             { id: 'overview', label: 'Resumo', icon: Activity },
             { id: 'users', label: 'Utilizadores', icon: Users },
             { id: 'tiers', label: 'Planos & Tiers', icon: Star },
-            { id: 'blog', label: 'Blog Editorial', icon: FileText },
+            { id: 'blog', label: 'Blog Editorial', icon: FileEdit },
             { id: 'localization', label: 'Traduções', icon: Languages },
             { id: 'metrics', label: 'Métricas', icon: Database },
             { id: 'logs', label: 'Logs Sistema', icon: Terminal },
@@ -745,6 +745,12 @@ export function AdminDashboard() {
 
           {activeTab === 'metrics' && <SystemMetrics />}
           {activeTab === 'logs' && <AdminLogs />}
+          {activeTab === 'settings' && (
+            <div className="py-20 text-center opacity-40">
+              <Settings size={48} className="mx-auto mb-4 text-zinc-700" />
+              <p className="heading-caps">Definições Globais do Sistema em breve</p>
+            </div>
+          )}
         </AnimatePresence>
 
         <AnimatePresence>

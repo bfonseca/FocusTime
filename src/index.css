@@ -114,7 +114,7 @@ body {
 .markdown-body img { @apply rounded-[32px] shadow-2xl my-10 w-full; }
 .markdown-body hr { @apply border-zinc-100 my-12; }
 
-.admin-edit-active a:not(.ignore-edit), 
-.admin-edit-active button:not(.ignore-edit) {
+body.admin-edit-active a:not(.ignore-edit), 
+body.admin-edit-active button:not(.ignore-edit) {
   cursor: text !important;
 }
