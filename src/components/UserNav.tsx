@@ -27,7 +27,7 @@ export function UserNav() {
           e.stopPropagation();
           setIsOpen(!isOpen);
         }}
-        className="flex items-center gap-4 bg-zinc-900/50 p-2 pr-6 rounded-2xl border border-zinc-800 cursor-pointer hover:bg-zinc-800 transition-all overflow-hidden group ignore-edit"
+        className="flex items-center gap-2 bg-zinc-900/50 p-2 rounded-2xl border border-zinc-800 cursor-pointer hover:bg-zinc-800 transition-all overflow-hidden group ignore-edit"
       >
             {profile.avatarUrl ? (
               <img 
@@ -40,15 +40,9 @@ export function UserNav() {
                 {fullName[0]}
               </div>
             )}
-            <div className="text-left">
-              <p className="text-sm font-black text-white italic leading-tight uppercase tracking-widest">{fullName}</p>
-          <div className="flex items-center gap-2">
-            <span className="text-[9px] text-zinc-500 font-bold uppercase tracking-widest">{user.role}</span>
-          </div>
-        </div>
         <ChevronDown 
           size={16} 
-          className={cn("text-zinc-500 transition-transform duration-300", isOpen && "rotate-180")} 
+          className={cn("text-zinc-500 transition-transform duration-300 ml-1", isOpen && "rotate-180")} 
         />
       </button>
 

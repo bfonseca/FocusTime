@@ -116,18 +116,6 @@ export function Dashboard() {
             </div>
           </div>
           <div className="flex items-center gap-4 lg:gap-8">
-            <div className="hidden md:flex gap-4">
-              <FeatureGate feature="canUseMissions" showBadge={false}>
-                <button 
-                  onClick={() => setIsCreatingMission(true)} 
-                  className="btn-primary !px-6 !py-3 !text-[10px] !shadow-none"
-                >
-                  <Plus size={16} />
-                  <EditableText tKey="dash_new_mission" />
-                </button>
-              </FeatureGate>
-            </div>
-
             <UserNav />
           </div>
         </header>
