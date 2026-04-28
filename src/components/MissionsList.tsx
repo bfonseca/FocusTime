@@ -6,7 +6,7 @@ import { useNavigate } from 'react-router-dom';
 import { useI18n } from '../lib/i18n';
 import { FeatureGate } from './FeatureGate';
 import { useAuth } from '../context/AuthContext';
-import { TIER_LIMITS, UserType, UserTier } from '../types/tiers';
+import { getTierLimits } from '../types/tiers';
 import { cn } from '../lib/utils';
 
 export function MissionsList({ openCreateFromExternal, setOpenCreateFromExternal }: { openCreateFromExternal?: boolean, setOpenCreateFromExternal?: (v: boolean) => void }) {
@@ -17,9 +17,7 @@ export function MissionsList({ openCreateFromExternal, setOpenCreateFromExternal
   const [isCreating, setIsCreating] = useState(false);
   const [editingMission, setEditingMission] = useState<any | null>(null);
 
-  const userType = (user?.userType as UserType) || UserType.INDIVIDUAL;
-  const userTier = (user?.tier as UserTier) || UserTier.GRATUITO;
-  const limits = TIER_LIMITS[userType][userTier];
+  const limits = getTierLimits(user?.userType, user?.tier);
   const atMissionLimit = missions.length >= limits.maxMissions && !['ADMIN', 'SUPERADMIN'].includes(user?.role || '');
 
   useEffect(() => {

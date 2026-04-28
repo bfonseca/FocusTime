@@ -9,7 +9,7 @@ import {
 import { useI18n } from '../lib/i18n';
 import { cn } from '../lib/utils';
 import { useAuth } from '../context/AuthContext';
-import { TIER_LIMITS, UserTier, UserType } from '../types/tiers';
+import { getTierLimits } from '../types/tiers';
 
 interface Participant {
   id: string;
@@ -31,9 +31,7 @@ export function ParticipantsManager() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingParticipant, setEditingParticipant] = useState<Participant | null>(null);
 
-  const userType = (user?.userType as UserType) || UserType.INDIVIDUAL;
-  const userTier = (user?.tier as UserTier) || UserTier.GRATUITO;
-  const limits = TIER_LIMITS[userType][userTier];
+  const limits = getTierLimits(user?.userType, user?.tier);
   const atParticipantLimit = participants.length >= limits.maxParticipants && !['ADMIN', 'SUPERADMIN'].includes(user?.role || '');
   
   // Form state

@@ -20,17 +20,13 @@ export function FeatureGate({ feature, children, fallback, className, showBadge 
   const { t } = useI18n();
   const [showTooltip, setShowTooltip] = React.useState(false);
 
-  const userType = (user?.userType as UserType) || UserType.INDIVIDUAL;
-  const userTier = (user?.tier as UserTier) || UserTier.GRATUITO;
-  
   // Admins have full access to everything
   const isAdmin = user?.role === 'ADMIN' || user?.role === 'SUPERADMIN';
   
-  // Safety check: ensure the tier limits exist for the given user type and tier
-  const typeLimits = TIER_LIMITS[userType];
-  const limits = typeLimits ? typeLimits[userTier] : null;
+  // Use safe lookup
+  const limits = getTierLimits(user?.userType, user?.tier);
   
-  const hasAccess = isAdmin || !!(limits && limits[feature]);
+  const hasAccess = isAdmin || !!(limits[feature]);
 
   if (hasAccess) {
     return <>{children}</>;

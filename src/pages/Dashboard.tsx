@@ -12,7 +12,7 @@ import { GroupsManager } from '../components/GroupsManager';
 import { UserNav } from '../components/UserNav';
 import { FeatureGate } from '../components/FeatureGate';
 import { EditableText } from '../components/EditableText';
-import { UserTier, UserType, TIER_LIMITS } from '../types/tiers';
+import { getTierLimits } from '../types/tiers';
 
 export function Dashboard() {
   const { user, logout } = useAuth();
@@ -22,11 +22,7 @@ export function Dashboard() {
   const [isCreatingMission, setIsCreatingMission] = React.useState(false);
   const [activeTab, setActiveTab] = React.useState<'home' | 'missions' | 'participants' | 'groups' | 'reports' | 'subscription'>('home');
 
-  const userType = (user?.userType as UserType) || UserType.INDIVIDUAL;
-  const userTier = (user?.tier as UserTier) || UserTier.GRATUITO;
-  
-  const typeLimits = TIER_LIMITS[userType];
-  const limits = typeLimits ? typeLimits[userTier] : null;
+  const limits = getTierLimits(user?.userType, user?.tier);
 
   React.useEffect(() => {
     fetch('/api/system/status')

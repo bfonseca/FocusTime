@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Users, Plus, Target, Clock, Loader2, Play, Search, X, Lock } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useI18n } from '../lib/i18n';
-import { TIER_LIMITS, UserType, UserTier } from '../types/tiers';
+import { getTierLimits } from '../types/tiers';
 import { cn } from '../lib/utils';
 
 export function GroupsManager() {
@@ -17,9 +17,7 @@ export function GroupsManager() {
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const userType = (user?.userType as UserType) || UserType.INDIVIDUAL;
-  const userTier = (user?.tier as UserTier) || UserTier.GRATUITO;
-  const limits = TIER_LIMITS[userType][userTier];
+  const limits = getTierLimits(user?.userType, user?.tier);
   const atGroupLimit = groups.length >= (limits.maxGroups || 1) && !['ADMIN', 'SUPERADMIN'].includes(user?.role || '');
 
   useEffect(() => {

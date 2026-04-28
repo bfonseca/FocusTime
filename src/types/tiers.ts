@@ -112,3 +112,15 @@ export const TIER_LIMITS: Record<UserType, Record<UserTier, TierConfig>> = {
     },
   },
 };
+
+/**
+ * Safely get limits for a user, falling back to basic free tier if anything is missing
+ */
+export function getTierLimits(userType?: string, userTier?: string): TierConfig {
+  const type = (userType as UserType) || UserType.INDIVIDUAL;
+  const tier = (userTier as UserTier) || UserTier.GRATUITO;
+  
+  // Robust lookup
+  const typeConfig = TIER_LIMITS[type] || TIER_LIMITS[UserType.INDIVIDUAL];
+  return typeConfig[tier] || typeConfig[UserTier.GRATUITO];
+}
