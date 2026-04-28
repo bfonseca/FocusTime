@@ -82,11 +82,11 @@ export function Account() {
               <div className="space-y-4 pt-6 border-t border-zinc-800">
                 <div className="flex items-center justify-between">
                   <span className="heading-caps">Tipo Conta</span>
-                  <span className="text-xs font-bold italic">{user.user_type}</span>
+                  <span className="text-xs font-bold italic">{user.userType}</span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="heading-caps">Membro Desde</span>
-                  <span className="text-xs font-bold italic">{new Date(user.created_at).toLocaleDateString('pt-PT')}</span>
+                  <span className="text-xs font-bold italic">{user.created_at ? new Date(user.created_at).toLocaleDateString('pt-PT') : '...'}</span>
                 </div>
               </div>
             </div>

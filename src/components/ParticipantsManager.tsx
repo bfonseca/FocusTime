@@ -4,10 +4,12 @@ import { motion, AnimatePresence } from 'motion/react';
 import { 
   Users, Plus, Search, Mail, Phone, Briefcase, 
   Trash2, Edit2, Check, X, Camera, MoreVertical,
-  CheckSquare, Square, Loader2
+  CheckSquare, Square, Loader2, Lock
 } from 'lucide-react';
 import { useI18n } from '../lib/i18n';
 import { cn } from '../lib/utils';
+import { useAuth } from '../context/AuthContext';
+import { TIER_LIMITS, UserTier, UserType } from '../types/tiers';
 
 interface Participant {
   id: string;
@@ -20,6 +22,7 @@ interface Participant {
 }
 
 export function ParticipantsManager() {
+  const { user } = useAuth();
   const { t } = useI18n();
   const [participants, setParticipants] = useState<Participant[]>([]);
   const [loading, setLoading] = useState(true);
@@ -27,6 +30,11 @@ export function ParticipantsManager() {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingParticipant, setEditingParticipant] = useState<Participant | null>(null);
+
+  const userType = (user?.userType as UserType) || UserType.INDIVIDUAL;
+  const userTier = (user?.tier as UserTier) || UserTier.GRATUITO;
+  const limits = TIER_LIMITS[userType][userTier];
+  const atParticipantLimit = participants.length >= limits.maxParticipants && !['ADMIN', 'SUPERADMIN'].includes(user?.role || '');
   
   // Form state
   const [formData, setFormData] = useState({
@@ -210,10 +218,17 @@ export function ParticipantsManager() {
 
           <button 
             onClick={() => openModal()}
-            className="px-6 py-3 bg-black text-white rounded-2xl text-[10px] font-black uppercase tracking-widest flex items-center gap-2 hover:bg-zinc-800 transition-all active:scale-95"
+            disabled={atParticipantLimit}
+            className={cn(
+              "px-6 py-3 rounded-2xl text-[10px] font-black uppercase tracking-widest flex items-center gap-2 transition-all active:scale-95",
+              atParticipantLimit
+                ? "bg-zinc-100 text-zinc-400 cursor-not-allowed"
+                : "bg-black text-white hover:bg-zinc-800"
+            )}
           >
-            <Plus size={16} />
+            {atParticipantLimit ? <Lock size={16} /> : <Plus size={16} />}
             {t('dash_new_participant')}
+            {atParticipantLimit && <span className="ml-1 opacity-50">({participants.length}/{limits.maxParticipants})</span>}
           </button>
         </div>
       </div>

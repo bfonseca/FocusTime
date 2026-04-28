@@ -8,6 +8,7 @@ import { useI18n } from '../lib/i18n';
 import { cn } from '../lib/utils';
 import { MissionsList } from '../components/MissionsList';
 import { ParticipantsManager } from '../components/ParticipantsManager';
+import { GroupsManager } from '../components/GroupsManager';
 import { UserNav } from '../components/UserNav';
 import { FeatureGate } from '../components/FeatureGate';
 import { EditableText } from '../components/EditableText';
@@ -190,8 +191,19 @@ export function Dashboard() {
               <ParticipantsManager />
             </motion.div>
           )}
+
+          {activeTab === 'groups' && (
+            <motion.div
+              key="groups"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+            >
+              <GroupsManager />
+            </motion.div>
+          )}
           
-          {(['groups', 'reports', 'subscription'] as const).includes(activeTab as any) && (
+          {(['reports', 'subscription'] as const).includes(activeTab as any) && (
              <motion.div
               key="fallback"
               initial={{ opacity: 0, y: 10 }}

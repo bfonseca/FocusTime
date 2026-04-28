@@ -9,7 +9,7 @@ export function Billing() {
   const { user } = useAuth();
   const navigate = useNavigate();
 
-  if (user?.user_type !== 'COMPANY') {
+  if (user?.userType !== 'COMPANY') {
     return (
       <div className="min-h-screen bg-zinc-950 flex flex-col items-center justify-center p-8">
         <h1 className="text-2xl font-black text-white uppercase italic tracking-widest mb-4">Acesso Restrito</h1>

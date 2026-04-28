@@ -244,12 +244,86 @@ async function startServer() {
     }
 
     const limits = TIER_LIMITS[user.userType as UserType][user.tier as UserTier];
-    
+    if (!limits) return next();
+
     // Check limits based on request type
-    if (req.method === 'POST' && (req.path === '/groups' || req.originalUrl === '/api/groups')) {
-       const groupCount = await db.get("SELECT COUNT(*) as count FROM timer_groups WHERE owner_id = ?", [user.id]);
-       if (groupCount && groupCount.count >= limits.maxGroups) {
-         return res.status(403).json({ error: "Limite de grupos atingido para o seu plano" });
+    if (req.method === 'POST') {
+       const url = req.originalUrl || req.url;
+       
+       // Groups limit
+       if (url.includes('/api/groups') || url.includes('/groups')) {
+          if (!url.includes('/join')) {
+            const groupCount = await db.get("SELECT COUNT(*) as count FROM timer_groups WHERE owner_id = ?", [user.id]);
+            if (groupCount && groupCount.count >= limits.maxGroups) {
+              return res.status(403).json({ error: "Limite de grupos atingido para o seu plano" });
+            }
+          }
+       }
+
+       // Missions limit
+       if (url.includes('/api/missions') || url.includes('/missions')) {
+          if (!url.includes('/join')) {
+            const missionCount = await db.get("SELECT COUNT(*) as count FROM missions WHERE owner_id = ? AND status != 'DELETED'", [user.id]);
+            if (missionCount && missionCount.count >= limits.maxMissions) {
+              return res.status(403).json({ error: "Limite de missões atingido para o seu plano" });
+            }
+          }
+       }
+
+       // Participants limit (Global)
+       if (url.includes('/api/participants') || url.includes('/participants')) {
+          const participantCount = await db.get(`
+            SELECT COUNT(*) as count FROM participants 
+            WHERE owner_id = ? 
+            OR group_id IN (SELECT id FROM timer_groups WHERE owner_id = ?)
+          `, [user.id, user.id]);
+          if (participantCount && participantCount.count >= limits.maxParticipants) {
+            return res.status(403).json({ error: "Limite de participantes atingido para o seu plano" });
+          }
+       }
+
+       // Join Participant (Per Group Limit)
+       if (url.includes('/join')) {
+          const { groupId, missionId } = req.body;
+          let targetGroupId = groupId;
+          
+          if (!targetGroupId && missionId) {
+             const existingGroup = await db.get("SELECT id, owner_id FROM timer_groups WHERE mission_id = ? ORDER BY created_at DESC LIMIT 1", [missionId]);
+             if (existingGroup) {
+                targetGroupId = existingGroup.id;
+             }
+          }
+
+          if (targetGroupId) {
+             const group = await db.get("SELECT owner_id FROM timer_groups WHERE id = ?", [targetGroupId]);
+             if (group) {
+                const owner = await db.get("SELECT tier, user_type, role FROM users WHERE id = ?", [group.owner_id]);
+                if (owner && owner.role !== 'ADMIN' && owner.role !== 'SUPERADMIN') {
+                   const ownerLimits = TIER_LIMITS[owner.user_type as UserType][owner.tier as UserTier];
+                   const count = await db.get("SELECT COUNT(*) as count FROM participants WHERE group_id = ?", [targetGroupId]);
+                   if (count && count.count >= ownerLimits.maxParticipantsPerGroup) {
+                      return res.status(403).json({ error: "Limite de participantes deste grupo atingido." });
+                   }
+                }
+             }
+          }
+       }
+    }
+
+    if (req.method === 'DELETE') {
+       if (!limits.canDelete) {
+          return res.status(403).json({ error: "O seu plano não permite eliminar registos. Por favor, faça upgrade." });
+       }
+    }
+
+    // Edits per month check
+    if ((req.method === 'PUT' || req.method === 'PATCH') && !limits.unlimitedEdits) {
+       // Simple check: how many updates in the last 30 days
+       const thirtyDaysAgo = getDbType() === 'postgres' ? "NOW() - INTERVAL '30 days'" : "datetime('now', '-30 days')";
+       const editCount = await db.get(`SELECT COUNT(*) as count FROM audit_logs WHERE user_id = ? AND action LIKE 'UPDATE_%' AND created_at > ${thirtyDaysAgo}`, [user.id]);
+       
+       if (editCount && editCount.count >= limits.editsPerMonth && limits.editsPerMonth !== -1) {
+          return res.status(403).json({ error: `Limite de edições mensais atingido (${limits.editsPerMonth}).` });
        }
     }
 
@@ -1351,7 +1425,7 @@ async function startServer() {
   });
 
   // Missions API
-  apiRouter.post("/missions", authenticateToken, async (req: AuthRequest, res) => {
+  apiRouter.post("/missions", authenticateToken, validateTierLimits, async (req: AuthRequest, res) => {
     const { name, description, password, timerSettings, timerValue, is_timer, duration_mode } = req.body;
     try {
       if (!req.user) return res.sendStatus(401);
@@ -1366,7 +1440,7 @@ async function startServer() {
     }
   });
 
-  apiRouter.put("/missions/:id", authenticateToken, async (req: AuthRequest, res) => {
+  apiRouter.put("/missions/:id", authenticateToken, validateTierLimits, async (req: AuthRequest, res) => {
     const { id } = req.params;
     const { name, description, password, timerSettings, timerValue, is_timer, duration_mode, status } = req.body;
     try {
@@ -1388,13 +1462,20 @@ async function startServer() {
           id
         ]
       );
+
+      // Log audit
+      await db.run(
+        "INSERT INTO audit_logs (id, user_id, action, entity_type, entity_id, details) VALUES (?, ?, ?, ?, ?, ?)",
+        [uuidv4(), req.user.id, "UPDATE_MISSION", "MISSION", id, JSON.stringify({ updated_at: new Date().toISOString() })]
+      );
+
       res.json({ success: true });
     } catch (error) {
       res.status(500).json({ error: "Erro ao atualizar missão" });
     }
   });
 
-  apiRouter.delete("/missions/:id", authenticateToken, async (req: AuthRequest, res) => {
+  apiRouter.delete("/missions/:id", authenticateToken, validateTierLimits, async (req: AuthRequest, res) => {
     const { id } = req.params;
     try {
       if (!req.user) return res.sendStatus(401);
@@ -1406,7 +1487,7 @@ async function startServer() {
   });
 
   // Universal Join with Mission Password
-  apiRouter.post("/missions/join", async (req, res) => {
+  apiRouter.post("/missions/join", validateTierLimits, async (req, res) => {
     const { missionId, password, participantName, photoUrl } = req.body;
     try {
       const mission = await db.get("SELECT * FROM missions WHERE id = ?", [missionId]);
@@ -1473,7 +1554,7 @@ async function startServer() {
     }
   });
 
-  apiRouter.post("/participants", authenticateToken, async (req: AuthRequest, res) => {
+  apiRouter.post("/participants", authenticateToken, validateTierLimits, async (req: AuthRequest, res) => {
     try {
       if (!req.user) return res.sendStatus(401);
       const { name, photo_url, role, email, phone } = req.body;
@@ -1489,22 +1570,30 @@ async function startServer() {
     }
   });
 
-  apiRouter.put("/participants/:id", authenticateToken, async (req: AuthRequest, res) => {
+  apiRouter.put("/participants/:id", authenticateToken, validateTierLimits, async (req: AuthRequest, res) => {
     try {
       if (!req.user) return res.sendStatus(401);
       const { name, photo_url, role, email, phone } = req.body;
+      const id = req.params.id;
       await db.run(
         "UPDATE participants SET name = ?, photo_url = ?, role = ?, email = ?, phone = ? WHERE id = ? AND owner_id = ?",
-        [name, photo_url, role, email, phone, req.params.id, req.user.id]
+        [name, photo_url, role, email, phone, id, req.user.id]
       );
-      const updated = await db.get("SELECT * FROM participants WHERE id = ?", [req.params.id]);
+
+      // Log audit for edits limit
+      await db.run(
+        "INSERT INTO audit_logs (id, user_id, action, entity_type, entity_id, details) VALUES (?, ?, ?, ?, ?, ?)",
+        [uuidv4(), req.user.id, "UPDATE_PARTICIPANT", "PARTICIPANT", id, JSON.stringify({ updated_at: new Date().toISOString() })]
+      );
+
+      const updated = await db.get("SELECT * FROM participants WHERE id = ?", [id]);
       res.json(updated);
     } catch (error) {
       res.status(500).json({ error: "Erro ao atualizar participante" });
     }
   });
 
-  apiRouter.delete("/participants/:id", authenticateToken, async (req: AuthRequest, res) => {
+  apiRouter.delete("/participants/:id", authenticateToken, validateTierLimits, async (req: AuthRequest, res) => {
     try {
       if (!req.user) return res.sendStatus(401);
       await db.run("DELETE FROM participants WHERE id = ? AND owner_id = ?", [req.params.id, req.user.id]);
@@ -1548,6 +1637,17 @@ async function startServer() {
       res.json(stats);
     } catch (error) {
       res.status(500).json({ error: "Erro ao obter leaderboard" });
+    }
+  });
+
+  // Groups: List
+  apiRouter.get("/groups", authenticateToken, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) return res.sendStatus(401);
+      const groups = await db.all("SELECT * FROM timer_groups WHERE owner_id = ?", [req.user.id]);
+      res.json(groups);
+    } catch (error) {
+      res.status(500).json({ error: "Erro ao listar grupos" });
     }
   });
 
@@ -1615,7 +1715,7 @@ async function startServer() {
   });
 
   // Groups: Join (Participant)
-  apiRouter.post("/groups/join", async (req, res) => {
+  apiRouter.post("/groups/join", validateTierLimits, async (req, res) => {
     const { groupId, password, participantName, photoUrl } = req.body;
     try {
       const group = await db.get("SELECT * FROM timer_groups WHERE id = ?", [groupId]);

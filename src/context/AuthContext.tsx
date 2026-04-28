@@ -8,11 +8,14 @@ interface User {
   role: string;
   tier: string;
   userType: string;
+  created_at: string;
   profile_meta?: {
     avatarUrl?: string;
     phone?: string;
     address?: string;
     bio?: string;
+    companyName?: string;
+    nif?: string;
   };
 }
 
@@ -96,6 +99,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       document.addEventListener('click', handleGlobalClick, true);
     } else {
       document.body.classList.remove('admin-edit-active');
+      document.removeEventListener('click', handleGlobalClick, true);
     }
 
     return () => {

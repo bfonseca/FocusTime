@@ -64,9 +64,12 @@ export function AdminDashboard() {
   const [isDeleting, setIsDeleting] = React.useState(false);
 
   const filteredUsers = React.useMemo(() => {
+    if (!users || !Array.isArray(users)) return [];
     return users.filter(u => {
-      const matchesSearch = u.email.toLowerCase().includes(userSearch.toLowerCase()) || 
-                           (u.fullName || '').toLowerCase().includes(userSearch.toLowerCase());
+      const email = u.email || '';
+      const name = u.fullName || '';
+      const matchesSearch = email.toLowerCase().includes(userSearch.toLowerCase()) || 
+                           name.toLowerCase().includes(userSearch.toLowerCase());
       const matchesType = typeFilter === 'ALL' || u.user_type === typeFilter;
       const matchesTier = tierFilter === 'ALL' || u.tier === tierFilter;
       return matchesSearch && matchesType && matchesTier;
@@ -405,8 +408,9 @@ export function AdminDashboard() {
   };
 
   if (loading) return (
-    <div className="min-h-screen bg-zinc-950 flex items-center justify-center">
-      <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
+    <div className="min-h-screen bg-zinc-950 flex flex-col items-center justify-center gap-4">
+      <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
+      <p className="text-zinc-500 font-black uppercase tracking-[0.2em] text-[10px]">Autenticando Acesso Seguro...</p>
     </div>
   );
 

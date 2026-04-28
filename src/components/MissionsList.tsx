@@ -1,23 +1,32 @@
 
 import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
-import { Target, Users, Play, ChevronRight, Loader2, Plus, BarChart2 } from 'lucide-react';
+import { Target, Users, Play, ChevronRight, Loader2, Plus, BarChart2, Lock } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useI18n } from '../lib/i18n';
 import { FeatureGate } from './FeatureGate';
+import { useAuth } from '../context/AuthContext';
+import { TIER_LIMITS, UserType, UserTier } from '../types/tiers';
+import { cn } from '../lib/utils';
 
 export function MissionsList({ openCreateFromExternal, setOpenCreateFromExternal }: { openCreateFromExternal?: boolean, setOpenCreateFromExternal?: (v: boolean) => void }) {
+  const { user } = useAuth();
   const { t } = useI18n();
   const [missions, setMissions] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [isCreating, setIsCreating] = useState(false);
   const [editingMission, setEditingMission] = useState<any | null>(null);
 
+  const userType = (user?.userType as UserType) || UserType.INDIVIDUAL;
+  const userTier = (user?.tier as UserTier) || UserTier.GRATUITO;
+  const limits = TIER_LIMITS[userType][userTier];
+  const atMissionLimit = missions.length >= limits.maxMissions && !['ADMIN', 'SUPERADMIN'].includes(user?.role || '');
+
   useEffect(() => {
-    if (openCreateFromExternal) {
+    if (openCreateFromExternal && !atMissionLimit) {
       setIsCreating(true);
     }
-  }, [openCreateFromExternal]);
+  }, [openCreateFromExternal, atMissionLimit]);
 
   const handleClose = () => {
     setIsCreating(false);
@@ -151,9 +160,17 @@ export function MissionsList({ openCreateFromExternal, setOpenCreateFromExternal
         <h2 className="text-xl font-bold uppercase italic">{t('sidebar_missions') || "Missões"}</h2>
         <button 
           onClick={() => setIsCreating(true)} 
-          className="px-4 py-2 bg-white text-black rounded-xl text-[10px] font-black uppercase tracking-widest hover:scale-105 transition-all flex items-center gap-2"
+          disabled={atMissionLimit}
+          className={cn(
+            "px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all flex items-center gap-2",
+            atMissionLimit 
+              ? "bg-zinc-800 text-zinc-500 cursor-not-allowed" 
+              : "bg-white text-black hover:scale-105 active:scale-95"
+          )}
         >
-          <Plus size={14} /> {t('dash_new_mission') || "Criar Missão"}
+          {atMissionLimit ? <Lock size={14} /> : <Plus size={14} />}
+          {t('dash_new_mission') || "Criar Missão"}
+          {atMissionLimit && <span className="ml-1 opacity-50">({missions.length}/{limits.maxMissions})</span>}
         </button>
       </div>
 

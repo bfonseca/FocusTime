@@ -283,7 +283,7 @@ export function Profile() {
                   crop={crop}
                   zoom={zoom}
                   aspect={1}
-                  shape="round"
+                  cropShape="round"
                   onCropChange={setCrop}
                   onCropComplete={onCropComplete}
                   onZoomChange={setZoom}

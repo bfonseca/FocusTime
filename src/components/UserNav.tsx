@@ -16,28 +16,32 @@ export function UserNav() {
 
   if (!user) return null;
 
-  const profile = user.profile_meta || {};
-  const isCompany = user.user_type === 'COMPANY';
+  const profile = (user.profile_meta as any) || {};
+  const isCompany = user.userType === 'COMPANY';
+  const fullName = user.fullName || profile.fullName || 'Utilizador';
 
   return (
-    <div className="relative z-[110]">
+    <div className="relative z-[110] isolation">
       <button 
-        onClick={() => setIsOpen(!isOpen)}
+        onClick={(e) => {
+          e.stopPropagation();
+          setIsOpen(!isOpen);
+        }}
         className="flex items-center gap-4 bg-zinc-900/50 p-2 pr-6 rounded-2xl border border-zinc-800 cursor-pointer hover:bg-zinc-800 transition-all overflow-hidden group ignore-edit"
       >
-        {profile.avatarUrl ? (
-          <img 
-            src={profile.avatarUrl} 
-            alt={profile.fullName || 'User'} 
-            className="w-10 h-10 rounded-xl object-cover ring-2 ring-white/5 group-hover:ring-white/20 transition-all" 
-          />
-        ) : (
-          <div className="w-10 h-10 rounded-xl bg-zinc-800 flex items-center justify-center font-black text-primary uppercase italic text-lg ring-2 ring-white/5 group-hover:ring-white/20 transition-all">
-            {profile.fullName?.[0] || user.email[0]}
-          </div>
-        )}
-        <div className="text-left">
-          <p className="text-sm font-black text-white italic leading-tight uppercase tracking-widest">{profile.fullName || 'Utilizador'}</p>
+            {profile.avatarUrl ? (
+              <img 
+                src={profile.avatarUrl} 
+                alt={fullName} 
+                className="w-10 h-10 rounded-xl object-cover ring-2 ring-white/5 group-hover:ring-white/20 transition-all" 
+              />
+            ) : (
+              <div className="w-10 h-10 rounded-xl bg-zinc-800 flex items-center justify-center font-black text-primary uppercase italic text-lg ring-2 ring-white/5 group-hover:ring-white/20 transition-all">
+                {fullName[0]}
+              </div>
+            )}
+            <div className="text-left">
+              <p className="text-sm font-black text-white italic leading-tight uppercase tracking-widest">{fullName}</p>
           <div className="flex items-center gap-2">
             <span className="text-[9px] text-zinc-500 font-bold uppercase tracking-widest">{user.role}</span>
           </div>
@@ -64,7 +68,8 @@ export function UserNav() {
               <div className="bg-zinc-950 border border-zinc-800 rounded-[32px] shadow-2xl overflow-hidden p-2">
                 <div className="px-4 py-4 mb-2 border-b border-zinc-900">
                   <p className="text-[10px] font-black text-zinc-500 uppercase tracking-[0.2em] mb-1">Conta Ativa</p>
-                  <p className="text-xs font-bold text-white truncate">{user.email}</p>
+                  <p className="text-[11px] font-bold text-white truncate mb-1">{fullName}</p>
+                  <p className="text-[10px] text-zinc-500 truncate">{user.email}</p>
                 </div>
 
               <div className="space-y-1">
