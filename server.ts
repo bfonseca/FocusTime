@@ -1377,7 +1377,7 @@ async function startServer() {
   });
 
   apiRouter.post("/admin/blog", authenticateToken, isAnyAdmin, async (req, res) => {
-    const { title, subtitle, content, image_url, content_images, published_at, is_published } = req.body;
+    const { title, subtitle, author, content, image_url, content_images, published_at, is_published } = req.body;
     try {
       const id = uuidv4();
       const finalSlug = slugify(title);
@@ -1385,8 +1385,8 @@ async function startServer() {
       const imagesJson = JSON.stringify(content_images || []);
       
       await db.run(
-        "INSERT INTO blog_posts (id, title, subtitle, content, image_url, content_images, slug, published_at, is_published) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        [id, title, subtitle, content, image_url, imagesJson, finalSlug, finalPublishedAt, is_published === undefined ? true : is_published]
+        "INSERT INTO blog_posts (id, title, subtitle, author, content, image_url, content_images, slug, published_at, is_published) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        [id, title, subtitle, author, content, image_url, imagesJson, finalSlug, finalPublishedAt, is_published === undefined ? true : is_published]
       );
       
       const post = await db.get("SELECT * FROM blog_posts WHERE id = ?", [id]);
@@ -1398,14 +1398,14 @@ async function startServer() {
 
   apiRouter.put("/admin/blog/:id", authenticateToken, isAnyAdmin, async (req, res) => {
     const { id } = req.params;
-    const { title, subtitle, content, image_url, content_images, published_at, is_published } = req.body;
+    const { title, subtitle, author, content, image_url, content_images, published_at, is_published } = req.body;
     try {
       const finalSlug = slugify(title);
       const imagesJson = JSON.stringify(content_images || []);
       
       await db.run(
-        "UPDATE blog_posts SET title = ?, subtitle = ?, content = ?, image_url = ?, content_images = ?, slug = ?, published_at = ?, is_published = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
-        [title, subtitle, content, image_url, imagesJson, finalSlug, published_at, is_published, id]
+        "UPDATE blog_posts SET title = ?, subtitle = ?, author = ?, content = ?, image_url = ?, content_images = ?, slug = ?, published_at = ?, is_published = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+        [title, subtitle, author, content, image_url, imagesJson, finalSlug, published_at, is_published, id]
       );
       
       const post = await db.get("SELECT * FROM blog_posts WHERE id = ?", [id]);

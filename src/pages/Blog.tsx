@@ -11,6 +11,7 @@ interface BlogPost {
   id: string;
   title: string;
   subtitle: string;
+  author: string;
   content: string;
   image_url: string;
   slug: string;
@@ -39,10 +40,16 @@ export function Blog() {
 
   const truncateContent = (content: string) => {
     const moreIndex = content.indexOf('<!--more-->');
+    let textChunk = '';
     if (moreIndex !== -1) {
-      return content.substring(0, moreIndex);
+      textChunk = content.substring(0, moreIndex);
+    } else {
+      // Fallback: take first 150 characters of text (excluding html)
+      textChunk = content.substring(0, 300);
     }
-    return content.substring(0, 150) + '...';
+    
+    // Remove images from the preview
+    return textChunk.replace(/<img[^>]*>/g, '').replace(/<[^>]*>/g, ' ').substring(0, 180) + '...';
   };
 
   return (
@@ -118,6 +125,14 @@ export function Blog() {
                        <Calendar size={12} />
                        {new Date(post.published_at).toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', year: 'numeric' })}
                     </div>
+                    {post.author && (
+                      <>
+                        <span className="w-1 h-1 rounded-full bg-zinc-200" />
+                        <div className="text-[10px] font-black uppercase text-zinc-600 tracking-widest">
+                          {post.author}
+                        </div>
+                      </>
+                    )}
                     <span className="w-1 h-1 rounded-full bg-zinc-200" />
                     <div className="flex items-center gap-2 text-[10px] font-black uppercase text-primary tracking-widest bg-black px-3 py-1 rounded-full">
                        iLeve Premium
@@ -125,7 +140,10 @@ export function Blog() {
                   </div>
 
                   <h3 className="heading-2 !text-2xl lg:!text-4xl mb-4 group-hover:text-primary transition-colors">{post.title}</h3>
-                  <p className="text-zinc-500 font-medium text-base mb-8 line-clamp-3 italic">{post.subtitle}</p>
+                  <div 
+                    className="text-zinc-500 font-medium text-base mb-8 line-clamp-3 italic prose-sm max-w-none"
+                    dangerouslySetInnerHTML={{ __html: truncateContent(post.content) }}
+                  />
                   
                   <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-zinc-900 group-hover:translate-x-2 transition-transform">
                     Ler Artigo Completo <ChevronRight size={14} className="text-primary" />

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { ArrowLeft, Calendar, Share2, Printer, ChevronLeft } from 'lucide-react';
+import { ArrowLeft, Calendar, Share2, Printer, ChevronLeft, User } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useI18n } from '../lib/i18n';
 import { SEOHelmet } from '../components/SEOHelmet';
@@ -18,6 +18,7 @@ interface BlogImage {
 interface BlogPost {
   title: string;
   subtitle: string;
+  author?: string;
   content: string;
   image_url: string;
   published_at: string;
@@ -108,6 +109,14 @@ export function BlogPost() {
                  <Calendar size={12} />
                  {new Date(post.published_at).toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', year: 'numeric' })}
               </div>
+              {post.author && (
+                <>
+                  <span className="w-1 h-1 rounded-full bg-zinc-200" />
+                  <div className="text-[10px] font-black uppercase text-zinc-600 tracking-widest">
+                    {post.author}
+                  </div>
+                </>
+              )}
               <span className="w-1 h-1 rounded-full bg-zinc-200" />
               <div className="text-[10px] font-black uppercase text-zinc-400 tracking-widest">
                  iLeve Insights
@@ -146,11 +155,13 @@ export function BlogPost() {
           <footer className="mt-20 pt-12 border-t border-border-subtle flex flex-col md:flex-row items-center justify-between gap-8 text-center md:text-left">
              <div className="flex items-center gap-4">
                 <div className="w-14 h-14 bg-zinc-100 rounded-full flex items-center justify-center font-black text-xl italic tracking-tight text-zinc-400 overflow-hidden border border-zinc-200 shadow-sm">
-                   <img src="https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?auto=format&fit=crop&q=80&w=200" alt="Editor" className="w-full h-full object-cover" />
+                   <div className="w-full h-full bg-zinc-900 flex items-center justify-center text-zinc-700">
+                     <User size={24} />
+                   </div>
                 </div>
                 <div>
-                  <p className="heading-caps leading-none mb-1">Editor Chefe</p>
-                  <p className="text-zinc-900 font-black italic">Bruno Fonseca</p>
+                  <p className="heading-caps leading-none mb-1">Autor do Artigo</p>
+                  <p className="text-zinc-900 font-black italic">{post.author || 'Bruno Fonseca'}</p>
                 </div>
              </div>
 
