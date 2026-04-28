@@ -22,7 +22,7 @@ export function Dashboard() {
   const [isCreatingMission, setIsCreatingMission] = React.useState(false);
   const [activeTab, setActiveTab] = React.useState<'home' | 'missions' | 'participants' | 'groups' | 'reports' | 'subscription'>('home');
 
-  const limits = getTierLimits(user?.userType, user?.tier);
+  const limits = getTierLimits(user?.userType, user?.tier, user?.tier_info);
 
   React.useEffect(() => {
     fetch('/api/system/status')

@@ -17,7 +17,7 @@ export function MissionsList({ openCreateFromExternal, setOpenCreateFromExternal
   const [isCreating, setIsCreating] = useState(false);
   const [editingMission, setEditingMission] = useState<any | null>(null);
 
-  const limits = getTierLimits(user?.userType, user?.tier);
+  const limits = getTierLimits(user?.userType, user?.tier, user?.tier_info);
   const atMissionLimit = missions.length >= limits.maxMissions && !['ADMIN', 'SUPERADMIN'].includes(user?.role || '');
 
   useEffect(() => {

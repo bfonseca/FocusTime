@@ -24,7 +24,7 @@ export function FeatureGate({ feature, children, fallback, className, showBadge 
   const isAdmin = user?.role === 'ADMIN' || user?.role === 'SUPERADMIN';
   
   // Use safe lookup
-  const limits = getTierLimits(user?.userType, user?.tier);
+  const limits = getTierLimits(user?.userType, user?.tier, user?.tier_info);
   
   const hasAccess = isAdmin || !!(limits[feature]);
 

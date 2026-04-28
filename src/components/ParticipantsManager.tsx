@@ -31,7 +31,7 @@ export function ParticipantsManager() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingParticipant, setEditingParticipant] = useState<Participant | null>(null);
 
-  const limits = getTierLimits(user?.userType, user?.tier);
+  const limits = getTierLimits(user?.userType, user?.tier, user?.tier_info);
   const atParticipantLimit = participants.length >= limits.maxParticipants && !['ADMIN', 'SUPERADMIN'].includes(user?.role || '');
   
   // Form state

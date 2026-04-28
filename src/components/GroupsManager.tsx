@@ -17,7 +17,7 @@ export function GroupsManager() {
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const limits = getTierLimits(user?.userType, user?.tier);
+  const limits = getTierLimits(user?.userType, user?.tier, user?.tier_info);
   const atGroupLimit = groups.length >= (limits.maxGroups || 1) && !['ADMIN', 'SUPERADMIN'].includes(user?.role || '');
 
   useEffect(() => {

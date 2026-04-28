@@ -17,6 +17,18 @@ interface User {
     companyName?: string;
     nif?: string;
   };
+  tier_info?: {
+    timer_limit: number;
+    group_limit: number;
+    participant_limit: number;
+    mission_limit: number;
+    timer_cadence_seconds: number;
+    can_delete_timers: boolean;
+    can_delete_groups: boolean;
+    restrict_modifications: boolean;
+    has_groups: boolean;
+    has_missions: boolean;
+  };
 }
 
 interface AuthContextType {

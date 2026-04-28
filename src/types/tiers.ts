@@ -116,7 +116,23 @@ export const TIER_LIMITS: Record<UserType, Record<UserTier, TierConfig>> = {
 /**
  * Safely get limits for a user, falling back to basic free tier if anything is missing
  */
-export function getTierLimits(userType?: string, userTier?: string): TierConfig {
+export function getTierLimits(userType?: string, userTier?: string, tier_info?: any): TierConfig {
+  // If we have dynamic tier info from the database, use it as priority
+  if (tier_info) {
+    return {
+      maxIndividualTimers: tier_info.timer_limit ?? 0,
+      maxMissions: tier_info.mission_limit ?? 0,
+      maxGroups: tier_info.group_limit ?? 0,
+      maxParticipants: tier_info.participant_limit ?? 0,
+      maxParticipantsPerGroup: tier_info.participant_limit ?? 0, // In this app, global and per-group share same limit logic usually
+      unlimitedEdits: tier_info.timer_cadence_seconds === -1,
+      canDelete: tier_info.can_delete_timers ?? true,
+      canUseMissions: !!tier_info.has_missions,
+      canUseGroups: !!tier_info.has_groups,
+      editsPerMonth: tier_info.timer_cadence_seconds ?? 1,
+    };
+  }
+
   const type = (userType as UserType) || UserType.INDIVIDUAL;
   const tier = (userTier as UserTier) || UserTier.GRATUITO;
   
