@@ -114,6 +114,13 @@ body {
 .markdown-body img { @apply rounded-[32px] shadow-2xl my-10 w-full; }
 .markdown-body hr { @apply border-zinc-100 my-12; }
 
+/* Cursor Reset */
+:is(html, body):not(.admin-edit-active) a,
+:is(html, body):not(.admin-edit-active) button,
+:is(html, body):not(.admin-edit-active) [role="button"] {
+  cursor: pointer !important;
+}
+
 body.admin-edit-active a:not(.ignore-edit), 
 body.admin-edit-active button:not(.ignore-edit) {
   cursor: text !important;

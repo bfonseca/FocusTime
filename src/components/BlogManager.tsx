@@ -1,9 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Plus, Edit2, Trash2, Calendar, Image as ImageIcon, Save, X, Search, Check, AlertCircle, FileEdit, ExternalLink, Loader2, Bold, Italic, Star, ArrowLeft, ArrowRight, Type, Scissors, Type as TypeIcon, Clipboard, User } from 'lucide-react';
+import { Plus, Edit2, Trash2, Calendar, Image as ImageIcon, Save, X, Search, Check, AlertCircle, FileEdit, ExternalLink, Loader2, Bold, Italic, Star, ArrowLeft, ArrowRight, Type, Scissors, Type as TypeIcon, Clipboard, User, Eye } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useAuth } from '../context/AuthContext';
 import { useI18n } from '../lib/i18n';
 import { cn } from '../lib/utils';
+import ReactMarkdown from 'react-markdown';
+import rehypeRaw from 'rehype-raw';
 
 interface BlogImage {
   url: string;
@@ -30,6 +32,7 @@ export function BlogManager() {
   const [posts, setPosts] = useState<BlogPost[]>([]);
   const [loading, setLoading] = useState(true);
   const [editingPost, setEditingPost] = useState<Partial<BlogPost> | null>(null);
+  const [previewPost, setPreviewPost] = useState<BlogPost | null>(null);
   const [saving, setSaving] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [isSelectorOpen, setIsSelectorOpen] = useState(false);
@@ -54,12 +57,23 @@ export function BlogManager() {
     }
   };
 
+  const processContentForEditor = (content: string) => {
+    // Convert <!--more--> to visible marker
+    return content.replace(/<!--more-->/g, '<hr class="truncate-marker" contenteditable="false" data-marker="<!--more-->" />');
+  };
+
+  const processContentForSave = (html: string) => {
+    // Convert visible marker back to <!--more-->
+    return html.replace(/<hr class="truncate-marker" [^>]*>/g, '<!--more-->');
+  };
+
   const handleToolAction = (command: string, value?: string) => {
     if (!editorRef.current) return;
     editorRef.current.focus();
     
     if (command === 'truncate') {
-      document.execCommand('insertHTML', false, '<!--more-->');
+      const html = '<hr class="truncate-marker" contenteditable="false" data-marker="<!--more-->" />';
+      document.execCommand('insertHTML', false, html);
     } else if (command === 'fontSize') {
       const selection = window.getSelection();
       if (selection && selection.rangeCount > 0) {
@@ -191,13 +205,19 @@ export function BlogManager() {
     try {
       const isNew = !editingPost.id;
       const url = isNew ? '/api/admin/blog' : `/api/admin/blog/${editingPost.id}`;
+
+      const postToSave = {
+        ...editingPost,
+        content: processContentForSave(editingPost.content || '')
+      };
+
       const response = await fetch(url, {
         method: isNew ? 'POST' : 'PUT',
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`
         },
-        body: JSON.stringify(editingPost)
+        body: JSON.stringify(postToSave)
       });
       if (response.ok) {
         await fetchPosts();
@@ -225,6 +245,32 @@ export function BlogManager() {
 
   return (
     <div className="space-y-12">
+      <style>{`
+        .truncate-marker {
+          border: none;
+          border-top: 2px dashed #D1FF00;
+          height: 0;
+          margin: 40px 0;
+          position: relative;
+          opacity: 0.8;
+          overflow: visible;
+        }
+        .truncate-marker::after {
+          content: 'CÓDIGO TRUNCAR';
+          position: absolute;
+          left: 50%;
+          top: 50%;
+          transform: translate(-50%, -50%);
+          background: #D1FF00;
+          color: black;
+          font-family: 'Inter', sans-serif;
+          font-weight: 900;
+          font-size: 8px;
+          padding: 2px 10px;
+          border-radius: 4px;
+          letter-spacing: 0.1em;
+        }
+      `}</style>
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div>
            <h2 className="heading-2 !text-white mb-2">Editorial Hub</h2>
@@ -254,6 +300,7 @@ export function BlogManager() {
                </div>
             </div>
             <div className="flex gap-2">
+               <button onClick={() => setPreviewPost(post)} className="p-3 bg-zinc-950 text-zinc-500 rounded-xl hover:text-white transition-all" title="Pré-visualizar"><Eye size={18} /></button>
                <button onClick={() => setEditingPost(post)} className="p-3 bg-zinc-950 text-primary rounded-xl hover:bg-zinc-900 transition-all"><Edit2 size={18} /></button>
                <button onClick={() => handleDelete(post.id)} className="p-3 bg-zinc-950 text-red-500/30 rounded-xl hover:text-red-500 transition-all"><Trash2 size={18} /></button>
             </div>
@@ -283,18 +330,30 @@ export function BlogManager() {
               <div className="p-10 overflow-y-auto flex-1 grid grid-cols-12 gap-10 custom-scrollbar">
                 <div className="col-span-12 lg:col-span-4 space-y-8">
                   <div>
-                    <label className="heading-caps mb-3 block">Título</label>
-                    <input value={editingPost.title || ''} onChange={e => setEditingPost({...editingPost, title: e.target.value})} className="form-input !text-zinc-100" />
+                    <input 
+                      value={editingPost.title || ''} 
+                      onChange={e => setEditingPost({...editingPost, title: e.target.value})} 
+                      className="form-input !text-zinc-100 !font-black !uppercase !tracking-widest" 
+                      placeholder="TÍTULO DO ARTIGO" 
+                    />
                   </div>
                   <div>
-                    <label className="heading-caps mb-3 block">Subtítulo</label>
-                    <input value={editingPost.subtitle || ''} onChange={e => setEditingPost({...editingPost, subtitle: e.target.value})} className="form-input !text-zinc-100" />
+                    <input 
+                      value={editingPost.subtitle || ''} 
+                      onChange={e => setEditingPost({...editingPost, subtitle: e.target.value})} 
+                      className="form-input !text-zinc-100" 
+                      placeholder="SUBTÍTULO" 
+                    />
                   </div>
                   <div>
-                    <label className="heading-caps mb-3 block">Autor</label>
                     <div className="relative">
                       <User className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500" size={16} />
-                      <input value={editingPost.author || ''} onChange={e => setEditingPost({...editingPost, author: e.target.value})} className="form-input !pl-12 !text-zinc-100" placeholder="Nome completo..." />
+                      <input 
+                        value={editingPost.author || ''} 
+                        onChange={e => setEditingPost({...editingPost, author: e.target.value})} 
+                        className="form-input !pl-12 !text-zinc-100" 
+                        placeholder="NOME DO AUTOR" 
+                      />
                     </div>
                   </div>
 
@@ -308,16 +367,16 @@ export function BlogManager() {
                             <button onClick={() => {
                               const newImgs = editingPost.content_images!.map((m, i) => ({...m, isFeatured: i === idx}));
                               setEditingPost({...editingPost, content_images: newImgs, image_url: img.url});
-                            }} className={cn("p-1.5 rounded-lg", img.isFeatured ? "bg-primary text-black" : "bg-black/50 text-white")}><Star size={12} fill={img.isFeatured ? "currentColor" : "none"}/></button>
-                            <button onClick={() => setEditingPost({...editingPost, content_images: editingPost.content_images!.filter((_, i) => i !== idx)})} className="p-1.5 bg-red-500/80 text-white rounded-lg"><X size={12}/></button>
+                            }} className={cn("w-6 h-6 rounded-full flex items-center justify-center transition-all", img.isFeatured ? "bg-primary text-black scale-110" : "bg-black/50 text-white")}><Star size={10} fill={img.isFeatured ? "currentColor" : "none"}/></button>
+                            <button onClick={() => setEditingPost({...editingPost, content_images: editingPost.content_images!.filter((_, i) => i !== idx)})} className="w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center transition-all"><X size={10}/></button>
                           </div>
                           <div className="absolute bottom-2 left-2 right-2 flex justify-between opacity-0 group-hover:opacity-100 transition-opacity">
                             <button onClick={() => {
                               const n = [...editingPost.content_images!]; n[idx].alignment = 'left'; setEditingPost({...editingPost, content_images: n});
-                            }} className={cn("p-2 rounded-lg", img.alignment === 'left' ? "bg-primary text-black" : "bg-black/50 text-white")}><ArrowLeft size={14}/></button>
+                            }} className={cn("w-7 h-7 rounded-full flex items-center justify-center", img.alignment === 'left' ? "bg-primary text-black" : "bg-black/50 text-white")}><ArrowLeft size={12}/></button>
                             <button onClick={() => {
                               const n = [...editingPost.content_images!]; n[idx].alignment = 'right'; setEditingPost({...editingPost, content_images: n});
-                            }} className={cn("p-2 rounded-lg", img.alignment === 'right' ? "bg-primary text-black" : "bg-black/50 text-white")}><ArrowRight size={14}/></button>
+                            }} className={cn("w-7 h-7 rounded-full flex items-center justify-center", img.alignment === 'right' ? "bg-primary text-black" : "bg-black/50 text-white")}><ArrowRight size={12}/></button>
                           </div>
                         </div>
                       ))}
@@ -370,9 +429,9 @@ export function BlogManager() {
                     ref={editorRef}
                     contentEditable
                     onInput={syncContent}
-                    onPaste={(e) => { e.preventDefault(); handlePaste(); }}
-                    className="flex-1 bg-zinc-900/30 border border-zinc-900 rounded-[40px] p-12 outline-none overflow-y-auto custom-scrollbar prose prose-invert prose-zinc max-w-none text-zinc-200 text-lg leading-relaxed selection:bg-primary/30"
-                    dangerouslySetInnerHTML={{ __html: editingPost.content || '' }}
+                    onPaste={(e) => { e.preventDefault(); }}
+                    className="flex-1 bg-zinc-900/30 border border-zinc-900 rounded-[40px] p-3 outline-none overflow-y-auto custom-scrollbar prose prose-invert prose-zinc max-w-none text-zinc-200 text-lg leading-relaxed selection:bg-primary/30"
+                    dangerouslySetInnerHTML={{ __html: processContentForEditor(editingPost.content || '') }}
                     style={{ minHeight: '600px' }}
                   />
                   <p className="mt-4 text-[9px] text-zinc-600 font-bold uppercase tracking-[0.2em] italic text-right">
@@ -389,6 +448,76 @@ export function BlogManager() {
                 </button>
               </div>
             </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {previewPost && (
+          <div className="fixed inset-0 z-[300] flex items-center justify-center p-6 bg-white overflow-y-auto">
+             <button onClick={() => setPreviewPost(null)} className="fixed top-8 right-8 w-12 h-12 bg-black text-white rounded-2xl flex items-center justify-center z-[310] hover:scale-110 transition-transform"><X size={24}/></button>
+             <div className="w-full max-w-4xl py-20 px-8 mx-auto min-h-screen">
+                <div className="flex flex-col items-center text-center mb-16">
+                  <div className="flex items-center gap-6 mb-8">
+                    <div className="flex items-center gap-2 text-[10px] font-black uppercase text-zinc-400 tracking-widest">
+                       <Calendar size={12} />
+                       {new Date(previewPost.published_at).toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', year: 'numeric' })}
+                    </div>
+                    {previewPost.author && (
+                      <>
+                        <span className="w-1 h-1 rounded-full bg-zinc-200" />
+                        <div className="text-[10px] font-black uppercase text-zinc-600 tracking-widest">
+                          {previewPost.author}
+                        </div>
+                      </>
+                    )}
+                  </div>
+                  <h1 className="text-4xl md:text-6xl font-black italic uppercase tracking-tighter text-zinc-900 leading-[1.1] mb-8">{previewPost.title}</h1>
+                  <p className="text-xl text-zinc-500 font-medium italic max-w-2xl">{previewPost.subtitle}</p>
+                </div>
+
+                {previewPost.image_url && (
+                  <div className="aspect-[21/9] rounded-[40px] overflow-hidden mb-20 shadow-2xl">
+                    <img src={previewPost.image_url} alt="" className="w-full h-full object-cover" />
+                  </div>
+                )}
+
+                <div className="prose prose-zinc prose-lg max-w-none prose-headings:font-black prose-headings:italic prose-headings:uppercase prose-headings:tracking-widest prose-headings:text-zinc-900 prose-p:text-zinc-600 prose-p:leading-8 prose-p:font-medium prose-strong:font-black prose-img:rounded-[32px] prose-img:shadow-2xl prose-a:text-primary prose-a:no-underline hover:prose-a:underline">
+                   <div className="markdown-body">
+                      <ReactMarkdown 
+                        rehypePlugins={[rehypeRaw]}
+                        components={{
+                          img: (props) => {
+                            const alignment = previewPost.content_images?.find(i => i.url === props.src)?.alignment || 'center';
+                            let className = "rounded-[32px] shadow-2xl mx-auto my-8 block max-w-full";
+                            
+                            if (alignment === 'left') {
+                              className = "rounded-[32px] shadow-2xl float-left mr-8 mb-4 max-w-[300px] w-full";
+                            } else if (alignment === 'right') {
+                              className = "rounded-[32px] shadow-2xl float-right ml-8 mb-4 max-w-[300px] w-full";
+                            }
+
+                            return <img {...props} className={className} />;
+                          }
+                        }}
+                      >
+                        {previewPost.content}
+                      </ReactMarkdown>
+                   </div>
+                </div>
+
+                <div className="mt-20 pt-12 border-t border-zinc-100 items-center justify-between text-zinc-400 hidden md:flex">
+                  <div className="flex items-center gap-4">
+                    <div className="w-14 h-14 bg-zinc-900 rounded-full flex items-center justify-center text-zinc-700">
+                      <User size={24} />
+                    </div>
+                    <div>
+                      <p className="heading-caps leading-none mb-1 text-zinc-400">Autor do Artigo</p>
+                      <p className="text-zinc-900 font-black italic">{previewPost.author || 'Bruno Fonseca'}</p>
+                    </div>
+                  </div>
+                </div>
+             </div>
           </div>
         )}
       </AnimatePresence>
