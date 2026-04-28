@@ -16,6 +16,8 @@ interface BlogPost {
   image_url: string;
   slug: string;
   published_at: string;
+  is_hero?: boolean;
+  content_images?: any[];
 }
 
 export function Blog() {
@@ -95,62 +97,102 @@ export function Blog() {
              <button onClick={() => navigate('/')} className="btn-primary !py-3 !px-6 !text-[10px]">Voltar</button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-12 md:gap-20">
-            {posts.map((post, idx) => (
+          <div className="space-y-20">
+            {/* Hero Section */}
+            {posts.filter(p => p.is_hero).map((post, idx) => (
               <motion.article 
                 key={post.id}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: idx * 0.1 }}
-                className="group cursor-pointer grid grid-cols-1 md:grid-cols-12 gap-8 items-start"
+                initial={{ opacity: 0, scale: 0.98 }}
+                animate={{ opacity: 1, scale: 1 }}
+                className="group cursor-pointer relative rounded-[48px] overflow-hidden bg-zinc-900 border border-zinc-800 shadow-2xl min-h-[500px] flex flex-col justify-end p-8 md:p-16"
                 onClick={() => navigate(`/blog/${post.slug}`)}
               >
-                <div className="md:col-span-4 h-[180px] md:h-[220px] rounded-[32px] overflow-hidden bg-zinc-100 border border-zinc-200">
-                  {post.image_url ? (
-                    <img 
-                      src={post.image_url} 
-                      alt={post.title} 
-                      className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-                    />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center text-zinc-300">
-                       <Clock size={48} />
-                    </div>
-                  )}
+                <div className="absolute inset-0 z-0">
+                  <img 
+                    src={post.image_url} 
+                    alt={post.title} 
+                    className="w-full h-full object-cover opacity-40 transition-transform duration-1000 group-hover:scale-105"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent" />
                 </div>
                 
-                <div className="md:col-span-8 flex flex-col justify-center h-full">
-                  <div className="flex items-center gap-4 mb-4">
-                    <div className="flex items-center gap-2 text-[10px] font-black uppercase text-zinc-400 tracking-widest">
-                       <Calendar size={12} />
+                <div className="relative z-10 max-w-3xl">
+                  <div className="flex items-center gap-4 mb-6">
+                    <div className="px-5 py-2 bg-primary text-black text-[10px] font-black uppercase tracking-[0.2em] rounded-full shadow-lg transform -rotate-1">
+                       Destaque Hero
+                    </div>
+                    <div className="text-[10px] font-black uppercase text-zinc-400 tracking-widest bg-white/5 backdrop-blur-sm px-4 py-2 rounded-full border border-white/5">
                        {new Date(post.published_at).toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', year: 'numeric' })}
                     </div>
-                    {post.author && (
-                      <>
-                        <span className="w-1 h-1 rounded-full bg-zinc-200" />
-                        <div className="text-[10px] font-black uppercase text-zinc-600 tracking-widest">
-                          {post.author}
-                        </div>
-                      </>
-                    )}
-                    <span className="w-1 h-1 rounded-full bg-zinc-200" />
-                    <div className="flex items-center gap-2 text-[10px] font-black uppercase text-primary tracking-widest bg-black px-3 py-1 rounded-full">
-                       iLeve Premium
-                    </div>
                   </div>
-
-                  <h3 className="heading-2 !text-2xl lg:!text-4xl mb-4 group-hover:text-primary transition-colors">{post.title}</h3>
-                  <div 
-                    className="text-zinc-500 font-medium text-base mb-8 line-clamp-3 italic prose-sm max-w-none"
-                    dangerouslySetInnerHTML={{ __html: truncateContent(post.content) }}
-                  />
                   
-                  <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-zinc-900 group-hover:translate-x-2 transition-transform">
-                    Ler Artigo Completo <ChevronRight size={14} className="text-primary" />
+                  <h3 className="text-4xl md:text-7xl font-black italic tracking-tighter text-white mb-6 leading-[0.9] group-hover:text-primary transition-colors">{post.title}</h3>
+                  <p className="text-zinc-300 text-lg md:text-xl font-medium mb-8 max-w-xl italic line-clamp-2">{post.subtitle || truncateContent(post.content)}</p>
+                  
+                  <div className="flex items-center gap-4">
+                    <div className="flex items-center gap-3">
+                       <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center font-black italic text-black">
+                         {post.author?.charAt(0) || 'F'}
+                       </div>
+                       <div className="text-[11px] font-black uppercase tracking-widest text-white">
+                         {post.author || 'FocusTime Team'}
+                       </div>
+                    </div>
+                    <div className="h-4 w-px bg-white/20 mx-2" />
+                    <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-primary group-hover:translate-x-2 transition-transform">
+                      Abrir Artigo <ChevronRight size={16} />
+                    </div>
                   </div>
                 </div>
               </motion.article>
             ))}
+
+            {/* Standard Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+              {posts.filter(p => !p.is_hero).map((post, idx) => (
+                <motion.article 
+                  key={post.id}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: idx * 0.05 }}
+                  className="group cursor-pointer flex flex-col h-full bg-white rounded-[40px] border border-zinc-100 p-4 hover:shadow-2xl transition-all duration-500 hover:-translate-y-1"
+                  onClick={() => navigate(`/blog/${post.slug}`)}
+                >
+                  <div className="relative aspect-[4/3] rounded-[32px] overflow-hidden bg-zinc-100 mb-6 flex items-center justify-center">
+                    {post.image_url ? (
+                      <img 
+                        src={post.content_images?.[0]?.thumb || post.image_url} 
+                        alt={post.title} 
+                        className="w-full h-full object-contain p-2 transition-transform duration-700 group-hover:scale-110"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-zinc-300 bg-zinc-50">
+                         <Clock size={48} strokeWidth={1} />
+                      </div>
+                    )}
+                    <div className="absolute top-4 left-4">
+                       <div className="px-3 py-1.5 bg-black/80 backdrop-blur-md text-white text-[8px] font-black uppercase tracking-widest rounded-lg border border-white/10 shadow-xl">
+                          {new Date(post.published_at).toLocaleDateString('pt-PT', { day: 'numeric', month: 'short' })}
+                       </div>
+                    </div>
+                  </div>
+                  
+                  <div className="px-4 flex flex-col flex-1">
+                    <h3 className="font-black text-xl italic tracking-tight leading-tight mb-3 group-hover:text-primary transition-colors line-clamp-2">{post.title}</h3>
+                    <p className="text-zinc-500 text-sm font-medium line-clamp-3 mb-6 italic">{post.subtitle || truncateContent(post.content)}</p>
+                    
+                    <div className="mt-auto pt-6 border-t border-zinc-50 flex items-center justify-between">
+                       <div className="text-[9px] font-black uppercase tracking-widest text-zinc-400">
+                         Por <span className="text-zinc-900">{post.author || 'Redação'}</span>
+                       </div>
+                       <div className="w-8 h-8 rounded-full bg-zinc-950 flex items-center justify-center text-white group-hover:bg-primary group-hover:text-black transition-all">
+                          <ChevronRight size={14} />
+                       </div>
+                    </div>
+                  </div>
+                </motion.article>
+              ))}
+            </div>
           </div>
         )}
       </main>

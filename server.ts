@@ -9,6 +9,7 @@ import os from "os";
 import fs from "fs";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import sharp from "sharp";
 import { getDb, getDbType } from "./src/lib/db.js";
 import { v4 as uuidv4 } from "uuid";
 import { UserTier, UserType, UserRole, TIER_LIMITS } from "./src/types/tiers.js";
@@ -1335,10 +1336,66 @@ async function startServer() {
   });
 
   // --- Blog API ---
-  apiRouter.post("/admin/upload", authenticateToken, isAnyAdmin, upload.single('file'), (req, res) => {
+  apiRouter.post("/admin/upload", authenticateToken, isAnyAdmin, upload.single('file'), async (req, res) => {
     if (!req.file) return res.status(400).json({ error: "Nenhum ficheiro enviado" });
-    const fileUrl = `/uploads/${req.file.filename}`;
-    res.json({ url: fileUrl });
+    
+    try {
+      const slug = req.body.slug || 'temp';
+      const timestamp = Date.now();
+      const filename = path.parse(req.file.filename).name;
+      const baseDir = `./uploads/blog/${slug}/${timestamp}`;
+      
+      if (!fs.existsSync(baseDir)) {
+        fs.mkdirSync(baseDir, { recursive: true });
+      }
+
+      const heroPath = path.join(baseDir, `hero.webp`);
+      const thumbPath = path.join(baseDir, `thumb.webp`);
+      const originalPath = req.file.path;
+
+      // 1. Convert to Hero (1200px max side, WebP)
+      const heroMetadata = await sharp(originalPath).metadata();
+      const heroWidth = heroMetadata.width || 1200;
+      const heroHeight = heroMetadata.height || 1200;
+
+      await sharp(originalPath)
+        .resize(1200, 1200, {
+          fit: 'inside',
+          withoutEnlargement: true
+        })
+        .webp({ quality: 80 })
+        .toFile(heroPath);
+
+      // 2. Convert to Thumb (450px proportional, WebP)
+      await sharp(originalPath)
+        .resize(450, 450, {
+          fit: 'inside',
+          withoutEnlargement: true
+        })
+        .webp({ quality: 70 })
+        .toFile(thumbPath);
+
+      // 3. Generate Base64 placeholder (blur 20px, very small)
+      const placeholderBuffer = await sharp(originalPath)
+        .resize(20, 20, { fit: 'inside' })
+        .blur(10)
+        .toBuffer();
+      
+      const placeholder = `data:image/webp;base64,${placeholderBuffer.toString('base64')}`;
+
+      // Clean up original file
+      fs.unlinkSync(originalPath);
+
+      const host = process.env.APP_URL || `${req.protocol}://${req.get('host')}`;
+      res.json({ 
+        url: `${host}/uploads/blog/${slug}/${timestamp}/hero.webp`,
+        thumb: `${host}/uploads/blog/${slug}/${timestamp}/thumb.webp`,
+        placeholder: placeholder
+      });
+    } catch (error: any) {
+      console.error("❌ [UPLOAD] Error processing image:", error);
+      res.status(500).json({ error: "Erro ao processar imagem" });
+    }
   });
 
   apiRouter.get("/blog", async (req, res) => {

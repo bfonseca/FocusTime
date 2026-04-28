@@ -9,8 +9,32 @@ import rehypeRaw from 'rehype-raw';
 
 interface BlogImage {
   url: string;
+  thumb?: string;
+  placeholder?: string;
   isFeatured: boolean;
   alignment: 'left' | 'right' | 'center';
+}
+
+function ProgressiveImage({ src, placeholder, className, alt }: { src: string, placeholder?: string, className?: string, alt?: string }) {
+  const [isLoaded, setIsLoaded] = useState(false);
+  return (
+    <div className={cn("relative overflow-hidden bg-zinc-900", className)}>
+      {placeholder && !isLoaded && (
+        <img 
+          src={placeholder} 
+          className="absolute inset-0 w-full h-full object-cover blur-lg scale-110" 
+          alt="" 
+        />
+      )}
+      <img
+        src={src}
+        onLoad={() => setIsLoaded(true)}
+        className={cn("w-full h-full object-cover transition-opacity duration-500", isLoaded ? "opacity-100" : "opacity-0")}
+        alt={alt}
+        referrerPolicy="no-referrer"
+      />
+    </div>
+  );
 }
 
 interface BlogPost {
@@ -24,6 +48,7 @@ interface BlogPost {
   slug: string;
   published_at: string;
   is_published: boolean;
+  is_hero: boolean;
 }
 
 export function BlogManager() {
@@ -94,7 +119,10 @@ export function BlogManager() {
 
   const syncContent = () => {
     if (editorRef.current && editingPost) {
-      setEditingPost(prev => ({ ...prev!, content: editorRef.current!.innerHTML }));
+      const currentHtml = editorRef.current.innerHTML;
+      if (currentHtml !== editingPost.content) {
+        setEditingPost(prev => ({ ...prev!, content: currentHtml }));
+      }
     }
   };
 
@@ -126,38 +154,6 @@ export function BlogManager() {
     setIsSelectorOpen(false);
   };
 
-  const resizeImage = (file: File): Promise<string> => {
-    return new Promise((resolve) => {
-      const reader = new FileReader();
-      reader.readAsDataURL(file);
-      reader.onload = (e) => {
-        const img = new Image();
-        img.src = e.target?.result as string;
-        img.onload = () => {
-          const canvas = document.createElement('canvas');
-          let width = img.width;
-          let height = img.height;
-          if (width < height) {
-            if (width > 450) {
-              height *= 450 / width;
-              width = 450;
-            }
-          } else {
-            if (height > 450) {
-              width *= 450 / height;
-              height = 450;
-            }
-          }
-          canvas.width = width;
-          canvas.height = height;
-          const ctx = canvas.getContext('2d');
-          ctx?.drawImage(img, 0, 0, width, height);
-          resolve(canvas.toDataURL('image/jpeg', 0.8));
-        };
-      };
-    });
-  };
-
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || !editingPost) return;
@@ -165,12 +161,12 @@ export function BlogManager() {
     if (currentImages.length >= 4) return alert('Máximo de 4 imagens');
 
     const file = files[0];
-    const resizedBase64 = await resizeImage(file);
     
     try {
-      const resBlob = await fetch(resizedBase64).then(r => r.blob());
       const formData = new FormData();
-      formData.append('file', resBlob, file.name);
+      formData.append('file', file);
+      if (editingPost.slug) formData.append('slug', editingPost.slug);
+      else if (editingPost.title) formData.append('slug', editingPost.title.toLowerCase().replace(/\s+/g, '-'));
 
       const res = await fetch('/api/admin/upload', {
         method: 'POST',
@@ -182,6 +178,8 @@ export function BlogManager() {
       if (data.url) {
         const newImage: BlogImage = {
           url: data.url,
+          thumb: data.thumb,
+          placeholder: data.placeholder,
           isFeatured: currentImages.length === 0,
           alignment: 'center'
         };
@@ -328,12 +326,12 @@ export function BlogManager() {
               </div>
 
               <div className="p-10 overflow-y-auto flex-1 grid grid-cols-12 gap-10 custom-scrollbar">
-                <div className="col-span-12 lg:col-span-4 space-y-8">
+                <div className="col-span-12 lg:col-span-4 space-y-3">
                   <div>
                     <input 
                       value={editingPost.title || ''} 
                       onChange={e => setEditingPost({...editingPost, title: e.target.value})} 
-                      className="form-input !text-zinc-100 !font-black !uppercase !tracking-widest" 
+                      className="form-input !text-zinc-100 !font-black !uppercase !tracking-widest !h-14" 
                       placeholder="TÍTULO DO ARTIGO" 
                     />
                   </div>
@@ -341,7 +339,7 @@ export function BlogManager() {
                     <input 
                       value={editingPost.subtitle || ''} 
                       onChange={e => setEditingPost({...editingPost, subtitle: e.target.value})} 
-                      className="form-input !text-zinc-100" 
+                      className="form-input !text-zinc-100 !h-14" 
                       placeholder="SUBTÍTULO" 
                     />
                   </div>
@@ -351,67 +349,70 @@ export function BlogManager() {
                       <input 
                         value={editingPost.author || ''} 
                         onChange={e => setEditingPost({...editingPost, author: e.target.value})} 
-                        className="form-input !pl-12 !text-zinc-100" 
+                        className="form-input !pl-12 !text-zinc-100 !h-14" 
                         placeholder="NOME DO AUTOR" 
                       />
                     </div>
                   </div>
 
-                  <div className="space-y-4">
-                    <label className="heading-caps block">Imagens da Galeria</label>
-                    <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-2 gap-3 pt-2 pb-5 border-b border-zinc-900/50">
+                    <div>
+                      <input type="datetime-local" className="form-input !text-[11px] !h-12" value={editingPost.published_at?.slice(0, 16)} onChange={e => setEditingPost({...editingPost, published_at: e.target.value})} />
+                    </div>
+                    <div className="flex items-center gap-3 bg-zinc-900/50 rounded-2xl px-4 h-12">
+                      <span className="text-[8px] font-black uppercase text-zinc-500">Postar</span>
+                      <div 
+                        className={cn("w-16 h-8 rounded-full p-1 flex cursor-pointer transition-all duration-500 relative bg-zinc-950 border border-zinc-800", editingPost.is_published ? "border-emerald-500/50" : "border-red-500/50")}
+                        onClick={() => setEditingPost({...editingPost, is_published: !editingPost.is_published})}
+                      >
+                        <div className={cn("w-6 h-6 rounded-full flex items-center justify-center transition-all duration-500 transform", editingPost.is_published ? "translate-x-8 bg-emerald-500" : "translate-x-0 bg-red-500")}>
+                          {editingPost.is_published ? <Check size={10} className="text-black font-bold"/> : <X size={10} className="text-white font-bold"/>}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-4 pt-4">
+                    <label className="heading-caps block text-[10px]">Grelha de Media</label>
+                    <div className="grid grid-cols-2 gap-3">
                       {editingPost.content_images?.map((img, idx) => (
-                        <div key={idx} className="relative group rounded-2xl overflow-hidden aspect-[4/3] border border-zinc-800 bg-zinc-900">
-                          <img src={img.url} className="w-full h-full object-cover" alt="" />
-                          <div className="absolute top-2 left-2 right-2 flex justify-between">
-                            <button onClick={() => {
-                              const newImgs = editingPost.content_images!.map((m, i) => ({...m, isFeatured: i === idx}));
-                              setEditingPost({...editingPost, content_images: newImgs, image_url: img.url});
-                            }} className={cn("w-6 h-6 rounded-full flex items-center justify-center transition-all", img.isFeatured ? "bg-primary text-black scale-110" : "bg-black/50 text-white")}><Star size={10} fill={img.isFeatured ? "currentColor" : "none"}/></button>
-                            <button onClick={() => setEditingPost({...editingPost, content_images: editingPost.content_images!.filter((_, i) => i !== idx)})} className="w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center transition-all"><X size={10}/></button>
-                          </div>
-                          <div className="absolute bottom-2 left-2 right-2 flex justify-between opacity-0 group-hover:opacity-100 transition-opacity">
-                            <button onClick={() => {
-                              const n = [...editingPost.content_images!]; n[idx].alignment = 'left'; setEditingPost({...editingPost, content_images: n});
-                            }} className={cn("w-7 h-7 rounded-full flex items-center justify-center", img.alignment === 'left' ? "bg-primary text-black" : "bg-black/50 text-white")}><ArrowLeft size={12}/></button>
-                            <button onClick={() => {
-                              const n = [...editingPost.content_images!]; n[idx].alignment = 'right'; setEditingPost({...editingPost, content_images: n});
-                            }} className={cn("w-7 h-7 rounded-full flex items-center justify-center", img.alignment === 'right' ? "bg-primary text-black" : "bg-black/50 text-white")}><ArrowRight size={12}/></button>
+                        <div key={idx} className="relative group rounded-2xl overflow-hidden aspect-[4/3] border border-zinc-800 bg-zinc-900 shadow-lg">
+                          <ProgressiveImage src={img.thumb || img.url} placeholder={img.placeholder} className="w-full h-full" />
+                          <div className="absolute top-1.5 left-1.5 right-1.5 flex justify-between">
+                            <div className="flex gap-1.5">
+                              <button onClick={() => {
+                                const newImgs = editingPost.content_images!.map((m, i) => ({...m, isFeatured: i === idx}));
+                                setEditingPost({...editingPost, content_images: newImgs, image_url: img.url});
+                              }} className={cn("w-5 h-5 rounded-full flex items-center justify-center transition-all shadow-xl", img.isFeatured ? "bg-primary text-black" : "bg-black/50 text-white")}><Star size={12} fill={img.isFeatured ? "currentColor" : "none"}/></button>
+                              
+                              {img.isFeatured && (
+                                <button 
+                                  onClick={() => setEditingPost({...editingPost, is_hero: !editingPost.is_hero})}
+                                  className={cn("w-5 h-5 rounded-full flex items-center justify-center transition-all shadow-xl", editingPost.is_hero ? "bg-amber-500 text-black border border-amber-400" : "bg-black/50 text-white border border-white/20")}
+                                  title="Destaque Hero"
+                                >
+                                  <Eye size={10} strokeWidth={3} />
+                                </button>
+                              )}
+                            </div>
+                            
+                            <button onClick={() => setEditingPost({...editingPost, content_images: editingPost.content_images!.filter((_, i) => i !== idx)})} className="w-5 h-5 bg-red-500 text-white rounded-full flex items-center justify-center transition-all shadow-xl"><X size={12}/></button>
                           </div>
                         </div>
                       ))}
                       {(editingPost.content_images?.length || 0) < 4 && (
-                        <label className="border-2 border-dashed border-zinc-800 rounded-2xl aspect-[4/3] flex flex-col items-center justify-center cursor-pointer hover:bg-zinc-900 hover:border-zinc-700 transition-all">
-                          <Plus size={24} className="text-zinc-600 mb-1" />
-                          <span className="text-[8px] font-black uppercase text-zinc-500">Adicionar</span>
+                        <label className="border-2 border-dashed border-zinc-800 rounded-2xl aspect-[4/3] flex flex-col items-center justify-center cursor-pointer hover:bg-zinc-900 hover:border-zinc-700 transition-all opacity-40 hover:opacity-100">
+                          <Plus size={20} className="text-zinc-600 mb-1" />
                           <input type="file" className="hidden" accept="image/*" onChange={handleFileUpload} />
                         </label>
                       )}
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <label className="heading-caps mb-3 block text-[9px]">Agendamento</label>
-                      <input type="datetime-local" className="form-input !text-[11px]" value={editingPost.published_at?.slice(0, 16)} onChange={e => setEditingPost({...editingPost, published_at: e.target.value})} />
-                    </div>
-                    <div>
-                      <label className="heading-caps mb-3 block text-[9px]">Visibilidade</label>
-                      <div 
-                        className={cn("w-full h-[52px] rounded-2xl p-1 flex cursor-pointer transition-all duration-500 relative bg-zinc-900 border border-zinc-800", editingPost.is_published ? "border-emerald-500/50" : "border-red-500/50")}
-                        onClick={() => setEditingPost({...editingPost, is_published: !editingPost.is_published})}
-                      >
-                        <div className={cn("w-[calc(50%-2px)] h-[calc(100%-8px)] absolute top-1 rounded-xl flex items-center justify-center gap-2 transition-all duration-500 transform", editingPost.is_published ? "translate-x-[calc(100%+2px)] bg-emerald-500 text-black" : "translate-x-0 bg-red-500 text-white")}>
-                          {editingPost.is_published ? <><Check size={12} className="font-bold"/> ON</> : <><X size={12} className="font-bold"/> OFF</>}
-                        </div>
-                      </div>
                     </div>
                   </div>
                 </div>
 
                 <div className="col-span-12 lg:col-span-8 flex flex-col min-h-[600px]">
                   <div className="flex items-center justify-between mb-4">
-                    <label className="heading-caps">Editor Visual</label>
+                    <label className="heading-caps">Editor de Conteúdo</label>
                     <div className="flex items-center gap-1 bg-zinc-900 p-1.5 rounded-2xl border border-zinc-800 shadow-xl">
                       <button onClick={() => handleToolAction('bold')} className="p-2.5 hover:bg-zinc-800 text-zinc-400 hover:text-white rounded-xl transition-all" title="Negrito"><Bold size={16}/></button>
                       <button onClick={() => handleToolAction('italic')} className="p-2.5 hover:bg-zinc-800 text-zinc-400 hover:text-white rounded-xl transition-all" title="Itálico"><Italic size={16}/></button>
@@ -419,13 +420,13 @@ export function BlogManager() {
                       <button onClick={() => handleToolAction('fontSize', 'up')} className="p-2.5 hover:bg-zinc-800 text-zinc-400 hover:text-white rounded-xl transition-all flex items-center gap-0.5" title="Aumentar Texto"><TypeIcon size={16}/><Plus size={8}/></button>
                       <button onClick={() => handleToolAction('fontSize', 'down')} className="p-2.5 hover:bg-zinc-800 text-zinc-400 hover:text-white rounded-xl transition-all flex items-center gap-0.5" title="Diminuir Texto"><TypeIcon size={16}/><X size={8}/></button>
                       <div className="w-px h-5 bg-zinc-800 mx-2" />
-                      <button onClick={() => handlePaste()} className="p-2.5 hover:bg-zinc-800 text-zinc-400 hover:text-white rounded-xl transition-all" title="Colar Texto Limpo"><Clipboard size={16}/></button>
                       <button onClick={() => setIsSelectorOpen(true)} className="p-2.5 hover:bg-zinc-800 text-zinc-400 hover:text-white rounded-xl transition-all" title="Inserir Imagem"><ImageIcon size={16}/></button>
                       <button onClick={() => handleToolAction('truncate')} className="p-2.5 hover:bg-zinc-800 text-zinc-400 hover:text-white rounded-xl transition-all" title="Truncar Artigo"><Scissors size={16}/></button>
                     </div>
                   </div>
                   
                   <div 
+                    key={editingPost.id || 'new'}
                     ref={editorRef}
                     contentEditable
                     onInput={syncContent}
@@ -434,9 +435,6 @@ export function BlogManager() {
                     dangerouslySetInnerHTML={{ __html: processContentForEditor(editingPost.content || '') }}
                     style={{ minHeight: '600px' }}
                   />
-                  <p className="mt-4 text-[9px] text-zinc-600 font-bold uppercase tracking-[0.2em] italic text-right">
-                    As alterações são guardadas na memória local até finalizar.
-                  </p>
                 </div>
               </div>
 
@@ -478,7 +476,11 @@ export function BlogManager() {
 
                 {previewPost.image_url && (
                   <div className="aspect-[21/9] rounded-[40px] overflow-hidden mb-20 shadow-2xl">
-                    <img src={previewPost.image_url} alt="" className="w-full h-full object-cover" />
+                    <ProgressiveImage 
+                      src={previewPost.image_url} 
+                      placeholder={previewPost.content_images?.find(i => i.url === previewPost.image_url)?.placeholder}
+                      className="w-full h-full" 
+                    />
                   </div>
                 )}
 
@@ -488,7 +490,8 @@ export function BlogManager() {
                         rehypePlugins={[rehypeRaw]}
                         components={{
                           img: (props) => {
-                            const alignment = previewPost.content_images?.find(i => i.url === props.src)?.alignment || 'center';
+                            const imgInfo = previewPost.content_images?.find(i => i.url === props.src);
+                            const alignment = imgInfo?.alignment || 'center';
                             let className = "rounded-[32px] shadow-2xl mx-auto my-8 block max-w-full";
                             
                             if (alignment === 'left') {
@@ -497,7 +500,16 @@ export function BlogManager() {
                               className = "rounded-[32px] shadow-2xl float-right ml-8 mb-4 max-w-[300px] w-full";
                             }
 
-                            return <img {...props} className={className} />;
+                            return (
+                              <div className={cn("relative group", alignment !== 'center' && "inline-block")}>
+                                <ProgressiveImage 
+                                  src={props.src!} 
+                                  placeholder={imgInfo?.placeholder}
+                                  className={className}
+                                  alt={props.alt}
+                                />
+                              </div>
+                            );
                           }
                         }}
                       >
@@ -536,7 +548,7 @@ export function BlogManager() {
                 <div className="grid grid-cols-2 gap-6">
                   {editingPost?.content_images?.map((img, i) => (
                     <button key={i} onClick={() => insertImageAtCursor(img.url)} className="group relative rounded-[24px] overflow-hidden aspect-video border border-zinc-900 hover:border-primary transition-all bg-zinc-900">
-                      <img src={img.url} className="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-all" alt="" />
+                      <ProgressiveImage src={img.thumb || img.url} placeholder={img.placeholder} className="w-full h-full opacity-80 group-hover:opacity-100 transition-all" />
                       <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-all flex items-center justify-center opacity-0 group-hover:opacity-100">
                          <div className="px-4 py-2 bg-white text-black text-[9px] font-black uppercase tracking-widest rounded-lg">Inserir</div>
                       </div>
