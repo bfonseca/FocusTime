@@ -7,6 +7,13 @@ import { useI18n } from '../lib/i18n';
 import { SEOHelmet } from '../components/SEOHelmet';
 import { UserNav } from '../components/UserNav';
 import ReactMarkdown from 'react-markdown';
+import rehypeRaw from 'rehype-raw';
+
+interface BlogImage {
+  url: string;
+  isFeatured: boolean;
+  alignment: 'left' | 'right' | 'center';
+}
 
 interface BlogPost {
   title: string;
@@ -14,6 +21,7 @@ interface BlogPost {
   content: string;
   image_url: string;
   published_at: string;
+  content_images?: BlogImage[];
 }
 
 export function BlogPost() {
@@ -113,7 +121,25 @@ export function BlogPost() {
           <div className="prose prose-zinc prose-lg max-w-none prose-headings:font-black prose-headings:italic prose-headings:uppercase prose-headings:tracking-widest prose-headings:text-zinc-900 prose-p:text-zinc-600 prose-p:leading-8 prose-p:font-medium prose-strong:font-black prose-img:rounded-[32px] prose-img:shadow-2xl prose-a:text-primary prose-a:no-underline hover:prose-a:underline">
              {/* Simple renderer for markdown since we're using ReactMarkdown */}
              <div className="markdown-body">
-                <ReactMarkdown>{renderedContent}</ReactMarkdown>
+                <ReactMarkdown
+                  rehypePlugins={[rehypeRaw]}
+                  components={{
+                    img: (props) => {
+                      const alignment = post.content_images?.find(i => i.url === props.src)?.alignment || 'center';
+                      let className = "rounded-[32px] shadow-2xl mx-auto my-8 block max-w-full";
+                      
+                      if (alignment === 'left') {
+                        className = "rounded-[32px] shadow-2xl float-left mr-8 mb-4 max-w-[300px] w-full";
+                      } else if (alignment === 'right') {
+                        className = "rounded-[32px] shadow-2xl float-right ml-8 mb-4 max-w-[300px] w-full";
+                      }
+
+                      return <img {...props} className={className} />;
+                    }
+                  }}
+                >
+                  {renderedContent}
+                </ReactMarkdown>
              </div>
           </div>
 

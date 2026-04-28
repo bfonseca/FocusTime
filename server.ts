@@ -111,6 +111,35 @@ async function bootstrapTranslations(db: any) {
   }
 }
 
+import multer from "multer";
+
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    const dir = "./uploads";
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir);
+    }
+    cb(null, dir);
+  },
+  filename: (req, file, cb) => {
+    const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1e9);
+    cb(null, uniqueSuffix + "-" + file.originalname);
+  }
+});
+const upload = multer({ storage });
+
+function slugify(text: string) {
+  return text
+    .toString()
+    .toLowerCase()
+    .trim()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, '-')
+    .replace(/[^\w-]+/g, '')
+    .replace(/--+/g, '-');
+}
+
 async function startServer() {
   console.log("🚀 [BOOT] startServer() executing...");
   const app = express();
@@ -222,6 +251,7 @@ async function startServer() {
   };
 
   app.use(express.json());
+  app.use('/uploads', express.static('uploads'));
 
   // API Status - Always accessible
   app.get("/api/system/status", (req, res) => {
@@ -1305,6 +1335,12 @@ async function startServer() {
   });
 
   // --- Blog API ---
+  apiRouter.post("/admin/upload", authenticateToken, isAnyAdmin, upload.single('file'), (req, res) => {
+    if (!req.file) return res.status(400).json({ error: "Nenhum ficheiro enviado" });
+    const fileUrl = `/uploads/${req.file.filename}`;
+    res.json({ url: fileUrl });
+  });
+
   apiRouter.get("/blog", async (req, res) => {
     try {
       const { admin } = req.query;
@@ -1341,15 +1377,16 @@ async function startServer() {
   });
 
   apiRouter.post("/admin/blog", authenticateToken, isAnyAdmin, async (req, res) => {
-    const { title, subtitle, content, image_url, slug, published_at, is_published } = req.body;
+    const { title, subtitle, content, image_url, content_images, published_at, is_published } = req.body;
     try {
       const id = uuidv4();
-      const finalSlug = slug || title.toLowerCase().replace(/[^\w\s]/gi, '').replace(/\s+/g, '-');
+      const finalSlug = slugify(title);
       const finalPublishedAt = published_at || new Date().toISOString();
+      const imagesJson = JSON.stringify(content_images || []);
       
       await db.run(
-        "INSERT INTO blog_posts (id, title, subtitle, content, image_url, slug, published_at, is_published) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-        [id, title, subtitle, content, image_url, finalSlug, finalPublishedAt, is_published === undefined ? true : is_published]
+        "INSERT INTO blog_posts (id, title, subtitle, content, image_url, content_images, slug, published_at, is_published) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        [id, title, subtitle, content, image_url, imagesJson, finalSlug, finalPublishedAt, is_published === undefined ? true : is_published]
       );
       
       const post = await db.get("SELECT * FROM blog_posts WHERE id = ?", [id]);
@@ -1361,13 +1398,14 @@ async function startServer() {
 
   apiRouter.put("/admin/blog/:id", authenticateToken, isAnyAdmin, async (req, res) => {
     const { id } = req.params;
-    const { title, subtitle, content, image_url, slug, published_at, is_published } = req.body;
+    const { title, subtitle, content, image_url, content_images, published_at, is_published } = req.body;
     try {
-      const finalSlug = slug || title.toLowerCase().replace(/[^\w\s]/gi, '').replace(/\s+/g, '-');
+      const finalSlug = slugify(title);
+      const imagesJson = JSON.stringify(content_images || []);
       
       await db.run(
-        "UPDATE blog_posts SET title = ?, subtitle = ?, content = ?, image_url = ?, slug = ?, published_at = ?, is_published = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
-        [title, subtitle, content, image_url, finalSlug, published_at, is_published, id]
+        "UPDATE blog_posts SET title = ?, subtitle = ?, content = ?, image_url = ?, content_images = ?, slug = ?, published_at = ?, is_published = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+        [title, subtitle, content, image_url, imagesJson, finalSlug, published_at, is_published, id]
       );
       
       const post = await db.get("SELECT * FROM blog_posts WHERE id = ?", [id]);

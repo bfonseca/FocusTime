@@ -98,7 +98,7 @@ export function Blog() {
                 className="group cursor-pointer grid grid-cols-1 md:grid-cols-12 gap-8 items-start"
                 onClick={() => navigate(`/blog/${post.slug}`)}
               >
-                <div className="md:col-span-4 aspect-[4/3] rounded-[32px] overflow-hidden bg-zinc-100 border border-zinc-200">
+                <div className="md:col-span-4 h-[180px] md:h-[220px] rounded-[32px] overflow-hidden bg-zinc-100 border border-zinc-200">
                   {post.image_url ? (
                     <img 
                       src={post.image_url} 
