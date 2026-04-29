@@ -2,104 +2,134 @@
 
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
   --font-display: "Inter", sans-serif;
   --font-heading: "Inter", sans-serif;
 
-  /* Default Light Mode */
-  --color-bg-primary: #F4F4F7;
-  --color-bg-secondary: #FFFFFF;
-  --color-text-primary: #1A1A1E;
-  --color-text-secondary: #636366;
-  --color-border-subtle: #E2E2E9;
-  --color-accent: #000000;
-  --color-accent-hover: #3A3A3C;
-  --color-primary: #10B981;
-}
-
-body {
-  @apply font-sans bg-white text-black;
+  /* Focustime Master Theme (Deep Dark) */
+  --color-abyss: #050505;
+  --color-glass: rgba(13, 13, 13, 0.6);
+  --color-primary: #3B82F6;
+  --color-neon-blue: #3B82F6;
+  --color-neon-purple: #9333EA;
+  --color-neon-emerald: #10B981;
+  --color-neon-amber: #F59E0B;
 }
 
 @layer base {
-  .dark {
-    --color-bg-primary: #000000;
-    --color-bg-secondary: #09090b;
-    --color-text-primary: #ffffff;
-    --color-text-secondary: #a1a1aa;
-    --color-border-subtle: #18181b;
-    --color-accent: #ffffff;
-    --color-accent-hover: #e4e4e7;
-    background-color: #000000;
-    color: #ffffff;
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+  html {
+    background-color: #050505;
+  }
+
+  body {
+    @apply font-sans bg-abyss text-white antialiased;
+    background: radial-gradient(at 50% 50%, #0A0A0A 0%, #050505 100%);
+    min-height: 100vh;
   }
 }
 
 @layer components {
-  .card-minimal {
-    @apply bg-bg-secondary border border-border-subtle rounded-3xl shadow-sm transition-all;
+  /* High-Tech Surfaces */
+  .glass-surface {
+    @apply bg-glass backdrop-blur-[12px];
+    border: 1px solid transparent;
+    background-image: linear-gradient(rgba(13,13,13,0.6), rgba(13,13,13,0.6)), linear-gradient(to bottom, rgba(255,255,255,0.08), rgba(255,255,255,0));
+    background-origin: border-box;
+    background-clip: padding-box, border-box;
   }
 
-  .form-group {
-    @apply space-y-1;
+  .glass-card {
+    @apply bg-glass backdrop-blur-[12px] rounded-[24px] p-6 lg:p-8;
+    border: 1px solid transparent;
+    background-image: linear-gradient(rgba(13,13,13,0.6), rgba(13,13,13,0.6)), linear-gradient(to bottom, rgba(255,255,255,0.08), rgba(255,255,255,0));
+    background-origin: border-box;
+    background-clip: padding-box, border-box;
   }
 
-  .form-label {
-    @apply text-[10px] font-black uppercase text-zinc-500 tracking-widest px-1;
+  /* Neon Gradients */
+  .bg-neon-flow {
+    @apply bg-gradient-to-r from-neon-blue to-neon-purple;
   }
 
-  .form-input {
-    @apply w-full px-4 py-3 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none transition-all;
+  .text-neon-flow {
+    @apply bg-gradient-to-r from-neon-blue to-neon-purple bg-clip-text text-transparent;
   }
 
-  .form-select {
-    @apply w-full px-4 py-3 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs outline-none appearance-none font-bold transition-all;
+  /* Interactive Elements */
+  .btn-mission {
+    @apply flex items-center justify-center gap-2 px-8 py-4 bg-gradient-to-r from-neon-blue to-neon-purple text-white font-black uppercase italic tracking-widest rounded-2xl shadow-[0_0_20px_rgba(147,51,234,0.3)] hover:scale-105 transition-all active:scale-95;
   }
 
-  .form-textarea {
-    @apply w-full px-4 py-3 bg-zinc-900 border border-zinc-800 rounded-2xl text-white text-xs focus:ring-2 focus:ring-white/10 outline-none resize-none transition-all;
+  .btn-control {
+    @apply flex items-center justify-center gap-2 px-6 py-3 bg-zinc-900/50 text-white font-black uppercase italic tracking-widest rounded-xl border border-white/10 hover:bg-zinc-800/80 transition-all;
   }
 
-  /* Buttons */
-  .btn-primary {
-    @apply flex items-center justify-center gap-2 px-8 py-4 bg-white text-black font-black uppercase italic tracking-widest rounded-2xl hover:bg-zinc-200 transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-sm;
+  /* Navigation */
+  .bottom-nav-bar {
+    @apply fixed bottom-0 left-0 right-0 h-16 bg-abyss/80 backdrop-blur-xl border-t border-white/5 flex items-center justify-around px-2 z-50;
   }
 
-  .btn-secondary {
-    @apply flex items-center justify-center gap-2 px-8 py-4 bg-zinc-900 text-white font-black uppercase italic tracking-widest rounded-2xl border border-zinc-800 hover:bg-zinc-800 transition-all disabled:opacity-50 disabled:cursor-not-allowed;
+  .nav-icon-container {
+    @apply flex flex-col items-center justify-center gap-1 text-[8px] font-black uppercase tracking-tighter transition-all;
   }
 
-  .btn-accent {
-    @apply flex items-center justify-center gap-2 px-8 py-4 bg-primary text-black font-black uppercase italic tracking-widest rounded-2xl hover:brightness-110 transition-all;
+  .nav-icon-active {
+    @apply text-neon-blue;
   }
 
-  .btn-ghost {
-    @apply flex items-center justify-center gap-2 px-4 py-2 bg-transparent text-zinc-500 font-bold uppercase tracking-widest rounded-xl hover:bg-zinc-900/50 transition-all;
+  .central-mission-btn {
+    @apply w-12 h-12 bg-gradient-to-r from-neon-blue to-neon-purple rounded-full flex items-center justify-center shadow-lg ring-2 ring-purple-500 ring-offset-2 ring-offset-black transition-all -translate-y-2;
   }
 
   /* Typography */
-  .heading-1 {
-    /* Reduced mobile size specifically (was 4xl+, now 28px/32px range) */
-    @apply text-[28px] lg:text-7xl font-black uppercase italic tracking-tight leading-none text-zinc-900;
+  .heading-hero {
+    @apply text-4xl lg:text-8xl font-black italic tracking-tighter leading-[0.9] text-white;
   }
 
-  .heading-2 {
-    /* Reduced mobile size (requested -8pts from ~32px baseline, so 24px) */
-    @apply text-2xl lg:text-3xl font-black uppercase italic tracking-widest leading-none text-zinc-900;
+  .heading-premium {
+    @apply text-2xl lg:text-4xl font-black italic tracking-tight text-white mb-2;
   }
 
-  .heading-caps {
-    @apply text-[9px] lg:text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500;
+  .text-mono-metric {
+    @apply font-mono text-zinc-100;
   }
 
-  /* Layout Containers */
-  .card-premium {
-    @apply bg-zinc-900 border border-zinc-800 rounded-[32px] p-8 lg:p-12 transition-all;
+  .log-line {
+    @apply font-mono text-[11px] leading-relaxed py-0.5;
   }
 
-  .card-light {
-    @apply bg-white border border-zinc-100 rounded-[32px] p-8 lg:p-12 shadow-sm transition-all;
+  /* Status Indicators */
+  .node-online {
+    @apply w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.5)];
+  }
+
+  .node-warning {
+    @apply w-2 h-2 rounded-full bg-amber-500 shadow-[0_0_10px_rgba(245,158,11,0.5)];
   }
 }
+
+/* Biometric Scan Line */
+.scan-line {
+  @apply fixed left-0 right-0 h-1 z-[100] pointer-events-none;
+  background: linear-gradient(to right, transparent, var(--color-neon-emerald), transparent);
+  animation: scan 3s linear infinite;
+}
+
+@keyframes scan {
+  from { top: 0; }
+  to { top: 100%; }
+}
+
+/* Log Terminal Scroll */
+.terminal-stream::-webkit-scrollbar {
+  width: 4px;
+}
+.terminal-stream::-webkit-scrollbar-thumb {
+  @apply bg-zinc-800 rounded-full;
+}
+
 
 /* Markdown Support for Blog */
 .markdown-body h1 { @apply text-3xl font-black italic uppercase tracking-widest mt-12 mb-6; }

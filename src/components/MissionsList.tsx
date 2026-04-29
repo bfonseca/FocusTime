@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
-import { Target, Users, Play, ChevronRight, Loader2, Plus, BarChart2, Lock } from 'lucide-react';
+import { Target, Users, Play, ChevronRight, Loader2, Plus, BarChart2, Lock, Edit2, X, Download } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useI18n } from '../lib/i18n';
 import { FeatureGate } from './FeatureGate';
@@ -153,26 +153,33 @@ export function MissionsList({ openCreateFromExternal, setOpenCreateFromExternal
   if (loading) return <div className="flex justify-center p-12"><Loader2 className="animate-spin text-text-secondary" /></div>;
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h2 className="text-xl font-bold uppercase italic">{t('sidebar_missions') || "Missões"}</h2>
+    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+      <div className="flex items-center justify-between pb-4 border-b border-white/5">
+        <div>
+          <h2 className="text-2xl font-black uppercase italic tracking-[0.2em] text-white underline decoration-neon-blue decoration-2 underline-offset-8">
+            {t('sidebar_missions') || "Protocolos Ativos"}
+          </h2>
+          <p className="text-[10px] font-black text-zinc-600 uppercase tracking-[0.3em] mt-4 italic">
+            DEFINIÇÃO DE MISSÕES PARA <span className="text-neon-blue">{missions.length}</span> NODES OPERACIONAIS
+          </p>
+        </div>
         <button 
           onClick={() => setIsCreating(true)} 
           disabled={atMissionLimit}
           className={cn(
-            "px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all flex items-center gap-2",
+            "px-8 py-4 rounded-2xl text-[10px] font-black uppercase tracking-[0.3em] transition-all flex items-center gap-3 italic border",
             atMissionLimit 
-              ? "bg-zinc-800 text-zinc-500 cursor-not-allowed" 
-              : "bg-white text-black hover:scale-105 active:scale-95"
+              ? "bg-white/5 text-zinc-700 border-white/5 cursor-not-allowed" 
+              : "bg-neon-flow text-white border-white/10 shadow-[0_0_20px_rgba(147,51,234,0.3)] hover:scale-105"
           )}
         >
-          {atMissionLimit ? <Lock size={14} /> : <Plus size={14} />}
-          {t('dash_new_mission') || "Criar Missão"}
+          {atMissionLimit ? <Lock size={16} /> : <Plus size={16} />}
+          Lançar Protocolo
           {atMissionLimit && <span className="ml-1 opacity-50">({missions.length}/{limits.maxMissions})</span>}
         </button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
         {missions.map((mission) => (
           <MissionCard 
             key={mission.id} 
@@ -182,133 +189,123 @@ export function MissionsList({ openCreateFromExternal, setOpenCreateFromExternal
           />
         ))}
         {missions.length === 0 && (
-          <div className="col-span-full p-12 border-2 border-dashed border-zinc-800 rounded-[40px] flex flex-col items-center justify-center text-center opacity-40">
-             <Target size={48} className="mb-4 text-zinc-700" />
-             <p className="font-black uppercase tracking-widest text-xs text-zinc-500 italic">Nenhuma Missão Pro/Empresa Ativa</p>
+          <div className="col-span-full py-32 glass-card border-2 border-dashed border-white/5 flex flex-col items-center justify-center text-center opacity-40 hover:opacity-60 transition-opacity bg-white/[0.02]">
+             <div className="w-20 h-20 bg-white/5 rounded-full flex items-center justify-center mb-6">
+                <Target size={40} className="text-zinc-700" />
+             </div>
+             <p className="font-black uppercase tracking-[0.4em] text-[10px] text-zinc-600 italic leading-loose">
+               NENHUM PROTOCOLO DE ALTO IMPACTO ENCONTRADO<br/>
+               AGUARDANDO INICIALIZAÇÃO DE PERCURSO
+             </p>
           </div>
         )}
       </div>
 
       {/* Create/Edit Mission Modal */}
       {(isCreating || editingMission) && (
-        <div className="fixed inset-0 z-[150] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/90 backdrop-blur-md" onClick={handleClose} />
+        <div className="fixed inset-0 z-[1000] flex items-center justify-center p-6 bg-abyss/80 backdrop-blur-2xl italic">
+          <div className="absolute inset-0" onClick={handleClose} />
           <motion.div 
-            initial={{ scale: 0.9, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            className="relative w-full max-w-lg bg-zinc-950 border border-zinc-800 rounded-[40px] p-10 overflow-hidden"
+            initial={{ scale: 0.95, opacity: 0, y: 20 }}
+            animate={{ scale: 1, opacity: 1, y: 0 }}
+            exit={{ scale: 0.95, opacity: 0, y: 20 }}
+            className="relative w-full max-w-xl glass-surface border border-white/10 rounded-[48px] p-12 overflow-hidden shadow-[0_0_80px_rgba(0,0,0,0.5)]"
           >
-            <h3 className="text-2xl font-black uppercase italic tracking-tight mb-2">
-              {editingMission ? (t('edit') || 'Editar Protocolo') : (t('dash_new_mission') || 'Novo Protocolo')}
+            <div className="absolute top-0 right-0 w-32 h-32 bg-neon-flow opacity-10 blur-[80px]" />
+            
+            <h3 className="text-3xl font-black uppercase tracking-[0.1em] mb-3 italic text-white underline decoration-neon-blue decoration-4 underline-offset-4">
+              {editingMission ? 'Recalibrar Protocolo' : 'Novo Protocolo'}
             </h3>
-            <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-8">Definição de Parâmetros de Performance em Massa</p>
+            <p className="text-[10px] font-black text-zinc-500 uppercase tracking-[0.2em] mb-12 italic">Definição de Parâmetros de Performance em Massa</p>
 
             {createError && (
-              <div className="p-4 bg-red-500/10 border border-red-500/50 rounded-2xl text-red-500 text-xs font-bold uppercase tracking-widest mb-8">
-                {createError}
+              <div className="p-5 bg-red-500/10 border border-red-500/20 rounded-2xl text-red-500 text-[10px] font-black uppercase tracking-widest mb-10 italic animate-shake">
+                SYSTEM_ERR: {createError}
               </div>
             )}
 
-            <form onSubmit={handleCreateMission} className="space-y-6">
-              <div className="form-group">
-                <label className="form-label">{t('mission_name') || "Nome da Missão"}</label>
+            <form onSubmit={handleCreateMission} className="space-y-8">
+              <div className="space-y-3">
+                <label className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-600 ml-1 italic">Codificação da Missão*</label>
                 <input 
                   required
                   type="text"
                   value={newMission.name}
                   onChange={e => setNewMission({...newMission, name: e.target.value})}
-                  className="form-input !px-6 !py-4 !bg-zinc-900 !border-zinc-800 !text-white !rounded-[20px]"
-                  placeholder="EX: TREINO OPERACIONAL ALPHA"
+                  className="w-full bg-black/40 border border-white/10 rounded-2xl px-6 py-5 text-sm font-black text-white italic outline-none focus:border-neon-blue transition-all"
+                  placeholder="EX: PROTOCOLO ALPHA ONE"
                 />
               </div>
-              <div className="form-group">
-                <label className="form-label">{t('mission_desc') || "Descrição"}</label>
+              
+              <div className="space-y-3">
+                <label className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-600 ml-1 italic">Vetor de Descrição</label>
                 <textarea 
                   value={newMission.description}
                   onChange={e => setNewMission({...newMission, description: e.target.value})}
-                  className="form-textarea !px-6 !py-4 !bg-zinc-900 !border-zinc-800 !text-white !rounded-[20px] !min-h-[100px]"
-                  placeholder="Detalhes da operação..."
+                  className="w-full bg-black/40 border border-white/10 rounded-2xl px-6 py-5 text-sm font-black text-zinc-400 italic outline-none focus:border-neon-blue transition-all min-h-[120px] resize-none"
+                  placeholder="Especificações da operação de foco..."
                 />
               </div>
-              <div className="form-group">
-                <label className="form-label">{t('mission_password') || "Password de Acesso"}</label>
+
+              <div className="space-y-3">
+                <label className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-600 ml-1 italic">Chave de Encriptação</label>
                 <input 
                   required={!editingMission}
                   type="password"
                   value={newMission.password}
                   onChange={e => setNewMission({...newMission, password: e.target.value})}
-                  className="form-input !px-6 !py-4 !bg-zinc-900 !border-zinc-800 !text-white !rounded-[20px]"
-                  placeholder={editingMission ? "Deixar em branco para manter atual" : "••••••••"}
+                  className="w-full bg-black/40 border border-white/10 rounded-2xl px-6 py-5 text-sm font-mono text-neon-purple outline-none focus:border-neon-purple transition-all"
+                  placeholder={editingMission ? "Deixar em branco para manter chave" : "••••••••"}
                 />
               </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="form-group">
-                  <label className="form-label">{t('duration_label') || "Duração"} (HH:MM:SS)</label>
+
+              <div className="grid grid-cols-2 gap-8">
+                <div className="space-y-3">
+                  <label className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-600 ml-1 italic">Tempo Nominal</label>
                   <input 
                     type="text"
                     value={durationInput}
                     onChange={handleDurationChange}
+                    className="w-full bg-black/40 border border-white/10 rounded-2xl px-6 py-5 text-sm font-black text-neon-emerald italic outline-none focus:border-neon-emerald transition-all text-center"
                     placeholder="00:00:00"
-                    className="form-input !px-6 !py-4 !bg-zinc-900 !border-zinc-800 !text-white !rounded-[20px]"
                   />
                 </div>
-                <div className="form-group">
-                  <label className="form-label">{t('clock_mode') || "Modo do Relógio"}</label>
-                  <div className="flex bg-zinc-900 p-1 rounded-2xl border border-zinc-800">
+                <div className="space-y-3">
+                  <label className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-600 ml-1 italic">Modo de Fluxo</label>
+                  <div className="flex bg-black/40 p-1.5 rounded-2xl border border-white/10 h-[64px]">
                     <button
                       type="button"
                       onClick={() => setNewMission({...newMission, is_timer: true})}
-                      className={`flex-1 py-3 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all ${newMission.is_timer ? 'bg-white text-black shadow-lg' : 'text-zinc-500'}`}
+                      className={`flex-1 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all italic ${newMission.is_timer ? 'bg-white text-black shadow-[0_0_15px_rgba(255,255,255,0.2)]' : 'text-zinc-600 hover:text-white'}`}
                     >
-                      {t('timer') || "Temporiz."}
+                      Regressivo
                     </button>
                     <button
                       type="button"
                       onClick={() => setNewMission({...newMission, is_timer: false})}
-                      className={`flex-1 py-3 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all ${!newMission.is_timer ? 'bg-white text-black shadow-lg' : 'text-zinc-500'}`}
+                      className={`flex-1 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all italic ${!newMission.is_timer ? 'bg-white text-black shadow-[0_0_15px_rgba(255,255,255,0.2)]' : 'text-zinc-600 hover:text-white'}`}
                     >
-                      {t('stopwatch') || "Cronomet."}
+                      Progressivo
                     </button>
                   </div>
                 </div>
               </div>
 
-              <div className="form-group">
-                <label className="form-label">{t('duration_mode') || "Distribuição de Tempo"}</label>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setNewMission({...newMission, duration_mode: 'SAME_AS_MISSION'})}
-                    className={`p-4 border rounded-[20px] text-left transition-all ${newMission.duration_mode === 'SAME_AS_MISSION' ? 'bg-white border-white' : 'bg-zinc-900 border-zinc-800 text-zinc-500 hover:border-zinc-700'}`}
-                  >
-                    <div className={`text-[9px] font-black uppercase tracking-widest mb-1 ${newMission.duration_mode === 'SAME_AS_MISSION' ? 'text-black' : 'text-white'}`}>{t('duration_total') || "Total da Missão"}</div>
-                    <div className={`text-[8px] font-bold ${newMission.duration_mode === 'SAME_AS_MISSION' ? 'text-zinc-500' : 'text-zinc-600'}`}>{t('duration_total_desc')}</div>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setNewMission({...newMission, duration_mode: 'SPLIT_EQUAL'})}
-                    className={`p-4 border rounded-[20px] text-left transition-all ${newMission.duration_mode === 'SPLIT_EQUAL' ? 'bg-white border-white' : 'bg-zinc-900 border-zinc-800 text-zinc-500 hover:border-zinc-700'}`}
-                  >
-                    <div className={`text-[9px] font-black uppercase tracking-widest mb-1 ${newMission.duration_mode === 'SPLIT_EQUAL' ? 'text-black' : 'text-white'}`}>{t('duration_split') || "Partes Iguais"}</div>
-                    <div className={`text-[8px] font-bold ${newMission.duration_mode === 'SPLIT_EQUAL' ? 'text-zinc-500' : 'text-zinc-600'}`}>{t('duration_split_desc')}</div>
-                  </button>
-                </div>
-              </div>
-              <div className="pt-4 flex gap-4">
+              <div className="pt-8 flex gap-6">
                 <button 
                   type="button" 
                   onClick={handleClose}
-                  className="flex-1 py-4 bg-zinc-900 text-white rounded-[20px] font-black uppercase text-[10px] tracking-widest border border-zinc-800 hover:bg-zinc-800 transition-colors"
+                  className="flex-1 py-5 bg-white/5 text-zinc-600 rounded-2xl font-black uppercase text-[10px] tracking-[0.3em] border border-white/5 hover:text-white transition-all italic hover:bg-white/10"
                 >
-                  {t('cancel') || "Cancelar"}
+                  Abortar
                 </button>
                 <button 
                   type="submit"
                   disabled={isSaving}
-                  className="flex-1 py-4 bg-white text-black rounded-[20px] font-black uppercase text-[10px] tracking-widest hover:scale-105 transition-all flex items-center justify-center gap-2"
+                  className="flex-1 py-5 bg-neon-flow text-white rounded-2xl font-black uppercase text-[10px] tracking-[0.3em] hover:scale-[1.02] active:scale-95 disabled:opacity-50 shadow-[0_0_40px_rgba(147,51,234,0.3)] transition-all italic border border-white/10 flex items-center justify-center gap-3"
                 >
-                  {isSaving ? <Loader2 className="animate-spin" size={14} /> : <Play size={14} fill="black" />}
-                  {editingMission ? (t('save') || 'Guardar Missão') : (t('launch') || 'Lançar Missão')}
+                  {isSaving ? <Loader2 className="animate-spin" size={16} /> : <Play size={16} fill="currentColor" />}
+                  {editingMission ? 'Sincronizar' : 'Inicializar Protocolo'}
                 </button>
               </div>
             </form>
@@ -324,65 +321,80 @@ const MissionCard: React.FC<{ mission: any, onEdit: () => void, onDelete: () => 
   const { t } = useI18n();
   return (
     <motion.div 
-      whileHover={{ y: -5 }}
-      className="bg-white border border-border-subtle rounded-[32px] p-8 shadow-sm hover:shadow-xl hover:shadow-black/5 transition-all group"
+      whileHover={{ y: -8, scale: 1.02 }}
+      className="glass-card border border-white/5 p-8 relative overflow-hidden flex flex-col group transition-all hover:border-white/20"
     >
-      <div className="flex justify-between items-start mb-6">
-        <div className="w-12 h-12 bg-zinc-50 rounded-2xl flex items-center justify-center text-black">
-          <Target size={24} />
+      {/* Dynamic Background Glow */}
+      <div className="absolute -right-10 -top-10 w-40 h-40 bg-neon-blue/5 blur-[50px] rounded-full group-hover:bg-neon-blue/10 transition-all duration-500" />
+      
+      <div className="flex justify-between items-start mb-10 relative z-10">
+        <div className="w-14 h-14 bg-white/5 rounded-2xl flex items-center justify-center text-neon-blue border border-white/10 shadow-inner group-hover:scale-110 transition-transform">
+          <Target size={28} />
         </div>
-        <div className="flex gap-2">
-          <FeatureGate feature="unlimitedEdits" showBadge={false}>
-            <button 
-              onClick={(e) => { e.stopPropagation(); onEdit(); }}
-              className="w-8 h-8 bg-zinc-100 rounded-lg flex items-center justify-center hover:bg-zinc-200 transition-colors"
-            >
-              <ChevronRight size={14} className="rotate-90 md:rotate-0" />
-            </button>
-          </FeatureGate>
-          <FeatureGate feature="canDelete" showBadge={false}>
-            <button 
-              onClick={(e) => { e.stopPropagation(); onDelete(); }}
-              className="w-8 h-8 bg-zinc-100 rounded-lg flex items-center justify-center hover:bg-red-50 hover:text-red-600 transition-colors"
-            >
-              <XIcon size={14} />
-            </button>
-          </FeatureGate>
-          <div className="bg-emerald-50 text-emerald-600 text-[10px] font-black uppercase tracking-widest px-2 py-1 rounded-md">
-            {mission.status}
+        <div className="flex items-center gap-3">
+          <div className="flex gap-2">
+            <FeatureGate feature="unlimitedEdits" showBadge={false}>
+              <button 
+                onClick={(e) => { e.stopPropagation(); onEdit(); }}
+                className="w-10 h-10 bg-white/5 border border-white/5 rounded-xl flex items-center justify-center text-zinc-600 hover:text-white hover:bg-white/10 transition-all"
+              >
+                <Edit2 size={16} />
+              </button>
+            </FeatureGate>
+            <FeatureGate feature="canDelete" showBadge={false}>
+              <button 
+                onClick={(e) => { e.stopPropagation(); onDelete(); }}
+                className="w-10 h-10 bg-white/5 border border-white/5 rounded-xl flex items-center justify-center text-zinc-600 hover:text-red-500 hover:bg-red-500/10 transition-all"
+              >
+                <XIcon size={16} />
+              </button>
+            </FeatureGate>
+          </div>
+          <div className="bg-neon-emerald/10 text-neon-emerald text-[8px] font-black uppercase tracking-[0.3em] px-3 py-1.5 rounded-full border border-neon-emerald/20 animate-pulse italic">
+            {mission.status || 'OPERACIONAL'}
           </div>
         </div>
       </div>
 
-      <h3 className="font-black text-xl mb-2 line-clamp-1">{mission.name}</h3>
-      <p className="text-text-secondary text-sm font-medium mb-8 line-clamp-2">{mission.description}</p>
+      <h3 className="font-black text-2xl mb-3 text-white italic tracking-tight line-clamp-1 group-hover:text-neon-blue transition-colors uppercase">{mission.name}</h3>
+      <p className="text-zinc-600 text-[10px] font-black uppercase tracking-[0.1em] mb-10 line-clamp-2 italic leading-relaxed">{mission.description}</p>
 
-      <div className="flex items-center gap-6 mb-8">
+      <div className="grid grid-cols-2 gap-8 mb-10 pt-8 border-t border-white/5 mt-auto">
         <div className="flex flex-col">
-          <span className="text-[10px] font-bold uppercase text-text-secondary tracking-widest">{t('sidebar_groups') || "Equipas"}</span>
-          <span className="font-bold">--</span>
+          <span className="text-[10px] font-black text-zinc-600 uppercase tracking-[0.2em] mb-2 italic">Nodes Link</span>
+          <div className="flex items-baseline gap-2">
+            <span className="text-2xl font-black text-white italic">--</span>
+            <div className="w-2 h-2 rounded-full bg-neon-blue animate-pulse" />
+          </div>
         </div>
-        <div className="w-px h-6 bg-border-subtle" />
         <div className="flex flex-col">
-          <span className="text-[10px] font-bold uppercase text-text-secondary tracking-widest">{t('duration_label') || "Duração"}</span>
-          <span className="font-bold">{Math.floor(mission.timer_value / 60)} min</span>
+          <span className="text-[10px] font-black text-zinc-600 uppercase tracking-[0.2em] mb-2 italic">Ciclo Nominal</span>
+          <div className="flex items-baseline gap-2">
+            <span className="text-2xl font-black text-white italic">{Math.floor(mission.timer_value / 60)}</span>
+            <span className="text-[10px] font-black text-zinc-700 italic">MIN</span>
+          </div>
         </div>
       </div>
 
-      <div className="flex gap-2">
-        <button className="flex-1 py-3 bg-black text-white rounded-2xl text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-2 group-hover:bg-zinc-800 transition-colors">
-          <Play size={14} className="fill-current" /> {t('launch') || "Começar"}
+      <div className="flex gap-4">
+        <button className="flex-1 h-14 bg-neon-flow text-white rounded-2xl text-[10px] font-black uppercase tracking-[0.3em] flex items-center justify-center gap-3 shadow-[0_0_20px_rgba(147,51,234,0.3)] hover:scale-105 transition-all italic border border-white/10 group-active:scale-95">
+          <Play size={16} fill="currentColor" /> Inicializar
         </button>
-        <button className="w-12 h-12 bg-zinc-100 rounded-2xl flex items-center justify-center hover:bg-zinc-200 transition-colors">
-          <BarChart2 size={18} />
+        <button className="w-14 h-14 bg-white/5 border border-white/5 rounded-2xl flex items-center justify-center text-zinc-600 hover:text-white hover:bg-white/10 transition-all italic">
+          <BarChart2 size={20} />
         </button>
+      </div>
+
+      {/* Decorative Matrix Code Fragment */}
+      <div className="absolute bottom-4 right-8 font-mono text-[6px] text-white/5 group-hover:text-white/10 transition-colors uppercase select-none pointer-events-none">
+        ileve_protocol_active_node_id_8273
       </div>
     </motion.div>
   );
 };
 
 const XIcon = ({ size }: { size: number }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
     <path d="M18 6L6 18M6 6l12 12" />
   </svg>
 );

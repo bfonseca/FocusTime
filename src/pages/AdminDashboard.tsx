@@ -4,7 +4,7 @@ import {
   Users, LayoutDashboard, Settings, Shield, Database, 
   Activity, UserPlus, Mail, Star, Terminal, ChevronLeft, 
   X, Briefcase, User as UserIcon, Clock, HardDrive, Edit3, Trash2,
-  AlertCircle, Check, Loader2, Search, ChevronRight, Languages, FileEdit
+  AlertCircle, Check, Loader2, Search, ChevronRight, Languages, FileEdit, Target
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
@@ -415,21 +415,19 @@ export function AdminDashboard() {
   );
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-white font-sans selection:bg-primary/30">
+    <div className="min-h-screen bg-abyss text-white font-sans selection:bg-neon-blue/30">
       {/* Sidebar */}
-      <aside className="fixed left-0 top-0 bottom-0 w-64 bg-zinc-950 border-r border-zinc-900 flex flex-col z-[105]">
-        <div className="p-12">
-          <div className="flex items-center gap-3 cursor-pointer" onClick={() => navigate('/')}>
-            <div className="w-10 h-10 bg-white rounded-2xl flex items-center justify-center font-black text-2xl italic tracking-tight text-black">F</div>
-            <div className="font-black text-xl italic tracking-tight leading-none">
-              <EditableText tKey="site_name" as="h1" />
-              <br/>
-              <EditableText tKey="site_tagline" as="span" className="text-zinc-500" />
+      <aside className="fixed left-0 top-0 bottom-0 w-64 bg-abyss border-r border-white/5 flex flex-col z-[105] shadow-2xl">
+        <div className="p-8 flex items-center justify-center">
+          <div className="flex items-center gap-3 cursor-pointer group" onClick={() => navigate('/')}>
+            <div className="w-10 h-10 bg-neon-flow rounded-xl flex items-center justify-center shadow-[0_0_15px_rgba(147,51,234,0.3)] group-hover:scale-110 transition-transform">
+               <Target size={20} className="text-white" />
             </div>
+            <h1 className="font-black text-2xl tracking-tighter italic uppercase group-hover:text-neon-flow transition-colors">iLeve</h1>
           </div>
         </div>
 
-        <nav className="flex-1 px-6 space-y-4">
+        <nav className="flex-1 px-4 space-y-2 mt-4">
           {[
             { id: 'overview', label: 'Resumo', icon: Activity },
             { id: 'users', label: 'Utilizadores', icon: Users },
@@ -444,46 +442,52 @@ export function AdminDashboard() {
               key={tab.id}
               onClick={() => setActiveTab(tab.id as any)}
               className={cn(
-                "w-full flex items-center gap-4 px-6 py-4 rounded-2xl transition-all group",
+                "w-full flex items-center gap-4 px-5 py-3.5 rounded-2xl transition-all group relative overflow-hidden",
                 activeTab === tab.id 
-                  ? "bg-zinc-900 text-white shadow-xl shadow-black/20" 
-                  : "text-zinc-500 hover:text-white hover:bg-zinc-900/50"
+                  ? "bg-white/5 text-white shadow-lg border border-white/10" 
+                  : "text-zinc-500 hover:text-white hover:bg-white/5"
               )}
             >
-              <tab.icon size={18} className={cn("transition-colors", activeTab === tab.id ? "text-primary" : "group-hover:text-white")} />
-              <span className="text-xs font-black uppercase tracking-widest">{tab.label}</span>
+              <tab.icon size={18} className={cn("transition-colors", activeTab === tab.id ? "text-neon-blue" : "group-hover:text-white")} />
+              <span className="text-[10px] font-black uppercase tracking-[0.2em]">{tab.label}</span>
+              {activeTab === tab.id && (
+                <motion.div layoutId="activeTab" className="absolute left-0 w-1 h-6 bg-neon-flow rounded-full" />
+              )}
             </button>
           ))}
         </nav>
 
-        <div className="p-8">
-          <div className="p-6 bg-zinc-900/50 rounded-[32px] border border-zinc-800">
-            <p className="text-[10px] font-black uppercase text-zinc-500 tracking-[0.2em] mb-4 text-center">Modo Admin</p>
+        <div className="p-6">
+          <div className="p-6 bg-white/5 rounded-[32px] border border-white/5">
+            <p className="text-[9px] font-black uppercase text-zinc-600 tracking-[0.3em] mb-4 text-center">Nerve Center Status</p>
             <div className="flex justify-center">
-              <Shield className="text-primary animate-pulse" size={32} />
+              <Shield className="text-neon-purple animate-pulse" size={32} />
             </div>
           </div>
         </div>
       </aside>
 
       {/* Main Content */}
-      <main className="ml-64 p-12 min-h-screen pt-36">
-        <header className="fixed top-0 right-0 left-64 h-28 bg-zinc-950/80 backdrop-blur-md border-b border-zinc-900 z-[100] px-12 flex items-center justify-between">
+      <main className="ml-64 p-8 lg:p-12 min-h-screen pt-36">
+        <header className="fixed top-0 right-0 left-64 h-24 bg-abyss/80 backdrop-blur-xl border-b border-white/5 z-[100] px-8 lg:px-12 flex items-center justify-between">
           <div>
-            <div className="flex items-center gap-3 mb-1">
-              <h1 className="heading-2 !text-xl text-white">
-                {activeTab === 'overview' && 'Controlo Central'}
-                {activeTab === 'users' && 'Gestão Utilizadores'}
-                {activeTab === 'tiers' && 'Infraestrutura Planos'}
-                {activeTab === 'blog' && 'Editorial & Blog'}
-                {activeTab === 'localization' && 'Gestão de Línguas'}
-                {activeTab === 'metrics' && 'Saúde Sistema'}
-                {activeTab === 'logs' && 'Logs Plataforma'}
-                {activeTab === 'settings' && 'Definições Globais'}
+            <div className="flex items-center gap-3">
+              <h1 className="text-xl font-black italic uppercase tracking-tighter text-white">
+                {activeTab === 'overview' && 'Central Hub'}
+                {activeTab === 'users' && 'Node Fleet Management'}
+                {activeTab === 'tiers' && 'Tier Infrastructure'}
+                {activeTab === 'blog' && 'Editorial Stream'}
+                {activeTab === 'localization' && 'Linguistic Protocols'}
+                {activeTab === 'metrics' && 'Engine Health'}
+                {activeTab === 'logs' && 'System Telemetry'}
+                {activeTab === 'settings' && 'Core Parameters'}
               </h1>
-              <span className="px-2 py-0.5 bg-zinc-900 border border-zinc-800 rounded-md text-[8px] font-black text-primary uppercase">v2.4</span>
+              <span className="px-2 py-0.5 bg-white/5 border border-white/10 rounded-md text-[8px] font-black text-neon-blue uppercase">SYSLOG_SEC V4.0</span>
             </div>
-            <p className="heading-caps">Sessão Administrativa Segura</p>
+            <div className="flex items-center gap-2 mt-1">
+              <div className="w-1.5 h-1.5 rounded-full bg-neon-emerald animate-pulse" />
+              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500">Secure Admin Session Active</p>
+            </div>
           </div>
 
           <UserNav />
@@ -493,104 +497,71 @@ export function AdminDashboard() {
           {activeTab === 'overview' && (
             <motion.div 
               key="overview"
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
+              initial={{ opacity: 0, scale: 0.98 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.98 }}
               className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6"
             >
               <button 
                 onClick={() => setActiveTab('users')}
-                className="bg-zinc-900 border border-zinc-800 p-8 rounded-3xl relative overflow-hidden group text-left hover:scale-[1.02] transition-all"
+                className="glass-card group text-left hover:border-white/20 transition-all overflow-hidden"
               >
-                <Users size={64} className="absolute -right-4 -bottom-4 text-primary/5 transition-transform group-hover:scale-110" />
-                <div className="flex justify-between items-start mb-2">
-                  <h3 className="text-zinc-500 text-sm font-bold uppercase">Total Utilizadores</h3>
+                <Users size={80} className="absolute -right-6 -bottom-6 text-white/5 transition-transform group-hover:scale-110 group-hover:text-neon-blue/10" />
+                <div className="flex justify-between items-start mb-6">
+                  <h3 className="text-zinc-500 text-[10px] font-black uppercase tracking-widest">Active Nodes</h3>
                   {stats?.new?.users ? (
-                    <span className="bg-primary/10 text-primary text-[8px] font-black px-2 py-0.5 rounded-full border border-primary/20">
-                      +{stats.new.users} NOVOS
+                    <span className="bg-neon-blue/10 text-neon-blue text-[8px] font-black px-2 py-1 rounded-full border border-neon-blue/20">
+                      +{stats.new.users} NEW
                     </span>
                   ) : null}
                 </div>
-                <p className="text-6xl font-black tabular-nums">{stats?.users || 0}</p>
+                <p className="text-4xl lg:text-5xl font-black italic tracking-tighter mb-4">{stats?.users || 0}</p>
                 {stats?.new?.usersItems && stats.new.usersItems.length > 0 && (
-                  <div className="mt-4 pt-4 border-t border-zinc-800/50">
-                    <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-2">Recentes:</p>
-                    <div className="flex flex-wrap gap-1">
-                      {stats.new.usersItems.map((name, i) => (
-                        <span key={i} className="text-[9px] font-bold text-zinc-400 bg-zinc-800 px-1.5 py-0.5 rounded border border-zinc-700">{name}</span>
-                      ))}
-                    </div>
+                  <div className="flex flex-wrap gap-1 opacity-40 group-hover:opacity-100 transition-opacity">
+                    {stats.new.usersItems.map((name, i) => (
+                      <span key={i} className="text-[8px] font-bold text-zinc-400 bg-white/5 px-1.5 py-0.5 rounded border border-white/5">{name}</span>
+                    ))}
                   </div>
                 )}
               </button>
 
-              <div className="bg-zinc-900 border border-zinc-800 p-8 rounded-3xl relative overflow-hidden group">
-                <LayoutDashboard size={64} className="absolute -right-4 -bottom-4 text-primary/5 transition-transform group-hover:scale-110" />
-                <div className="flex justify-between items-start mb-2">
-                  <h3 className="text-zinc-500 text-sm font-bold uppercase">Grupos Ativos</h3>
+              <div className="glass-card group relative overflow-hidden">
+                <LayoutDashboard size={80} className="absolute -right-6 -bottom-6 text-white/5 transition-transform group-hover:scale-110 group-hover:text-neon-purple/10" />
+                <div className="flex justify-between items-start mb-6">
+                  <h3 className="text-zinc-500 text-[10px] font-black uppercase tracking-widest">Global Groups</h3>
                   {stats?.new?.groups ? (
-                    <span className="bg-blue-500/10 text-blue-500 text-[8px] font-black px-2 py-0.5 rounded-full border border-blue-500/20">
-                      +{stats.new.groups} NOVOS
+                    <span className="bg-neon-purple/10 text-neon-purple text-[8px] font-black px-2 py-1 rounded-full border border-neon-purple/20">
+                      +{stats.new.groups} NEW
                     </span>
                   ) : null}
                 </div>
-                <p className="text-6xl font-black tabular-nums">{stats?.groups || 0}</p>
-                {stats?.new?.groupsItems && stats.new.groupsItems.length > 0 && (
-                  <div className="mt-4 pt-4 border-t border-zinc-800/50">
-                    <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-2">Recentes:</p>
-                    <div className="flex flex-wrap gap-1">
-                      {stats.new.groupsItems.map((name, i) => (
-                        <span key={i} className="text-[9px] font-bold text-zinc-400 bg-zinc-800 px-1.5 py-0.5 rounded border border-zinc-700">{name}</span>
-                      ))}
-                    </div>
-                  </div>
-                )}
+                <p className="text-4xl lg:text-5xl font-black italic tracking-tighter mb-4">{stats?.groups || 0}</p>
               </div>
 
-              <div className="bg-zinc-900 border border-zinc-800 p-8 rounded-3xl relative overflow-hidden group">
-                <Shield size={64} className="absolute -right-4 -bottom-4 text-primary/5 transition-transform group-hover:scale-110" />
-                <div className="flex justify-between items-start mb-2">
-                  <h3 className="text-zinc-500 text-sm font-bold uppercase">Missões</h3>
+              <div className="glass-card group relative overflow-hidden">
+                <Target size={80} className="absolute -right-6 -bottom-6 text-white/5 transition-transform group-hover:scale-110 group-hover:text-neon-flow/10" />
+                <div className="flex justify-between items-start mb-6">
+                  <h3 className="text-zinc-500 text-[10px] font-black uppercase tracking-widest">Active Missions</h3>
                   {stats?.new?.missions ? (
-                    <span className="bg-purple-500/10 text-purple-500 text-[8px] font-black px-2 py-0.5 rounded-full border border-purple-500/20">
-                      +{stats.new.missions} NOVAS
+                    <span className="bg-neon-flow/10 text-neon-flow text-[8px] font-black px-2 py-1 rounded-full border border-neon-flow/20">
+                      +{stats.new.missions} NEW
                     </span>
                   ) : null}
                 </div>
-                <p className="text-6xl font-black tabular-nums">{stats?.missions || 0}</p>
-                {stats?.new?.missionsItems && stats.new.missionsItems.length > 0 && (
-                  <div className="mt-4 pt-4 border-t border-zinc-800/50">
-                    <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-2">Recentes:</p>
-                    <div className="flex flex-wrap gap-1">
-                      {stats.new.missionsItems.map((name, i) => (
-                        <span key={i} className="text-[9px] font-bold text-zinc-400 bg-zinc-800 px-1.5 py-0.5 rounded border border-zinc-700">{name}</span>
-                      ))}
-                    </div>
-                  </div>
-                )}
+                <p className="text-4xl lg:text-5xl font-black italic tracking-tighter mb-4">{stats?.missions || 0}</p>
               </div>
 
-              <div className="bg-zinc-900 border border-zinc-800 p-8 rounded-3xl relative overflow-hidden group">
-                <Activity size={64} className="absolute -right-4 -bottom-4 text-primary/5 transition-transform group-hover:scale-110" />
-                <div className="flex justify-between items-start mb-2">
-                  <h3 className="text-zinc-500 text-sm font-bold uppercase">Timers Criados</h3>
+              <div className="glass-card group relative overflow-hidden">
+                <Activity size={80} className="absolute -right-6 -bottom-6 text-white/5 transition-transform group-hover:scale-110 group-hover:text-neon-emerald/10" />
+                <div className="flex justify-between items-start mb-6">
+                  <h3 className="text-zinc-500 text-[10px] font-black uppercase tracking-widest">Flow Sessions</h3>
                   {stats?.new?.timers ? (
-                    <span className="bg-emerald-500/10 text-emerald-500 text-[8px] font-black px-2 py-0.5 rounded-full border border-emerald-500/20">
-                      +{stats.new.timers} NOVOS
+                    <span className="bg-neon-emerald/10 text-neon-emerald text-[8px] font-black px-2 py-1 rounded-full border border-neon-emerald/20">
+                      +{stats.new.timers} NEW
                     </span>
                   ) : null}
                 </div>
-                <p className="text-6xl font-black tabular-nums">{stats?.timers || 0}</p>
-                {stats?.new?.timersItems && stats.new.timersItems.length > 0 && (
-                  <div className="mt-4 pt-4 border-t border-zinc-800/50">
-                    <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-2">Recentes:</p>
-                    <div className="flex flex-wrap gap-1">
-                      {stats.new.timersItems.map((name, i) => (
-                        <span key={i} className="text-[9px] font-bold text-zinc-400 bg-zinc-800 px-1.5 py-0.5 rounded border border-zinc-700">{name}</span>
-                      ))}
-                    </div>
-                  </div>
-                )}
+                <p className="text-4xl lg:text-5xl font-black italic tracking-tighter mb-4">{stats?.timers || 0}</p>
               </div>
             </motion.div>
           )}
@@ -600,42 +571,42 @@ export function AdminDashboard() {
               key="users"
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              className="bg-zinc-900 border border-zinc-800 rounded-3xl overflow-hidden"
+              className="glass-card !p-0 overflow-hidden"
             >
-              <div className="p-8 border-b border-zinc-800 bg-zinc-900/50 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+              <div className="p-8 border-b border-white/5 bg-white/5 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
                 <div>
-                  <h3 className="font-black text-white uppercase tracking-widest text-lg italic">Base de Dados de Utilizadores</h3>
-                  <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mt-1">Gestão de acessos e privilégios da plataforma</p>
+                  <h3 className="font-black text-white italic uppercase tracking-widest text-lg">Node Infrastructure</h3>
+                  <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-[0.2em] mt-1">Authorized Node Registry & Access Control</p>
                 </div>
                 
                 <div className="flex flex-wrap items-center gap-4 w-full md:w-auto">
-                   <div className="relative flex-1 md:w-64 form-group">
+                   <div className="relative flex-1 md:w-64">
                     <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500" size={16} />
                     <input 
                       type="text"
-                      placeholder="Pesquisar utilizador..."
+                      placeholder="SEARCH ID..."
                       value={userSearch}
                       onChange={(e) => setUserSearch(e.target.value)}
-                      className="form-input !pl-11 !pr-4 !py-3 !bg-zinc-950 !border-zinc-800 !rounded-xl !text-white"
+                      className="w-full bg-black/40 border border-white/10 rounded-xl pl-11 pr-4 py-3 text-[10px] font-bold tracking-widest text-white focus:border-neon-blue outline-none transition-all placeholder:text-zinc-700"
                     />
                   </div>
 
                   <select 
                     value={typeFilter}
                     onChange={(e) => setTypeFilter(e.target.value)}
-                    className="bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-[10px] font-black uppercase text-zinc-400 outline-none hover:border-zinc-700 transition-colors"
+                    className="bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-[10px] font-black uppercase tracking-[0.2em] text-zinc-400 outline-none hover:border-white/20 transition-all cursor-pointer"
                   >
-                    <option value="ALL">Todos os Tipos</option>
+                    <option value="ALL">All Types</option>
                     <option value="INDIVIDUAL">Individual</option>
-                    <option value="COMPANY">Empresa</option>
+                    <option value="COMPANY">Entity</option>
                   </select>
 
                   <select 
                     value={tierFilter}
                     onChange={(e) => setTierFilter(e.target.value)}
-                    className="bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-[10px] font-black uppercase text-zinc-400 outline-none hover:border-zinc-700 transition-colors"
+                    className="bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-[10px] font-black uppercase tracking-[0.2em] text-zinc-400 outline-none hover:border-white/20 transition-all cursor-pointer"
                   >
-                    <option value="ALL">Todos os Planos</option>
+                    <option value="ALL">All Tiers</option>
                     {availableTiers.map(t => (
                       <option key={t.id} value={t.slug}>{t.name}</option>
                     ))}
@@ -645,45 +616,45 @@ export function AdminDashboard() {
 
               <div className="overflow-x-auto">
                 <table className="w-full text-left">
-                  <thead className="bg-zinc-950/50 text-[10px] uppercase tracking-widest text-zinc-500 font-bold border-b border-zinc-800">
+                  <thead className="bg-black/20 text-[10px] uppercase tracking-[0.2em] text-zinc-500 font-bold border-b border-white/5">
                     <tr>
-                      <th className="px-8 py-5">Utilizador</th>
-                      <th className="px-8 py-5">Tipo</th>
-                      <th className="px-8 py-5">Plano</th>
-                      <th className="px-8 py-5">Status / Role</th>
+                      <th className="px-8 py-5">Node Identity</th>
+                      <th className="px-8 py-5">Type</th>
+                      <th className="px-8 py-5">Protocol</th>
+                      <th className="px-8 py-5">Status / Level</th>
                       <th className="px-8 py-5">Adesão</th>
                       <th className="px-8 py-5 text-right">Ações</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-zinc-800/50">
+                  <tbody className="divide-y divide-white/5">
                     {filteredUsers.length === 0 ? (
                       <tr>
                         <td colSpan={6} className="px-8 py-12 text-center text-zinc-500">
-                          <AlertCircle size={32} className="mx-auto mb-4 opacity-20" />
-                          <p className="text-xs font-bold uppercase tracking-widest">Nenhum utilizador encontrado com estes critérios</p>
+                          <Activity size={32} className="mx-auto mb-4 opacity-20" />
+                          <p className="text-[10px] font-black uppercase tracking-widest">No nodes detected with current filters</p>
                         </td>
                       </tr>
                     ) : filteredUsers.map(u => (
-                      <tr key={u.id} className="hover:bg-zinc-800/30 transition-colors group cursor-pointer" onClick={() => setSelectedUserId(u.id)}>
+                      <tr key={u.id} className="hover:bg-white/5 transition-colors group cursor-pointer" onClick={() => setSelectedUserId(u.id)}>
                         <td className="px-8 py-5">
                           <div className="flex items-center gap-4">
                             {u.profile_meta?.avatarUrl ? (
-                              <img src={u.profile_meta.avatarUrl} className="w-10 h-10 rounded-[14px] object-cover ring-1 ring-white/5" alt="" />
+                              <img src={u.profile_meta.avatarUrl} className="w-10 h-10 rounded-xl object-cover ring-1 ring-white/10" alt="" />
                             ) : (
-                              <div className="w-10 h-10 rounded-[14px] bg-zinc-800 flex items-center justify-center font-black text-sm text-primary ring-1 ring-white/5">
-                                {u.fullName?.[0] || '?'}
+                              <div className="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center font-black text-xs text-neon-blue ring-1 ring-white/10 italic">
+                                {u.fullName?.[0] || 'N'}
                               </div>
                             )}
                             <div>
-                              <p className="text-sm font-black text-white italic">{u.fullName || 'Utilizador'}</p>
-                              <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-tighter">{u.email}</p>
+                              <p className="text-sm font-black text-white italic tracking-tighter uppercase">{u.fullName || 'Anonymous'}</p>
+                              <p className="text-[8px] font-bold text-zinc-500 uppercase tracking-widest">{u.email}</p>
                             </div>
                           </div>
                         </td>
                         <td className="px-8 py-5">
                           <span className={cn(
-                            "text-[10px] font-black px-2 py-0.5 rounded-md border uppercase tracking-widest",
-                            u.user_type === 'COMPANY' ? "border-blue-500/20 bg-blue-500/10 text-blue-500" : "border-zinc-700 bg-zinc-800/50 text-zinc-400"
+                            "text-[8px] font-black px-2 py-0.5 rounded-md border uppercase tracking-[0.2em]",
+                            u.user_type === 'COMPANY' ? "border-neon-purple/20 bg-neon-purple/10 text-neon-purple" : "border-white/5 bg-white/5 text-zinc-500"
                           )}>
                             {u.user_type}
                           </span>
@@ -692,14 +663,11 @@ export function AdminDashboard() {
                           <select 
                             value={u.tier}
                             onChange={(e) => handleUpdateUsersList(u.id, { tier: e.target.value })}
-                            className="form-select !w-auto !py-2 !bg-zinc-950 !border-zinc-700 !rounded-lg !text-primary"
+                            className="bg-black/60 border border-white/10 rounded-lg py-1.5 px-3 text-[10px] font-black text-neon-blue uppercase outline-none focus:border-neon-blue"
                           >
                             {availableTiers.map(t => (
                               <option key={t.id} value={t.slug}>{t.name}</option>
                             ))}
-                            {!availableTiers.find(t => t.slug === u.tier) && (
-                              <option value={u.tier}>{u.tier} (LEGACY)</option>
-                            )}
                           </select>
                         </td>
                         <td className="px-8 py-5" onClick={(e) => e.stopPropagation()}>
@@ -707,9 +675,9 @@ export function AdminDashboard() {
                             value={u.role}
                             onChange={(e) => handleUpdateUsersList(u.id, { role: e.target.value })}
                             className={cn(
-                              "form-select !w-auto !py-2 !bg-zinc-950 !border-zinc-700 !rounded-lg",
-                              u.role === 'SUPERADMIN' ? "!text-purple-400 !border-purple-500/30" : 
-                              u.role === 'ADMIN' ? "!text-amber-400 !border-amber-500/30" : "!text-zinc-400"
+                              "bg-black/60 border border-white/10 rounded-lg py-1.5 px-3 text-[10px] font-black uppercase outline-none focus:border-neon-blue",
+                              u.role === 'SUPERADMIN' ? "text-neon-purple" : 
+                              u.role === 'ADMIN' ? "text-amber-400" : "text-zinc-500"
                             )}
                           >
                             <option value="OWNER">OWNER</option>
@@ -717,7 +685,7 @@ export function AdminDashboard() {
                             <option value="SUPERADMIN">SUPERADMIN</option>
                           </select>
                         </td>
-                        <td className="px-8 py-5 text-[10px] font-black uppercase tracking-widest text-zinc-500">
+                        <td className="px-8 py-5 text-[10px] font-black uppercase tracking-widest text-zinc-600">
                           {new Date(u.created_at).toLocaleDateString('pt-PT')}
                         </td>
                         <td className="px-8 py-5 text-right flex justify-end gap-2">
@@ -726,13 +694,9 @@ export function AdminDashboard() {
                               e.stopPropagation();
                               setUserToDelete(u);
                             }}
-                            className="p-2 hover:bg-red-500/10 rounded-lg transition-all text-zinc-500 hover:text-red-500"
-                            title="Eliminar Utilizador"
+                            className="p-2 hover:bg-red-500/10 rounded-lg transition-all text-zinc-600 hover:text-red-500"
                           >
-                            <Trash2 size={18} />
-                          </button>
-                          <button className="p-2 hover:bg-white/5 rounded-lg transition-all text-zinc-500 hover:text-white group-hover:translate-x-1">
-                            <ChevronRight size={18} />
+                            <Trash2 size={16} />
                           </button>
                         </td>
                       </tr>

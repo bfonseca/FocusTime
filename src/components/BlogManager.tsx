@@ -326,12 +326,12 @@ export function BlogManager() {
               </div>
 
               <div className="p-10 overflow-y-auto flex-1 grid grid-cols-12 gap-10 custom-scrollbar">
-                <div className="col-span-12 lg:col-span-4 space-y-3">
+                <div className="col-span-12 lg:col-span-4 space-y-2">
                   <div>
                     <input 
                       value={editingPost.title || ''} 
                       onChange={e => setEditingPost({...editingPost, title: e.target.value})} 
-                      className="form-input !text-zinc-100 !font-black !uppercase !tracking-widest !h-14" 
+                      className="form-input !text-zinc-100 !font-black !uppercase !tracking-widest !h-12 !px-3" 
                       placeholder="TÍTULO DO ARTIGO" 
                     />
                   </div>
@@ -339,56 +339,78 @@ export function BlogManager() {
                     <input 
                       value={editingPost.subtitle || ''} 
                       onChange={e => setEditingPost({...editingPost, subtitle: e.target.value})} 
-                      className="form-input !text-zinc-100 !h-14" 
+                      className="form-input !text-zinc-100 !h-12 !px-3" 
                       placeholder="SUBTÍTULO" 
                     />
                   </div>
                   <div>
                     <div className="relative">
-                      <User className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500" size={16} />
+                      <User className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" size={14} />
                       <input 
                         value={editingPost.author || ''} 
                         onChange={e => setEditingPost({...editingPost, author: e.target.value})} 
-                        className="form-input !pl-12 !text-zinc-100 !h-14" 
+                        className="form-input !pl-10 !text-zinc-100 !h-12 !px-3" 
                         placeholder="NOME DO AUTOR" 
                       />
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3 pt-2 pb-5 border-b border-zinc-900/50">
-                    <div>
-                      <input type="datetime-local" className="form-input !text-[11px] !h-12" value={editingPost.published_at?.slice(0, 16)} onChange={e => setEditingPost({...editingPost, published_at: e.target.value})} />
+                  <div className="flex items-center gap-2 pt-1 pb-4">
+                    <div className="flex-1">
+                      <input 
+                        type="datetime-local" 
+                        className="form-input !text-[9px] !h-8 !px-2 !font-bold italic !rounded-lg" 
+                        value={editingPost.published_at?.slice(0, 16)} 
+                        onChange={e => setEditingPost({...editingPost, published_at: e.target.value})} 
+                      />
                     </div>
-                    <div className="flex items-center gap-3 bg-zinc-900/50 rounded-2xl px-4 h-12">
-                      <span className="text-[8px] font-black uppercase text-zinc-500">Postar</span>
+                    <div className="flex items-center gap-2 bg-zinc-900 px-2 rounded-lg h-8 border border-zinc-800">
+                      <span className="text-[6px] font-black uppercase text-zinc-500 tracking-tighter">Live</span>
                       <div 
-                        className={cn("w-16 h-8 rounded-full p-1 flex cursor-pointer transition-all duration-500 relative bg-zinc-950 border border-zinc-800", editingPost.is_published ? "border-emerald-500/50" : "border-red-500/50")}
+                        className={cn(
+                          "w-6 h-3 rounded-full p-0.5 flex cursor-pointer transition-all duration-300 relative bg-zinc-950 border border-zinc-800", 
+                          editingPost.is_published ? "border-emerald-500/50" : "border-red-500/30"
+                        )}
                         onClick={() => setEditingPost({...editingPost, is_published: !editingPost.is_published})}
                       >
-                        <div className={cn("w-6 h-6 rounded-full flex items-center justify-center transition-all duration-500 transform", editingPost.is_published ? "translate-x-8 bg-emerald-500" : "translate-x-0 bg-red-500")}>
-                          {editingPost.is_published ? <Check size={10} className="text-black font-bold"/> : <X size={10} className="text-white font-bold"/>}
+                        <div className={cn(
+                          "w-2 h-2 rounded-full flex items-center justify-center transition-all duration-300 transform", 
+                          editingPost.is_published ? "translate-x-3 bg-emerald-500 shadow-[0_0_5px_rgba(16,185,129,0.5)]" : "translate-x-0 bg-red-500"
+                        )}>
+                          {editingPost.is_published ? <Check size={4} className="text-black font-bold"/> : <X size={4} className="text-white font-bold"/>}
                         </div>
                       </div>
                     </div>
                   </div>
 
-                  <div className="space-y-4 pt-4">
-                    <label className="heading-caps block text-[10px]">Grelha de Media</label>
-                    <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-3 pt-2">
+                    <label className="text-[8px] font-black uppercase tracking-[0.3em] text-zinc-600 block px-1">Media_Grid</label>
+                    <div className="grid grid-cols-2 gap-2">
                       {editingPost.content_images?.map((img, idx) => (
-                        <div key={idx} className="relative group rounded-2xl overflow-hidden aspect-[4/3] border border-zinc-800 bg-zinc-900 shadow-lg">
+                        <div key={idx} className="relative group rounded-lg overflow-hidden aspect-square border border-zinc-800 bg-zinc-900 shadow-xl">
                           <ProgressiveImage src={img.thumb || img.url} placeholder={img.placeholder} className="w-full h-full" />
-                          <div className="absolute top-1.5 left-1.5 right-1.5 flex justify-between">
-                            <div className="flex gap-1.5">
-                              <button onClick={() => {
-                                const newImgs = editingPost.content_images!.map((m, i) => ({...m, isFeatured: i === idx}));
-                                setEditingPost({...editingPost, content_images: newImgs, image_url: img.url});
-                              }} className={cn("w-5 h-5 rounded-full flex items-center justify-center transition-all shadow-xl", img.isFeatured ? "bg-primary text-black" : "bg-black/50 text-white")}><Star size={12} fill={img.isFeatured ? "currentColor" : "none"}/></button>
+                          <div className="absolute top-1 left-1 right-1 flex justify-between">
+                            <div className="flex gap-1">
+                              <button 
+                                onClick={() => {
+                                  const newImgs = editingPost.content_images!.map((m, i) => ({...m, isFeatured: i === idx}));
+                                  setEditingPost({...editingPost, content_images: newImgs, image_url: img.url});
+                                }} 
+                                className={cn(
+                                  "w-5 h-5 rounded-full flex items-center justify-center transition-all border", 
+                                  img.isFeatured ? "bg-neon-blue border-white/20 text-white" : "bg-black/60 border-white/10 text-white/40 hover:text-white"
+                                )}
+                              >
+                                <Star size={10} fill={img.isFeatured ? "currentColor" : "none"}/>
+                              </button>
                               
                               {img.isFeatured && (
                                 <button 
                                   onClick={() => setEditingPost({...editingPost, is_hero: !editingPost.is_hero})}
-                                  className={cn("w-5 h-5 rounded-full flex items-center justify-center transition-all shadow-xl", editingPost.is_hero ? "bg-amber-500 text-black border border-amber-400" : "bg-black/50 text-white border border-white/20")}
+                                  className={cn(
+                                    "w-5 h-5 rounded-full flex items-center justify-center transition-all border", 
+                                    editingPost.is_hero ? "bg-neon-purple border-neon-purple/40 text-white shadow-[0_0_10px_rgba(147,51,234,0.5)]" : "bg-black/60 border-white/10 text-white/40 hover:text-white"
+                                  )}
                                   title="Destaque Hero"
                                 >
                                   <Eye size={10} strokeWidth={3} />
@@ -396,13 +418,18 @@ export function BlogManager() {
                               )}
                             </div>
                             
-                            <button onClick={() => setEditingPost({...editingPost, content_images: editingPost.content_images!.filter((_, i) => i !== idx)})} className="w-5 h-5 bg-red-500 text-white rounded-full flex items-center justify-center transition-all shadow-xl"><X size={12}/></button>
+                            <button 
+                              onClick={() => setEditingPost({...editingPost, content_images: editingPost.content_images!.filter((_, i) => i !== idx)})} 
+                              className="w-5 h-5 bg-red-500/80 hover:bg-red-500 text-white rounded-full flex items-center justify-center transition-all border border-white/10"
+                            >
+                              <Trash2 size={10}/>
+                            </button>
                           </div>
                         </div>
                       ))}
                       {(editingPost.content_images?.length || 0) < 4 && (
-                        <label className="border-2 border-dashed border-zinc-800 rounded-2xl aspect-[4/3] flex flex-col items-center justify-center cursor-pointer hover:bg-zinc-900 hover:border-zinc-700 transition-all opacity-40 hover:opacity-100">
-                          <Plus size={20} className="text-zinc-600 mb-1" />
+                        <label className="border border-dashed border-zinc-800 rounded-lg aspect-square flex flex-col items-center justify-center cursor-pointer hover:bg-zinc-900 border-white/5 hover:border-white/10 transition-all group">
+                          <Plus size={16} className="text-zinc-800 group-hover:text-white transition-colors" />
                           <input type="file" className="hidden" accept="image/*" onChange={handleFileUpload} />
                         </label>
                       )}
@@ -411,17 +438,18 @@ export function BlogManager() {
                 </div>
 
                 <div className="col-span-12 lg:col-span-8 flex flex-col min-h-[600px]">
-                  <div className="flex items-center justify-between mb-4">
-                    <label className="heading-caps">Editor de Conteúdo</label>
-                    <div className="flex items-center gap-1 bg-zinc-900 p-1.5 rounded-2xl border border-zinc-800 shadow-xl">
-                      <button onClick={() => handleToolAction('bold')} className="p-2.5 hover:bg-zinc-800 text-zinc-400 hover:text-white rounded-xl transition-all" title="Negrito"><Bold size={16}/></button>
-                      <button onClick={() => handleToolAction('italic')} className="p-2.5 hover:bg-zinc-800 text-zinc-400 hover:text-white rounded-xl transition-all" title="Itálico"><Italic size={16}/></button>
-                      <div className="w-px h-5 bg-zinc-800 mx-2" />
-                      <button onClick={() => handleToolAction('fontSize', 'up')} className="p-2.5 hover:bg-zinc-800 text-zinc-400 hover:text-white rounded-xl transition-all flex items-center gap-0.5" title="Aumentar Texto"><TypeIcon size={16}/><Plus size={8}/></button>
-                      <button onClick={() => handleToolAction('fontSize', 'down')} className="p-2.5 hover:bg-zinc-800 text-zinc-400 hover:text-white rounded-xl transition-all flex items-center gap-0.5" title="Diminuir Texto"><TypeIcon size={16}/><X size={8}/></button>
-                      <div className="w-px h-5 bg-zinc-800 mx-2" />
-                      <button onClick={() => setIsSelectorOpen(true)} className="p-2.5 hover:bg-zinc-800 text-zinc-400 hover:text-white rounded-xl transition-all" title="Inserir Imagem"><ImageIcon size={16}/></button>
-                      <button onClick={() => handleToolAction('truncate')} className="p-2.5 hover:bg-zinc-800 text-zinc-400 hover:text-white rounded-xl transition-all" title="Truncar Artigo"><Scissors size={16}/></button>
+                  <div className="flex items-center justify-between mb-2">
+                    <label className="text-[9px] font-black uppercase tracking-[0.3em] text-zinc-600 px-1">Deep_Content_Editor</label>
+                    <div className="flex items-center gap-1 bg-black/40 p-1 rounded-xl border border-white/5 backdrop-blur-sm">
+                      <button onClick={() => handleToolAction('bold')} className="p-2 hover:bg-white/5 text-zinc-500 hover:text-white rounded-lg transition-all" title="Bold"><Bold size={14}/></button>
+                      <button onClick={() => handleToolAction('italic')} className="p-2 hover:bg-white/5 text-zinc-500 hover:text-white rounded-lg transition-all" title="Italic"><Italic size={14}/></button>
+                      <div className="w-px h-4 bg-white/5 mx-1" />
+                      <button onClick={() => handleToolAction('fontSize', 'up')} className="p-2 hover:bg-white/5 text-zinc-500 hover:text-white rounded-lg transition-all flex items-center gap-0.5" title="Text+"><TypeIcon size={14}/><Plus size={8}/></button>
+                      <button onClick={() => handleToolAction('fontSize', 'down')} className="p-2 hover:bg-white/5 text-zinc-500 hover:text-white rounded-lg transition-all flex items-center gap-0.5" title="Text-"><TypeIcon size={14}/><X size={8}/></button>
+                      <div className="w-px h-4 bg-white/5 mx-1" />
+                      <button onClick={() => setIsSelectorOpen(true)} className="p-2 hover:bg-white/5 text-zinc-500 hover:text-white rounded-lg transition-all" title="Media"><ImageIcon size={14}/></button>
+                      <button onClick={() => handleToolAction('truncate')} className="p-2 hover:bg-white/5 text-zinc-500 hover:text-white rounded-lg transition-all" title="Truncate"><Scissors size={14}/></button>
+                      <button onClick={handlePaste} className="p-2 hover:bg-white/5 text-zinc-500 hover:text-white rounded-lg transition-all" title="Colar Texto Limpo"><Clipboard size={14}/></button>
                     </div>
                   </div>
                   
@@ -429,9 +457,9 @@ export function BlogManager() {
                     key={editingPost.id || 'new'}
                     ref={editorRef}
                     contentEditable
-                    onInput={syncContent}
+                    onBlur={syncContent}
                     onPaste={(e) => { e.preventDefault(); }}
-                    className="flex-1 bg-zinc-900/30 border border-zinc-900 rounded-[40px] p-3 outline-none overflow-y-auto custom-scrollbar prose prose-invert prose-zinc max-w-none text-zinc-200 text-lg leading-relaxed selection:bg-primary/30"
+                    className="flex-1 bg-black/40 border border-white/5 rounded-[32px] p-8 outline-none overflow-y-auto custom-scrollbar prose prose-invert max-w-none text-zinc-400 text-base leading-relaxed selection:bg-neon-blue/20"
                     dangerouslySetInnerHTML={{ __html: processContentForEditor(editingPost.content || '') }}
                     style={{ minHeight: '600px' }}
                   />

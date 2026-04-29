@@ -177,40 +177,41 @@ export function ParticipantsManager() {
 
   if (loading) return <div className="flex justify-center p-20"><Loader2 className="animate-spin text-zinc-500" /></div>;
 
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
       {/* Header Controls */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="relative flex-1 max-w-md form-group">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400" size={18} />
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 pb-6 border-b border-white/5">
+        <div className="relative flex-1 max-w-md group">
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-600 group-focus-within:text-neon-blue transition-colors" size={18} />
           <input 
             type="text"
-            placeholder={t('search') || "Pesquisar..."}
+            placeholder="LISTAR NODES REGISTADOS..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="form-input !pl-12 !pr-4 !py-3 !bg-zinc-50 !border-zinc-100 !rounded-2xl"
+            className="w-full pl-12 pr-4 py-4 bg-black/40 border border-white/10 rounded-2xl text-[10px] font-black uppercase tracking-widest text-white outline-none focus:border-neon-blue transition-all italic placeholder:text-zinc-700"
           />
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3">
           {selectedIds.size > 0 && (
             <motion.button
               initial={{ opacity: 0, x: 20 }}
               animate={{ opacity: 1, x: 0 }}
               onClick={() => handleDeleteBatch(false)}
-              className="px-4 py-3 bg-red-50 text-red-600 rounded-2xl text-[10px] font-black uppercase tracking-widest flex items-center gap-2 hover:bg-red-100 transition-colors"
+              className="px-5 py-4 bg-red-500/10 text-red-500 border border-red-500/20 rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] flex items-center gap-3 hover:bg-red-500/20 transition-all italic"
             >
-              <Trash2 size={14} />
-              {t('delete_selected')} ({selectedIds.size})
+              <Trash2 size={16} />
+              PURGE_SELECTED ({selectedIds.size})
             </motion.button>
           )}
           
           {participants.length > 0 && (
             <button 
               onClick={() => handleDeleteBatch(true)}
-              className="px-4 py-3 text-zinc-400 hover:text-red-600 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-colors"
+              className="px-5 py-4 text-zinc-600 hover:text-red-500 rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] transition-all italic"
             >
-              {t('delete_all')}
+              PURGE_ALL
             </button>
           )}
 
@@ -218,14 +219,14 @@ export function ParticipantsManager() {
             onClick={() => openModal()}
             disabled={atParticipantLimit}
             className={cn(
-              "px-6 py-3 rounded-2xl text-[10px] font-black uppercase tracking-widest flex items-center gap-2 transition-all active:scale-95",
+              "px-8 py-4 rounded-2xl text-[10px] font-black uppercase tracking-[0.3em] flex items-center gap-3 transition-all active:scale-95 italic border",
               atParticipantLimit
-                ? "bg-zinc-100 text-zinc-400 cursor-not-allowed"
-                : "bg-black text-white hover:bg-zinc-800"
+                ? "bg-white/5 text-zinc-700 border-white/5 cursor-not-allowed"
+                : "bg-neon-flow text-white border-white/10 shadow-[0_0_20px_rgba(147,51,234,0.3)] hover:scale-105"
             )}
           >
-            {atParticipantLimit ? <Lock size={16} /> : <Plus size={16} />}
-            {t('dash_new_participant')}
+            {atParticipantLimit ? <Lock size={18} /> : <Plus size={18} />}
+            Novo Node
             {atParticipantLimit && <span className="ml-1 opacity-50">({participants.length}/{limits.maxParticipants})</span>}
           </button>
         </div>
@@ -233,25 +234,34 @@ export function ParticipantsManager() {
 
       {/* Stats & Select All */}
       {filteredParticipants.length > 0 && (
-        <div className="flex items-center justify-between px-4">
-          <div className="flex items-center gap-4">
+        <div className="flex items-center justify-between px-2">
+          <div className="flex items-center gap-6">
             <button 
               onClick={toggleSelectAll}
-              className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-zinc-500 hover:text-black transition-colors"
+              className="flex items-center gap-3 text-[9px] font-black uppercase tracking-[0.3em] text-zinc-600 hover:text-neon-blue transition-colors italic"
             >
-              {selectedIds.size === filteredParticipants.length ? <CheckSquare size={16} /> : <Square size={16} />}
-              {selectedIds.size === filteredParticipants.length ? t('all_selected') : t('select_all')}
+              <div className={cn(
+                "w-4 h-4 rounded border flex items-center justify-center transition-all",
+                selectedIds.size === filteredParticipants.length ? "bg-neon-blue border-neon-blue text-black" : "border-white/20 bg-white/5"
+              )}>
+                {selectedIds.size === filteredParticipants.length && <Check size={12} />}
+              </div>
+              {selectedIds.size === filteredParticipants.length ? "UNSELECT_ALL" : "SELECT_ALL_NODES"}
             </button>
-            <span className="text-[10px] font-black uppercase tracking-widest text-zinc-300">|</span>
-            <span className="text-[10px] font-black uppercase tracking-widest text-zinc-500">
-              {filteredParticipants.length} {t('sidebar_participants')}
+            <div className="w-1.5 h-1.5 rounded-full bg-zinc-800" />
+            <span className="text-[9px] font-black uppercase tracking-[0.3em] text-zinc-600 italic">
+              TOTAL_NODES: <span className="text-white">{filteredParticipants.length}</span>
             </span>
+          </div>
+          <div className="flex items-center gap-2 text-neon-emerald animate-pulse">
+            <div className="w-1 h-1 rounded-full bg-neon-emerald" />
+            <span className="text-[8px] font-black uppercase tracking-[0.4em] italic">Network Secure</span>
           </div>
         </div>
       )}
 
       {/* Participants Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
         {filteredParticipants.map(participant => (
           <motion.div
             layout
@@ -259,65 +269,70 @@ export function ParticipantsManager() {
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
             className={cn(
-              "p-6 bg-white border rounded-[32px] group transition-all relative",
-              selectedIds.has(participant.id) ? "border-black ring-1 ring-black shadow-lg" : "border-zinc-100 hover:border-zinc-300 shadow-sm"
+              "p-8 glass-card border group transition-all relative overflow-hidden flex flex-col",
+              selectedIds.has(participant.id) ? "border-neon-blue bg-neon-blue/5" : "border-white/5 hover:border-white/20"
             )}
           >
-            {/* selection overlay clickable area */}
+             {/* Scanline Effect on hover */}
+            <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+
+            {/* Selection Checkbox */}
             <div 
-              className="absolute top-4 left-4 z-10 cursor-pointer"
+              className="absolute top-6 right-6 z-10 cursor-pointer"
               onClick={() => toggleSelection(participant.id)}
             >
               {selectedIds.has(participant.id) ? (
-                <div className="w-6 h-6 bg-black rounded-lg flex items-center justify-center text-white">
+                <div className="w-6 h-6 bg-neon-blue rounded-lg flex items-center justify-center text-black shadow-[0_0_15px_rgba(59,130,246,0.5)]">
                   <Check size={14} />
                 </div>
               ) : (
-                <div className="w-6 h-6 bg-zinc-50 border border-zinc-200 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity" />
+                <div className="w-6 h-6 bg-white/5 border border-white/10 rounded-lg opacity-0 group-hover:opacity-100 transition-all hover:border-white/40" />
               )}
             </div>
 
             <div className="flex flex-col items-center text-center">
-              <div className="w-20 h-20 bg-zinc-100 rounded-3xl mb-4 overflow-hidden flex items-center justify-center relative">
+              <div className="w-24 h-24 bg-white/10 rounded-3xl mb-6 overflow-hidden flex items-center justify-center relative border border-white/10 shadow-inner group-hover:scale-110 transition-transform duration-500">
                 {participant.photo_url ? (
                   <img src={participant.photo_url} alt={participant.name} className="w-full h-full object-cover" />
                 ) : (
-                  <Users size={32} className="text-zinc-400" />
+                  <Users size={32} className="text-zinc-600" />
                 )}
+                {/* Aura shadow when selected */}
+                {selectedIds.has(participant.id) && <div className="absolute inset-0 bg-neon-blue/20 animate-pulse" />}
               </div>
 
-              <h3 className="font-black text-lg mb-1">{participant.name}</h3>
+              <h3 className="font-black text-lg mb-2 text-white italic tracking-tight">{participant.name}</h3>
               {participant.role && (
-                <p className="text-[10px] font-black uppercase tracking-widest text-zinc-400 mb-4">{participant.role}</p>
+                <p className="text-[9px] font-black uppercase tracking-[0.2em] text-neon-purple italic mb-6 shadow-inner px-3 py-1 bg-white/5 rounded-full border border-white/5">{participant.role}</p>
               )}
 
-              <div className="space-y-2 w-full pt-4 border-t border-zinc-50">
+              <div className="space-y-3 w-full pt-6 border-t border-white/5 mt-auto">
                 {participant.email && (
-                  <div className="flex items-center gap-2 text-xs text-zinc-500 justify-center">
-                    <Mail size={12} className="shrink-0" />
+                  <div className="flex items-center gap-3 text-[10px] text-zinc-500 justify-center font-medium italic group-hover:text-zinc-300 transition-colors">
+                    <Mail size={12} className="shrink-0 text-neon-blue" />
                     <span className="truncate">{participant.email}</span>
                   </div>
                 )}
                 {participant.phone && (
-                  <div className="flex items-center gap-2 text-xs text-zinc-500 justify-center">
-                    <Phone size={12} className="shrink-0" />
+                  <div className="flex items-center gap-3 text-[10px] text-zinc-500 justify-center font-medium italic group-hover:text-zinc-300 transition-colors">
+                    <Phone size={12} className="shrink-0 text-neon-purple" />
                     <span>{participant.phone}</span>
                   </div>
                 )}
               </div>
 
-              <div className="flex items-center gap-2 mt-6 opacity-0 group-hover:opacity-100 transition-opacity">
+              <div className="flex items-center gap-3 mt-8 opacity-0 group-hover:opacity-100 transition-all transform group-hover:translate-y-0 translate-y-4">
                 <button 
                   onClick={() => openModal(participant)}
-                  className="p-2 bg-zinc-100 hover:bg-black hover:text-white rounded-xl transition-all"
+                  className="p-3 bg-white/5 hover:bg-white/10 rounded-xl transition-all border border-white/10 text-zinc-500 hover:text-white"
                 >
-                  <Edit2 size={14} />
+                  <Edit2 size={16} />
                 </button>
                 <button 
                   onClick={() => handleDelete(participant.id)}
-                  className="p-2 bg-zinc-100 hover:bg-red-500 hover:text-white rounded-xl transition-all"
+                  className="p-3 bg-white/5 hover:bg-red-500/10 rounded-xl transition-all border border-white/10 text-zinc-500 hover:text-red-500"
                 >
-                  <Trash2 size={14} />
+                  <Trash2 size={16} />
                 </button>
               </div>
             </div>
@@ -325,9 +340,14 @@ export function ParticipantsManager() {
         ))}
 
         {filteredParticipants.length === 0 && (
-          <div className="col-span-full py-20 bg-zinc-50 rounded-[40px] border-2 border-dashed border-zinc-100 flex flex-col items-center justify-center text-zinc-400">
-            <Users size={48} className="mb-4 opacity-20" />
-            <p className="font-black uppercase tracking-widest text-xs italic">{t('dash_no_participants')}</p>
+          <div className="col-span-full py-32 glass-card border-2 border-dashed border-white/5 flex flex-col items-center justify-center text-zinc-700 bg-white/[0.02]">
+            <div className="w-20 h-20 bg-white/5 rounded-full flex items-center justify-center mb-6">
+               <Users size={40} className="opacity-20" />
+            </div>
+            <p className="font-black uppercase tracking-[0.4em] text-[10px] italic leading-loose text-center">
+              NENHUM NODE DETECTADO NA ÁREA DE SCAN<br/>
+              AGUARDANDO INPUT DE DADOS
+            </p>
           </div>
         )}
       </div>
@@ -335,119 +355,119 @@ export function ParticipantsManager() {
       {/* Modal Form */}
       <AnimatePresence>
         {isModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 lg:p-12 overflow-hidden">
+          <div className="fixed inset-0 z-[1000] flex items-center justify-center p-6 lg:p-12 overflow-hidden">
             <motion.div 
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="absolute inset-0 bg-zinc-950/40 backdrop-blur-sm"
+              className="absolute inset-0 bg-abyss/80 backdrop-blur-2xl"
               onClick={closeModal}
             />
             
             <motion.div
               layoutId="modal"
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
+              initial={{ opacity: 0, scale: 0.95, y: 30 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="relative w-full max-w-xl bg-white rounded-[40px] shadow-2xl overflow-hidden"
+              exit={{ opacity: 0, scale: 0.95, y: 30 }}
+              className="relative w-full max-w-2xl glass-surface border border-white/10 rounded-[48px] shadow-[0_0_100px_rgba(0,0,0,0.6)] overflow-hidden flex flex-col"
             >
-              <div className="p-8 lg:p-10">
-                <div className="flex items-center justify-between mb-10">
-                  <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 bg-zinc-950 rounded-2xl flex items-center justify-center text-[#D1FF00]">
-                      {editingParticipant ? <Edit2 size={24} /> : <Plus size={24} />}
-                    </div>
-                    <div>
-                      <h2 className="text-2xl font-black">{editingParticipant ? t('edit') : t('dash_new_participant')}</h2>
-                      <p className="text-xs font-medium text-zinc-500 uppercase tracking-widest">{t('participant_required')}</p>
-                    </div>
+              <div className="p-12 border-b border-white/5 flex justify-between items-center bg-white/5">
+                <div className="flex items-center gap-6">
+                  <div className="w-16 h-16 bg-black/40 border border-white/10 rounded-3xl flex items-center justify-center text-neon-blue shadow-inner">
+                    {editingParticipant ? <Edit2 size={28} /> : <Plus size={28} />}
                   </div>
-                  <button onClick={closeModal} className="w-10 h-10 bg-zinc-50 border border-zinc-100 rounded-xl flex items-center justify-center text-zinc-400 hover:text-black transition-colors">
-                    <X size={20} />
-                  </button>
+                  <div>
+                    <h2 className="text-3xl font-black uppercase tracking-[0.1em] text-white italic underline decoration-neon-blue decoration-4 underline-offset-4">
+                       {editingParticipant ? 'Rearranjar Node' : 'Expandir Rede'}
+                    </h2>
+                    <p className="text-[10px] font-black text-zinc-500 uppercase tracking-[0.2em] italic mt-3">Sincronização de Identidade iLeve Core</p>
+                  </div>
+                </div>
+                <button onClick={closeModal} className="w-14 h-14 bg-white/5 hover:bg-white/10 border border-white/10 rounded-2xl flex items-center justify-center text-zinc-600 hover:text-white transition-all group">
+                  <X size={24} className="group-hover:rotate-90 transition-transform duration-300" />
+                </button>
+              </div>
+
+              <form onSubmit={handleSave} className="p-12 space-y-10 bg-black/20 overflow-y-auto custom-scrollbar">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+                  <div className="space-y-3">
+                    <label className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-600 ml-1 italic">Nome Identificado*</label>
+                    <input 
+                      required
+                      type="text" 
+                      value={formData.name}
+                      onChange={e => setFormData({...formData, name: e.target.value})}
+                      className="w-full bg-black/40 border border-white/10 rounded-2xl px-6 py-5 text-sm font-black text-white italic outline-none focus:border-neon-blue transition-all"
+                      placeholder="Ex: João Silva"
+                    />
+                  </div>
+                  <div className="space-y-3">
+                    <label className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-600 ml-1 italic">Função no Sistema</label>
+                    <input 
+                      type="text" 
+                      value={formData.role}
+                      onChange={e => setFormData({...formData, role: e.target.value})}
+                      className="w-full bg-black/40 border border-white/10 rounded-2xl px-6 py-5 text-sm font-black text-neon-purple italic outline-none focus:border-neon-purple transition-all"
+                      placeholder="Ex: Designer UX Operacional"
+                    />
+                  </div>
                 </div>
 
-                <form onSubmit={handleSave} className="space-y-6">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div className="form-group">
-                      <label className="form-label !text-zinc-400">{t('participant_name')}*</label>
-                      <input 
-                        required
-                        type="text" 
-                        value={formData.name}
-                        onChange={e => setFormData({...formData, name: e.target.value})}
-                        className="form-input !px-5 !py-4 !bg-zinc-50 !border-zinc-100 !rounded-2xl !text-sm !font-bold"
-                        placeholder="Ex: João Silva"
-                      />
+                <div className="space-y-3">
+                  <label className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-600 ml-1 italic">Avatar Matricial (URL)</label>
+                  <div className="flex gap-6">
+                    <div className="w-20 h-20 bg-black/60 rounded-3xl border-2 border-dashed border-white/5 flex items-center justify-center text-zinc-800 shrink-0 overflow-hidden shadow-inner">
+                      {formData.photo_url ? <img src={formData.photo_url} className="w-full h-full object-cover" /> : <Camera size={28} />}
                     </div>
-                    <div className="form-group">
-                      <label className="form-label !text-zinc-400">{t('participant_role')}</label>
-                      <input 
-                        type="text" 
-                        value={formData.role}
-                        onChange={e => setFormData({...formData, role: e.target.value})}
-                        className="form-input !px-5 !py-4 !bg-zinc-50 !border-zinc-100 !rounded-2xl !text-sm !font-bold"
-                        placeholder="Ex: Designer UX"
-                      />
-                    </div>
+                    <input 
+                      type="url" 
+                      value={formData.photo_url}
+                      onChange={e => setFormData({...formData, photo_url: e.target.value})}
+                      className="flex-1 bg-black/40 border border-white/10 rounded-2xl px-6 py-5 text-[10px] font-mono text-zinc-500 outline-none focus:border-white/20 transition-all italic"
+                      placeholder="https://cloud.storage/path/to/identity_scan.png"
+                    />
                   </div>
+                </div>
 
-                  <div className="form-group">
-                    <label className="form-label !text-zinc-400">{t('participant_photo')} (URL)</label>
-                    <div className="flex gap-4">
-                      <div className="w-14 h-14 bg-zinc-50 rounded-2xl border-2 border-dashed border-zinc-200 flex items-center justify-center text-zinc-300 shrink-0 overflow-hidden">
-                        {formData.photo_url ? <img src={formData.photo_url} className="w-full h-full object-cover" /> : <Camera size={20} />}
-                      </div>
-                      <input 
-                        type="url" 
-                        value={formData.photo_url}
-                        onChange={e => setFormData({...formData, photo_url: e.target.value})}
-                        className="form-input !flex-1 !px-5 !py-4 !bg-zinc-50 !border-zinc-100 !rounded-2xl !text-sm !font-bold"
-                        placeholder="https://..."
-                      />
-                    </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+                  <div className="space-y-3">
+                    <label className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-600 ml-1 italic">Canal de E-mail</label>
+                    <input 
+                      type="email" 
+                      value={formData.email}
+                      onChange={e => setFormData({...formData, email: e.target.value})}
+                      className="w-full bg-black/40 border border-white/10 rounded-2xl px-6 py-5 text-sm font-medium text-zinc-400 italic outline-none focus:border-white/30 transition-all"
+                      placeholder="identidade@ileve.io"
+                    />
                   </div>
+                  <div className="space-y-3">
+                    <label className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-600 ml-1 italic">Linha Operacional</label>
+                    <input 
+                      type="tel" 
+                      value={formData.phone}
+                      onChange={e => setFormData({...formData, phone: e.target.value})}
+                      className="w-full bg-black/40 border border-white/10 rounded-2xl px-6 py-5 text-sm font-medium text-zinc-400 italic outline-none focus:border-white/30 transition-all"
+                      placeholder="+351 912 345 678"
+                    />
+                  </div>
+                </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div className="form-group">
-                      <label className="form-label !text-zinc-400">{t('participant_email')}</label>
-                      <input 
-                        type="email" 
-                        value={formData.email}
-                        onChange={e => setFormData({...formData, email: e.target.value})}
-                        className="form-input !px-5 !py-4 !bg-zinc-50 !border-zinc-100 !rounded-2xl !text-sm !font-bold"
-                        placeholder="exemplo@email.com"
-                      />
-                    </div>
-                    <div className="form-group">
-                      <label className="form-label !text-zinc-400">{t('participant_phone')}</label>
-                      <input 
-                        type="tel" 
-                        value={formData.phone}
-                        onChange={e => setFormData({...formData, phone: e.target.value})}
-                        className="form-input !px-5 !py-4 !bg-zinc-50 !border-zinc-100 !rounded-2xl !text-sm !font-bold"
-                        placeholder="+351 912 345 678"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="pt-6 flex gap-4">
-                    <button 
-                      type="button" 
-                      onClick={closeModal}
-                      className="flex-1 py-4 bg-zinc-100 text-black rounded-2xl text-[10px] font-black uppercase tracking-widest"
-                    >
-                      {t('cancel')}
-                    </button>
-                    <button 
-                      type="submit"
-                      className="flex-1 py-4 bg-black text-white rounded-2xl text-[10px] font-black uppercase tracking-widest shadow-xl shadow-black/20 hover:scale-[1.02] transition-all"
-                    >
-                      {t('save_participant')}
-                    </button>
-                  </div>
-                </form>
-              </div>
+                <div className="pt-10 flex gap-6">
+                  <button 
+                    type="button" 
+                    onClick={closeModal}
+                    className="flex-1 h-18 bg-white/5 text-zinc-500 rounded-2xl font-black uppercase text-[10px] tracking-[0.3em] border border-white/5 hover:text-white hover:bg-white/10 transition-all italic"
+                  >
+                    Abortar Entrada
+                  </button>
+                  <button 
+                    type="submit"
+                    className="flex-1 h-18 bg-neon-flow text-white rounded-2xl font-black uppercase text-[10px] tracking-[0.3em] shadow-[0_0_50px_rgba(147,51,234,0.3)] hover:scale-[1.02] active:scale-95 transition-all italic border border-white/10"
+                  >
+                    Confirmar Persistência
+                  </button>
+                </div>
+              </form>
             </motion.div>
           </div>
         )}
@@ -455,3 +475,4 @@ export function ParticipantsManager() {
     </div>
   );
 }
+

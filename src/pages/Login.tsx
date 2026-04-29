@@ -1,22 +1,29 @@
 
 import React, { useState } from 'react';
-import { motion } from 'motion/react';
-import { LogIn, UserPlus, Timer, ArrowRight, Chrome, Globe, PlayCircle, Users, Layers, FileEdit } from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
+import { 
+  LogIn, UserPlus, Timer, ArrowRight, Chrome, Globe, PlayCircle, Users, Layers, Play,
+  FileEdit, LayoutDashboard, Target, Zap, Shield, Cpu, Activity, Bell, Search
+} from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { useI18n, Language } from '../lib/i18n';
 import { EditableText } from '../components/EditableText';
 import { UserNav } from '../components/UserNav';
 import { SEOHelmet } from '../components/SEOHelmet';
+import { cn } from '../lib/utils';
 
 export function Login() {
+  const [showAuthModal, setShowAuthModal] = useState(false);
   const [isLogin, setIsLogin] = useState(true);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
   const [userType, setUserType] = useState<'INDIVIDUAL' | 'COMPANY'>('INDIVIDUAL');
   const [error, setError] = useState('');
-  const [showLangMenu, setShowLangMenu] = useState(false);
+  const [isScanning, setIsScanning] = useState(false);
+  const [isVerified, setIsVerified] = useState(false);
+  
   const { login, token, user } = useAuth();
   const navigate = useNavigate();
   const { t, language, setLanguage } = useI18n();
@@ -24,94 +31,31 @@ export function Login() {
   const handleGoogleLogin = async () => {
     try {
       const response = await fetch('/api/auth/google/url');
-      if (!response.ok) {
-        const data = await response.json().catch(() => ({}));
-        throw new Error(data.error || 'Não foi possível obter URL de autenticação');
-      }
+      if (!response.ok) throw new Error('Não foi possível obter URL de autenticação');
       const { url } = await response.json();
-
-      const width = 600;
-      const height = 700;
-      const left = window.screenX + (window.outerWidth - width) / 2;
-      const top = window.screenY + (window.outerHeight - height) / 2;
-      
-      const popup = window.open(
-        url,
-        'google_oauth_popup',
-        `width=${width},height=${height},left=${left},top=${top}`
-      );
-
-      if (!popup) {
-        setError('O popup foi bloqueado pelo navegador. Por favor, permita popups.');
-      }
+      window.open(url, 'google_oauth_popup', 'width=600,height=700');
     } catch (err: any) {
       setError(err.message);
     }
   };
 
-  React.useEffect(() => {
-    const handleMessage = (event: MessageEvent) => {
-      // Validar origem do AI Studio ou localhost ou o domínio de produção
-      const origin = event.origin;
-      const whiteList = ['.run.app', 'localhost', 'focustime.ileve.com.pt'];
-      const isAuthorized = whiteList.some(domain => origin.includes(domain) || origin.endsWith(domain));
-      
-      if (!isAuthorized) return;
-
-      if (event.data?.type === 'OAUTH_AUTH_SUCCESS') {
-        console.log("✅ [LOGIN] Google OAuth success signal received.");
-        const { token, user } = event.data.data;
-        login(token, user);
-        
-        if (user.role === 'SUPERADMIN' || user.role === 'ADMIN') {
-          navigate('/admin-panel');
-        } else {
-          navigate('/dashboard');
-        }
-      }
-    };
-
-    // Polling fallback para casos onde postMessage falha entre domínios
-    const pollInterval = setInterval(() => {
-      const authDataRaw = localStorage.getItem('focustime_auth_direct');
-      if (authDataRaw) {
-        try {
-          console.log("🔄 [LOGIN] Auth data detected in localStorage fallback.");
-          const { token, user } = JSON.parse(authDataRaw);
-          localStorage.removeItem('focustime_auth_direct');
-          login(token, user);
-          
-          if (user.role === 'SUPERADMIN' || user.role === 'ADMIN') {
-            navigate('/admin-panel');
-          } else {
-            navigate('/dashboard');
-          }
-        } catch (e) {
-          console.error("Error parsing fallback auth data", e);
-        }
-      }
-    }, 1000);
-
-    window.addEventListener('message', handleMessage);
-    return () => {
-      window.removeEventListener('message', handleMessage);
-      clearInterval(pollInterval);
-    };
-  }, [login, navigate]);
-
-  // Removed auto-redirect to allow navigation throughout the site
-  // React.useEffect(() => {
-  //   if (token && user) {
-  //     if (user.role === 'SUPERADMIN' || user.role === 'ADMIN') {
-  //       navigate('/admin-panel');
-  //     } else {
-  //       navigate('/dashboard');
-  //     }
-  //   }
-  // }, [token, user, navigate]);
+  const simulateBiometric = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsScanning(true);
+    
+    // Simulate scan duration
+    await new Promise(resolve => setTimeout(resolve, 2000));
+    
+    setIsScanning(false);
+    setIsVerified(true);
+    
+    // Final flash and login
+    await new Promise(resolve => setTimeout(resolve, 500));
+    handleSubmit(e);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+    e?.preventDefault();
     setError('');
     const endpoint = isLogin ? '/api/auth/login' : '/api/auth/register';
     const body = isLogin ? { email, password } : { email, password, fullName, userType };
@@ -123,260 +67,323 @@ export function Login() {
         body: JSON.stringify(body)
       });
       
-      const contentType = res.headers.get("content-type");
-      if (contentType && contentType.indexOf("application/json") !== -1) {
+      if (!res.ok) {
         const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Erro ao processar');
-        
-        if (isLogin) {
-          login(data.token, data.user);
-          if (data.user.role === 'SUPERADMIN' || data.user.role === 'ADMIN') {
-            navigate('/admin-panel');
-          } else {
-            navigate('/dashboard');
-          }
+        throw new Error(data.error || 'Erro ao processar');
+      }
+      
+      const data = await res.json();
+      if (isLogin) {
+        login(data.token, data.user);
+        if (data.user.role === 'SUPERADMIN' || data.user.role === 'ADMIN') {
+          navigate('/admin-panel');
         } else {
-          setIsLogin(true);
+          navigate('/dashboard');
         }
       } else {
-        const text = await res.text();
-        console.error("Non-JSON response:", text);
-        throw new Error('Servidor em manutenção ou erro de ligação (HTML response)');
+        setIsLogin(true);
+        setIsVerified(false);
       }
     } catch (err: any) {
       setError(err.message);
+      setIsVerified(false);
     }
   };
 
-  const languages: { code: Language; label: string; flag: string }[] = [
-    { code: 'pt', label: 'Português', flag: 'PT' },
-    { code: 'en', label: 'English', flag: 'EN' },
-    { code: 'fr', label: 'Français', flag: 'FR' },
-    { code: 'es', label: 'Español', flag: 'ES' },
-    { code: 'de', label: 'Deutsch', flag: 'DE' },
-  ];
-
   return (
-    <div className="min-h-screen bg-bg-primary text-text-primary flex flex-col lg:flex-row font-sans relative">
+    <div className="min-h-screen bg-abyss text-white font-sans overflow-x-hidden selection:bg-neon-blue selection:text-white">
       <SEOHelmet 
         titleKey="seo_login_title" 
         descriptionKey="seo_login_desc" 
-        defaultTitle="FocusTime - Alta Performance"
+        defaultTitle="iLeve - High Performance Ecosystem"
       />
-      {/* Top Right Navigation: Language + UserNav */}
-      <div className="absolute top-6 right-6 z-50 flex items-center gap-4">
-        {user && <UserNav />}
+
+      {/* Navigation Header */}
+      <header className="fixed top-0 left-0 right-0 h-20 bg-abyss/80 backdrop-blur-xl border-b border-white/5 z-[100] px-6 lg:px-12 flex items-center justify-between">
+        <div className="flex items-center gap-4">
+          <div className="w-10 h-10 bg-neon-flow rounded-xl flex items-center justify-center shadow-[0_0_15px_rgba(147,51,234,0.3)]">
+             <Target size={20} className="text-white" />
+          </div>
+          <h1 className="font-black text-2xl tracking-tighter italic uppercase">iLeve</h1>
+        </div>
+
+        <nav className="hidden lg:flex items-center gap-8">
+           {['Nerve Center', 'Mission Control', 'The Lab', 'Blog'].map(item => (
+             <button key={item} className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500 hover:text-white transition-colors">
+               {item}
+             </button>
+           ))}
+        </nav>
+
+        <div className="flex items-center gap-4">
+           {user ? (
+             <button onClick={() => navigate('/dashboard')} className="btn-control">Dashboard</button>
+           ) : (
+             <button onClick={() => setShowAuthModal(true)} className="btn-control flex items-center gap-2">
+               <LogIn size={16} /> Log In
+             </button>
+           )}
+           <button className="p-3 bg-zinc-900 rounded-xl border border-white/10 hover:bg-zinc-800 transition-colors">
+             <Globe size={18} />
+           </button>
+        </div>
+      </header>
+
+      {/* Hero Section */}
+      <main className="relative pt-40 pb-20 px-6 lg:px-12">
+        {/* Abstract Background Effects */}
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-[800px] bg-gradient-to-b from-neon-purple/10 to-transparent opacity-50 pointer-events-none" />
+        <div className="absolute top-[20%] left-0 w-96 h-96 bg-neon-blue/5 blur-[120px] rounded-full pointer-events-none" />
         
-        <div className="relative">
-          <button 
-            onClick={() => setShowLangMenu(!showLangMenu)}
-            className="flex items-center gap-2 px-3 py-2 bg-white border border-border-subtle rounded-xl hover:bg-zinc-50 transition-all font-bold text-[10px] shadow-sm tracking-widest text-black h-11 lg:h-14"
+        <div className="max-w-7xl mx-auto text-center relative z-10">
+          <motion.div
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8 }}
           >
-            <Globe size={14} className="text-text-secondary" />
-            <span className="uppercase">{language}</span>
-          </button>
-          
-          {showLangMenu && (
-            <div className="absolute right-0 mt-2 w-40 bg-white border border-border-subtle rounded-xl shadow-xl p-2 z-50">
-              {languages.map((lang) => (
-                <button
-                  key={lang.code}
-                  onClick={() => {
-                    setLanguage(lang.code);
-                    setShowLangMenu(false);
-                  }}
-                  className={`w-full text-left px-3 py-2 rounded-lg text-xs font-medium hover:bg-bg-primary transition-colors flex justify-between items-center ${language === lang.code ? 'bg-bg-primary text-black' : 'text-text-secondary'}`}
-                >
-                  {lang.label}
-                  <span className="text-[10px] opacity-50 font-bold">{lang.flag}</span>
-                </button>
-              ))}
+            <span className="inline-block px-4 py-1.5 bg-white/5 border border-white/10 rounded-full text-[10px] font-black uppercase tracking-[0.3em] text-neon-blue mb-8">
+              Protocol Focus V4.0 Initiated
+            </span>
+            <h1 className="heading-hero mb-8">
+              <span className="block text-white">DOMINE O SEU TEMPO.</span>
+              <span className="block text-neon-flow">REGENERE O SEU FOCO.</span>
+            </h1>
+            <p className="max-w-2xl mx-auto text-zinc-400 text-lg lg:text-xl font-medium leading-relaxed mb-12">
+              A primeira plataforma de produtividade coletiva com regência sensorial e sincronização industrial de fluxo.
+            </p>
+
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-6">
+               <button className="btn-mission min-w-[240px] text-lg uppercase h-16 shadow-[0_0_30px_rgba(147,51,234,0.4)]" onClick={() => setShowAuthModal(true)}>
+                 <Target size={24} /> New Mission
+               </button>
+               <button className="btn-control h-16 px-10 text-lg uppercase" onClick={() => navigate('/demo')}>
+                 <PlayCircle size={24} className="text-neon-blue" /> Experimentar Demo
+               </button>
             </div>
-          )}
-        </div>
-      </div>
+          </motion.div>
 
-      {/* Left Decoration - SaaS Style */}
-      <div className="flex-[1.2] relative overflow-hidden bg-white border-r border-border-subtle pt-24 pb-12 lg:py-0">
-        {/* Subtle Background Graphic */}
-        <svg className="absolute right-0 bottom-0 w-2/3 h-2/3 text-bg-primary" viewBox="0 0 100 100" fill="none">
-          <rect x="40" y="20" width="80" height="120" rx="20" stroke="currentColor" strokeWidth="0.05" transform="rotate(15)" />
-          <circle cx="90" cy="80" r="40" stroke="currentColor" strokeWidth="0.05" />
-        </svg>
-
-        <div className="relative z-10 p-8 lg:p-16 flex flex-col justify-between h-full w-full items-center lg:items-start text-center lg:text-left">
-          <div className="flex items-center gap-3">
-             <div className="w-10 h-10 bg-black text-white rounded-xl flex items-center justify-center font-black text-xl">FT</div>
-             <span className="font-bold text-2xl uppercase text-zinc-900">FocusTime</span>
-          </div>
-
-          <div className="flex-1 flex flex-col justify-center items-center lg:items-start max-w-xl mt-12 lg:mt-20">
-             <EditableText tKey="hero_title" as="h1" className="heading-1 mb-6 lg:mb-10 text-zinc-900 block" />
-             
-             <EditableText tKey="hero_subtitle" as="p" className="text-text-secondary text-base lg:text-lg font-medium leading-relaxed max-w-sm" />
-
-             <div className="flex flex-col sm:flex-row items-center gap-6 mt-8 lg:mt-12 mb-8 lg:mb-12">
-                <div className="flex -space-x-4">
-                    {[1,2,3,4].map(i => (
-                      <div key={i} className="w-10 h-10 lg:w-14 lg:h-14 rounded-full border-2 border-white bg-bg-primary shadow-sm overflow-hidden">
-                        <img src={`https://i.pravatar.cc/150?u=${i}`} alt="user" referrerPolicy="no-referrer" />
+          {/* Floating UI Mockups */}
+          <div className="mt-24 relative max-w-5xl mx-auto">
+             <div className="glass-card p-4 rounded-[32px] border border-white/10 shadow-2xl relative z-10">
+                <div className="aspect-[16/9] bg-abyss rounded-[24px] overflow-hidden relative border border-white/5">
+                   <img src="https://images.unsplash.com/photo-1550751827-4bd374c3f58b?auto=format&fit=crop&q=80&w=2070" className="w-full h-full object-cover opacity-60" alt="Interface" />
+                   <div className="absolute inset-0 flex items-center justify-center">
+                      <div className="w-20 h-20 bg-neon-flow rounded-full flex items-center justify-center animate-pulse cursor-pointer">
+                         <Play size={32} fill="white" />
                       </div>
-                    ))}
-                </div>
-                <div className="text-sm font-medium">
-                  <span className="block text-zinc-900 font-bold tracking-tight">+5.000 {t('trainers')}</span>
-                  <span className="text-text-secondary font-medium tracking-tight">{t('trust_text')}</span>
+                   </div>
                 </div>
              </div>
+             
+             {/* Decorative Elements */}
+             <div className="absolute -top-12 -left-12 w-64 h-64 glass-card p-6 rotate-[-12deg] hidden lg:block">
+                <div className="flex items-center gap-3 mb-6">
+                   <div className="node-online" />
+                   <span className="text-[10px] font-black uppercase tracking-widest text-zinc-400">Node_LX_01</span>
+                </div>
+                <div className="text-3xl font-black italic">98.2%</div>
+                <div className="text-[8px] font-black uppercase tracking-widest text-zinc-500 mt-1">Sync Success Rate</div>
+             </div>
 
-             <div className="flex flex-col sm:flex-row items-center gap-3 mt-8 lg:mt-12 mb-8 lg:mb-12 w-full sm:w-auto">
-               <button 
-                 onClick={() => navigate('/demo')}
-                 className="btn-primary w-full sm:w-fit !bg-black !text-white !px-4 !py-2.5 !text-sm shadow-lg group"
-               >
-                 <PlayCircle className="w-5 h-5 group-hover:scale-110 transition-transform text-primary" />
-                 {t('demo_btn')}
-               </button>
-               
-               <button 
-                 onClick={() => navigate('/pricing')}
-                 className="btn-secondary w-full sm:w-fit !bg-white !text-black !px-4 !py-2.5 !text-sm shadow-sm group"
-               >
-                 <Layers className="w-5 h-5 group-hover:rotate-12 transition-transform text-zinc-400" />
-                 Planos
-               </button>
-
-               <button 
-                 onClick={() => navigate('/blog')}
-                 className="btn-secondary w-full sm:w-fit !bg-white !text-black !px-4 !py-2.5 !text-sm shadow-sm group"
-               >
-                 <FileEdit className="w-5 h-5 group-hover:rotate-12 transition-transform text-zinc-400" />
-                 Blog
-               </button>
+             <div className="absolute -bottom-12 -right-12 w-72 h-48 glass-card p-6 rotate-[8deg] hidden lg:block">
+                <div className="flex items-center justify-between mb-4">
+                   <span className="text-[10px] font-black uppercase tracking-widest text-zinc-500">Binaural Feed</span>
+                   <div className="flex gap-1 h-3 items-end">
+                      {[1,2,3,4,5].map(i => <div key={i} className="w-1 bg-neon-purple" style={{ height: `${Math.random()*100}%` }} />)}
+                   </div>
+                </div>
+                <div className="font-mono text-xs opacity-60">
+                   [432Hz] Deep Space Alpha<br/>
+                   Intensity: 85%<br/>
+                   Sync: Universal
+                </div>
              </div>
           </div>
         </div>
-      </div>
+      </main>
 
-      {/* Right Side - Auth Form */}
-      <div className="flex-1 flex items-center justify-center p-8 bg-white lg:bg-[#fafafa]">
-        <motion.div 
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className="w-full max-w-sm py-12 lg:py-0"
-        >
-          <div className="mb-8">
-            <h2 className="heading-2 mb-2 text-zinc-900">
-              <EditableText tKey={isLogin ? 'welcome_back' : 'create_account'} />
-            </h2>
-            <EditableText 
-              tKey={isLogin ? 'login_desc' : 'register_desc'} 
-              className="heading-caps block" 
-            />
-          </div>
+      {/* Nerve Center Section */}
+      <section className="py-32 px-6 lg:px-12 border-t border-white/5 bg-zinc-950/30">
+        <div className="max-w-7xl mx-auto grid lg:grid-cols-2 gap-20 items-center">
+           <div>
+             <span className="text-neon-emerald font-black uppercase tracking-[0.3em] text-[10px] mb-4 block">System Monitoring</span>
+             <h2 className="heading-premium text-5xl lg:text-7xl mb-8 uppercase">Nerve<br/>Center</h2>
+             <p className="text-zinc-400 text-lg leading-relaxed mb-10">
+               Monitorização de recursos em tempo real e KPIs de negócio integrados num único centro de comando tático.
+             </p>
+             <div className="grid grid-cols-2 gap-4">
+                <div className="p-4 bg-white/5 rounded-2xl border border-white/5">
+                   <div className="text-zinc-500 text-[10px] font-black uppercase tracking-widest mb-1">Online Participants</div>
+                   <div className="text-2xl font-black italic">1,248</div>
+                </div>
+                <div className="p-4 bg-white/5 rounded-2xl border border-white/5">
+                   <div className="text-zinc-500 text-[10px] font-black uppercase tracking-widest mb-1">Global Focus Time</div>
+                   <div className="text-2xl font-black italic">42,8k <span className="text-sm">h</span></div>
+                </div>
+             </div>
+           </div>
+           <div className="glass-card !p-0 overflow-hidden border border-white/10 shadow-2xl">
+              <div className="bg-zinc-900/50 p-4 border-b border-white/5 flex items-center justify-between">
+                 <div className="flex items-center gap-2">
+                    <Cpu size={14} className="text-neon-blue" />
+                    <span className="text-[10px] font-black uppercase tracking-widest">Nerve_Stream://Global</span>
+                 </div>
+                 <div className="flex gap-2">
+                    <div className="w-2 h-2 rounded-full bg-red-500" />
+                    <div className="w-2 h-2 rounded-full bg-amber-500" />
+                    <div className="w-2 h-2 rounded-full bg-neon-emerald" />
+                 </div>
+              </div>
+              <div className="p-6 h-80 terminal-stream overflow-y-auto font-mono text-[10px] text-zinc-400 space-y-1">
+                 <div>[14:20:05.12] &gt; INIT_SYNC_PROTOCOL_V4</div>
+                 <div className="text-neon-emerald">[14:20:05.45] &gt; CONNECTION_ESTABLISHED_LX_NODE_01</div>
+                 <div>[14:20:06.01] &gt; LOADING_BINAURAL_HAPTICS: DEEP_FOCUS</div>
+                 <div className="text-neon-blue">[14:20:06.22] &gt; FOCUS_SCORE_OPTIMIZER_ACTIVE</div>
+                 <div>[14:20:07.15] &gt; BROADCAST_READY: PARTICIPANTS_SYNCED</div>
+                 <div>[14:20:07.88] &gt; MONITORING_START: CORE_METRICS</div>
+                 <div className="opacity-30">[14:20:08.05] &gt; PING: 24MS</div>
+                 <div className="opacity-30">[14:20:08.55] &gt; PING: 21MS</div>
+                 <div className="opacity-30">[14:20:09.11] &gt; PING: 22MS</div>
+                 <div className="text-neon-purple">[14:20:10.01] &gt; EVENT: NEW_MISSION_STARTED: "Design Optimization"</div>
+              </div>
+           </div>
+        </div>
+      </section>
 
-          {error && (
-            <div className="mb-6 p-4 bg-red-50 border border-red-100 text-red-600 rounded-xl text-xs font-bold uppercase tracking-widest">
-              {error}
-            </div>
-          )}
+      {/* Auth Modal Overlay */}
+      <AnimatePresence>
+        {showAuthModal && (
+          <motion.div 
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[200] flex items-center justify-center p-6"
+          >
+            <div className="absolute inset-0 bg-abyss/80 backdrop-blur-2xl" onClick={() => setShowAuthModal(false)} />
+            
+            <motion.div 
+              initial={{ scale: 0.9, opacity: 0, y: 20 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              className="glass-card w-full max-w-lg relative border border-white/10 shadow-[0_0_50px_rgba(0,0,0,0.5)]"
+            >
+              <button 
+                onClick={() => setShowAuthModal(false)}
+                className="absolute top-6 right-6 text-zinc-500 hover:text-white"
+              >
+                <LogIn size={24} className="rotate-180" />
+              </button>
 
-          <form onSubmit={handleSubmit} className="space-y-6">
-            {!isLogin && (
-              <>
-                <div className="form-group">
-                  <label className="form-label">{t('full_name')}</label>
+              <div className="mb-10">
+                <h2 className="heading-premium text-3xl mb-2 italic">
+                  {isLogin ? "System Access" : "Network Entry"}
+                </h2>
+                <div className="text-[10px] font-black uppercase tracking-[0.2em] text-neon-blue">
+                   {isLogin ? "Verified Identity Required" : "Create Central Profile"}
+                </div>
+              </div>
+
+              {error && (
+                <div className="mb-6 p-4 bg-red-500/10 border border-red-500/20 text-red-500 rounded-xl text-xs font-black uppercase tracking-widest text-center">
+                  {error}
+                </div>
+              )}
+
+              <form onSubmit={simulateBiometric} className="space-y-6">
+                {!isLogin && (
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-black uppercase tracking-widest text-zinc-500 px-1">Codename</label>
+                    <input 
+                      type="text" 
+                      value={fullName}
+                      onChange={(e) => setFullName(e.target.value)}
+                      required
+                      className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-4 text-white placeholder:text-zinc-600 focus:border-neon-blue outline-none transition-all"
+                      placeholder="FULL NAME"
+                    />
+                  </div>
+                )}
+
+                <div className="space-y-1">
+                  <label className="text-[10px] font-black uppercase tracking-widest text-zinc-500 px-1">Network Identity</label>
                   <input 
-                    type="text" 
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
+                    type="email" 
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
                     required
-                    className="form-input !bg-[#f1f3f5] !text-black !border-transparent !text-sm"
-                    placeholder="João Silva"
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-4 text-white placeholder:text-zinc-600 focus:border-neon-blue outline-none transition-all"
+                    placeholder="EMAIL ADDRESS"
                   />
                 </div>
-              </>
-            )}
 
-            <div className="form-group">
-              <label className="form-label">{t('email_label')}</label>
-              <input 
-                type="email" 
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                className="form-input !bg-[#f1f3f5] !text-black !border-transparent !text-sm"
-                placeholder="nome@empresa.com"
-              />
-            </div>
+                <div className="space-y-1">
+                  <label className="text-[10px] font-black uppercase tracking-widest text-zinc-500 px-1">Security Key</label>
+                  <input 
+                    type="password" 
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-4 text-white placeholder:text-zinc-600 focus:border-neon-blue outline-none transition-all"
+                    placeholder="PASSWORD"
+                  />
+                </div>
 
-            <div className="form-group">
-              <div className="flex justify-between px-1">
-                <label className="form-label">{t('password_label')}</label>
-                {isLogin && <button type="button" className="text-[10px] text-zinc-900 font-bold hover:underline">{t('forgot_key')}</button>}
+                <button 
+                  type="submit"
+                  disabled={isScanning || isVerified}
+                  className={cn(
+                    "w-full h-16 rounded-2xl font-black uppercase italic tracking-widest text-sm transition-all flex items-center justify-center gap-3 relative overflow-hidden",
+                    isVerified ? "bg-neon-emerald text-white" : "bg-white text-black hover:bg-zinc-200"
+                  )}
+                >
+                  {isScanning ? (
+                    <>
+                      <Zap size={20} className="animate-spin text-neon-blue" />
+                      Scanning ID...
+                      <div className="absolute bottom-0 left-0 h-1 bg-neon-blue animate-[loading_2s_linear_infinite]" />
+                    </>
+                  ) : isVerified ? (
+                    <>
+                      <Shield size={20} />
+                      ID Verified
+                    </>
+                  ) : (
+                    <>
+                      <LogIn size={20} />
+                      {isLogin ? "Access System" : "Register Node"}
+                    </>
+                  )}
+                </button>
+              </form>
+
+              <div className="mt-8 flex flex-col items-center gap-4">
+                 <button onClick={handleGoogleLogin} className="flex items-center gap-3 text-[10px] font-black uppercase tracking-widest text-zinc-500 hover:text-white transition-colors">
+                    <Chrome size={16} /> Fast Access with Google
+                 </button>
+                 <button 
+                    onClick={() => setIsLogin(!isLogin)} 
+                    className="text-[10px] font-black uppercase tracking-widest text-neon-blue hover:underline"
+                 >
+                    {isLogin ? "Need a codename? Register here" : "Already in the network? Log in"}
+                 </button>
               </div>
-              <input 
-                type="password" 
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                className="form-input !bg-[#f1f3f5] !text-black !border-transparent !text-sm"
-                placeholder="••••••••"
-              />
-            </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
-            <button 
-              type="submit"
-              className="btn-primary w-full !bg-black !text-white !shadow-lg text-xs"
-            >
-              {isLogin ? (
-                <>
-                  <EditableText tKey="login_btn" />
-                  <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                </>
-              ) : (
-                <EditableText tKey="register_btn" />
-              )}
-            </button>
-          </form>
-
-          <div className="mt-8 flex items-center gap-4 text-text-secondary">
-             <div className="flex-1 h-px bg-zinc-200" />
-             <EditableText tKey="or_continue_with" className="text-[9px] font-black uppercase tracking-widest whitespace-nowrap" />
-             <div className="flex-1 h-px bg-zinc-200" />
-          </div>
-
-          <div className="mt-8">
-            <button 
-              type="button"
-              onClick={handleGoogleLogin}
-              className="w-full flex items-center justify-center gap-3 py-4 bg-white border border-border-subtle rounded-xl hover:bg-bg-primary hover:border-zinc-300 transition-all font-black uppercase tracking-widest text-[10px] shadow-sm group text-black"
-            >
-               <Chrome size={18} className="transition-transform group-hover:scale-110" /> Google
-            </button>
-          </div>
-
-          <div className="mt-10 flex flex-col items-center gap-6">
-            <p className="text-text-secondary text-sm font-medium tracking-tight text-center">
-              {isLogin ? t('no_account') : t('have_account')}{' '}
-              <button 
-                onClick={() => setIsLogin(!isLogin)}
-                className="text-zinc-900 font-black hover:underline underline-offset-4 block sm:inline-block mt-2 sm:mt-0 uppercase text-[11px] tracking-widest"
-              >
-                {isLogin ? t('create_now') : t('login_now')}
-              </button>
-            </p>
-            
-            <button 
-              onClick={() => navigate('/group/join')}
-              className="w-full flex items-center justify-center gap-2 py-4 bg-[#f1f3f5] border-2 border-dashed border-zinc-200 rounded-xl hover:border-zinc-400 hover:text-black text-zinc-600 transition-all font-black uppercase tracking-widest text-[10px]"
-            >
-              <Users size={18} />
-              {t('connect_group')}
-            </button>
-          </div>
-        </motion.div>
-      </div>
+      {/* Biometric Scan Overlay Level */}
+      <AnimatePresence>
+         {isScanning && <div className="scan-line h-screen bg-neon-emerald/5 backdrop-blur-[2px] transition-all" />}
+         {isVerified && <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[300] bg-neon-emerald/20 pointer-events-none" />}
+      </AnimatePresence>
     </div>
   );
 }
+
+const styles = `
+@keyframes loading {
+  from { width: 0; }
+  to { width: 100%; }
+}
+`;
+

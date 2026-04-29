@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect, useRef } from 'react';
-import { Play, Pause, Square, SkipForward } from 'lucide-react';
+import { Play, Pause, Square, SkipForward, Clock, Zap } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../lib/utils';
 
@@ -38,7 +38,7 @@ export function Timer({ id, name, duration, currentTime: initialTime, status: in
               onUpdate?.({ id, currentTime: 0, status: 'STOPPED' });
               
               if ('navigator' in window && navigator.vibrate) {
-                navigator.vibrate([200, 100, 200]);
+                navigator.vibrate([100, 50, 100, 50, 200]);
               }
               return 0;
             }
@@ -91,22 +91,31 @@ export function Timer({ id, name, duration, currentTime: initialTime, status: in
     onUpdate?.({ id, currentTime: duration, status: 'STOPPED' });
   };
 
+  // Critical State Feedback
+  const isLastTenSeconds = status === 'RUNNING' && timeLeft <= 10 && timeLeft > 0;
+  const isFinished = timeLeft === 0 && status === 'STOPPED';
+
   if (readOnly) {
      return (
-        <div className="bg-bg-secondary rounded-xl p-4 border border-border-subtle shadow-sm flex items-center gap-4 min-w-[200px]">
+        <div className="glass-card !p-4 !rounded-2xl border border-white/5 flex items-center gap-5 min-w-[240px] group transition-all hover:border-white/20">
           <div className="relative">
-            <div className="w-10 h-10 rounded-full bg-bg-primary flex items-center justify-center overflow-hidden text-sm font-bold text-text-primary uppercase border border-border-subtle">
+            <div className="w-14 h-14 rounded-2xl bg-black/40 flex items-center justify-center overflow-hidden border border-white/10 group-hover:scale-105 transition-transform">
               {photoUrl ? (
                 <img src={photoUrl} alt={name} className="w-full h-full object-cover" />
               ) : (
-                name.charAt(0)
+                <span className="text-xl font-black text-white italic">{name.charAt(0)}</span>
               )}
             </div>
-            {status === 'RUNNING' && <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-emerald-500 border-2 border-white rounded-full"></div>}
+            {status === 'RUNNING' && (
+              <div className="absolute -bottom-1 -right-1 w-4 h-4 bg-neon-emerald border-2 border-abyss rounded-full shadow-[0_0_10px_rgba(16,185,129,0.5)] animate-pulse"></div>
+            )}
           </div>
-          <div>
-            <p className="text-[11px] font-bold text-text-secondary uppercase">{name}</p>
-            <p className={cn("text-xl font-mono tracking-tight tabular-nums", status === 'STOPPED' && "text-text-secondary")}>
+          <div className="flex flex-col">
+            <p className="text-[10px] font-black text-zinc-600 uppercase tracking-[0.2em] italic mb-1 group-hover:text-zinc-400 transition-colors line-clamp-1">{name}</p>
+            <p className={cn(
+              "text-2xl font-mono font-black tracking-tighter italic tabular-nums leading-none",
+              status === 'STOPPED' ? "text-zinc-700" : "text-white"
+            )}>
               {formatTime(timeLeft)}
             </p>
           </div>
@@ -114,70 +123,97 @@ export function Timer({ id, name, duration, currentTime: initialTime, status: in
      );
   }
 
-  const isFinished = timeLeft === 0;
-
   return (
     <div className={cn(
-      "flex flex-col items-center justify-center transition-all duration-300 relative",
-      isLarge ? "bg-transparent text-text-primary" : "bg-bg-secondary border border-border-subtle rounded-3xl p-6 shadow-sm w-48 h-48",
-      isFinished && status === 'STOPPED' && isLarge && "animate-pulse"
+      "flex flex-col items-center justify-center transition-all duration-700 relative",
+      isLarge ? "w-full max-w-4xl mx-auto" : "glass-card w-64 h-64 border border-white/5 p-8",
+      isLastTenSeconds && "scale-[1.02]"
     )}>
-      {isFinished && isLarge && (
-        <motion.div 
-          initial={{ opacity: 0, scale: 0.8 }}
-          animate={{ opacity: [0.1, 0.3, 0.1], scale: [1, 1.2, 1] }}
-          transition={{ repeat: Infinity, duration: 2 }}
-          className="absolute inset-0 bg-red-500 rounded-full blur-[60px] -z-10"
-        />
-      )}
+      {/* Background Pulse for Last 10 Seconds */}
+      <AnimatePresence>
+        {isLastTenSeconds && (
+          <motion.div 
+            initial={{ opacity: 0 }}
+            animate={{ opacity: [0.1, 0.3, 0.1] }}
+            exit={{ opacity: 0 }}
+            transition={{ repeat: Infinity, duration: 1 }}
+            className="absolute inset-0 bg-red-500/10 blur-[100px] z-[-1]"
+          />
+        )}
+      </AnimatePresence>
 
-      {isFinished && isLarge && (
-        <motion.div 
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="bg-black text-[#D1FF00] px-4 py-2 rounded-full text-[10px] font-black uppercase tracking-widest mb-4 animate-bounce"
-        >
-          Cria o teu cronómetro na iLeve
-        </motion.div>
-      )}
-      <span className={cn(
-        "font-bold uppercase tracking-[0.2em] mb-4 text-[11px]",
-        isLarge ? "text-text-secondary" : "text-text-secondary"
-      )}>
-        {isLarge ? "My Active Timer" : name}
-      </span>
-      
-      <div className={cn(
-        "font-bold tracking-tight leading-none mb-10 tabular-nums flex items-baseline",
-        isLarge ? "text-[140px]" : "text-4xl"
-      )}>
-        {formatTime(timeLeft).split(':')[0]}
-        <span className={cn("opacity-20 mx-1", isLarge ? "text-[100px]" : "text-3xl")}>:</span>
-        {formatTime(timeLeft).split(':')[1]}
+      <div className="relative z-10 flex flex-col items-center">
+        <span className={cn(
+          "font-black uppercase tracking-[0.4em] mb-8 text-[11px] italic",
+          isLarge ? "text-zinc-600 underline decoration-neon-blue/30 underline-offset-8" : "text-zinc-500"
+        )}>
+          {isLarge ? "MATRIX_OPERATION_ACTIVE" : name}
+        </span>
+        
+        <div className={cn(
+          "font-mono font-black tracking-tighter leading-none mb-12 flex items-baseline italic group select-none",
+          isLarge ? "text-[160px] text-white" : "text-5xl text-white",
+          status === 'PAUSED' && "blur-sm transition-all duration-500 grayscale opacity-40",
+          isLastTenSeconds && "text-red-500 drop-shadow-[0_0_20px_rgba(239,68,68,0.4)]"
+        )}>
+          {formatTime(timeLeft).split(':')[0]}
+          <motion.span 
+            animate={status === 'RUNNING' ? { opacity: [1, 0.2, 1] } : {}}
+            transition={{ repeat: Infinity, duration: 2 }}
+            className={cn("mx-2", isLarge ? "text-[120px] opacity-20" : "text-4xl opacity-20")}
+          >
+            :
+          </motion.span>
+          {formatTime(timeLeft).split(':')[1]}
+        </div>
+
+        <div className="flex items-center gap-12">
+          <button 
+            onClick={handleStop}
+            className="w-14 h-14 flex items-center justify-center rounded-2xl border border-white/5 bg-white/5 text-zinc-600 hover:text-red-500 hover:bg-red-500/10 hover:border-red-500/20 transition-all active:scale-90"
+          >
+            <Square className="w-6 h-6 fill-current" />
+          </button>
+          
+          <button 
+            onClick={handleToggle}
+            className={cn(
+              "flex items-center justify-center rounded-3xl bg-white text-black transition-all shadow-[0_0_60px_rgba(255,255,255,0.1)] active:scale-95 group relative",
+              isLarge ? "w-24 h-24" : "w-20 h-20"
+            )}
+          >
+            {status === 'RUNNING' ? (
+              <Pause size={isLarge ? 32 : 28} fill="black" />
+            ) : (
+              <Play size={isLarge ? 40 : 32} fill="black" className={cn(isLarge ? "ml-2" : "ml-1.5")} />
+            )}
+            
+            {/* Glow ring */}
+            <div className="absolute inset-0 rounded-3xl ring-2 ring-white/20 scale-110 group-hover:scale-125 transition-transform duration-500" />
+          </button>
+          
+          <button 
+            className="w-14 h-14 flex items-center justify-center rounded-2xl border border-white/5 bg-white/5 text-zinc-600 hover:text-white hover:bg-white/10 transition-all active:scale-90"
+          >
+            <SkipForward className="w-6 h-6" />
+          </button>
+        </div>
       </div>
 
-      <div className="flex items-center gap-8">
-        <button 
-          onClick={handleStop}
-          className="w-12 h-12 flex items-center justify-center rounded-full border border-border-subtle hover:bg-red-50 text-red-500 transition-all active:scale-90"
-        >
-          <Square className="w-5 h-5 fill-current" />
-        </button>
-        <button 
-          onClick={handleToggle}
-          className={cn(
-            "flex items-center justify-center rounded-full bg-black text-white hover:scale-105 transition-all shadow-xl shadow-black/10 active:scale-95",
-            isLarge ? "w-20 h-20" : "w-16 h-16"
-          )}
-        >
-          {status === 'RUNNING' ? <Pause className={isLarge ? "w-8 h-8" : "w-6 h-6"} /> : <Play className={cn(isLarge ? "w-10 h-10 ml-1.5" : "w-7 h-7 ml-1", "fill-current")} />}
-        </button>
-        <button 
-          className="w-12 h-12 flex items-center justify-center rounded-full border border-border-subtle hover:bg-zinc-50 text-text-secondary transition-all active:scale-90"
-        >
-          <SkipForward className="w-5 h-5" />
-        </button>
-      </div>
+      {/* Decorative Technical UI elements */}
+      {isLarge && (
+        <div className="absolute bottom-[-100px] flex items-center gap-12 text-[10px] font-black uppercase tracking-[0.5em] text-zinc-800 italic">
+          <div className="flex items-center gap-4">
+             <Zap size={14} className="text-neon-emerald" />
+             <span>SLA_STABLE</span>
+          </div>
+          <div className="w-px h-4 bg-zinc-800" />
+          <div className="flex items-center gap-4">
+             <Clock size={14} className="text-neon-blue" />
+             <span>SYNC_REALTIME</span>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

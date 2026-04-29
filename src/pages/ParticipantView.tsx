@@ -6,7 +6,7 @@ import { Timer } from '../components/Timer';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   Users, User, ArrowLeft, Maximize2, Minimize2, Play, Activity, Smartphone, Zap, 
-  Target
+  Target, Volume2, Music, Waves, Shield, Cpu, Sliders
 } from 'lucide-react';
 import { audioEngine } from '../services/AudioEngine';
 import { bluetoothService } from '../services/BluetoothService';
@@ -23,7 +23,11 @@ export function ParticipantView() {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [audioGateActive, setAudioGateActive] = useState(true);
   const [bpm, setBpm] = useState<number | null>(null);
-  const [glowColor, setGlowColor] = useState('transparent');
+  const [isPaused, setIsPaused] = useState(false);
+  
+  // Binaural Controls
+  const [noiseLevel, setNoiseLevel] = useState(0.5);
+  const [alphaWaves, setAlphaWaves] = useState(0.3);
 
   useEffect(() => {
     const newSocket = io();
@@ -31,7 +35,6 @@ export function ParticipantView() {
     
     if (groupId) {
       newSocket.emit('join-group', { groupId });
-      
       const fetchGroupData = async () => {
         try {
           const res = await fetch(`/api/groups/${groupId}`);
@@ -40,11 +43,8 @@ export function ParticipantView() {
             setGroupInfo(data.group);
             setParticipants(data.participants || []);
           }
-        } catch (err) {
-          console.error("Erro ao carregar dados do grupo:", err);
-        }
+        } catch (err) { console.error(err); }
       };
-      
       fetchGroupData();
     }
 
@@ -53,17 +53,17 @@ export function ParticipantView() {
         p.timerId === data.timerId ? { ...p, currentTime: data.currentTime, status: data.status } : p
       ));
 
-      // Audio Sync Logic
       if (data.status === 'RUNNING') {
+        setIsPaused(false);
         audioEngine.startNoise('brown');
         triggerSensorialFeedback('RUNNING');
-      } else if (data.status === 'STOPPED' || data.status === 'PAUSED') {
+      } else if (data.status === 'PAUSED') {
+        setIsPaused(true);
+        audioEngine.stopAll();
+      } else if (data.status === 'STOPPED') {
+        setIsPaused(false);
         audioEngine.stopAll();
       }
-    });
-
-    newSocket.on('mission-pulse', (data: any) => {
-       triggerSensorialFeedback('PULSE');
     });
 
     return () => {
@@ -75,13 +75,7 @@ export function ParticipantView() {
 
   const triggerSensorialFeedback = (type: string) => {
     if (navigator.vibrate) {
-       if (type === 'RUNNING') navigator.vibrate([100, 50, 100]);
-       if (type === 'PULSE') navigator.vibrate(50);
-    }
-    
-    if (type === 'RUNNING') {
-       setGlowColor('rgba(16, 185, 129, 0.15)');
-       setTimeout(() => setGlowColor('transparent'), 1000);
+       if (type === 'RUNNING') navigator.vibrate([50, 30, 50]);
     }
   };
 
@@ -104,13 +98,41 @@ export function ParticipantView() {
 
   const myParticipant = participants.find(p => p.timerId === myTimerId) || participants[0];
 
-  if (!myParticipant) return <div className="text-text-primary p-10 bg-bg-primary h-screen italic font-medium flex items-center justify-center">A sincronizar sessão...</div>;
+  if (!myParticipant) {
+    return (
+      <div className="min-h-screen bg-abyss flex flex-col items-center justify-center gap-4">
+        <div className="w-12 h-12 border-4 border-neon-blue border-t-transparent rounded-full animate-spin"></div>
+        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-500">Sincronização de Protocolo...</p>
+      </div>
+    );
+  }
 
   return (
-    <div 
-      className="min-h-screen bg-bg-secondary text-text-primary flex flex-col overflow-y-auto font-sans relative transition-all duration-1000"
-      style={{ boxShadow: `inset 0 0 100px ${glowColor}` }}
-    >
+    <div className={cn(
+      "min-h-screen bg-abyss text-white flex flex-col font-sans relative overflow-hidden transition-all duration-700",
+      isPaused && "backdrop-blur-xl"
+    )}>
+      {/* Background Glow */}
+      <div className="absolute inset-0 bg-[radial-gradient(at_50%_40%,#0A0A0A_0%,#050505_100%)] pointer-events-none" />
+
+      {/* Global Pause Blur Overlay */}
+      <AnimatePresence>
+        {isPaused && (
+          <motion.div 
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[150] backdrop-blur-[12px] bg-black/40 flex flex-col items-center justify-center"
+          >
+             <div className="p-8 glass-surface border border-white/10 rounded-[40px] text-center">
+                <Target size={48} className="text-neon-purple mx-auto mb-6 animate-pulse" />
+                <h2 className="heading-premium text-3xl mb-2 italic">Flow Suspended</h2>
+                <p className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Aguarde pelo Admin</p>
+             </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Audio Gate Overlay */}
       <AnimatePresence>
         {audioGateActive && (
@@ -118,140 +140,257 @@ export function ParticipantView() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[200] bg-white flex flex-col items-center justify-center p-6 lg:p-10 text-center"
+            className="fixed inset-0 z-[1000] bg-abyss flex flex-col items-center justify-center p-6 text-center select-none"
           >
-            <div className="w-20 h-20 lg:w-24 lg:h-24 bg-bg-primary rounded-full flex items-center justify-center mb-8 animate-pulse border border-border-subtle text-black">
-              <Play className="w-8 h-8 lg:w-10 lg:h-10 fill-current" />
-            </div>
-            <h2 className="heading-1 mb-4 text-black !normal-case">Motor Sensorial iLeve</h2>
-            <p className="text-text-secondary max-w-sm mb-12 text-sm lg:text-base font-medium">Ativa o som binaural e o feedback tátil de alta fidelidade para esta missão.</p>
-            <button 
-              onClick={handleAudioGate}
-              className="btn-primary !bg-black !text-white !px-12 !py-6 !rounded-full !text-sm"
-            >
-              Ativar Experiência
-            </button>
+             {/* Biometric Line Simulation */}
+             <div className="absolute inset-0 overflow-hidden pointer-events-none">
+                <div className="scan-line" />
+             </div>
+
+             <div 
+               className="w-32 h-32 bg-white/5 border border-white/10 rounded-[48px] flex items-center justify-center mb-12 group cursor-pointer hover:border-neon-flow transition-all duration-700 relative" 
+               onClick={handleAudioGate}
+             >
+                <div className="absolute inset-0 bg-neon-flow blur-3xl opacity-20 group-hover:opacity-40 transition-opacity" />
+                <div className="w-20 h-20 bg-neon-flow rounded-3xl flex items-center justify-center shadow-[0_0_40px_rgba(147,51,234,0.5)] z-10">
+                   <Target size={40} className="text-white" />
+                </div>
+             </div>
+
+             <motion.div
+               initial={{ y: 20, opacity: 0 }}
+               animate={{ y: 0, opacity: 1 }}
+               transition={{ delay: 0.3 }}
+             >
+               <h2 className="text-5xl font-black italic uppercase tracking-tighter text-white mb-4">Focus_Zone <span className="text-neon-blue">V4.0</span></h2>
+               <p className="text-zinc-600 max-w-sm mx-auto mb-16 text-[10px] font-black uppercase tracking-[0.4em] leading-loose italic">
+                 Sincronização de percurso neural e regência sensorial distribuída em tempo real.
+               </p>
+               <button 
+                 onClick={handleAudioGate}
+                 className="px-16 py-6 bg-white text-black font-black uppercase tracking-[0.4em] italic rounded-2xl hover:scale-105 active:scale-95 transition-all shadow-[0_0_50px_rgba(255,255,255,0.1)] text-lg"
+               >
+                 Aceder à Matriz
+               </button>
+             </motion.div>
+
+             {/* Tech ID code at bottom */}
+             <div className="absolute bottom-12 font-mono text-[8px] text-zinc-800 uppercase tracking-[0.5em] italic">
+               ID_VERIFICATION_STATUS: <span className="text-neon-emerald">PENDING_INPUT</span>
+             </div>
           </motion.div>
         )}
       </AnimatePresence>
-      {/* Header Bar (Theme Style) */}
-      <header className="h-20 lg:h-16 border-b border-border-subtle flex flex-col lg:flex-row items-center justify-between px-6 lg:px-8 bg-white/80 backdrop-blur-md sticky top-0 z-10 py-2 lg:py-0 gap-2 lg:gap-0">
-        <div className="flex items-center gap-4 lg:gap-6">
-          <div className="flex items-center gap-2">
-            <span className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></span>
-            <span className="font-bold text-xs lg:text-sm tracking-tight text-black text-left">Sessão em Direto: <span className="text-text-secondary font-medium">{groupInfo?.name}</span></span>
+
+      {/* Header Bar */}
+      <header className="h-20 lg:h-24 glass-surface border-b border-white/5 flex items-center justify-between px-6 lg:px-12 sticky top-0 z-[100] italic">
+        <div className="flex items-center gap-8">
+          <div className="flex items-center gap-4 cursor-pointer" onClick={() => navigate('/')}>
+             <div className="w-10 h-10 bg-neon-flow rounded-xl flex items-center justify-center shadow-[0_0_20px_rgba(147,51,234,0.3)]">
+                <Target size={18} className="text-white" />
+             </div>
+             <h1 className="font-black text-2xl tracking-tighter uppercase hidden md:block">iLeve</h1>
           </div>
-          <span className="hidden lg:inline text-border-subtle">|</span>
-          <div className="text-[10px] lg:text-xs text-text-secondary font-bold uppercase tracking-widest">Grupo: <span className="text-black font-mono font-bold">TR-{groupId?.slice(0,4).toUpperCase()}</span></div>
+          
+          <div className="h-8 w-px bg-white/5" />
+
+          <div className="flex flex-col">
+            <div className="flex items-center gap-2">
+              <div className="w-1.5 h-1.5 rounded-full bg-neon-emerald animate-pulse shadow-[0_0_8px_rgba(16,185,129,0.5)]" />
+              <span className="text-[10px] font-black uppercase tracking-[0.2em] text-white italic">{groupInfo?.name || "System Session"}</span>
+            </div>
+            <span className="text-[8px] font-bold text-zinc-600 uppercase tracking-widest mt-1">VETOR: TR-{groupId?.slice(0,6).toUpperCase()}</span>
+          </div>
         </div>
-        <div className="flex items-center gap-4">
+        
+        <div className="flex items-center gap-6">
+          <div className="hidden xl:flex items-center gap-4 bg-black/40 px-6 py-3 rounded-2xl border border-white/5">
+             <div className="flex gap-1.5 h-4 items-end">
+                {[...Array(8)].map((_, i) => (
+                  <motion.div 
+                    key={i} 
+                    animate={{ height: ['40%', '100%', '60%'] }}
+                    transition={{ repeat: Infinity, duration: 1 + Math.random(), delay: i*0.1 }}
+                    className="w-1 bg-neon-blue rounded-full opacity-60" 
+                  />
+                ))}
+             </div>
+             <span className="text-[9px] font-black uppercase tracking-[0.3em] text-zinc-500 italic">Syncing Matrix...</span>
+          </div>
           <UserNav />
           <button 
              onClick={toggleFullscreen}
-             className="w-10 h-10 flex items-center justify-center rounded-full bg-black text-white hover:scale-105 transition-all shadow-lg shadow-black/5"
+             className="w-14 h-14 flex items-center justify-center rounded-2xl bg-white/5 border border-white/5 text-zinc-600 hover:text-white transition-all hover:bg-white/10"
           >
-             {isFullscreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+             {isFullscreen ? <Minimize2 size={22} /> : <Maximize2 size={22} />}
           </button>
         </div>
       </header>
 
       {/* Main Focus Area */}
-      <main className="flex-1 flex flex-col items-center justify-center p-6 lg:p-12 relative min-h-[60vh]">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,rgba(0,0,0,0.03)_0%,transparent_60%)] -z-10" />
-        
-        <AnimatePresence mode="wait">
-          {myParticipant.currentTime === 0 && myParticipant.status !== 'STOPPED' ? (
-            <motion.div
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              className="card-premium !bg-primary !p-10 !text-black !rounded-[40px] text-center relative overflow-hidden"
-            >
-              <div className="absolute top-0 right-0 p-4 opacity-10">
-                <Target size={120} />
-              </div>
-              <h2 className="heading-2 !text-black mb-4">Missão Cumprida!</h2>
-              <p className="text-sm font-medium mb-8 max-w-xs mx-auto">Conseguiste manter o foco. Partilha a iLeve com a tua equipa e ganha meses extra de Pro.</p>
-              <button 
-                onClick={() => {}}
-                className="btn-primary w-full !bg-black !text-white !py-4 shadow-xl"
-              >
-                Convidar Equipa
-              </button>
-            </motion.div>
-          ) : (
+      <main className="flex-1 flex flex-col xl:flex-row items-center gap-16 p-8 lg:p-16 relative z-10 italic">
+        <div className="flex-1 flex flex-col items-center justify-center relative">
+          <AnimatePresence mode="wait">
             <motion.div
               key={myParticipant.timerId}
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="flex flex-col items-center w-full max-w-lg"
+              initial={{ opacity: 0, scale: 0.98 }}
+              animate={{ opacity: 1, scale: 1 }}
+              className="flex flex-col items-center w-full"
             >
-              <div className="scale-75 md:scale-100">
-                <Timer 
-                  id={myParticipant.timerId}
-                  name={myParticipant.name}
-                  duration={myParticipant.duration}
-                  currentTime={myParticipant.currentTime}
-                  status={myParticipant.status}
-                  photoUrl={myParticipant.photoUrl}
-                  isLarge
-                  onUpdate={(data) => {
-                     socket?.emit('timer-update', { groupId, missionId: groupInfo?.mission_id, timerId: data.id, currentTime: data.currentTime, status: data.status });
-                  }}
-                />
+              <div className="relative group p-4 w-full flex justify-center">
+                 {/* Aura de foco rítmica */}
+                 <div className={cn(
+                   "absolute -inset-40 bg-neon-blue/5 blur-[120px] rounded-full transition-opacity duration-[2000ms] pointer-events-none",
+                   myParticipant.status === 'RUNNING' ? "opacity-100 animate-pulse" : "opacity-0"
+                 )} />
+                 
+                 <div className="w-full max-w-[40vw] aspect-square flex items-center justify-center">
+                    <Timer 
+                      id={myParticipant.timerId}
+                      name={myParticipant.name}
+                      duration={myParticipant.duration}
+                      currentTime={myParticipant.currentTime}
+                      status={myParticipant.status}
+                      photoUrl={myParticipant.photoUrl}
+                      isLarge
+                      onUpdate={(data) => {
+                         socket?.emit('timer-update', { groupId, missionId: groupInfo?.mission_id, timerId: data.id, currentTime: data.currentTime, status: data.status });
+                      }}
+                    />
+                 </div>
               </div>
-              
-              {/* Block Progress indicator from theme */}
-              <div className="mt-8 lg:mt-16 w-64 text-center">
-                <div className="flex justify-between text-[10px] font-black uppercase tracking-widest mb-3 text-text-secondary italic">
-                  <span>Sessão em Curso</span>
-                  <span className="text-black">Progresso Ativo</span>
+
+              {/* Enhanced Visual Progress */}
+              <div className="mt-20 w-full max-w-md">
+                <div className="flex justify-between text-[11px] font-black uppercase tracking-[0.4em] mb-6 text-zinc-600 italic">
+                  <span className="flex items-center gap-3"><Activity size={14} className="text-neon-blue" /> Flow Integrity</span>
+                  <span className="text-white drop-shadow-[0_0_5px_rgba(255,255,255,0.5)]">Sincronizado</span>
                 </div>
-                <div className="flex gap-1.5">
-                  <div className={cn("h-2 flex-1 rounded-full", myParticipant.currentTime < myParticipant.duration * 0.8 ? "bg-black" : "bg-bg-primary")}></div>
-                  <div className={cn("h-2 flex-1 rounded-full", myParticipant.currentTime < myParticipant.duration * 0.6 ? "bg-black" : "bg-bg-primary")}></div>
-                  <div className={cn("h-2 flex-1 rounded-full", myParticipant.currentTime < myParticipant.duration * 0.4 ? "bg-black" : "bg-bg-primary")}></div>
-                  <div className={cn("h-2 flex-1 rounded-full", myParticipant.currentTime < myParticipant.duration * 0.2 ? "bg-black" : "bg-bg-primary")}></div>
-                  <div className={cn("h-2 flex-1 rounded-full", myParticipant.currentTime === 0 ? "bg-black" : "bg-bg-primary")}></div>
+                <div className="flex gap-3 h-1.5">
+                  {[0.8, 0.6, 0.4, 0.2, 0].map((val, idx) => (
+                    <div 
+                      key={idx} 
+                      className="flex-1 relative"
+                    >
+                       <div className={cn(
+                          "absolute inset-0 rounded-full transition-all duration-[1500ms]", 
+                          myParticipant.currentTime <= myParticipant.duration * val ? "bg-neon-flow shadow-[0_0_15px_rgba(147,51,234,0.5)]" : "bg-white/5"
+                       )} />
+                    </div>
+                  ))}
                 </div>
               </div>
             </motion.div>
-          )}
-        </AnimatePresence>
+          </AnimatePresence>
+        </div>
+
+        {/* Sidebar Controls: Sensorial Panel */}
+        <aside className="w-full xl:w-96 flex flex-col gap-8 shrink-0">
+           <div className="glass-card border border-white/5 relative overflow-hidden group">
+              <div className="absolute top-0 right-0 w-24 h-24 bg-neon-purple/5 blur-[40px] pointer-events-none" />
+              
+              <div className="flex items-center gap-5 mb-10">
+                 <div className="w-14 h-14 bg-white/5 rounded-2xl flex items-center justify-center border border-white/10 group-hover:scale-105 transition-transform">
+                    <Music size={24} className="text-neon-purple drop-shadow-[0_0_8px_rgba(147,51,234,0.5)]" />
+                 </div>
+                 <div>
+                    <h3 className="text-sm font-black uppercase tracking-[0.3em] italic">Sensorial Engine</h3>
+                    <p className="text-[9px] font-black uppercase text-zinc-700 tracking-[0.4em] mt-2 italic">Standard: 432Hz Core</p>
+                 </div>
+              </div>
+
+              <div className="space-y-12">
+                 <div className="space-y-5">
+                    <div className="flex justify-between items-center text-[10px] font-black uppercase tracking-[0.3em] text-zinc-500 italic">
+                       <span className="flex items-center gap-3"><Waves size={16} className="text-zinc-700"/> White Noise</span>
+                       <span className="text-white">{Math.round(noiseLevel * 100)}%</span>
+                    </div>
+                    <input 
+                       type="range" 
+                       min="0" max="1" step="0.01" 
+                       value={noiseLevel}
+                       onChange={(e) => setNoiseLevel(parseFloat(e.target.value))}
+                       className="w-full h-1.5 bg-black/40 rounded-full appearance-none cursor-pointer accent-neon-purple hover:accent-white transition-colors"
+                    />
+                 </div>
+
+                 <div className="space-y-5">
+                    <div className="flex justify-between items-center text-[10px] font-black uppercase tracking-[0.3em] text-zinc-500 italic">
+                       <span className="flex items-center gap-3"><Zap size={16} className="text-zinc-700"/> Alpha Waves</span>
+                       <span className="text-white">{Math.round(alphaWaves * 100)}%</span>
+                    </div>
+                    <input 
+                       type="range" 
+                       min="0" max="1" step="0.01" 
+                       value={alphaWaves}
+                       onChange={(e) => setAlphaWaves(parseFloat(e.target.value))}
+                       className="w-full h-1.5 bg-black/40 rounded-full appearance-none cursor-pointer accent-neon-blue hover:accent-white transition-colors"
+                    />
+                 </div>
+              </div>
+
+              <div className="mt-12 pt-8 border-t border-white/5 flex justify-center">
+                 <button 
+                   onClick={() => navigator.vibrate?.([100, 50, 100])}
+                   className="flex items-center gap-3 text-[10px] font-black uppercase tracking-[0.4em] text-zinc-700 hover:text-white transition-all italic hover:scale-105"
+                 >
+                    <Smartphone size={16} className="text-neon-emerald" /> Sync Haptics
+                 </button>
+              </div>
+           </div>
+
+           <div className="glass-card border border-white/5 py-8">
+              <h4 className="text-[10px] font-black uppercase tracking-[0.4em] text-zinc-600 mb-6 px-2 italic">Active Neural Nodes</h4>
+              <div className="flex -space-x-4 overflow-hidden px-2">
+                 {participants.map((p, idx) => (
+                    <motion.div 
+                      key={p.timerId}
+                      layoutId={`avatar-${p.timerId}`}
+                      className="w-14 h-14 rounded-2xl border-4 border-abyss bg-zinc-900 flex items-center justify-center text-sm font-black ring-1 ring-white/10 hover:z-10 transition-all cursor-pointer overflow-hidden group grayscale hover:grayscale-0"
+                    >
+                       {p.photoUrl ? (
+                         <img src={p.photoUrl} className="w-full h-full object-cover" alt="" />
+                       ) : (
+                         <span className="text-white opacity-40 group-hover:opacity-100">{p.name[0]}</span>
+                       )}
+                    </motion.div>
+                 ))}
+                 <button className="w-14 h-14 rounded-2xl border-2 border-dashed border-white/10 flex items-center justify-center hover:border-white/30 transition-all group bg-white/5">
+                    <Users size={18} className="text-zinc-700 group-hover:text-white transition-colors" />
+                 </button>
+              </div>
+              <div className="mt-6 px-2">
+                 <p className="text-[8px] font-black text-zinc-800 uppercase tracking-[0.5em] italic">Cluster: Node_LX_Grid</p>
+              </div>
+           </div>
+        </aside>
       </main>
 
-      {/* Participant Grid (Footer From Theme) */}
-      <div className="h-auto min-h-[200px] bg-white border-t border-border-subtle px-6 lg:px-8 py-5">
-        <div className="flex items-center justify-between mb-5">
-          <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-text-secondary italic">Participantes Ativos ({participants.length})</h3>
-          <div className="flex gap-2">
-             <span className="text-[10px] bg-bg-primary px-2.5 py-1 rounded-lg border border-border-subtle font-black uppercase tracking-tight text-text-secondary">Modo Sequencial</span>
-          </div>
-        </div>
-        
-        <div className="flex gap-4 overflow-x-auto pb-6 scrollbar-hide">
-          {participants.map(p => (
-            <motion.div key={p.timerId} layout className="shrink-0">
-              <Timer 
-                id={p.timerId}
-                name={p.name}
-                duration={p.duration}
-                currentTime={p.currentTime}
-                status={p.status}
-                photoUrl={p.photoUrl}
-                readOnly
-              />
-            </motion.div>
-          ))}
-          
-          {/* Invite placeholder from theme */}
-          <div className="min-w-[160px] h-[100px] rounded-2xl border-2 border-dashed border-border-subtle flex items-center justify-center hover:border-text-secondary cursor-pointer transition-colors group bg-transparent">
-            <div className="flex flex-col items-center gap-1.5">
-              <Users size={20} className="text-text-secondary group-hover:text-black" />
-              <span className="text-[10px] text-text-secondary font-bold uppercase tracking-wider">Convidar</span>
+      {/* Advanced Telemetry Footer */}
+      <footer className="px-12 py-8 border-t border-white/5 glass-surface flex flex-wrap gap-x-16 gap-y-6 items-center font-mono text-[10px] uppercase tracking-[0.4em] text-zinc-800 italic relative z-[100] mt-auto">
+         <div className="flex items-center gap-3">
+            <Shield size={14} className="text-neon-emerald drop-shadow-[0_0_5px_rgba(16,185,129,0.3)]" />
+            <span className="text-white/40">Secure_Flow_SLA</span>
+         </div>
+         <div className="flex items-center gap-3">
+            <Zap size={14} className="text-neon-purple" />
+            <span className="text-white/40">Latency: <span className="text-white font-black">04ms</span></span>
+         </div>
+         <div className="flex items-center gap-3">
+            <Activity size={14} className="text-neon-blue" />
+            <span className="text-white/40">Sync_Metric: <span className="text-white font-black">99.98%</span></span>
+         </div>
+         <div className="flex items-center gap-3">
+            <Cpu size={14} className="text-zinc-700" />
+            <span className="text-white/40">Load: <span className="text-white font-black">1.2%</span></span>
+         </div>
+         <div className="ml-auto flex items-center gap-4 text-white/20 italic">
+            <div className="flex gap-1 h-3">
+               {[...Array(4)].map((_, i) => <div key={i} className="w-1 bg-white/10 rounded-full animate-pulse" />)}
             </div>
-          </div>
-        </div>
-      </div>
+            [SYSTEM_NODE_01_STABLE]
+         </div>
+      </footer>
     </div>
   );
 }

@@ -130,74 +130,74 @@ export function TranslationManager() {
   }
 
   return (
-    <div className="space-y-8">
-      <div className="bg-zinc-900 border border-zinc-800 rounded-[40px] overflow-hidden">
-        <div className="p-10 border-b border-zinc-800 bg-zinc-900/50 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+      <div className="glass-card border border-white/5 overflow-hidden">
+        <div className="p-10 border-b border-white/5 bg-white/5 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
           <div>
-            <div className="flex items-center gap-3 mb-1">
-              <div className="p-2 bg-primary/10 rounded-xl">
-                <Languages className="text-primary" size={20} />
+            <div className="flex items-center gap-4 mb-2">
+              <div className="p-3 bg-white/5 rounded-2xl border border-white/10 shadow-inner">
+                <Languages className="text-neon-blue drop-shadow-[0_0_8px_rgba(59,130,246,0.5)]" size={24} />
               </div>
-              <h3 className="font-black text-white uppercase tracking-widest text-lg italic">Centro de Localização</h3>
+              <h3 className="font-black text-white uppercase tracking-[0.3em] text-xl italic">Linguagem do Sistema</h3>
             </div>
-            <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Gere todas as traduções da plataforma em tempo real</p>
+            <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest italic ml-1">Regência de Sincronização e Traduções Globais iLeve</p>
           </div>
           
           <div className="flex items-center gap-4 w-full md:w-auto">
-            <div className="relative flex-1 md:w-80 form-group">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500" size={16} />
+            <div className="relative flex-1 md:w-96">
+              <Search className="absolute left-5 top-1/2 -translate-y-1/2 text-zinc-600" size={18} />
               <input 
                 type="text"
-                placeholder="Procurar chave ou texto..."
+                placeholder="FILTRAR CHAVES E TERMOS..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="form-input !pl-11 !pr-4 !py-4 !bg-zinc-950 !border-zinc-800 !rounded-2xl"
+                className="w-full pl-14 pr-6 py-4 bg-black/40 border border-white/10 rounded-2xl text-[10px] font-black uppercase tracking-widest text-white focus:border-neon-blue outline-none transition-all placeholder:text-zinc-700 italic"
               />
             </div>
             <button 
               onClick={handleAddNew}
-              className="p-4 bg-white text-black rounded-2xl hover:scale-105 transition-all active:scale-95 shadow-xl shadow-white/5"
+              className="w-14 h-14 bg-neon-flow text-white rounded-2xl flex items-center justify-center hover:scale-105 transition-all shadow-[0_0_20px_rgba(147,51,234,0.3)] border border-white/10 group"
             >
-              <Plus size={20} />
+              <Plus size={24} className="group-hover:rotate-90 transition-transform duration-300" />
             </button>
           </div>
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
-            <thead className="bg-zinc-950/50 text-[10px] uppercase tracking-[0.2em] text-zinc-500 font-black border-b border-zinc-800">
+            <thead className="bg-black/40 text-[9px] uppercase tracking-[0.3em] text-zinc-600 font-black border-b border-white/5 italic">
               <tr>
-                <th className="px-10 py-6">ID da Chave</th>
-                <th className="px-10 py-6">Português (PT)</th>
-                <th className="px-10 py-6">Inglês (EN)</th>
-                <th className="px-10 py-6 text-right">Ações</th>
+                <th className="px-10 py-6">Identity Block (KEY)</th>
+                <th className="px-10 py-6">Primário (PT-PT)</th>
+                <th className="px-10 py-6">Global (EN-US)</th>
+                <th className="px-10 py-6 text-right">Controlo</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-800/50">
+            <tbody className="divide-y divide-white/5">
               {filteredRows.map((row) => (
-                <tr key={row.key} className="hover:bg-zinc-800/30 transition-all group">
-                  <td className="px-10 py-6">
-                    <p className="text-[10px] font-black text-white uppercase tracking-widest font-mono bg-zinc-800/50 px-2 py-1 rounded inline-block">
+                <tr key={row.key} className="hover:bg-white/5 transition-all group">
+                  <td className="px-10 py-7">
+                    <p className="text-[10px] font-black text-neon-purple uppercase tracking-[0.1em] font-mono bg-neon-purple/5 border border-neon-purple/20 px-3 py-1.5 rounded-lg inline-block italic">
                       {row.key}
                     </p>
                   </td>
-                  <td className="px-10 py-6 max-w-xs">
-                    <p className="text-sm font-medium text-zinc-300 line-clamp-2 italic">{row.pt}</p>
+                  <td className="px-10 py-7 max-w-sm">
+                    <p className="text-xs font-medium text-zinc-400 group-hover:text-zinc-200 transition-colors line-clamp-2 italic leading-relaxed">{row.pt}</p>
                   </td>
-                  <td className="px-10 py-6 max-w-xs">
-                    <p className="text-sm font-medium text-zinc-300 line-clamp-2 italic">{row.en}</p>
+                  <td className="px-10 py-7 max-w-sm">
+                    <p className="text-xs font-medium text-zinc-400 group-hover:text-zinc-200 transition-colors line-clamp-2 italic leading-relaxed">{row.en}</p>
                   </td>
-                  <td className="px-10 py-6 text-right">
-                    <div className="flex justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <td className="px-10 py-7 text-right">
+                    <div className="flex justify-end gap-3 opacity-0 group-hover:opacity-100 transition-all transform group-hover:translate-x-0 translate-x-4">
                       <button 
                         onClick={() => handleEdit(row)}
-                        className="p-2 hover:bg-white/10 rounded-xl text-zinc-400 hover:text-white transition-colors"
+                        className="p-3 bg-white/5 hover:bg-white/10 rounded-2xl text-zinc-500 hover:text-white transition-all border border-white/10 shadow-inner"
                       >
                         <Edit3 size={16} />
                       </button>
                       <button 
                         onClick={() => handleDelete(row.key)}
-                        className="p-2 hover:bg-red-500/10 rounded-xl text-zinc-400 hover:text-red-500 transition-colors"
+                        className="p-3 bg-white/5 hover:bg-red-500/10 rounded-2xl text-zinc-500 hover:text-red-500 transition-all border border-white/10 shadow-inner"
                       >
                         <Trash2 size={16} />
                       </button>
@@ -208,123 +208,135 @@ export function TranslationManager() {
             </tbody>
           </table>
         </div>
+
+        <div className="p-8 bg-black/40 border-t border-white/5 flex items-center justify-between">
+           <div className="flex items-center gap-4 text-[9px] font-black uppercase tracking-[0.3em] text-zinc-700 italic">
+              <span>Nodes: {filteredRows.length}</span>
+              <span className="w-1 h-1 rounded-full bg-zinc-800" />
+              <span>Translation Matrix Active</span>
+           </div>
+           <div className="flex items-center gap-2 text-neon-emerald animate-pulse">
+              <div className="w-1.5 h-1.5 rounded-full bg-neon-emerald shadow-[0_0_8px_currentColor]" />
+              <span className="text-[9px] font-black uppercase tracking-[0.4em] italic">Encrypted Connection</span>
+           </div>
+        </div>
       </div>
 
       <AnimatePresence>
         {(editingRow || isAdding) && (
-          <div className="fixed inset-0 z-[200] flex items-center justify-center p-6">
+          <div className="fixed inset-0 z-[1000] flex items-center justify-center p-6">
             <motion.div 
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="absolute inset-0 bg-black/90 backdrop-blur-md"
+              className="absolute inset-0 bg-abyss/80 backdrop-blur-2xl"
               onClick={() => { setEditingRow(null); setIsAdding(false); }}
             />
             <motion.div 
-              initial={{ scale: 0.9, opacity: 0, y: 20 }}
+              initial={{ scale: 0.95, opacity: 0, y: 30 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.9, opacity: 0, y: 20 }}
-              className="relative w-full max-w-3xl bg-zinc-950 border border-zinc-800 rounded-[40px] overflow-hidden shadow-2xl"
+              exit={{ scale: 0.95, opacity: 0, y: 30 }}
+              className="relative w-full max-w-4xl glass-surface border border-white/10 rounded-[48px] overflow-hidden shadow-[0_0_100px_rgba(0,0,0,0.6)] flex flex-col max-h-[90vh]"
             >
-              <div className="p-10 border-b border-zinc-900 flex justify-between items-center bg-zinc-900/20">
-                <div className="flex items-center gap-4">
-                  <div className="p-3 bg-primary/10 rounded-2xl">
-                    <Globe className="text-primary" size={24} />
+              <div className="p-12 border-b border-white/5 flex justify-between items-center bg-white/5">
+                <div className="flex items-center gap-6">
+                  <div className="p-4 bg-white/5 rounded-2xl border border-white/10 shadow-inner">
+                    <Globe className="text-neon-blue drop-shadow-[0_0_10px_rgba(59,130,246,0.6)]" size={28} />
                   </div>
                   <div>
-                    <h3 className="font-black text-white uppercase tracking-widest text-xl italic">
-                      {isAdding ? 'Nova Tradução' : 'Editar Tradução'}
+                    <h3 className="font-black text-white uppercase tracking-[0.4em] text-xl italic leading-none">
+                      {isAdding ? 'Expandir Matriz' : 'Rearranjar Tradução'}
                     </h3>
-                    <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">
-                      {isAdding ? 'Defina a chave e as versões de idioma' : `Chave: ${editingRow?.key}`}
+                    <p className="text-[10px] font-black text-zinc-500 uppercase tracking-[0.2em] italic mt-3">
+                      {isAdding ? 'Defina as coordenadas e as variantes linguísticas' : `MODIFICANDO NODE: ${editingRow?.key}`}
                     </p>
                   </div>
                 </div>
                 <button 
                   onClick={() => { setEditingRow(null); setIsAdding(false); }}
-                  className="p-3 hover:bg-white/5 rounded-2xl text-zinc-500 hover:text-white transition-all"
+                  className="w-14 h-14 flex items-center justify-center hover:bg-white/10 rounded-2xl text-zinc-600 hover:text-white transition-all border border-white/10 shadow-inner group"
                 >
-                  <X size={24} />
+                  <X size={24} className="group-hover:rotate-90 transition-transform duration-300" />
                 </button>
               </div>
 
-              <div className="p-10 space-y-8 max-h-[60vh] overflow-y-auto custom-scrollbar">
+              <div className="p-12 space-y-10 overflow-y-auto custom-scrollbar bg-black/20">
                 {isAdding && (
-                  <div className="form-group">
-                    <label className="form-label">ID da Chave (Snake Case)</label>
+                  <div className="space-y-3">
+                    <label className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-600 ml-1 italic">Protocol ID (KEY_SNAKE_CASE)</label>
                     <input 
                       type="text"
                       value={editingRow?.key}
                       onChange={(e) => setEditingRow(prev => prev ? ({ ...prev, key: e.target.value }) : null)}
-                      placeholder="ex: home_welcome_message"
-                      className="form-input !px-6 !py-4 !bg-zinc-900 !border-zinc-800 !text-white !rounded-2xl !italic"
+                      placeholder="ex: GLOBAL_UI_MESSAGE"
+                      className="w-full bg-black/60 border border-white/10 rounded-2xl px-6 py-5 text-sm font-black text-neon-purple uppercase tracking-[0.1em] outline-none focus:border-neon-purple transition-all italic placeholder:text-zinc-800"
                     />
                   </div>
                 )}
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                  <div className="form-group">
-                    <label className="form-label">Português (PT)</label>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+                  <div className="space-y-3">
+                    <label className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-600 ml-1 italic">Nativo (PT)</label>
                     <textarea 
                       rows={3}
                       value={editingRow?.pt}
                       onChange={(e) => setEditingRow(prev => prev ? ({ ...prev, pt: e.target.value }) : null)}
-                      className="form-textarea !px-6 !py-4 !bg-zinc-900 !border-zinc-800 !text-white !rounded-2xl !italic"
+                      className="w-full bg-black/40 border border-white/10 rounded-3xl px-6 py-5 text-sm font-medium text-zinc-300 focus:border-white/30 outline-none transition-all italic leading-relaxed resize-none"
                     />
                   </div>
-                  <div className="form-group">
-                    <label className="form-label">Inglês (EN)</label>
+                  <div className="space-y-3">
+                    <label className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-600 ml-1 italic">English Core (EN)</label>
                     <textarea 
                       rows={3}
                       value={editingRow?.en}
                       onChange={(e) => setEditingRow(prev => prev ? ({ ...prev, en: e.target.value }) : null)}
-                      className="form-textarea !px-6 !py-4 !bg-zinc-900 !border-zinc-800 !text-white !rounded-2xl !italic"
+                      className="w-full bg-black/40 border border-white/10 rounded-3xl px-6 py-5 text-sm font-medium text-zinc-300 focus:border-white/30 outline-none transition-all italic leading-relaxed resize-none"
                     />
                   </div>
-                  <div className="form-group">
-                    <label className="form-label">Francês (FR)</label>
+                  <div className="space-y-3">
+                    <label className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-600 ml-1 italic">Français (FR)</label>
                     <textarea 
                       rows={2}
                       value={editingRow?.fr}
                       onChange={(e) => setEditingRow(prev => prev ? ({ ...prev, fr: e.target.value }) : null)}
-                      className="form-textarea !px-6 !py-4 !bg-zinc-900 !border-zinc-800 !text-white !rounded-2xl !italic"
+                      className="w-full bg-black/40 border border-white/10 rounded-3xl px-6 py-5 text-sm font-medium text-zinc-400 focus:border-white/30 outline-none transition-all italic leading-relaxed resize-none"
                     />
                   </div>
-                  <div className="form-group">
-                    <label className="form-label">Espanhol (ES)</label>
+                  <div className="space-y-3">
+                    <label className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-600 ml-1 italic">Español (ES)</label>
                     <textarea 
                       rows={2}
                       value={editingRow?.es}
                       onChange={(e) => setEditingRow(prev => prev ? ({ ...prev, es: e.target.value }) : null)}
-                      className="form-textarea !px-6 !py-4 !bg-zinc-900 !border-zinc-800 !text-white !rounded-2xl !italic"
+                      className="w-full bg-black/40 border border-white/10 rounded-3xl px-6 py-5 text-sm font-medium text-zinc-400 focus:border-white/30 outline-none transition-all italic leading-relaxed resize-none"
                     />
                   </div>
-                  <div className="form-group">
-                    <label className="form-label">Alemão (DE)</label>
+                  <div className="space-y-3 md:col-span-2">
+                    <label className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-600 ml-1 italic">Deutsch (DE)</label>
                     <textarea 
                       rows={2}
                       value={editingRow?.de}
                       onChange={(e) => setEditingRow(prev => prev ? ({ ...prev, de: e.target.value }) : null)}
-                      className="form-textarea !px-6 !py-4 !bg-zinc-900 !border-zinc-800 !text-white !rounded-2xl !italic"
+                      className="w-full bg-black/40 border border-white/10 rounded-3xl px-6 py-5 text-sm font-medium text-zinc-400 focus:border-white/30 outline-none transition-all italic leading-relaxed resize-none"
                     />
                   </div>
                 </div>
               </div>
 
-              <div className="p-10 bg-zinc-900/30 border-t border-zinc-900 flex justify-end gap-4">
+              <div className="p-12 bg-white/5 border-t border-white/5 flex justify-end gap-6 shadow-inner">
                 <button 
                   onClick={() => { setEditingRow(null); setIsAdding(false); }}
-                  className="px-8 py-4 bg-zinc-900 text-zinc-400 rounded-2xl font-black uppercase text-[10px] tracking-widest hover:text-white hover:bg-zinc-800 transition-all"
+                  className="px-10 h-16 bg-white/5 text-zinc-500 rounded-2xl font-black uppercase text-[10px] tracking-[0.3em] hover:text-white hover:bg-white/10 transition-all border border-white/10 italic"
                 >
-                  Cancelar
+                  Abortar Protocolo
                 </button>
                 <button 
                   onClick={handleSave}
                   disabled={isSaving || !editingRow?.key}
-                  className="px-10 py-4 bg-white text-black rounded-2xl font-black uppercase text-[10px] tracking-widest hover:scale-105 transition-all shadow-xl shadow-white/5 disabled:opacity-50 flex items-center gap-2"
+                  className="px-12 h-16 bg-neon-flow text-white rounded-2xl font-black uppercase text-[10px] tracking-[0.3em] hover:scale-[1.02] transition-all shadow-[0_0_50px_rgba(147,51,234,0.3)] disabled:opacity-50 flex items-center justify-center gap-4 italic border border-white/10"
                 >
-                  {isSaving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
-                  Guardar Alterações
+                  {isSaving ? <Loader2 size={24} className="animate-spin" /> : <Save size={24} />}
+                  Confirmar Persistência
                 </button>
               </div>
             </motion.div>

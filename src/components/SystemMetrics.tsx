@@ -164,163 +164,179 @@ export const SystemMetrics = () => {
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
       {/* Header Dinâmico */}
-      <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 flex flex-wrap gap-4 items-center justify-between font-mono text-[10px] text-zinc-400">
-        <div className="flex flex-wrap gap-x-6 gap-y-2">
-          <span className="flex items-center gap-2 text-zinc-300">
-             <Shield className="w-3 h-3 text-emerald-400" />
-             {metrics?.statusLine.nodeVersion}
+      <div className="glass-card border border-white/5 rounded-2xl p-4 flex flex-wrap gap-6 items-center justify-between font-mono text-[10px] text-zinc-600 italic">
+        <div className="flex flex-wrap gap-x-8 gap-y-2">
+          <span className="flex items-center gap-2 text-zinc-400 group">
+             <Shield className="w-3.5 h-3.5 text-neon-emerald drop-shadow-[0_0_5px_rgba(16,185,129,0.5)]" />
+             NODE: <span className="text-white font-black">{metrics?.statusLine.nodeVersion}</span>
           </span>
           <span className="flex items-center gap-2">
-             <Globe className="w-3 h-3" />
-             {metrics?.statusLine.os}
+             <Globe className="w-3.5 h-3.5 text-neon-blue" />
+             OS: <span className="text-white font-black">{metrics?.statusLine.os}</span>
           </span>
           <span className="flex items-center gap-2">
-             <HardDrive className="w-3 h-3" />
-             Disco: <span className="text-white">{metrics?.statusLine.disk.used}</span> / {metrics?.statusLine.disk.total}
+             <HardDrive className="w-3.5 h-3.5 text-neon-purple" />
+             DRIVE: <span className="text-white font-black">{metrics?.statusLine.disk.used}</span> <span className="opacity-40">/</span> {metrics?.statusLine.disk.total}
           </span>
           <span className="flex items-center gap-2">
-             <Layers className="w-3 h-3" />
-             RAM: <span className="text-white">{metrics?.statusLine.ram.used}</span> / {metrics?.statusLine.ram.total}
+             <Layers className="w-3.5 h-3.5 text-amber-500" />
+             SERVER_RAM: <span className="text-white font-black">{metrics?.statusLine.ram.used}</span> <span className="opacity-40">/</span> {metrics?.statusLine.ram.total}
           </span>
         </div>
-        <div className="flex items-center gap-2">
-          <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-          <span className="uppercase tracking-widest">Live Engine</span>
+        <div className="flex items-center gap-3 px-4 py-1.5 bg-neon-emerald/5 border border-neon-emerald/20 rounded-full">
+          <div className="w-2 h-2 rounded-full bg-neon-emerald animate-pulse shadow-[0_0_10px_rgba(16,185,129,0.8)]" />
+          <span className="uppercase tracking-[0.3em] font-black text-neon-emerald">CORE_ENGINE_STABLE</span>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-        <div className="lg:col-span-1 flex flex-col gap-4">
+        <div className="lg:col-span-1 flex flex-col gap-6">
           <UsageBlock 
-            title="Indivíduos" 
-            icon={<UserCheck className="text-blue-400" />}
+            title="Sincronização Indivíduos" 
+            icon={<UserCheck className="text-neon-blue" />}
             stats={[
-              { label: "Registados / Sessão", value: `${metrics?.usage.individuals.registered} / ${metrics?.usage.individuals.activeSessions}` },
-              { label: "Timers Ativos", value: metrics?.usage.individuals.activeTimers || 0 }
+              { label: "Registos na DB", value: metrics?.usage.individuals.registered || 0 },
+              { label: "Sessões Ativas", value: metrics?.usage.individuals.activeSessions || 0 },
+              { label: "Fluxos de Foco", value: metrics?.usage.individuals.activeTimers || 0 }
             ]}
           />
           <UsageBlock 
-            title="Empresas" 
-            icon={<Briefcase className="text-emerald-400" />}
+            title="Protocolos Empresas" 
+            icon={<Briefcase className="text-neon-purple" />}
             stats={[
-              { label: "Registados / Sessão", value: `${metrics?.usage.companies.registered} / ${metrics?.usage.companies.activeSessions}` },
-              { label: "Timers Solo Ativos", value: metrics?.usage.companies.activeSoloTimers || 0 },
-              { label: "Grupos Solo Ativos", value: metrics?.usage.companies.activeSoloGroups || 0 },
-              { label: "Participantes (Solo)", value: metrics?.usage.companies.activeSoloParticipants || 0 }
+              { label: "Organizações", value: metrics?.usage.companies.registered || 0 },
+              { label: "Admin Online", value: metrics?.usage.companies.activeSessions || 0 },
+              { label: "Timers Solo", value: metrics?.usage.companies.activeSoloTimers || 0 },
+              { label: "Células Ativas", value: metrics?.usage.companies.activeSoloGroups || 0 }
             ]}
           />
           <UsageBlock 
-            title="Missões" 
-            icon={<Target className="text-orange-400" />}
+            title="Matriz de Missões" 
+            icon={<Target className="text-amber-500" />}
             stats={[
-              { label: "Criadas / Ativas", value: `${metrics?.usage.missions.created} / ${metrics?.usage.missions.active}` },
-              { label: "Grupos em Missão / Ativos", value: `${metrics?.usage.missions.groups} / ${metrics?.usage.missions.groups}` },
-              { label: "Participantes em Missão", value: metrics?.usage.missions.participants || 0 }
+              { label: "Missões Totais", value: metrics?.usage.missions.created || 0 },
+              { label: "Missões em Curso", value: metrics?.usage.missions.active || 0 },
+              { label: "Grupos Conectados", value: metrics?.usage.missions.groups || 0 },
+              { label: "Nervos Expandidos", value: metrics?.usage.missions.participants || 0 }
             ]}
           />
-          <div className="mt-auto bg-emerald-500 rounded-3xl p-6 text-black">
-             <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mb-1">Acumulado Global</p>
-             <h3 className="text-3xl font-black italic">{metrics?.usage.accumulated.totalTime}</h3>
+          <div className="mt-auto bg-neon-flow rounded-[32px] p-8 text-white relative overflow-hidden shadow-[0_0_40px_rgba(147,51,234,0.4)] border border-white/20">
+             <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 blur-[60px] rounded-full" />
+             <p className="text-[10px] font-black uppercase tracking-[0.3em] opacity-60 mb-2 italic">ACUMULADO_GLOBAL_SYNC</p>
+             <h3 className="text-4xl font-black italic tracking-tighter drop-shadow-lg">{metrics?.usage.accumulated.totalTime}</h3>
+             
+             {/* Decorative lines */}
+             <div className="mt-6 flex gap-1 h-1">
+                {[...Array(12)].map((_, i) => (
+                  <div key={i} className="flex-1 bg-white/20 rounded-full" />
+                ))}
+             </div>
           </div>
         </div>
 
-        <div className="lg:col-span-3 grid grid-cols-1 md:grid-cols-2 gap-4 h-fit">
+        <div className="lg:col-span-3 grid grid-cols-1 md:grid-cols-2 gap-6 h-fit">
           <TechCard 
             id="heap"
-            icon={<Cpu className="text-blue-400" />} 
-            label="Heap Memory" 
+            icon={<Cpu className="text-neon-blue" />} 
+            label="Heap Memory (RAM)" 
             value={metrics?.memory.heapUsed || '...'} 
             subtitle={`${metrics?.memory.heapTotal} / ${metrics?.memory.heapLimit}`}
-            onClick={() => setSelectedMetric({ id: 'heap', label: 'Heap Memory (MB)', color: '#60A5FA' })}
+            onClick={() => setSelectedMetric({ id: 'heap', label: 'HEAP_MEMORY_SNAPSHOT', color: '#3B82F6' })}
           />
           <TechCard 
             id="cpu"
-            icon={<Activity className="text-red-400" />} 
-            label="Process CPU" 
+            icon={<Activity className="text-neon-purple" />} 
+            label="Process Core Load" 
             value={metrics?.cpuPercent || '...'} 
-            subtitle="Current process load"
-            onClick={() => setSelectedMetric({ id: 'cpu', label: 'CPU Usage (%)', color: '#F87171' })}
+            subtitle="Current V8 CPU cycle load"
+            onClick={() => setSelectedMetric({ id: 'cpu', label: 'CPU_CORE_TRAFFIC', color: '#9333EA' })}
           />
           <TechCard 
             id="dbLatency"
-            icon={<Database className="text-yellow-400" />} 
-            label="DB Latency" 
+            icon={<Database className="text-amber-500" />} 
+            label="Database Latency" 
             value={metrics?.dbLatency || '...'} 
-            subtitle="SQL response time"
-            onClick={() => setSelectedMetric({ id: 'dbLatency', label: 'DB Latency (ms)', color: '#FACC15' })}
+            subtitle="I/O Response time (ms)"
+            onClick={() => setSelectedMetric({ id: 'dbLatency', label: 'DB_IO_RESPONSE_LOG', color: '#F59E0B' })}
           />
           <TechCard 
             id="requests"
-            icon={<RefreshCw className="text-blue-400" />} 
-            label="Requests" 
+            icon={<RefreshCw className="text-neon-emerald" />} 
+            label="Traffic Throughput" 
             value={(metrics?.totalRequests || 0).toLocaleString()} 
-            subtitle="Current session traffic"
-            onClick={() => setSelectedMetric({ id: 'requests', label: 'Total Requests', color: '#60A5FA' })}
+            subtitle="Aggregated session requests"
+            onClick={() => setSelectedMetric({ id: 'requests', label: 'REQUEST_THROUGHPUT', color: '#10B981' })}
           />
            <TechCard 
             id="lag"
-            icon={<Clock className="text-orange-400" />} 
-            label="Loop Lag" 
+            icon={<Clock className="text-neon-blue" />} 
+            label="Loop Lag (Matriz)" 
             value={metrics?.eventLoopLag || '...'} 
-            subtitle="Event loop delay"
-            onClick={() => setSelectedMetric({ id: 'lag', label: 'Event Loop Lag (ms)', color: '#FB923C' })}
+            subtitle="Event loop execution delay"
+            onClick={() => setSelectedMetric({ id: 'lag', label: 'EVENT_LOOP_MATRIZ_LAG', color: '#3B82F6' })}
           />
           <TechCard 
             id="uptime"
-            icon={<Zap className={cn("transition-colors", metrics?.uptime ? "text-emerald-400" : "text-zinc-600")} />} 
-            label="SLA Presence" 
+            icon={<Zap className={cn("transition-colors", metrics?.uptime ? "text-neon-emerald shadow-[0_0_10px_rgba(16,185,129,0.5)]" : "text-zinc-800")} />} 
+            label="Network Uptime (SLA)" 
             value={metrics?.uptime || '...'} 
-            subtitle="Historical engine stability"
-            onClick={() => setSelectedMetric({ id: 'uptime', label: 'Engine Heartbeat (SLA)', color: '#10B981' })}
+            subtitle="Cluster persistence metrics"
+            onClick={() => setSelectedMetric({ id: 'uptime', label: 'SLA_HEARTBEAT_GRID', color: '#10B981' })}
           />
         </div>
       </div>
 
       <AnimatePresence>
         {selectedMetric && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 md:p-8">
+          <div className="fixed inset-0 z-[1000] flex items-center justify-center p-6 md:p-12">
             <motion.div 
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setSelectedMetric(null)}
-              className="absolute inset-0 bg-black/80 backdrop-blur-md"
+              className="absolute inset-0 bg-abyss/90 backdrop-blur-2xl"
             />
             <motion.div 
-              initial={{ scale: 0.95, opacity: 0, y: 20 }}
+              initial={{ scale: 0.95, opacity: 0, y: 30 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.95, opacity: 0, y: 20 }}
-              className="relative w-full max-w-5xl bg-zinc-950 border border-zinc-800 rounded-[40px] overflow-hidden shadow-2xl"
+              exit={{ scale: 0.95, opacity: 0, y: 30 }}
+              className="relative w-full max-w-6xl glass-surface border border-white/10 rounded-[60px] overflow-hidden shadow-[0_0_100px_rgba(0,0,0,0.8)]"
             >
-              <div className="p-10">
-                <div className="flex justify-between items-center mb-10">
+              <div className="p-12">
+                <div className="flex flex-wrap justify-between items-center mb-12 gap-6">
                   <div>
-                    <h3 className="text-2xl font-black text-white italic uppercase tracking-tight">{selectedMetric.label}</h3>
-                    <p className="text-zinc-500 text-sm font-medium">Histórico adaptativo de evolução temporal</p>
+                    <h3 className="text-3xl font-black text-white italic uppercase tracking-[0.1em] underline decoration-neon-blue decoration-4 underline-offset-8">{selectedMetric.label}</h3>
+                    <p className="text-zinc-600 text-[10px] font-black uppercase tracking-[0.2em] mt-6 italic">Monitorização Termal de Alta Frequência</p>
                   </div>
-                  <div className="flex gap-3">
+                  <div className="flex gap-4">
                     <button 
                       onClick={() => exportData('csv')}
-                      className="p-3 bg-zinc-900 border border-zinc-800 rounded-2xl text-zinc-400 hover:text-white transition-colors flex items-center gap-2 text-xs font-bold uppercase tracking-widest"
+                      className="px-6 py-4 bg-white/5 border border-white/10 rounded-2xl text-zinc-400 hover:text-white transition-all flex items-center gap-3 text-[10px] font-black uppercase tracking-[0.3em] italic"
                     >
-                      <Download size={16} /> CSV
+                      <Download size={16} className="text-neon-blue" /> EXPORT_CSV
                     </button>
                     <button 
                       onClick={() => exportData('json')}
-                      className="p-3 bg-zinc-900 border border-zinc-800 rounded-2xl text-zinc-400 hover:text-white transition-colors flex items-center gap-2 text-xs font-bold uppercase tracking-widest"
+                      className="px-6 py-4 bg-white/5 border border-white/10 rounded-2xl text-zinc-400 hover:text-white transition-all flex items-center gap-3 text-[10px] font-black uppercase tracking-[0.3em] italic"
                     >
-                      <Download size={16} /> JSON
+                      <Download size={16} className="text-neon-purple" /> EXPORT_JSON
                     </button>
                     <button 
                       onClick={() => setSelectedMetric(null)}
-                      className="w-12 h-12 bg-white text-black rounded-2xl flex items-center justify-center hover:bg-zinc-200 transition-colors"
+                      className="w-16 h-16 bg-white text-black rounded-2xl flex items-center justify-center hover:scale-110 active:scale-95 transition-all shadow-xl shadow-white/5"
                     >
-                      <X size={20} />
+                      <X size={24} />
                     </button>
                   </div>
                 </div>
 
-                <div className="h-[400px] w-full">
+                <div className="h-[450px] w-full bg-black/40 border border-white/5 rounded-[40px] p-8 shadow-inner relative">
+                   <div className="absolute top-4 left-4 flex gap-2">
+                      <div className="w-1.5 h-1.5 rounded-full bg-neon-blue animate-pulse" />
+                      <div className="w-1.5 h-1.5 rounded-full bg-neon-purple animate-pulse delay-150" />
+                      <div className="w-1.5 h-1.5 rounded-full bg-neon-emerald animate-pulse delay-300" />
+                   </div>
+                  
                   {selectedMetric.id === 'uptime' ? (
                     <HeartbeatGrid history={history} />
                   ) : (
@@ -328,29 +344,40 @@ export const SystemMetrics = () => {
                       <AreaChart data={history.filter(p => (p as any)[selectedMetric.id] !== undefined)}>
                         <defs>
                           <linearGradient id="colorValue" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="5%" stopColor={selectedMetric.color} stopOpacity={0.3}/>
+                            <stop offset="5%" stopColor={selectedMetric.color} stopOpacity={0.4}/>
                             <stop offset="95%" stopColor={selectedMetric.color} stopOpacity={0}/>
                           </linearGradient>
                         </defs>
-                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#18181b" />
+                        <CartesianGrid strokeDasharray="5 5" vertical={false} stroke="#ffffff10" />
                         <XAxis 
                           dataKey="time" 
-                          stroke="#71717a" 
+                          stroke="#4b5563" 
                           fontSize={10} 
                           tickLine={false} 
                           axisLine={false} 
-                          style={{ fontFamily: 'monospace' }}
+                          style={{ fontFamily: 'JetBrains Mono', fontWeight: 900 }}
+                          tick={{ fill: '#4b5563' }}
                         />
                         <YAxis 
-                          stroke="#71717a" 
+                          stroke="#4b5563" 
                           fontSize={10} 
                           tickLine={false} 
                           axisLine={false} 
-                          style={{ fontFamily: 'monospace' }}
+                          style={{ fontFamily: 'JetBrains Mono', fontWeight: 900 }}
+                          tick={{ fill: '#4b5563' }}
                         />
                         <RechartsTooltip 
-                          contentStyle={{ backgroundColor: '#09090b', borderColor: '#27272a', borderRadius: '16px' }}
-                          itemStyle={{ color: selectedMetric.color, fontWeight: 'bold' }}
+                          contentStyle={{ 
+                            backgroundColor: 'rgba(5, 5, 5, 0.95)', 
+                            borderColor: 'rgba(255, 255, 255, 0.1)', 
+                            borderRadius: '16px',
+                            backdropFilter: 'blur(12px)',
+                            border: '1px solid rgba(255, 255, 255, 0.1)',
+                            fontFamily: 'JetBrains Mono',
+                            fontSize: '10px'
+                          }}
+                          itemStyle={{ color: selectedMetric.color, fontWeight: 900, textTransform: 'uppercase' }}
+                          cursor={{ stroke: selectedMetric.color, strokeDasharray: '3 3' }}
                         />
                         <Area 
                           type="monotone" 
@@ -359,7 +386,7 @@ export const SystemMetrics = () => {
                           strokeWidth={3}
                           fillOpacity={1} 
                           fill="url(#colorValue)" 
-                          animationDuration={1000}
+                          animationDuration={1500}
                         />
                       </AreaChart>
                     </ResponsiveContainer>
@@ -569,18 +596,18 @@ const HeartbeatGrid = ({ history }: { history: HistoryPoint[] }) => {
 };
 
 const UsageBlock = ({ title, icon, stats }: { title: string, icon: React.ReactNode, stats: { label: string, value: string | number }[] }) => (
-  <div className="bg-zinc-900/40 border border-zinc-800 rounded-3xl p-6">
-    <div className="flex items-center gap-3 mb-6">
-      <div className="w-8 h-8 bg-zinc-900 rounded-xl flex items-center justify-center font-bold">
+  <div className="glass-card !p-8 group">
+    <div className="flex items-center gap-4 mb-8">
+      <div className="w-10 h-10 bg-white/5 rounded-2xl flex items-center justify-center border border-white/10 group-hover:scale-110 transition-transform">
         {icon}
       </div>
-      <h4 className="text-sm font-black uppercase tracking-widest text-white">{title}</h4>
+      <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-600 italic group-hover:text-zinc-400 transition-colors">{title}</h4>
     </div>
-    <div className="space-y-4">
+    <div className="space-y-5">
       {stats.map((s, idx) => (
-        <div key={idx} className="flex justify-between items-center text-[11px]">
-          <span className="text-zinc-500 font-medium">{s.label}</span>
-          <span className="text-white font-black">{s.value}</span>
+        <div key={idx} className="flex justify-between items-center text-[11px] font-mono border-b border-white/[0.03] pb-3 last:border-0 last:pb-0">
+          <span className="text-zinc-700 font-black uppercase tracking-widest">{s.label}</span>
+          <span className="text-white font-black italic">{s.value}</span>
         </div>
       ))}
     </div>
@@ -589,21 +616,32 @@ const UsageBlock = ({ title, icon, stats }: { title: string, icon: React.ReactNo
 
 const TechCard = ({ id, icon, label, value, subtitle, onClick }: { id: string, icon: React.ReactNode, label: string, value: string, subtitle: string, onClick: (() => void) | null }) => (
   <motion.div 
-    whileHover={onClick ? { y: -5 } : {}}
+    whileHover={onClick ? { y: -8, scale: 1.02 } : {}}
     onClick={() => onClick?.()}
     className={cn(
-      "bg-zinc-900/50 border border-zinc-800 p-8 rounded-[32px] transition-all duration-300 group relative overflow-hidden",
-      onClick ? "cursor-pointer hover:border-emerald-500/30" : "opacity-80"
+      "glass-card transition-all duration-500 group relative p-10 flex flex-col",
+      onClick ? "cursor-pointer hover:border-white/20" : "opacity-60 bg-white/[0.02]"
     )}
   >
-    <div className="flex items-center justify-between mb-8">
-      <div className="w-12 h-12 rounded-2xl bg-zinc-800 flex items-center justify-center group-hover:scale-110 transition-transform">
+    {/* Scanline Effect */}
+    <div className="absolute inset-0 bg-scan-line opacity-5 group-hover:opacity-10 transition-opacity" />
+    
+    <div className="flex items-center justify-between mb-10 relative z-10">
+      <div className="w-14 h-14 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center transition-all group-hover:bg-white/10 group-hover:border-white/20 shadow-inner">
         {icon}
       </div>
-      <BarChart2 className="w-4 h-4 text-zinc-700 opacity-0 group-hover:opacity-100 transition-opacity" />
+      <Activity className="w-5 h-5 text-zinc-800 opacity-20 group-hover:opacity-100 group-hover:text-neon-blue transition-all animate-pulse" />
     </div>
-    <p className="text-zinc-500 text-[10px] font-black uppercase tracking-widest mb-1">{label}</p>
-    <h3 className="text-3xl font-black text-white mb-2 italic tracking-tight">{value}</h3>
-    <p className="text-[10px] text-zinc-600 font-bold uppercase">{subtitle}</p>
+    
+    <p className="text-zinc-600 text-[10px] font-black uppercase tracking-[0.3em] mb-2 italic translate-y-0 group-hover:-translate-y-1 transition-transform">{label}</p>
+    <div className="flex items-baseline gap-2 mb-3">
+       <h3 className="text-4xl font-black text-white italic tracking-tighter group-hover:text-neon-blue transition-colors">
+         {value}
+       </h3>
+    </div>
+    <p className="text-[10px] text-zinc-700 font-black uppercase tracking-widest mt-auto italic group-hover:text-zinc-500 transition-colors">{subtitle}</p>
+    
+    {/* Tech Corner Decoration */}
+    <div className="absolute bottom-0 right-0 w-8 h-8 border-r border-b border-white/5 rounded-br-3xl transition-colors group-hover:border-neon-blue/40" />
   </motion.div>
 );

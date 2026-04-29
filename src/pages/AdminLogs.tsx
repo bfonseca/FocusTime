@@ -1,8 +1,9 @@
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Terminal, RefreshCw, ChevronLeft, AlertCircle, Info, AlertTriangle, Copy, Check } from 'lucide-react';
+import { Terminal, RefreshCw, ChevronLeft, AlertCircle, Info, AlertTriangle, Copy, Check, Filter, Cpu } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { cn } from '../lib/utils';
 
 type LogEntry = {
   timestamp: string;
@@ -56,62 +57,92 @@ export const AdminLogs = () => {
 
   const getLevelColor = (level: string) => {
     switch (level) {
-      case 'error': return 'text-red-400 bg-red-500/10 border-red-500/20';
-      case 'warn': return 'text-amber-400 bg-amber-500/10 border-amber-500/20';
-      default: return 'text-blue-400 bg-blue-500/10 border-blue-500/20';
+      case 'error': return 'text-red-500 border-red-500/20 bg-red-500/10 shadow-[0_0_10px_rgba(239,68,68,0.2)]';
+      case 'warn': return 'text-neon-purple border-neon-purple/20 bg-neon-purple/10 shadow-[0_0_10px_rgba(147,51,234,0.2)]';
+      default: return 'text-neon-blue border-neon-blue/20 bg-neon-blue/10 shadow-[0_0_10px_rgba(59,130,246,0.2)]';
     }
   };
 
   const [expandedLog, setExpandedLog] = useState<number | null>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    }
+  }, [logs]);
 
   const toggleLog = (idx: number) => {
     setExpandedLog(expandedLog === idx ? null : idx);
   };
 
   return (
-    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div className="space-y-8">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div>
-          <h2 className="text-2xl font-black text-white">Registos do Sistema</h2>
-          <p className="text-zinc-500 text-sm">Histórico de eventos e erros em tempo real</p>
+          <h2 className="text-2xl font-black text-white italic tracking-tighter uppercase">Nerve Center Telemetry</h2>
+          <p className="text-[10px] font-black uppercase text-zinc-600 tracking-[0.3em] mt-1">Real-time System Audit & Execution Logs</p>
         </div>
         
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3">
           <button
             onClick={handleCopyLogs}
-            className="flex items-center gap-2 px-3 py-2 bg-zinc-900 border border-zinc-800 rounded-lg hover:bg-zinc-800 transition-all text-[10px] font-bold uppercase tracking-wider text-zinc-400"
+            className="flex items-center gap-3 px-5 py-3 glass-surface border border-white/10 rounded-xl hover:border-white/20 transition-all text-[10px] font-black uppercase tracking-[0.2em] text-zinc-400"
           >
-            {copied ? <Check className="w-3 h-3 text-green-500" /> : <Copy className="w-3 h-3" />}
-            {copied ? 'Copiado' : 'Copiar Logs'}
+            {copied ? <Check size={14} className="text-neon-emerald" /> : <Copy size={14} />}
+            {copied ? 'Copied' : 'Export Logs'}
           </button>
           
           <button 
             onClick={fetchLogs}
-            className={`p-2 bg-zinc-900 border border-zinc-800 rounded-lg hover:bg-zinc-800 transition-colors ${loading ? 'animate-spin' : ''}`}
+            className={cn(
+              "p-3 glass-surface border border-white/10 rounded-xl hover:border-white/20 transition-all",
+              loading && "animate-spin text-neon-blue"
+            )}
           >
-            <RefreshCw className="w-5 h-5 text-zinc-400" />
+            <RefreshCw size={20} className={loading ? "text-neon-blue" : "text-zinc-500"} />
           </button>
         </div>
       </div>
 
-      <div className="bg-zinc-900/50 border border-zinc-800 rounded-2xl overflow-hidden shadow-2xl">
-        <div className="flex border-b border-zinc-800 p-2 gap-2 overflow-x-auto">
-          {(['all', 'info', 'warn', 'error'] as const).map(f => (
-            <button
-              key={f}
-              onClick={() => setFilter(f)}
-              className={`px-4 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${filter === f ? 'bg-primary text-black' : 'text-zinc-500 hover:text-zinc-300 hover:bg-zinc-800/50'}`}
-            >
-              {f === 'all' ? 'Tudo' : f}
-            </button>
-          ))}
+      <div className="glass-card !p-0 border border-white/5 overflow-hidden">
+        <div className="flex items-center gap-2 p-4 border-b border-white/5 bg-white/5">
+          <Filter size={14} className="text-zinc-500 ml-2" />
+          <div className="flex gap-2">
+            {(['all', 'info', 'warn', 'error'] as const).map(f => (
+              <button
+                key={f}
+                onClick={() => setFilter(f)}
+                className={cn(
+                  "px-4 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-[0.2em] transition-all",
+                  filter === f 
+                    ? "bg-white/10 text-white border border-white/20" 
+                    : "text-zinc-600 hover:text-zinc-400"
+                )}
+              >
+                {f}
+              </button>
+            ))}
+          </div>
+          <div className="ml-auto flex items-center gap-3 pr-4">
+             <div className="flex items-center gap-1.5">
+                <div className="w-1.5 h-1.5 rounded-full bg-neon-emerald animate-pulse" />
+                <span className="text-[8px] font-black uppercase text-zinc-600 tracking-widest italic">Live Feed Active</span>
+             </div>
+          </div>
         </div>
 
-        <div className="p-4 font-mono text-[11px] max-h-[500px] overflow-y-auto space-y-1">
+        <div ref={scrollRef} className="p-4 font-mono text-[10px] max-h-[600px] overflow-y-auto space-y-1 custom-scrollbar">
           {loading && logs.length === 0 ? (
-            <div className="py-12 text-center text-zinc-600 italic">A carregar registos...</div>
+            <div className="py-24 text-center">
+               <RefreshCw size={32} className="mx-auto mb-4 text-white/10 animate-spin" />
+               <p className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-700 italic">Accessing Encrypted Logs...</p>
+            </div>
           ) : filteredLogs.length === 0 ? (
-            <div className="py-12 text-center text-zinc-600 italic">Nenhum registo encontrado.</div>
+            <div className="py-24 text-center">
+               <Terminal size={32} className="mx-auto mb-4 text-white/10" />
+               <p className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-700 italic">Empty Protocol Stack</p>
+            </div>
           ) : (
             filteredLogs.map((log, idx) => (
               <div key={idx}>
@@ -119,17 +150,28 @@ export const AdminLogs = () => {
                   initial={{ opacity: 0, x: -10 }}
                   animate={{ opacity: 1, x: 0 }}
                   onClick={() => log.details && toggleLog(idx)}
-                  className={`flex gap-4 group hover:bg-zinc-800/30 -mx-2 px-2 py-1.5 cursor-pointer rounded-lg transition-all ${expandedLog === idx ? 'bg-zinc-800/50 border-l-2 border-primary' : ''}`}
+                  className={cn(
+                    "flex gap-6 group hover:bg-white/5 -mx-2 px-4 py-2 cursor-pointer rounded-lg transition-all items-start",
+                    expandedLog === idx ? "bg-white/5 shadow-inner" : ""
+                  )}
                 >
-                  <span className="text-zinc-600 shrink-0 select-none w-16">{new Date(log.timestamp).toLocaleTimeString()}</span>
-                  <div className={`shrink-0 h-fit px-1.5 py-0.5 rounded border text-[9px] font-bold uppercase ${getLevelColor(log.level)}`}>
+                  <span className="text-zinc-700 shrink-0 select-none w-16 font-medium">[{new Date(log.timestamp).toLocaleTimeString()}]</span>
+                  <div className={cn(
+                    "shrink-0 h-fit px-2 py-0.5 rounded border text-[8px] font-black uppercase tracking-widest",
+                    getLevelColor(log.level)
+                  )}>
                     {log.level}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <pre className="whitespace-pre-wrap break-all text-zinc-300 group-hover:text-white transition-colors leading-relaxed">{log.message}</pre>
+                    <pre className="whitespace-pre-wrap break-all text-zinc-400 group-hover:text-zinc-200 transition-colors leading-[1.6]">{log.message}</pre>
                   </div>
                   {log.details && (
-                    <ChevronLeft className={`w-3 h-3 text-zinc-600 self-center transition-transform ${expandedLog === idx ? '-rotate-90' : '-rotate-180'}`} />
+                    <div className={cn(
+                      "mt-1 p-0.5 rounded-md border border-white/5 text-zinc-700 group-hover:text-zinc-400 transition-all",
+                      expandedLog === idx && "rotate-90 bg-white/5 text-neon-blue"
+                    )}>
+                      <ChevronLeft size={12} />
+                    </div>
                   )}
                 </motion.div>
                 
@@ -141,20 +183,23 @@ export const AdminLogs = () => {
                       exit={{ height: 0, opacity: 0 }}
                       className="overflow-hidden"
                     >
-                      <div className="ml-24 mr-2 mb-4 mt-2 p-3 bg-black/50 border border-zinc-800 rounded-xl">
-                        <div className="flex items-center justify-between mb-2">
-                          <span className="text-[9px] font-bold uppercase tracking-widest text-zinc-500">Detalhes Técnicos / Payload</span>
+                      <div className="ml-24 mr-2 mb-6 mt-2 p-5 bg-black/40 border border-white/5 rounded-2xl shadow-2xl">
+                        <div className="flex items-center justify-between mb-4">
+                          <div className="flex items-center gap-2">
+                             <Cpu size={12} className="text-neon-blue" />
+                             <span className="text-[9px] font-black uppercase tracking-[0.2em] text-zinc-500 italic">Detailed Telemetry Payload</span>
+                          </div>
                           <button 
                             onClick={(e) => {
                               e.stopPropagation();
                               navigator.clipboard.writeText(JSON.stringify(log.details, null, 2));
                             }}
-                            className="text-[9px] text-primary hover:underline font-bold"
+                            className="text-[9px] text-neon-blue hover:text-white transition-colors font-black uppercase tracking-widest border border-neon-blue/20 px-3 py-1 rounded-md"
                           >
-                            Copiar JSON
+                            Copy JSON
                           </button>
                         </div>
-                        <pre className="text-[10px] text-zinc-400 overflow-x-auto p-2 bg-zinc-950/50 rounded-lg border border-zinc-900">
+                        <pre className="text-[10px] text-zinc-500 overflow-x-auto p-4 bg-black/60 rounded-xl border border-white/5 leading-relaxed selection:bg-neon-blue/20">
                           {JSON.stringify(log.details, null, 2)}
                         </pre>
                       </div>
