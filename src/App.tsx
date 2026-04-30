@@ -36,7 +36,7 @@ export default function App() {
           <InstallBanner />
           <BrowserRouter>
             <Routes>
-              <Route path="/login" element={<Login />} />
+              <Route path="/login" element={<Login forceShowModal={true} />} />
               <Route path="/demo" element={<Demo />} />
               <Route path="/pricing" element={<Pricing />} />
               <Route path="/blog" element={<Blog />} />
@@ -84,5 +84,5 @@ function HomeLoader() {
   if (isLoading) return <div className="min-h-screen bg-zinc-950" />;
   
   // Instead of auto-redirecting, we just show the landing page (Login)
-  return <Login />;
+  return <Login forceShowModal={false} />;
 }

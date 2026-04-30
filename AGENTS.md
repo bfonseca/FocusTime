@@ -6,7 +6,8 @@
 - **Idioma**: O assistente deve sempre comunicar em português.
 
 ## Identidade Visual (The Abyss)
-- **Fundo Base**: `#050505` com gradiente radial subtil (#0A0A0A -> #050505).
+- **Fundo Base (Global Fixed)**: `#050505` com gradiente radial subtil (`at 50% 50%, #0A0A0A 0%, #050505 100%`). 
+  - **Importante**: O fundo deve ser aplicado ao `html/body` com `position: fixed`, ocupando sempre `100dvh` para evitar saltos visuais e garantir que o gradiente é estático enquanto o conteúdo faz scroll.
 - **Superfícies (Glassmorphism)**: `rgba(13, 13, 13, 0.6)` com `backdrop-filter: blur(12px)`.
 - **Fundo Secundário (Cards)**: `#0d0d0d` ou `#121212`.
 - **Bordas**: 1px solid `rgba(255, 255, 255, 0.1)`.
@@ -19,18 +20,26 @@
   - Títulos: `Inter` ou `Plus Jakarta Sans` (geométrica).
   - Métricas/Logs/Timers: `JetBrains Mono` com `font-variant-numeric: tabular-nums`.
 
-## Estratégia de Responsividade & Layout
-- **Deteção de Dispositivo (Anti-Fluid Breakpoint):** A mudança de layout não deve basear-se apenas em largura de ecrã (CSS breakpoints).
-- **Lógica de Reconhecimento:** Utilizar utilitário isMobileDevice() (User-Agent + Touch Capability).
-- **Persistência de Contexto:** Impedir que o redimensionamento da janela em Desktop force a Bottom Nav ou o Mobile Header.
-##Componentes Mobile (Fixo)
-- **Top Header:** 64px de altura, fixo (Logo à esquerda, Notificações/Avatar à direita).
+## Estratégia de Responsividade & PWA
+- **Deteção de Dispositivo (Hybrid Engine):** A app utiliza o hook `useDeviceType`. A mudança de layout é baseada em:
+  1. **User-Agent**: Deteção de strings mobile (iPhone, Android, etc).
+  2. **Touch Capability**: Verificação de `ontouchstart` ou `maxTouchPoints`.
+  3. **Screen Width**: Limite de 1024px para ativação mobile em tablets.
+- **Comportamento Preditivo**: Em Desktop, a app exibe o `TopHeader` (oculto em mobile). Em Mobile, o `TopHeader` é desativado via CSS e lógica React, forçando o uso do `MobileHeader` e `BottomNavigation`.
+- **PWA High-Fidelity**:
+  - **Ecrã Total (Standalone)**: Forçar `display: standalone` no manifest e meta tags `apple-mobile-web-app-capable`.
+  - **Anti-Elastic Scroll**: O `body` deve ter `overflow: hidden`. O scroll é delegado exclusivamente ao contentor `.layout-main` com `-webkit-overflow-scrolling: touch` e `overscroll-behavior-y: contain`.
+  - **Safe Area**: Navegação e cabeçalhos devem respeitar `env(safe-area-inset-top)` e `env(safe-area-inset-bottom)`.
+- **Persistência de Contexto:** O redimensionamento manual da janela em Desktop não deve alternar o modo mobile; a deteção ocorre no carregamento inicial ou mudança de orientação.
+## Componentes Mobile (Fixo)
+- **Mobile Header:** 64px de altura, fixo (Logo à esquerda, Avatar/UserNav à direita). *As notificações (sininhos) foram removidas de toda a aplicação.*
 - **Bottom Navigation:** 80px de altura, 5 slots fixos (Dash, Missions, Monitor, Groups, Config).
 - **Labels Bottom Nav:** 10px, Bold, Uppercase, abaixo do ícone.
 
 
 ## Estrutura de Layout (Mobile)
-- **Top Header**: Altura fixa de 64px. Logo à esquerda, Notificações e Avatar à direita.
+- **Top Header**: Oculto em mobile.
+- **Mobile Header**: Altura fixa de 64px. Logo à esquerda, Avatar à direita.
 - **Bottom Navigation**: Altura fixa de 80px. 5 slots (Account, Missions, Dash, Groups, Timers). Labels UPPERCASE, 10px, negrito.
 - **Main Viewport**: Preenchimento `padding-top: 64px` e `padding-bottom: 80px`.
 

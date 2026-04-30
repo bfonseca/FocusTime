@@ -15,6 +15,7 @@ export function InstallBanner() {
   const [isVisible, setIsVisible] = useState(false);
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [isIOS, setIsIOS] = useState(false);
+  const [isSafari, setIsSafari] = useState(false);
 
   useEffect(() => {
     // 1. Check if already in standalone mode
@@ -28,9 +29,13 @@ export function InstallBanner() {
     const hiddenUntil = localStorage.getItem('install_banner_hidden_until');
     if (hiddenUntil && Date.now() < parseInt(hiddenUntil)) return;
 
-    // 3. Detect iOS
-    const isIOSDevice = /iPad|iPhone|iPod/.test(navigator.userAgent) && !(window as any).MSStream;
+    // 3. Detect iOS and Safari
+    const userAgent = navigator.userAgent;
+    const isIOSDevice = /iPad|iPhone|iPod/.test(userAgent) && !(window as any).MSStream;
+    const isSafariBrowser = /^((?!chrome|android|crios|fxios).)*safari/i.test(userAgent);
+    
     setIsIOS(isIOSDevice);
+    setIsSafari(isSafariBrowser);
 
     // 4. Listen for BeforeInstallPrompt (Android/Chrome)
     const handleBeforeInstallPrompt = (e: Event) => {
@@ -90,9 +95,15 @@ export function InstallBanner() {
                 <div>
                   <h3 className="text-sm font-black italic uppercase tracking-tighter text-white">Instala a FocusTime</h3>
                   {isIOS ? (
-                    <p className="text-[10px] text-zinc-400 font-medium">
-                      Clica em <Share size={12} className="inline mx-1" /> e <PlusSquare size={12} className="inline mx-1" /> "Ecrã Principal"
-                    </p>
+                    isSafari ? (
+                      <p className="text-[10px] text-zinc-400 font-medium">
+                        Clica em <Share size={12} className="inline mx-1" /> e <PlusSquare size={12} className="inline mx-1" /> "Ecrã Principal"
+                      </p>
+                    ) : (
+                      <p className="text-[10px] text-neon-amber font-black animate-pulse">
+                        Para instalares a FocusTime, abre esta página no Safari.
+                      </p>
+                    )
                   ) : (
                     <p className="text-[10px] text-zinc-400 font-medium">Melhora a tua experiência de foco.</p>
                   )}

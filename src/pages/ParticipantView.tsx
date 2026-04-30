@@ -237,8 +237,8 @@ export function ParticipantView() {
 
       {/* Main Focus Area */}
       <main className={cn(
-        "flex-1 flex flex-col xl:flex-row items-center gap-16 p-8 lg:p-16 relative z-10 italic overflow-y-auto",
-        isMobile ? "pt-24 pb-32" : "h-full"
+        "layout-main flex-1 flex flex-col xl:flex-row items-center gap-16 p-8 lg:p-16 relative z-10 italic",
+        isMobile ? "pt-24 pb-32" : "h-full pt-0 pb-0"
       )}>
         <div className="flex-1 flex flex-col items-center justify-center relative">
           <AnimatePresence mode="wait">

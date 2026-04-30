@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Bell, Globe, ChevronDown, Check } from 'lucide-react';
+import { Globe, ChevronDown, Check } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { UserNav } from './UserNav';
 import { useI18n, Language } from '../lib/i18n';
@@ -24,13 +24,22 @@ export function TopHeader() {
   const currentLang = languages.find(l => l.code === language) || languages[0];
 
   return (
-    <header className="top-header" id="top-header">
+    <header className="top-header hidden lg:flex" id="top-header">
       <div className="flex items-center gap-4 cursor-pointer group" onClick={() => navigate('/')}>
         <div className="w-8 h-8 bg-neon-flow rounded flex items-center justify-center font-black italic text-sm tracking-tighter shadow-lg shadow-purple-500/20 group-hover:scale-110 transition-transform">
           FT
         </div>
         <span className="font-black italic uppercase tracking-widest text-lg group-hover:text-neon-flow transition-colors">FocusTime</span>
       </div>
+
+      <div className="flex items-center gap-8 ml-12 overflow-hidden">
+        <button onClick={() => navigate('/')} className="text-[10px] font-black uppercase tracking-widest text-white hover:text-neon-blue transition-colors italic">Início</button>
+        <button onClick={() => navigate('/pricing')} className="text-[10px] font-black uppercase tracking-widest text-white hover:text-neon-blue transition-colors italic">Pricing</button>
+        <button onClick={() => navigate('/blog')} className="text-[10px] font-black uppercase tracking-widest text-white hover:text-neon-blue transition-colors italic">Blog</button>
+        <button onClick={() => navigate('/demo')} className="text-[10px] font-black uppercase tracking-widest text-white hover:text-neon-blue transition-colors italic">Demo</button>
+      </div>
+
+      <div className="flex-1" />
 
       <div className="flex items-center gap-4">
         {/* Language Selector */}
@@ -80,10 +89,7 @@ export function TopHeader() {
           </AnimatePresence>
         </div>
 
-        <button className="p-2 text-zinc-400 hover:text-white transition-colors relative" id="notification-button">
-          <Bell size={20} />
-          <span className="absolute top-2 right-2 w-2 h-2 bg-neon-emerald rounded-full border border-black" />
-        </button>
+        {/* Notification Button Removed */}
         
         {user ? (
           <div className="pl-2 border-l border-white/10" id="user-profile-section">

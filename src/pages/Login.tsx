@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   LogIn, UserPlus, Timer, ArrowRight, Chrome, Globe, PlayCircle, Users, Layers, Play,
-  FileEdit, LayoutDashboard, Target, Zap, Shield, Cpu, Activity, Bell, Search
+  FileEdit, LayoutDashboard, Target, Zap, Shield, Cpu, Activity, Search
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
@@ -14,9 +14,14 @@ import { SEOHelmet } from '../components/SEOHelmet';
 import { MainLayout } from '../components/MainLayout';
 import { cn } from '../lib/utils';
 
-export function Login() {
-  const [showAuthModal, setShowAuthModal] = useState(false);
+export function Login({ forceShowModal = false }: { forceShowModal?: boolean }) {
+  const [showAuthModal, setShowAuthModal] = useState(forceShowModal);
   const [isLogin, setIsLogin] = useState(true);
+
+  // Sync state if prop changes
+  React.useEffect(() => {
+    if (forceShowModal) setShowAuthModal(true);
+  }, [forceShowModal]);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
@@ -130,9 +135,15 @@ export function Login() {
               </p>
 
               <div className="flex flex-col sm:flex-row items-center justify-center gap-6">
-                 <button className="btn-mission min-w-[240px] text-lg uppercase h-16 shadow-[0_0_30px_rgba(147,51,234,0.4)]" onClick={() => setShowAuthModal(true)}>
-                   <Zap size={24} /> {t('start_protocol_button') || 'Start Protocol'}
-                 </button>
+                 {user ? (
+                   <button className="btn-mission min-w-[240px] text-lg uppercase h-16 shadow-[0_0_30px_rgba(147,51,234,0.4)]" onClick={() => navigate('/dashboard')}>
+                     <LayoutDashboard size={24} /> Dashboard
+                   </button>
+                 ) : (
+                   <button className="btn-mission min-w-[240px] text-lg uppercase h-16 shadow-[0_0_30px_rgba(147,51,234,0.4)]" onClick={() => setShowAuthModal(true)}>
+                     <Zap size={24} /> {t('start_protocol_button') || 'Start Protocol'}
+                   </button>
+                 )}
                  <button className="btn-control h-16 px-10 text-lg uppercase group" onClick={() => navigate('/demo')}>
                    <Play size={24} className="text-neon-blue group-hover:scale-110 transition-transform" /> Demo_Mode
                  </button>
