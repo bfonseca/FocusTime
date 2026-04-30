@@ -10,6 +10,8 @@ import { useAuth } from '../context/AuthContext';
 import { UserNav } from '../components/UserNav';
 import { cn } from '../lib/utils';
 
+import { MainLayout } from '../components/MainLayout';
+
 interface Tier {
   id: string;
   name: string;
@@ -46,121 +48,122 @@ export function Account() {
   if (!user) return null;
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-white selection:bg-primary/30">
-      <header className="fixed top-0 left-0 right-0 h-24 bg-zinc-950/80 backdrop-blur-md border-b border-zinc-900 z-[100] px-12 flex items-center justify-between">
-        <div className="flex items-center gap-6">
-          <button 
-            onClick={() => navigate(-1)}
-            className="p-3 bg-zinc-900 rounded-2xl hover:bg-zinc-800 transition-colors text-zinc-400 hover:text-white"
-          >
-            <ChevronLeft size={20} />
-          </button>
-          <div>
-            <h1 className="text-sm font-black uppercase tracking-widest italic text-white">Minha Conta</h1>
-            <p className="heading-caps">Configuração de Plano e Experiência</p>
-          </div>
-        </div>
-        <UserNav />
-      </header>
+    <MainLayout>
+      <div className="pb-20">
+        <header className="mb-12">
+           <div className="flex items-center gap-3 mb-2">
+             <div className="w-2 h-2 rounded-full bg-neon-purple animate-pulse" />
+             <span className="text-[10px] font-mono font-black uppercase tracking-[0.3em] text-neon-purple">PLAN_PROVISIONING</span>
+           </div>
+           <h1 className="text-4xl font-black italic tracking-tighter uppercase leading-none">Account<br/><span className="text-neon-flow">Capabilities</span></h1>
+        </header>
 
-      <main className="pt-36 pb-20 px-12 max-w-7xl mx-auto">
-        <div className="flex flex-col md:flex-row gap-12">
+        <div className="flex flex-col lg:flex-row gap-12">
           {/* Current Tier Summary */}
-          <div className="w-full md:w-80 shrink-0 space-y-8">
-            <div className="card-premium !bg-zinc-900/50 relative overflow-hidden">
-              <div className="absolute top-0 right-0 p-8 opacity-5">
+          <div className="w-full lg:w-80 shrink-0 space-y-8">
+            <div className="flow-card p-8 relative overflow-hidden bg-black/40 border-white/5">
+              <div className="absolute top-0 right-0 p-8 opacity-[0.03] rotate-12">
                 <Star size={120} />
               </div>
               
-              <p className="heading-caps mb-6">Plano Atual</p>
-              <h2 className="heading-2 !text-primary mb-2 leading-none">{user.tier}</h2>
+              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#94a3b8] mb-6">CURRENT_TIER</p>
+              <h2 className="text-4xl font-black italic tracking-tighter text-neon-flow mb-2 leading-none uppercase">{user.tier}</h2>
               <div className="flex items-center gap-2 mb-8">
-                <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                <span className="heading-caps !text-zinc-500">Faturação Ativa</span>
+                <div className="w-2 h-2 rounded-full bg-neon-emerald animate-pulse" />
+                <span className="text-[10px] font-mono font-black uppercase tracking-widest text-[#94a3b8]">BILLING_ACTIVE</span>
               </div>
 
-              <div className="space-y-4 pt-6 border-t border-zinc-800">
+              <div className="space-y-4 pt-6 border-t border-white/5 font-mono">
                 <div className="flex items-center justify-between">
-                  <span className="heading-caps">Tipo Conta</span>
-                  <span className="text-xs font-bold italic">{user.userType}</span>
+                  <span className="text-[10px] font-black uppercase text-[#94a3b8]">ACCOUNT_TYPE</span>
+                  <span className="text-[10px] font-black text-white">{user.userType}</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="heading-caps">Membro Desde</span>
-                  <span className="text-xs font-bold italic">{user.created_at ? new Date(user.created_at).toLocaleDateString('pt-PT') : '...'}</span>
+                  <span className="text-[10px] font-black uppercase text-[#94a3b8]">NODE_SINCE</span>
+                  <span className="text-[10px] font-black text-white">{user.created_at ? new Date(user.created_at).toLocaleDateString('pt-PT') : '...'}</span>
                 </div>
               </div>
             </div>
 
-            <div className="card-premium !bg-zinc-900/10 space-y-6">
-              <h3 className="heading-2 !text-xs italic">Apoio ao Cliente</h3>
-              <p className="text-[11px] text-zinc-500 leading-relaxed font-bold italic">Precisa de um plano personalizado para a sua empresa ou organização? Contacte o nosso departamento comercial.</p>
-              <button className="btn-secondary w-full !text-[10px]">
-                Enviar E-mail
+            <div className="flow-card p-6 space-y-6 bg-white/5 border-white/10">
+              <h3 className="text-[11px] font-black uppercase tracking-widest italic text-white flex items-center gap-2">
+                <Shield size={14} className="text-neon-blue" /> SYSTEM_SUPPORT
+              </h3>
+              <p className="text-[10px] text-[#94a3b8] leading-relaxed font-medium">Need a custom node configuration for your enterprise or organization? Contact our synchronization experts.</p>
+              <button className="w-full py-4 bg-white/5 border border-white/10 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-white/10 transition-all">
+                CONTACT_COMMERCIAL
               </button>
             </div>
           </div>
 
           {/* Upgrade Options */}
-          <div className="flex-1 space-y-12">
+          <div className="flex-1 space-y-10">
             <div>
-              <h2 className="heading-2 !text-white mb-2 leading-none">Upgrade de Experiência</h2>
-              <p className="heading-caps !text-zinc-500">Selecione o tier que melhor se adapta à sua cadência de foco.</p>
+              <h2 className="text-3xl font-black uppercase italic tracking-tighter text-white mb-2 leading-none">Upgrade_Protocols</h2>
+              <p className="text-[11px] font-black uppercase tracking-[0.2em] text-[#94a3b8]">Select the operational tier that fits your focus cadence.</p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
               {loading ? (
                 Array.from({ length: 2 }).map((_, i) => (
-                  <div key={i} className="h-64 bg-zinc-900/50 animate-pulse rounded-[40px] border border-zinc-800" />
+                  <div key={i} className="h-80 bg-white/5 animate-pulse rounded-2xl border border-white/5" />
                 ))
               ) : tiers.length > 0 ? tiers.map(tier => (
                 <motion.div 
                   key={tier.id}
                   className={cn(
-                    "card-premium !p-8 !bg-zinc-900/30 relative group transition-all",
-                    tier.slug === user.tier ? "!border-primary" : "!border-zinc-800 hover:!border-zinc-700 hover:scale-[1.02]"
+                    "flow-card p-8 relative group transition-all bg-black/40 flex flex-col justify-between",
+                    tier.slug === user.tier ? "border-neon-flow shadow-[0_0_30px_rgba(147,51,234,0.1)]" : "border-white/5 hover:border-white/20"
                   )}
                 >
                   {tier.slug === user.tier && (
-                    <div className="absolute -top-4 left-1/2 -translate-x-1/2 px-4 py-2 bg-primary text-black text-[10px] font-black uppercase tracking-widest rounded-full italic shadow-xl shadow-primary/20 leading-none">
-                      Plano Atual
+                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-4 py-1.5 bg-neon-flow text-white text-[9px] font-black uppercase tracking-widest rounded-full italic shadow-xl shadow-purple-500/20 leading-none">
+                      ACTIVE_PROTOCOL
                     </div>
                   )}
 
-                  <div className="mb-8 flex justify-between items-start">
-                    <div>
-                      <h3 className="heading-2 !text-white !text-xl mb-2">{tier.name}</h3>
-                      <p className="heading-caps italic tracking-tight">{tier.description || 'Foco e consistência absoluta.'}</p>
+                  <div>
+                    <div className="mb-8 flex justify-between items-start">
+                      <div>
+                        <h3 className="text-2xl font-black italic tracking-tighter uppercase text-white mb-1">{tier.name}</h3>
+                        <p className="text-[10px] font-black uppercase tracking-widest text-[#94a3b8] italic">{tier.description || 'Absolute focus and consistency.'}</p>
+                      </div>
+                      <div className="w-12 h-12 bg-black rounded-xl border border-white/10 flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
+                        <Zap className={tier.slug === 'PRO' ? 'text-neon-flow' : 'text-zinc-600'} size={24} />
+                      </div>
                     </div>
-                    <div className="p-4 bg-zinc-950 rounded-3xl border border-zinc-800 shadow-xl group-hover:scale-110 transition-transform">
-                      <Zap className={tier.slug === 'PRO' ? 'text-primary' : 'text-zinc-500'} size={24} />
-                    </div>
-                  </div>
 
-                  <div className="space-y-4 mb-8">
-                    <Benefit icon={<Clock size={14} />} text={`${tier.timer_limit} Temporizadores ativos`} />
-                    <Benefit icon={<Users size={14} />} text={`${tier.group_limit} Grupos de foco`} />
-                    <Benefit icon={<Shield size={14} />} text={`Cadência de ${tier.timer_cadence_seconds}s`} />
-                    <Benefit icon={<Check size={14} />} text="Suporte Prioritário" />
+                    <div className="space-y-4 mb-10 font-mono">
+                      <Benefit icon={<Clock size={14} />} text={`${tier.timer_limit} GLOBAL_TIMERS`} />
+                      <Benefit icon={<Users size={14} />} text={`${tier.group_limit} SYNC_GROUPS`} />
+                      <Benefit icon={<Shield size={14} />} text={`CADENCE_${tier.timer_cadence_seconds}S`} />
+                      <Benefit icon={<Check size={14} />} text="PRIORITY_SUPPORT" />
+                    </div>
                   </div>
 
                   <button 
                     disabled={tier.slug === user.tier}
-                    className={tier.slug === user.tier ? 'btn-secondary w-full !bg-zinc-800 !text-zinc-500 !text-[10px]' : 'btn-primary w-full !text-[10px]'}
+                    className={cn(
+                      "w-full h-14 rounded-xl font-black uppercase italic tracking-widest text-[10px] transition-all flex items-center justify-center gap-2",
+                      tier.slug === user.tier 
+                        ? "bg-zinc-900 text-zinc-600 border border-white/5" 
+                        : "bg-white text-black hover:scale-105 active:scale-95 shadow-xl shadow-white/5"
+                    )}
                   >
-                    {tier.slug === user.tier ? 'Plano Ativo' : 'Solicitar Upgrade'}
+                    {tier.slug === user.tier ? 'PROTOCOL_DEPLOYED' : 'INITIALIZE_UPGRADE'}
                     {tier.slug !== user.tier && <ArrowRight size={14} />}
                   </button>
                 </motion.div>
               )) : (
-                <div className="col-span-full p-12 text-center text-zinc-500 uppercase font-black italic border border-zinc-800 rounded-[40px]">
-                  Nenhum tier público disponível no momento.
+                <div className="col-span-full p-20 text-center text-[#94a3b8] text-[10px] font-black uppercase tracking-[0.3em] italic border border-dashed border-white/10 rounded-2xl">
+                  NO_PUBLIC_TIERS_AVAILABLE_AT_THE_MOMENT_NODE
                 </div>
               )}
             </div>
           </div>
         </div>
-      </main>
-    </div>
+      </div>
+    </MainLayout>
   );
 }
 

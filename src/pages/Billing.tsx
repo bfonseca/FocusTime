@@ -5,46 +5,49 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { UserNav } from '../components/UserNav';
 
+import { MainLayout } from '../components/MainLayout';
+
 export function Billing() {
   const { user } = useAuth();
   const navigate = useNavigate();
 
   if (user?.userType !== 'COMPANY') {
     return (
-      <div className="min-h-screen bg-zinc-950 flex flex-col items-center justify-center p-8">
-        <h1 className="text-2xl font-black text-white uppercase italic tracking-widest mb-4">Acesso Restrito</h1>
-        <p className="text-zinc-500 mb-8 max-w-md text-center">Os dados de faturação corporativos estão apenas disponíveis para contas do tipo EMPRESA.</p>
-        <button 
-          onClick={() => navigate('/dashboard')}
-          className="px-8 py-4 bg-zinc-900 text-white rounded-2xl font-black uppercase text-xs tracking-widest hover:bg-zinc-800 transition-colors"
-        >
-          Voltar ao Dashboard
-        </button>
-      </div>
+      <MainLayout>
+        <div className="flex flex-col items-center justify-center p-8 min-h-[60vh]">
+          <h1 className="text-2xl font-black text-white uppercase italic tracking-widest mb-4">Acesso Restrito</h1>
+          <p className="text-zinc-500 mb-8 max-w-md text-center">Os dados de faturação corporativos estão apenas disponíveis para contas do tipo EMPRESA.</p>
+          <button 
+            onClick={() => navigate('/dashboard')}
+            className="px-8 py-4 bg-zinc-900 text-white rounded-2xl font-black uppercase text-xs tracking-widest hover:bg-zinc-800 transition-colors"
+          >
+            Voltar ao Dashboard
+          </button>
+        </div>
+      </MainLayout>
     );
   }
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-white selection:bg-primary/30">
-      <header className="fixed top-0 left-0 right-0 h-24 bg-zinc-950/80 backdrop-blur-md border-b border-zinc-900 z-[100] px-12 flex items-center justify-between">
-        <div className="flex items-center gap-6">
-          <button 
-            onClick={() => navigate(-1)}
-            className="p-3 bg-zinc-900 rounded-2xl hover:bg-zinc-800 transition-colors text-zinc-400 hover:text-white"
-          >
-            <ChevronLeft size={20} />
-          </button>
-          <div>
-            <h1 className="text-sm font-black uppercase tracking-widest italic text-white flex items-center gap-3">
-              Faturação <span className="text-[10px] text-zinc-500 font-bold tracking-tighter not-italic">PORTAL EMPRESA</span>
-            </h1>
-            <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest">Gestão de Documentos e Preferências</p>
+    <MainLayout>
+      <div className="pb-20 space-y-12">
+        <header className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="flex items-center gap-6">
+            <button 
+              onClick={() => navigate(-1)}
+              className="p-3 bg-white/5 border border-white/10 rounded-2xl hover:bg-white/10 transition-colors text-zinc-400 hover:text-white"
+            >
+              <ChevronLeft size={20} />
+            </button>
+            <div>
+              <h1 className="text-xl font-black uppercase tracking-widest italic text-white flex items-center gap-3 leading-none">
+                Billing <span className="text-[10px] text-neon-blue font-bold tracking-tighter not-italic bg-neon-blue/10 px-2 py-0.5 border border-neon-blue/20 rounded">PORTAL_EMPRESA</span>
+              </h1>
+              <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest mt-1">Gestão de Documentos e Preferências</p>
+            </div>
           </div>
-        </div>
-        <UserNav />
-      </header>
+        </header>
 
-      <main className="pt-36 pb-20 px-12 max-w-7xl mx-auto">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
           {/* Main Info */}
           <div className="lg:col-span-2 space-y-12">
@@ -155,7 +158,7 @@ export function Billing() {
             </div>
           </div>
         </div>
-      </main>
-    </div>
+      </div>
+    </MainLayout>
   );
 }

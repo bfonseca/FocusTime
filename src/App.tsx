@@ -19,10 +19,12 @@ import { Pricing } from './pages/Pricing';
 import { Blog } from './pages/Blog';
 import { BlogPost } from './pages/BlogPost';
 
+import { MainLayout } from './components/MainLayout';
+
 function PrivateRoute({ children }: { children: React.ReactNode }) {
   const { token, isLoading } = useAuth();
   if (isLoading) return <div className="min-h-screen bg-black" />;
-  return token ? <div className="dark min-h-screen">{children}</div> : <Navigate to="/login" />;
+  return token ? <>{children}</> : <Navigate to="/login" />;
 }
 
 export default function App() {

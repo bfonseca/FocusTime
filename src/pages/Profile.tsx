@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { User, Mail, Phone, MapPin, FileEdit, Camera, Save, ChevronLeft, Loader2, CheckCircle2, Upload, RefreshCw, X } from 'lucide-react';
+import { User, Mail, Phone, MapPin, FileEdit, Camera, Save, ChevronLeft, Loader2, CheckCircle2, Upload, RefreshCw, X, Zap, Shield } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useI18n } from '../lib/i18n';
@@ -9,6 +9,8 @@ import { processImage, getCroppedImg } from '../lib/imageUtils';
 import Cropper from 'react-easy-crop';
 import { UserNav } from '../components/UserNav';
 import { cn } from '../lib/utils';
+
+import { MainLayout } from '../components/MainLayout';
 
 export function Profile() {
   const { user, token, updateUser } = useAuth();
@@ -126,59 +128,49 @@ export function Profile() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-zinc-950 flex items-center justify-center">
-        <Loader2 className="w-8 h-8 text-primary animate-spin" />
+      <div className="min-h-screen bg-abyss flex items-center justify-center">
+        <Loader2 className="w-8 h-8 text-neon-blue animate-spin" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-white font-sans selection:bg-primary/30">
-      <header className="fixed top-0 left-0 right-0 h-24 bg-zinc-950/80 backdrop-blur-md border-b border-zinc-900 z-[100] px-12 flex items-center justify-between">
-        <div className="flex items-center gap-6">
-          <button 
-            onClick={() => navigate(-1)}
-            className="p-3 bg-zinc-900 rounded-2xl hover:bg-zinc-800 transition-colors text-zinc-400 hover:text-white"
-          >
-            <ChevronLeft size={20} />
-          </button>
-          <div>
-            <h1 className="text-sm font-black uppercase tracking-widest italic text-white flex items-center gap-3">
-              Perfil <span className="text-[10px] text-zinc-500 font-bold tracking-tighter not-italic">CENTRO DE IDENTIDADE</span>
-            </h1>
-            <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest">Informações Pessoais e Biográficas</p>
+    <MainLayout>
+      <div className="max-w-4xl mx-auto pb-12">
+        <header className="mb-12">
+          <div className="flex items-center gap-3 mb-2">
+            <div className="w-2 h-2 rounded-full bg-neon-blue animate-pulse" />
+            <span className="text-[10px] font-mono font-black uppercase tracking-[0.3em] text-neon-blue">SYSTEM_ID_CENTER</span>
           </div>
-        </div>
-        <UserNav />
-      </header>
+          <h1 className="text-4xl font-black italic tracking-tighter uppercase leading-none">Profile<br/><span className="text-neon-flow">Architecture</span></h1>
+        </header>
 
-      <main className="pt-36 pb-20 px-6 md:px-12 max-w-4xl mx-auto">
         <form onSubmit={handleSubmit} className="space-y-12">
-          <section className="bg-zinc-900/30 border border-zinc-800 rounded-[40px] p-8 md:p-12 shadow-2xl relative overflow-hidden group">
-            <div className="absolute top-0 right-0 p-12 opacity-[0.02] pointer-events-none group-hover:scale-110 transition-transform duration-1000">
+          <section className="flow-card p-8 md:p-12 relative overflow-hidden group border-white/5 bg-black/40">
+            <div className="absolute top-0 right-0 p-12 opacity-[0.02] pointer-events-none group-hover:scale-110 transition-transform duration-1000 rotate-12">
               <User size={240} />
             </div>
 
-            <div className="flex flex-col md:flex-row items-center gap-10 mb-12">
+            <div className="flex flex-col md:flex-row items-center gap-10 mb-12 relative z-10">
               <div className="relative">
-                <div className="w-32 h-32 rounded-[32px] bg-zinc-950 border-2 border-zinc-800 p-1 flex items-center justify-center overflow-hidden group/avatar">
+                <div className="w-40 h-40 rounded-[32px] bg-black border border-white/10 p-1.5 flex items-center justify-center overflow-hidden group/avatar shadow-2xl relative">
                   {processingImage ? (
-                    <div className="absolute inset-0 bg-zinc-950/80 flex items-center justify-center z-10 transition-all">
-                      <RefreshCw className="w-8 h-8 text-primary animate-spin" />
+                    <div className="absolute inset-0 bg-black/80 flex items-center justify-center z-10 transition-all">
+                      <RefreshCw className="w-8 h-8 text-neon-blue animate-spin" />
                     </div>
                   ) : null}
                   
                   {formData.avatarUrl ? (
-                    <img src={formData.avatarUrl} alt="Avatar" className="w-full h-full object-cover rounded-[24px]" />
+                    <img src={formData.avatarUrl} alt="Avatar" className="w-full h-full object-cover rounded-[26px]" />
                   ) : (
-                    <div className="flex flex-col items-center gap-1 text-zinc-700 group-hover/avatar:text-zinc-400 transition-colors">
-                      <Camera size={40} />
-                      <span className="text-[8px] font-black uppercase tracking-widest">A aguardar fOTOGRAFIA</span>
+                    <div className="flex flex-col items-center gap-2 text-zinc-800 group-hover/avatar:text-zinc-600 transition-colors">
+                      <Camera size={48} strokeWidth={1.5} />
+                      <span className="text-[8px] font-black uppercase tracking-widest text-center px-4 leading-tight">WAITING_FOR_ID_DATA</span>
                     </div>
                   )}
                 </div>
-                <label className="absolute -bottom-2 -right-2 w-10 h-10 bg-white text-black rounded-xl flex items-center justify-center shadow-2xl hover:scale-110 transition-transform cursor-pointer ring-4 ring-zinc-950">
-                  <Upload size={18} />
+                <label className="absolute -bottom-3 -right-3 w-12 h-12 bg-white text-black rounded-2xl flex items-center justify-center shadow-2xl hover:scale-110 transition-transform cursor-pointer border-4 border-abyss">
+                  <Upload size={20} />
                   <input 
                     type="file" 
                     accept="image/*" 
@@ -189,66 +181,72 @@ export function Profile() {
               </div>
 
               <div className="text-center md:text-left">
-                <h3 className="font-black text-2xl uppercase italic tracking-widest mb-1 leading-none text-white">{formData.fullName || 'Utilizador FocusTime'}</h3>
-                <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest mb-4">Membro de Nível {user?.tier}</p>
-                <div className="flex flex-wrap justify-center md:justify-start gap-4">
-                  <span className="px-3 py-1 bg-zinc-950 border border-zinc-800 rounded-lg text-[9px] font-black text-zinc-400 uppercase tracking-widest leading-none">ROLE: {user?.role}</span>
-                  <span className="px-3 py-1 bg-zinc-950 border border-zinc-800 rounded-lg text-[9px] font-black text-emerald-500 uppercase tracking-widest leading-none">VERIFICADO</span>
+                <h3 className="font-black text-3xl uppercase italic tracking-tighter mb-2 leading-none text-white">{formData.fullName || 'UNREGISTERED_NODE'}</h3>
+                <div className="flex flex-wrap justify-center md:justify-start gap-3 items-center">
+                   <div className="flex items-center gap-2 px-3 py-1 bg-white/5 border border-white/10 rounded-lg">
+                      <Zap size={12} className="text-neon-flow" />
+                      <span className="text-[10px] font-mono font-black text-neon-flow uppercase tracking-widest">{user?.tier || 'FREE'}</span>
+                   </div>
+                   <div className="flex items-center gap-2 px-3 py-1 bg-white/5 border border-white/10 rounded-lg">
+                      <Shield size={12} className="text-neon-emerald" />
+                      <span className="text-[10px] font-mono font-black text-neon-emerald uppercase tracking-widest">VERIFIED_ID</span>
+                   </div>
+                   <span className="text-[9px] font-mono font-black text-[#94a3b8] uppercase tracking-widest ml-1">{user?.role}</span>
                 </div>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-              <InputGroup label="Nome Completo" icon={<User size={12} />} value={formData.fullName} onChange={(val) => setFormData({...formData, fullName: val})} />
-              <InputGroup label="E-mail de Acesso" icon={<Mail size={12} />} value={user?.email || ''} disabled />
-              <InputGroup label="Telemóvel" icon={<Phone size={12} />} value={formData.phone} onChange={(val) => setFormData({...formData, phone: val})} placeholder="+351 9XX XXX XXX" />
-              <InputGroup label="Morada / Sede" icon={<MapPin size={12} />} value={formData.address} onChange={(val) => setFormData({...formData, address: val})} />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 relative z-10">
+              <InputGroup label="Identity_Codename" icon={<User size={12} />} value={formData.fullName} onChange={(val) => setFormData({...formData, fullName: val})} />
+              <InputGroup label="Network_Access_Email" icon={<Mail size={12} />} value={user?.email || ''} disabled />
+              <InputGroup label="Communication_Link" icon={<Phone size={12} />} value={formData.phone} onChange={(val) => setFormData({...formData, phone: val})} placeholder="+351 9XX XXX XXX" />
+              <InputGroup label="Deployment_Base" icon={<MapPin size={12} />} value={formData.address} onChange={(val) => setFormData({...formData, address: val})} />
               
-              <div className="md:col-span-2 form-group">
-                <label className="form-label !text-zinc-500 !flex !items-center !gap-2">
-                  <FileEdit size={12} /> Nota Biográfica
+              <div className="md:col-span-2 space-y-2">
+                <label className="text-[10px] font-black uppercase tracking-[0.2em] text-[#94a3b8] px-1 flex items-center gap-2">
+                  <FileEdit size={12} className="text-neon-blue" /> BIOMETRIC_RECORDS
                 </label>
                 <textarea 
                   value={formData.bio}
                   onChange={(e) => setFormData({ ...formData, bio: e.target.value })}
                   rows={4}
-                  className="form-textarea !px-4 !py-3 !bg-zinc-950 !border-zinc-800 !rounded-[24px] !text-xs !font-bold !min-h-[120px]"
-                  placeholder="Conta-nos um pouco sobre ti ou sobre a tua empresa..."
+                  className="w-full bg-black border border-white/10 rounded-2xl px-5 py-4 text-white placeholder:text-zinc-700 font-mono text-sm focus:border-neon-blue outline-none transition-all shadow-inner min-h-[120px]"
+                  placeholder="Record your mission chronicles or node description..."
                 />
               </div>
             </div>
           </section>
 
-          <footer className="flex items-center justify-between pt-4">
-            <div className="flex items-center gap-4">
+          <footer className="flex flex-col sm:flex-row items-center justify-between gap-6 pt-4">
+            <div className="flex items-center gap-4 w-full sm:w-auto">
               <AnimatePresence>
                 {success && (
                   <motion.div 
                     initial={{ opacity: 0, x: -20 }}
                     animate={{ opacity: 1, x: 0 }}
                     exit={{ opacity: 0, x: 20 }}
-                    className="flex items-center gap-3 px-6 py-4 bg-emerald-500/10 border border-emerald-500/20 rounded-2xl text-emerald-500 text-xs font-black uppercase tracking-widest"
+                    className="flex items-center gap-3 px-6 py-4 bg-neon-emerald/10 border border-neon-emerald/20 rounded-xl text-neon-emerald text-[10px] font-black uppercase tracking-widest w-full justify-center lg:justify-start"
                   >
-                    <CheckCircle2 size={18} /> Sistema Atualizado
+                    <CheckCircle2 size={18} /> RECORDS_UPDATED
                   </motion.div>
                 )}
               </AnimatePresence>
               {error && (
-                <div className="px-6 py-4 bg-red-500/10 border border-red-500/20 rounded-2xl text-red-500 text-xs font-black uppercase tracking-widest">{error}</div>
+                <div className="px-6 py-4 bg-red-500/10 border border-red-500/20 rounded-xl text-red-500 text-[10px] font-black uppercase tracking-widest w-full text-center animate-pulse">{error}</div>
               )}
             </div>
 
             <button 
               type="submit"
               disabled={saving}
-              className="flex items-center gap-4 px-12 py-6 bg-white text-black rounded-[24px] font-black uppercase text-xs tracking-[0.2em] hover:scale-105 active:scale-95 transition-all disabled:opacity-50 shadow-2xl shadow-white/5"
+              className="btn-mission w-full sm:w-auto min-w-[280px] h-16 shadow-lg shadow-purple-500/20"
             >
               {saving ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save size={18} />}
-              Confirmar Alterações
+              COMMIT_ALTERATIONS
             </button>
           </footer>
         </form>
-      </main>
+      </div>
 
       {/* Cropper Overlay */}
       <AnimatePresence>
@@ -325,14 +323,14 @@ export function Profile() {
           </div>
         )}
       </AnimatePresence>
-    </div>
+    </MainLayout>
   );
 }
 
 function InputGroup({ label, icon, value, onChange, disabled, placeholder }: { label: string, icon: React.ReactNode, value: string, onChange?: (v: string) => void, disabled?: boolean, placeholder?: string }) {
   return (
-    <div className="form-group">
-      <label className="form-label !text-zinc-500 !flex !items-center !gap-2">
+    <div className="space-y-2">
+      <label className="text-[10px] font-black uppercase tracking-[0.2em] text-[#94a3b8] px-1 flex items-center gap-2">
         {icon} {label}
       </label>
       <input 
@@ -341,8 +339,8 @@ function InputGroup({ label, icon, value, onChange, disabled, placeholder }: { l
         disabled={disabled}
         onChange={(e) => onChange?.(e.target.value)}
         className={cn(
-          "form-input !px-4 !py-3 !bg-zinc-950 !border-zinc-800 !rounded-[20px] !text-xs !font-bold",
-          disabled ? "opacity-50 cursor-not-allowed italic" : "focus:border-white focus:ring-4 focus:ring-white/5 focus:bg-zinc-900/50"
+          "w-full bg-black border border-white/10 rounded-xl px-5 py-3 text-white placeholder:text-zinc-700 font-mono text-xs focus:border-neon-blue outline-none transition-all shadow-inner",
+          disabled ? "opacity-50 cursor-not-allowed italic" : ""
         )}
         placeholder={placeholder}
       />
