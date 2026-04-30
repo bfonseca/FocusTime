@@ -1,7 +1,7 @@
 
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import { LayoutDashboard, Zap, Activity, Users, Settings, ChevronRight } from 'lucide-react';
+import { LayoutDashboard, Zap, Activity, Users, Settings, ChevronRight, Menu, ChevronLeft } from 'lucide-react';
 import { cn } from '../lib/utils';
 
 const navItems = [
@@ -12,45 +12,73 @@ const navItems = [
   { icon: Settings, label: 'System Config', path: '/account' },
 ];
 
-export function Sidebar() {
+interface SidebarProps {
+  collapsed?: boolean;
+  onToggle?: () => void;
+}
+
+export function Sidebar({ collapsed, onToggle }: SidebarProps) {
   return (
-    <aside className="fixed left-0 top-[64px] bottom-0 w-64 bg-abyss border-r border-white/5 hidden lg:flex flex-col p-4 z-40" id="desktop-sidebar">
-      <div className="space-y-2 mt-4">
+    <aside 
+      className={cn(
+        "fixed left-0 top-[64px] bottom-0 bg-abyss border-r border-white/5 hidden lg:flex flex-col z-40 transition-all duration-500",
+        collapsed ? "w-20" : "w-64"
+      )} 
+      id="desktop-sidebar"
+    >
+      <div className="flex justify-end p-4">
+        <button 
+          onClick={onToggle}
+          className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-zinc-500 hover:text-white transition-all"
+        >
+          {collapsed ? <Menu size={18} /> : <ChevronLeft size={18} />}
+        </button>
+      </div>
+
+      <div className="space-y-2 mt-4 px-4 overflow-x-hidden">
         {navItems.map((item) => (
           <NavLink
             key={item.path}
             to={item.path}
             className={({ isActive }) => cn(
               "flex items-center justify-between group px-4 py-3 rounded-xl transition-all duration-300",
+              collapsed && "justify-center px-0",
               isActive 
                 ? "bg-white/5 text-white border border-white/10 shadow-[0_0_20px_rgba(255,255,255,0.02)]" 
                 : "text-zinc-500 hover:text-zinc-300 hover:bg-white/[0.02]"
             )}
+            title={collapsed ? item.label : undefined}
           >
-            <div className="flex items-center gap-3">
+            <div className={cn("flex items-center gap-3", collapsed && "gap-0")}>
               <item.icon size={18} className={cn(
-                "transition-colors",
+                "transition-colors shrink-0",
                 "group-hover:text-neon-blue"
               )} />
-              <span className="text-[11px] font-black uppercase tracking-[0.2em]">{item.label}</span>
+              {!collapsed && (
+                <span className="text-[11px] font-black uppercase tracking-[0.2em] whitespace-nowrap overflow-hidden">
+                  {item.label}
+                </span>
+              )}
             </div>
-            <ChevronRight size={14} className="opacity-0 group-hover:opacity-100 transition-opacity" />
+            {!collapsed && <ChevronRight size={14} className="opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />}
           </NavLink>
         ))}
       </div>
 
-      <div className="mt-auto p-4">
-        <div className="bg-neon-flow/5 border border-neon-flow/10 rounded-2xl p-4 relative overflow-hidden">
-          <div className="absolute top-0 right-0 p-2 opacity-10">
-            <Zap size={40} />
-          </div>
-          <p className="text-[9px] font-black uppercase tracking-widest text-[#94a3b8] mb-1">Status</p>
-          <p className="text-[10px] font-mono text-white">CPU_LOAD: 12%</p>
-          <div className="w-full h-1 bg-white/5 rounded-full mt-2 overflow-hidden">
-            <div className="w-1/3 h-full bg-neon-flow" />
+      {!collapsed && (
+        <div className="mt-auto p-8">
+          <div className="bg-neon-flow/5 border border-neon-flow/10 rounded-2xl p-4 relative overflow-hidden">
+            <div className="absolute top-0 right-0 p-2 opacity-10">
+              <Zap size={40} />
+            </div>
+            <p className="text-[9px] font-black uppercase tracking-widest text-[#94a3b8] mb-1">Status</p>
+            <p className="text-[10px] font-mono text-white tracking-widest">CPU_LOAD: 12%</p>
+            <div className="w-full h-1 bg-white/5 rounded-full mt-2 overflow-hidden">
+              <div className="w-1/3 h-full bg-neon-flow" />
+            </div>
           </div>
         </div>
-      </div>
+      )}
     </aside>
   );
 }

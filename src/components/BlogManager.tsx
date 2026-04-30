@@ -1,11 +1,13 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Plus, Edit2, Trash2, Calendar, Image as ImageIcon, Save, X, Search, Check, AlertCircle, FileEdit, ExternalLink, Loader2, Bold, Italic, Star, ArrowLeft, ArrowRight, Type, Scissors, Type as TypeIcon, Clipboard, User, Eye } from 'lucide-react';
+import { Plus, Edit2, Trash2, Calendar, Image as ImageIcon, Save, X, Search, Check, AlertCircle, FileEdit, ExternalLink, Loader2, Bold, Italic, Star, ArrowLeft, ArrowRight, Type, Scissors, Type as TypeIcon, Clipboard, User, Eye, Target } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useAuth } from '../context/AuthContext';
 import { useI18n } from '../lib/i18n';
 import { cn } from '../lib/utils';
 import ReactMarkdown from 'react-markdown';
 import rehypeRaw from 'rehype-raw';
+import { ProgressiveImage } from './ProgressiveImage';
+import { normalizeUrl } from '../lib/media';
 
 interface BlogImage {
   url: string;
@@ -13,28 +15,6 @@ interface BlogImage {
   placeholder?: string;
   isFeatured: boolean;
   alignment: 'left' | 'right' | 'center';
-}
-
-function ProgressiveImage({ src, placeholder, className, alt }: { src: string, placeholder?: string, className?: string, alt?: string }) {
-  const [isLoaded, setIsLoaded] = useState(false);
-  return (
-    <div className={cn("relative overflow-hidden bg-zinc-900", className)}>
-      {placeholder && !isLoaded && (
-        <img 
-          src={placeholder} 
-          className="absolute inset-0 w-full h-full object-cover blur-lg scale-110" 
-          alt="" 
-        />
-      )}
-      <img
-        src={src}
-        onLoad={() => setIsLoaded(true)}
-        className={cn("w-full h-full object-cover transition-opacity duration-500", isLoaded ? "opacity-100" : "opacity-0")}
-        alt={alt}
-        referrerPolicy="no-referrer"
-      />
-    </div>
-  );
 }
 
 interface BlogPost {
@@ -143,15 +123,30 @@ export function BlogManager() {
     const img = editingPost?.content_images?.find(i => i.url === imgUrl);
     const alignment = img?.alignment || 'center';
     
+    // Normalize URL for editor insertion
+    const normalizedUrl = normalizeUrl(imgUrl);
+    
     // We create a wrapper that matches the public site's layout
     let alignmentClasses = "block mx-auto my-8 rounded-[32px] shadow-xl max-w-full";
     if (alignment === 'left') alignmentClasses = "float-left mr-8 mb-4 rounded-[32px] shadow-xl max-w-[300px] w-full";
     if (alignment === 'right') alignmentClasses = "float-right ml-8 mb-4 rounded-[32px] shadow-xl max-w-[300px] w-full";
 
-    const html = `<img src="${imgUrl}" class="${alignmentClasses}" alt="" />`;
+    const html = `<img src="${normalizedUrl}" class="${alignmentClasses}" alt="" />`;
     document.execCommand('insertHTML', false, html);
     syncContent();
     setIsSelectorOpen(false);
+  };
+
+  const slugify = (text: string) => {
+    return text
+      .toString()
+      .toLowerCase()
+      .trim()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/\s+/g, '-')
+      .replace(/[^\w-]+/g, '')
+      .replace(/--+/g, '-');
   };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -165,19 +160,21 @@ export function BlogManager() {
     try {
       const formData = new FormData();
       formData.append('file', file);
-      if (editingPost.slug) formData.append('slug', editingPost.slug);
-      else if (editingPost.title) formData.append('slug', editingPost.title.toLowerCase().replace(/\s+/g, '-'));
+      
+      const currentSlug = editingPost.slug || (editingPost.title ? slugify(editingPost.title) : 'temp');
+      formData.append('slug', currentSlug);
 
       const res = await fetch('/api/admin/upload', {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${token}` },
         body: formData
       });
+      
       const data = await res.json();
 
       if (data.url) {
         const newImage: BlogImage = {
-          url: data.url,
+          url: data.url, // Already absolute path from root
           thumb: data.thumb,
           placeholder: data.placeholder,
           isFeatured: currentImages.length === 0,
@@ -246,7 +243,7 @@ export function BlogManager() {
       <style>{`
         .truncate-marker {
           border: none;
-          border-top: 2px dashed #D1FF00;
+          border-top: 2px dashed #6366f1;
           height: 0;
           margin: 40px 0;
           position: relative;
@@ -254,53 +251,61 @@ export function BlogManager() {
           overflow: visible;
         }
         .truncate-marker::after {
-          content: 'CÓDIGO TRUNCAR';
+          content: 'PROTOCOL_BREAK';
           position: absolute;
           left: 50%;
           top: 50%;
           transform: translate(-50%, -50%);
-          background: #D1FF00;
-          color: black;
-          font-family: 'Inter', sans-serif;
+          background: #6366f1;
+          color: white;
+          font-family: 'JetBrains Mono', monospace;
           font-weight: 900;
           font-size: 8px;
-          padding: 2px 10px;
+          padding: 2px 12px;
           border-radius: 4px;
-          letter-spacing: 0.1em;
+          letter-spacing: 0.2em;
         }
       `}</style>
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-12">
         <div>
-           <h2 className="heading-2 !text-white mb-2">Editorial Hub</h2>
-           <p className="heading-caps !text-zinc-500">Gestão estratégica de conteúdos.</p>
+           <div className="flex items-center gap-2 mb-2">
+             <div className="w-1.5 h-1.5 bg-neon-blue rounded-full animate-pulse" />
+             <p className="text-[10px] font-mono font-black uppercase tracking-[0.3em] text-zinc-500">CONTENT_ORCHESTRATOR_v2.1</p>
+           </div>
+           <h2 className="text-3xl font-black italic uppercase tracking-tighter text-white">Editorial <span className="text-neon-flow">Matrix</span></h2>
         </div>
         <button 
           onClick={() => setEditingPost({ title: '', subtitle: '', author: '', content: '', content_images: [], image_url: '', is_published: true, published_at: new Date().toISOString() })}
-          className="btn-primary !px-6 !py-3 !text-[10px]"
+          className="btn-mission !px-6 !py-3 !text-[10px]"
         >
-          <Plus size={16} /> Novo Artigo
+          <Plus size={16} /> Deploy New Logic
         </button>
       </div>
 
       <div className="grid grid-cols-1 gap-4">
         {posts.map((post) => (
-          <div key={post.id} className="card-premium !bg-zinc-900/40 !p-6 flex items-center justify-between gap-6">
+          <div key={post.id} className="glass-surface !bg-zinc-900/20 !rounded-2xl !p-5 flex items-center justify-between gap-6 hover:bg-zinc-900/40 transition-all border-white/5">
             <div className="flex items-center gap-6 flex-1 min-w-0">
-               <div className="w-16 h-16 rounded-2xl bg-zinc-950 overflow-hidden">
-                 {post.image_url && <img src={post.image_url} className="w-full h-full object-cover" alt="" />}
+               <div className="w-16 h-16 rounded-xl bg-black border border-white/5 overflow-hidden p-1">
+                 {post.image_url && <ProgressiveImage src={normalizeUrl(post.image_url)} className="w-full h-full rounded-lg" />}
                </div>
                <div className="truncate">
-                 <h4 className="font-black italic uppercase tracking-widest text-zinc-100 truncate">{post.title}</h4>
-                 <div className="flex items-center gap-4 text-[10px] text-zinc-500 font-bold uppercase tracking-widest">
-                    <span className="flex items-center gap-1.5"><Calendar size={12}/>{new Date(post.published_at).toLocaleDateString()}</span>
-                    <span className="flex items-center gap-1.5 text-zinc-400"><User size={12}/>{post.author || 'Padrão'}</span>
+                 <h4 className="font-black italic uppercase tracking-widest text-zinc-100 truncate mb-1">{post.title}</h4>
+                 <div className="flex items-center gap-4 text-[9px] text-zinc-500 font-bold uppercase tracking-widest">
+                    <span className="flex items-center gap-1.5"><Calendar size={12} className="text-neon-blue"/>{new Date(post.published_at).toLocaleDateString()}</span>
+                    <span className="flex items-center gap-1.5 text-zinc-400"><User size={12} className="text-neon-purple"/>{post.author || 'ROOT'}</span>
+                    {post.is_published ? (
+                      <span className="flex items-center gap-1.5 text-neon-emerald"><div className="w-1 h-1 rounded-full bg-neon-emerald" /> LIVE</span>
+                    ) : (
+                      <span className="flex items-center gap-1.5 text-zinc-600">DRAFT</span>
+                    )}
                  </div>
                </div>
             </div>
             <div className="flex gap-2">
-               <button onClick={() => setPreviewPost(post)} className="p-3 bg-zinc-950 text-zinc-500 rounded-xl hover:text-white transition-all" title="Pré-visualizar"><Eye size={18} /></button>
-               <button onClick={() => setEditingPost(post)} className="p-3 bg-zinc-950 text-primary rounded-xl hover:bg-zinc-900 transition-all"><Edit2 size={18} /></button>
-               <button onClick={() => handleDelete(post.id)} className="p-3 bg-zinc-950 text-red-500/30 rounded-xl hover:text-red-500 transition-all"><Trash2 size={18} /></button>
+               <button onClick={() => setPreviewPost(post)} className="w-10 h-10 bg-zinc-950 border border-white/5 text-zinc-500 rounded-xl hover:text-white transition-all flex items-center justify-center" title="Telemetry"><Eye size={16} /></button>
+               <button onClick={() => setEditingPost(post)} className="w-10 h-10 bg-zinc-950 border border-white/5 text-neon-blue rounded-xl hover:bg-neon-blue/10 transition-all flex items-center justify-center"><Edit2 size={16} /></button>
+               <button onClick={() => handleDelete(post.id)} className="w-10 h-10 bg-zinc-950 border border-zinc-900/50 text-red-500/20 rounded-xl hover:text-red-500 transition-all flex items-center justify-center"><Trash2 size={16} /></button>
             </div>
           </div>
         ))}
@@ -308,128 +313,137 @@ export function BlogManager() {
 
       <AnimatePresence>
         {editingPost && (
-          <div className="fixed inset-0 z-[200] flex items-center justify-center p-6 backdrop-blur-sm bg-black/80">
+          <div className="fixed inset-0 z-[200] flex items-center justify-center p-6 backdrop-blur-md bg-black/90">
             <motion.div 
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="bg-zinc-950 border border-zinc-800 rounded-[40px] w-full max-w-7xl max-h-[95vh] overflow-hidden flex flex-col shadow-2xl"
+              className="bg-abyss border border-white/10 rounded-[40px] w-full max-w-7xl max-h-[95vh] overflow-hidden flex flex-col shadow-2xl relative"
             >
-              <div className="p-8 border-b border-zinc-900 flex items-center justify-between">
+              {/* Animated Scan Line for Editor */}
+              <div className="absolute top-0 left-0 right-0 h-px bg-neon-blue opacity-20 animate-scan pointer-events-none" />
+
+              <div className="p-8 border-b border-white/5 flex items-center justify-between bg-zinc-950/20">
                 <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 bg-primary/20 text-primary rounded-2xl flex items-center justify-center"><FileEdit size={24} /></div>
-                  <h3 className="text-xl font-black italic uppercase tracking-widest text-zinc-100">
-                    {editingPost.id ? 'Editar Artigo' : 'Novo Artigo'}
-                  </h3>
+                  <div className="w-12 h-12 bg-neon-blue/10 border border-neon-blue/20 text-neon-blue rounded-2xl flex items-center justify-center shadow-[0_0_15px_rgba(59,130,246,0.2)]"><FileEdit size={24} /></div>
+                  <div>
+                    <h3 className="text-xl font-black italic uppercase tracking-widest text-zinc-100 leading-none mb-1">
+                      {editingPost.id ? 'Refactor_Content' : 'Initialize_Node'}
+                    </h3>
+                    <p className="text-[8px] font-mono font-bold text-zinc-500 uppercase tracking-widest">Protocol_Revision_v{editingPost.id ? '1.2' : '1.0'}</p>
+                  </div>
                 </div>
-                <button onClick={() => setEditingPost(null)} className="w-12 h-12 bg-zinc-900 rounded-2xl flex items-center justify-center hover:text-white transition-all"><X size={24} /></button>
+                <button onClick={() => setEditingPost(null)} className="w-12 h-12 bg-zinc-900 border border-white/5 rounded-2xl flex items-center justify-center hover:text-white hover:bg-zinc-800 transition-all shadow-lg"><X size={24} /></button>
               </div>
 
-              <div className="p-10 overflow-y-auto flex-1 grid grid-cols-12 gap-10 custom-scrollbar">
-                <div className="col-span-12 lg:col-span-4 space-y-2">
-                  <div>
-                    <input 
-                      value={editingPost.title || ''} 
-                      onChange={e => setEditingPost({...editingPost, title: e.target.value})} 
-                      className="form-input !text-zinc-100 !font-black !uppercase !tracking-widest !h-12 !px-3" 
-                      placeholder="TÍTULO DO ARTIGO" 
-                    />
-                  </div>
-                  <div>
-                    <input 
-                      value={editingPost.subtitle || ''} 
-                      onChange={e => setEditingPost({...editingPost, subtitle: e.target.value})} 
-                      className="form-input !text-zinc-100 !h-12 !px-3" 
-                      placeholder="SUBTÍTULO" 
-                    />
-                  </div>
-                  <div>
-                    <div className="relative">
-                      <User className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" size={14} />
+              <div className="p-10 overflow-y-auto flex-1 grid grid-cols-12 gap-10 custom-scrollbar bg-abyss">
+                <div className="col-span-12 lg:col-span-4 space-y-4">
+                  <div className="space-y-4">
+                    <label className="text-[8px] font-black uppercase tracking-[0.3em] text-zinc-600 block px-1">Logic_Headers</label>
+                    <div className="space-y-3">
                       <input 
-                        value={editingPost.author || ''} 
-                        onChange={e => setEditingPost({...editingPost, author: e.target.value})} 
-                        className="form-input !pl-10 !text-zinc-100 !h-12 !px-3" 
-                        placeholder="NOME DO AUTOR" 
+                        value={editingPost.title || ''} 
+                        onChange={e => setEditingPost({...editingPost, title: e.target.value})} 
+                        className="w-full bg-zinc-900/50 border border-white/5 rounded-xl px-4 py-3 text-zinc-100 font-black uppercase tracking-widest focus:border-neon-blue outline-none transition-all placeholder:text-zinc-700" 
+                        placeholder="PROTOCOL_TITLE" 
                       />
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2 pt-1 pb-4">
-                    <div className="flex-1">
-                      <input 
-                        type="datetime-local" 
-                        className="form-input !text-[9px] !h-8 !px-2 !font-bold italic !rounded-lg" 
-                        value={editingPost.published_at?.slice(0, 16)} 
-                        onChange={e => setEditingPost({...editingPost, published_at: e.target.value})} 
+                      <textarea 
+                        value={editingPost.subtitle || ''} 
+                        onChange={e => setEditingPost({...editingPost, subtitle: e.target.value})} 
+                        className="w-full bg-zinc-900/50 border border-white/5 rounded-xl px-4 py-3 text-zinc-300 font-medium italic focus:border-neon-blue outline-none transition-all placeholder:text-zinc-700 resize-none h-24" 
+                        placeholder="PROTOCOL_ABSTRACT" 
                       />
-                    </div>
-                    <div className="flex items-center gap-2 bg-zinc-900 px-2 rounded-lg h-8 border border-zinc-800">
-                      <span className="text-[6px] font-black uppercase text-zinc-500 tracking-tighter">Live</span>
-                      <div 
-                        className={cn(
-                          "w-6 h-3 rounded-full p-0.5 flex cursor-pointer transition-all duration-300 relative bg-zinc-950 border border-zinc-800", 
-                          editingPost.is_published ? "border-emerald-500/50" : "border-red-500/30"
-                        )}
-                        onClick={() => setEditingPost({...editingPost, is_published: !editingPost.is_published})}
-                      >
-                        <div className={cn(
-                          "w-2 h-2 rounded-full flex items-center justify-center transition-all duration-300 transform", 
-                          editingPost.is_published ? "translate-x-3 bg-emerald-500 shadow-[0_0_5px_rgba(16,185,129,0.5)]" : "translate-x-0 bg-red-500"
-                        )}>
-                          {editingPost.is_published ? <Check size={4} className="text-black font-bold"/> : <X size={4} className="text-white font-bold"/>}
-                        </div>
+                      <div className="relative">
+                        <User className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-600" size={14} />
+                        <input 
+                          value={editingPost.author || ''} 
+                          onChange={e => setEditingPost({...editingPost, author: e.target.value})} 
+                          className="w-full bg-zinc-900/50 border border-white/5 rounded-xl pl-10 pr-4 py-3 text-zinc-100 font-bold uppercase italic tracking-widest focus:border-neon-blue outline-none transition-all placeholder:text-zinc-700" 
+                          placeholder="AUTHOR_ID" 
+                        />
                       </div>
                     </div>
                   </div>
 
-                  <div className="space-y-3 pt-2">
-                    <label className="text-[8px] font-black uppercase tracking-[0.3em] text-zinc-600 block px-1">Media_Grid</label>
-                    <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                       <label className="text-[8px] font-black uppercase tracking-[0.2em] text-zinc-600 px-1">Timestamp</label>
+                       <input 
+                          type="datetime-local" 
+                          className="w-full bg-zinc-900/50 border border-white/5 rounded-xl px-3 py-2 text-[10px] font-mono font-black text-neon-blue outline-none focus:border-neon-blue" 
+                          value={editingPost.published_at?.slice(0, 16)} 
+                          onChange={e => setEditingPost({...editingPost, published_at: e.target.value})} 
+                        />
+                    </div>
+                    <div className="space-y-2">
+                       <label className="text-[8px] font-black uppercase tracking-[0.2em] text-zinc-600 px-1">Status</label>
+                       <button 
+                          onClick={() => setEditingPost({...editingPost, is_published: !editingPost.is_published})}
+                          className={cn(
+                            "w-full h-10 flex items-center justify-between px-4 rounded-xl border transition-all duration-300 font-black text-[9px] uppercase tracking-widest",
+                            editingPost.is_published 
+                              ? "bg-neon-emerald/5 border-neon-emerald/20 text-neon-emerald shadow-[0_0_15px_rgba(16,185,129,0.1)]" 
+                              : "bg-zinc-900 border-white/5 text-zinc-500"
+                          )}
+                        >
+                          {editingPost.is_published ? 'PUBLIC_LIVE' : 'DRAFT_STDBY'}
+                          <div className={cn(
+                            "w-2 h-2 rounded-full",
+                            editingPost.is_published ? "bg-neon-emerald animate-pulse" : "bg-zinc-700"
+                          )} />
+                       </button>
+                    </div>
+                  </div>
+
+                  <div className="space-y-4 pt-4">
+                    <label className="text-[8px] font-black uppercase tracking-[0.3em] text-zinc-600 block px-1">Media_Buffers (MAX:4)</label>
+                    <div className="grid grid-cols-2 gap-3">
                       {editingPost.content_images?.map((img, idx) => (
-                        <div key={idx} className="relative group rounded-lg overflow-hidden aspect-square border border-zinc-800 bg-zinc-900 shadow-xl">
-                          <ProgressiveImage src={img.thumb || img.url} placeholder={img.placeholder} className="w-full h-full" />
-                          <div className="absolute top-1 left-1 right-1 flex justify-between">
-                            <div className="flex gap-1">
-                              <button 
-                                onClick={() => {
-                                  const newImgs = editingPost.content_images!.map((m, i) => ({...m, isFeatured: i === idx}));
-                                  setEditingPost({...editingPost, content_images: newImgs, image_url: img.url});
-                                }} 
-                                className={cn(
-                                  "w-5 h-5 rounded-full flex items-center justify-center transition-all border", 
-                                  img.isFeatured ? "bg-neon-blue border-white/20 text-white" : "bg-black/60 border-white/10 text-white/40 hover:text-white"
-                                )}
-                              >
-                                <Star size={10} fill={img.isFeatured ? "currentColor" : "none"}/>
-                              </button>
-                              
-                              {img.isFeatured && (
+                        <div key={idx} className="relative group rounded-2xl overflow-hidden aspect-square border border-white/5 bg-zinc-900/40 shadow-xl p-1">
+                          <ProgressiveImage src={normalizeUrl(img.thumb || img.url)} placeholder={img.placeholder} className="w-full h-full rounded-xl" />
+                          <div className="absolute inset-x-2 bottom-2 flex justify-between z-10 opacity-0 group-hover:opacity-100 transition-opacity">
+                             <div className="flex gap-1.5">
                                 <button 
-                                  onClick={() => setEditingPost({...editingPost, is_hero: !editingPost.is_hero})}
+                                  onClick={() => {
+                                    const newImgs = editingPost.content_images!.map((m, i) => ({...m, isFeatured: i === idx}));
+                                    setEditingPost({...editingPost, content_images: newImgs, image_url: img.url});
+                                  }} 
                                   className={cn(
-                                    "w-5 h-5 rounded-full flex items-center justify-center transition-all border", 
-                                    editingPost.is_hero ? "bg-neon-purple border-neon-purple/40 text-white shadow-[0_0_10px_rgba(147,51,234,0.5)]" : "bg-black/60 border-white/10 text-white/40 hover:text-white"
+                                    "w-7 h-7 rounded-lg flex items-center justify-center transition-all bg-black/60 backdrop-blur-md border", 
+                                    img.isFeatured ? "border-neon-blue text-neon-blue" : "border-white/10 text-white/40 hover:text-white"
                                   )}
-                                  title="Destaque Hero"
+                                  title="Definir como Principal"
                                 >
-                                  <Eye size={10} strokeWidth={3} />
+                                  <Star size={12} fill={img.isFeatured ? "currentColor" : "none"}/>
                                 </button>
-                              )}
-                            </div>
-                            
-                            <button 
-                              onClick={() => setEditingPost({...editingPost, content_images: editingPost.content_images!.filter((_, i) => i !== idx)})} 
-                              className="w-5 h-5 bg-red-500/80 hover:bg-red-500 text-white rounded-full flex items-center justify-center transition-all border border-white/10"
-                            >
-                              <Trash2 size={10}/>
-                            </button>
+                                
+                                {img.isFeatured && (
+                                  <button 
+                                    onClick={() => setEditingPost({...editingPost, is_hero: !editingPost.is_hero})}
+                                    className={cn(
+                                      "w-7 h-7 rounded-lg flex items-center justify-center transition-all bg-black/60 backdrop-blur-md border", 
+                                      editingPost.is_hero ? "border-neon-purple text-neon-purple shadow-[0_0_10px_rgba(147,51,234,0.5)]" : "border-white/10 text-white/40 hover:text-white"
+                                    )}
+                                    title="Destaque Hero"
+                                  >
+                                    <Target size={12} />
+                                  </button>
+                                )}
+                             </div>
+                             
+                             <button 
+                                onClick={() => setEditingPost({...editingPost, content_images: editingPost.content_images!.filter((_, i) => i !== idx)})} 
+                                className="w-7 h-7 bg-red-500/80 hover:bg-red-500 text-white rounded-lg flex items-center justify-center transition-all border border-white/10 backdrop-blur-md"
+                              >
+                                <Trash2 size={12}/>
+                              </button>
                           </div>
                         </div>
                       ))}
                       {(editingPost.content_images?.length || 0) < 4 && (
-                        <label className="border border-dashed border-zinc-800 rounded-lg aspect-square flex flex-col items-center justify-center cursor-pointer hover:bg-zinc-900 border-white/5 hover:border-white/10 transition-all group">
-                          <Plus size={16} className="text-zinc-800 group-hover:text-white transition-colors" />
+                        <label className="border-2 border-dashed border-white/5 rounded-2xl aspect-square flex flex-col items-center justify-center cursor-pointer hover:bg-zinc-900 hover:border-neon-blue transition-all group">
+                          <ImageIcon size={20} className="text-zinc-800 group-hover:text-neon-blue transition-colors mb-2" />
+                          <span className="text-[7px] font-black uppercase text-zinc-500 tracking-widest">Buffer_Upload</span>
                           <input type="file" className="hidden" accept="image/*" onChange={handleFileUpload} />
                         </label>
                       )}
@@ -437,19 +451,22 @@ export function BlogManager() {
                   </div>
                 </div>
 
-                <div className="col-span-12 lg:col-span-8 flex flex-col min-h-[600px]">
-                  <div className="flex items-center justify-between mb-2">
-                    <label className="text-[9px] font-black uppercase tracking-[0.3em] text-zinc-600 px-1">Deep_Content_Editor</label>
-                    <div className="flex items-center gap-1 bg-black/40 p-1 rounded-xl border border-white/5 backdrop-blur-sm">
-                      <button onClick={() => handleToolAction('bold')} className="p-2 hover:bg-white/5 text-zinc-500 hover:text-white rounded-lg transition-all" title="Bold"><Bold size={14}/></button>
-                      <button onClick={() => handleToolAction('italic')} className="p-2 hover:bg-white/5 text-zinc-500 hover:text-white rounded-lg transition-all" title="Italic"><Italic size={14}/></button>
+                <div className="col-span-12 lg:col-span-8 flex flex-col min-h-[600px] space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                       <div className="w-1.5 h-1.5 bg-neon-flow rounded-full animate-pulse" />
+                       <label className="text-[9px] font-black uppercase tracking-[0.3em] text-zinc-600">Deep_Flow_Editor</label>
+                    </div>
+                    <div className="flex items-center gap-1 bg-zinc-900/50 p-1.5 rounded-2xl border border-white/5 backdrop-blur-md shadow-xl">
+                      <button onClick={() => handleToolAction('bold')} className="p-2.5 hover:bg-white/5 text-zinc-500 hover:text-neon-blue rounded-xl transition-all" title="Bold"><Bold size={14}/></button>
+                      <button onClick={() => handleToolAction('italic')} className="p-2.5 hover:bg-white/5 text-zinc-500 hover:text-neon-blue rounded-xl transition-all" title="Italic"><Italic size={14}/></button>
                       <div className="w-px h-4 bg-white/5 mx-1" />
-                      <button onClick={() => handleToolAction('fontSize', 'up')} className="p-2 hover:bg-white/5 text-zinc-500 hover:text-white rounded-lg transition-all flex items-center gap-0.5" title="Text+"><TypeIcon size={14}/><Plus size={8}/></button>
-                      <button onClick={() => handleToolAction('fontSize', 'down')} className="p-2 hover:bg-white/5 text-zinc-500 hover:text-white rounded-lg transition-all flex items-center gap-0.5" title="Text-"><TypeIcon size={14}/><X size={8}/></button>
+                      <button onClick={() => handleToolAction('fontSize', 'up')} className="p-2.5 hover:bg-white/5 text-zinc-500 hover:text-neon-blue rounded-xl transition-all flex items-center gap-0.5" title="Scale_Up"><TypeIcon size={14}/><Plus size={8}/></button>
+                      <button onClick={() => handleToolAction('fontSize', 'down')} className="p-2.5 hover:bg-white/5 text-zinc-500 hover:text-neon-blue rounded-xl transition-all flex items-center gap-0.5" title="Scale_Down"><TypeIcon size={14}/><X size={8}/></button>
                       <div className="w-px h-4 bg-white/5 mx-1" />
-                      <button onClick={() => setIsSelectorOpen(true)} className="p-2 hover:bg-white/5 text-zinc-500 hover:text-white rounded-lg transition-all" title="Media"><ImageIcon size={14}/></button>
-                      <button onClick={() => handleToolAction('truncate')} className="p-2 hover:bg-white/5 text-zinc-500 hover:text-white rounded-lg transition-all" title="Truncate"><Scissors size={14}/></button>
-                      <button onClick={handlePaste} className="p-2 hover:bg-white/5 text-zinc-500 hover:text-white rounded-lg transition-all" title="Colar Texto Limpo"><Clipboard size={14}/></button>
+                      <button onClick={() => setIsSelectorOpen(true)} className="p-2.5 hover:bg-white/5 text-zinc-500 hover:text-neon-blue rounded-xl transition-all" title="Media_Library"><ImageIcon size={14}/></button>
+                      <button onClick={() => handleToolAction('truncate')} className="p-2.5 hover:bg-white/5 text-zinc-500 hover:text-neon-flow-from rounded-xl transition-all" title="Protocol_Break"><Scissors size={14}/></button>
+                      <button onClick={handlePaste} className="p-2.5 hover:bg-white/5 text-zinc-500 hover:text-white rounded-xl transition-all" title="Sanitize_Paste"><Clipboard size={14}/></button>
                     </div>
                   </div>
                   
@@ -459,18 +476,18 @@ export function BlogManager() {
                     contentEditable
                     onBlur={syncContent}
                     onPaste={(e) => { e.preventDefault(); }}
-                    className="flex-1 bg-black/40 border border-white/5 rounded-[32px] p-8 outline-none overflow-y-auto custom-scrollbar prose prose-invert max-w-none text-zinc-400 text-base leading-relaxed selection:bg-neon-blue/20"
+                    className="flex-1 bg-zinc-950/40 border border-white/5 rounded-[40px] p-10 outline-none overflow-y-auto custom-scrollbar prose prose-invert max-w-none text-zinc-400 text-lg leading-relaxed selection:bg-neon-blue/20 italic font-medium"
                     dangerouslySetInnerHTML={{ __html: processContentForEditor(editingPost.content || '') }}
-                    style={{ minHeight: '600px' }}
+                    style={{ minHeight: '650px' }}
                   />
                 </div>
               </div>
 
-              <div className="p-10 border-t border-zinc-900 flex justify-end gap-5 bg-zinc-950/50">
-                <button onClick={() => setEditingPost(null)} className="px-10 py-4 font-black uppercase text-[10px] tracking-widest text-zinc-500 hover:text-white transition-all">Cancelar</button>
-                <button onClick={handleSave} disabled={saving} className="px-14 py-4 bg-white text-black rounded-2xl font-black uppercase text-[11px] tracking-widest hover:scale-105 active:scale-95 transition-all flex items-center gap-3">
+              <div className="p-10 border-t border-white/5 flex justify-end gap-6 bg-zinc-950/40 backdrop-blur-md">
+                <button onClick={() => setEditingPost(null)} className="px-8 py-4 font-black uppercase text-[10px] tracking-widest text-zinc-600 hover:text-white transition-all">Cancel_Abort</button>
+                <button onClick={handleSave} disabled={saving} className="btn-mission !rounded-2xl shadow-neon-blue">
                   {saving ? <Loader2 className="animate-spin" size={18}/> : <Save size={18}/>}
-                  Finalizar e Guardar
+                  Deploy_Changes
                 </button>
               </div>
             </motion.div>
@@ -505,7 +522,7 @@ export function BlogManager() {
                 {previewPost.image_url && (
                   <div className="aspect-[21/9] rounded-[40px] overflow-hidden mb-20 shadow-2xl">
                     <ProgressiveImage 
-                      src={previewPost.image_url} 
+                      src={normalizeUrl(previewPost.image_url)} 
                       placeholder={previewPost.content_images?.find(i => i.url === previewPost.image_url)?.placeholder}
                       className="w-full h-full" 
                     />
@@ -531,7 +548,7 @@ export function BlogManager() {
                             return (
                               <div className={cn("relative group", alignment !== 'center' && "inline-block")}>
                                 <ProgressiveImage 
-                                  src={props.src!} 
+                                  src={normalizeUrl(props.src!)} 
                                   placeholder={imgInfo?.placeholder}
                                   className={className}
                                   alt={props.alt}
@@ -564,28 +581,31 @@ export function BlogManager() {
 
       <AnimatePresence>
         {isSelectorOpen && (
-          <div className="fixed inset-0 z-[300] flex items-center justify-center p-6 backdrop-blur-md bg-black/70">
-             <motion.div initial={{opacity:0, y:20}} animate={{opacity:1, y:0}} exit={{opacity:0, y:20}} className="bg-zinc-950 border border-zinc-800 rounded-[40px] p-10 w-full max-w-xl shadow-2xl">
+          <div className="fixed inset-0 z-[300] flex items-center justify-center p-6 backdrop-blur-md bg-black/85">
+             <motion.div initial={{opacity:0, y:20}} animate={{opacity:1, y:0}} exit={{opacity:0, y:20}} className="glass-card shadow-2xl p-10 w-full max-w-xl relative overflow-hidden bg-abyss border-white/10">
+                <div className="absolute top-0 left-0 right-0 h-1 bg-neon-flow opacity-30" />
+                
                 <div className="flex justify-between items-center mb-10">
                   <div>
-                    <h4 className="text-lg font-black italic uppercase tracking-widest text-white leading-none mb-1">Galeria do Artigo</h4>
-                    <p className="text-[9px] text-zinc-500 font-bold uppercase tracking-widest">Seleccionar para inserir no texto</p>
+                    <h4 className="text-lg font-black italic uppercase tracking-widest text-white leading-none mb-1">Media_Node_Explorer</h4>
+                    <p className="text-[9px] text-zinc-500 font-bold uppercase tracking-widest">Transmit selection to current buffer</p>
                   </div>
-                  <button onClick={() => setIsSelectorOpen(false)} className="w-10 h-10 bg-zinc-900 rounded-xl flex items-center justify-center text-zinc-500 hover:text-white transition-all"><X size={20}/></button>
+                  <button onClick={() => setIsSelectorOpen(false)} className="w-10 h-10 bg-zinc-900 border border-white/5 rounded-xl flex items-center justify-center text-zinc-500 hover:text-white hover:bg-zinc-800 transition-all shadow-lg"><X size={20}/></button>
                 </div>
+                
                 <div className="grid grid-cols-2 gap-6">
                   {editingPost?.content_images?.map((img, i) => (
-                    <button key={i} onClick={() => insertImageAtCursor(img.url)} className="group relative rounded-[24px] overflow-hidden aspect-video border border-zinc-900 hover:border-primary transition-all bg-zinc-900">
-                      <ProgressiveImage src={img.thumb || img.url} placeholder={img.placeholder} className="w-full h-full opacity-80 group-hover:opacity-100 transition-all" />
-                      <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-all flex items-center justify-center opacity-0 group-hover:opacity-100">
-                         <div className="px-4 py-2 bg-white text-black text-[9px] font-black uppercase tracking-widest rounded-lg">Inserir</div>
+                    <button key={i} onClick={() => insertImageAtCursor(img.url)} className="group relative rounded-[24px] overflow-hidden aspect-video border border-white/5 hover:border-neon-blue transition-all bg-black/40 ring-1 ring-white/5">
+                      <ProgressiveImage src={normalizeUrl(img.thumb || img.url)} placeholder={img.placeholder} className="w-full h-full opacity-60 group-hover:opacity-100 group-hover:scale-105 transition-all duration-700" />
+                      <div className="absolute inset-0 bg-black/40 group-hover:bg-transparent transition-all flex items-center justify-center opacity-0 group-hover:opacity-100">
+                         <div className="px-5 py-2 bg-white text-black text-[9px] font-black uppercase tracking-[0.2em] rounded-lg shadow-2xl transform scale-90 group-hover:scale-100 transition-all duration-300">Insert_Buffer</div>
                       </div>
                     </button>
                   ))}
                   {(!editingPost?.content_images || editingPost.content_images.length === 0) && (
-                    <div className="col-span-2 py-16 text-center border-2 border-dashed border-zinc-900 rounded-3xl">
+                    <div className="col-span-2 py-16 text-center border-2 border-dashed border-white/5 rounded-3xl bg-zinc-950/20">
                        <ImageIcon size={32} className="mx-auto mb-4 text-zinc-800" />
-                       <p className="heading-caps text-zinc-600 text-[9px]">Nenhuma imagem disponível. Faça upload primeiro.</p>
+                       <p className="text-[10px] font-mono font-black uppercase tracking-widest text-zinc-700">Buffers_Empty_Need_Provisioning</p>
                     </div>
                   )}
                 </div>

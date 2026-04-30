@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { ArrowLeft, ArrowRight, Calendar, Clock, ChevronRight } from 'lucide-react';
+import { Calendar, Clock, ChevronRight, Target, ArrowUpRight } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useI18n } from '../lib/i18n';
 import { SEOHelmet } from '../components/SEOHelmet';
-import { UserNav } from '../components/UserNav';
+import { MainLayout } from '../components/MainLayout';
+import { normalizeUrl } from '../lib/media';
+import { ProgressiveImage } from '../components/ProgressiveImage';
 
 interface BlogPost {
   id: string;
@@ -46,146 +48,140 @@ export function Blog() {
     if (moreIndex !== -1) {
       textChunk = content.substring(0, moreIndex);
     } else {
-      // Fallback: take first 150 characters of text (excluding html)
       textChunk = content.substring(0, 300);
     }
-    
-    // Remove images from the preview
     return textChunk.replace(/<img[^>]*>/g, '').replace(/<[^>]*>/g, ' ').substring(0, 180) + '...';
   };
 
+  const heroPost = posts.find(p => p.is_hero) || posts[0];
+  const gridPosts = posts.filter(p => p.id !== heroPost?.id);
+
   return (
-    <div className="min-h-screen bg-bg-primary text-text-primary">
+    <MainLayout showSidebar={false}>
       <SEOHelmet 
         titleKey="blog_seo_title" 
         descriptionKey="blog_seo_desc" 
         defaultTitle="Blog - FocusTime"
       />
       
-      <header className="h-24 px-6 lg:px-12 flex items-center justify-between border-b border-border-subtle bg-white/80 backdrop-blur-md sticky top-0 z-50">
-        <div className="flex items-center gap-4 cursor-pointer" onClick={() => navigate('/')}>
-          <div className="w-10 h-10 bg-black rounded-2xl flex items-center justify-center font-black text-2xl italic tracking-tight text-white shadow-lg">F</div>
-          <div>
-            <h1 className="font-black text-xl italic tracking-tight leading-none text-zinc-900">Focus<span className="text-zinc-400">Time</span></h1>
-            <p className="heading-caps leading-none mt-1">iLeve Insights</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-4">
-          <button 
-            onClick={() => navigate('/')} 
-            className="hidden md:flex items-center gap-2 px-6 py-2 rounded-xl bg-zinc-50 border border-zinc-100 text-[10px] font-black uppercase tracking-widest hover:bg-zinc-100 transition-all"
-          >
-            Voltar ao Início
-          </button>
-          {user && <UserNav />}
-        </div>
-      </header>
-
-      <main className="max-w-5xl mx-auto py-16 px-6 lg:py-24">
-        <div className="mb-20 text-center">
-           <h2 className="heading-1 !text-center mb-6">Expertise em Foco</h2>
-           <p className="text-zinc-500 font-medium text-lg lg:text-xl max-w-2xl mx-auto italic">Exploramos a ciência da alta performance, gestão de tempo e neuroplasticidade.</p>
-        </div>
-
+      <div className="pb-24">
         {loading ? (
-          <div className="flex justify-center py-20">
-            <div className="w-12 h-12 border-4 border-zinc-100 border-t-black rounded-full animate-spin" />
+          <div className="flex flex-col items-center justify-center py-32 space-y-4">
+            <div className="w-12 h-12 border-2 border-white/5 border-t-neon-blue rounded-full animate-spin" />
+            <p className="text-[9px] font-mono font-black uppercase tracking-widest text-zinc-600">Initializing_Content_Buffers...</p>
           </div>
         ) : posts.length === 0 ? (
-          <div className="text-center py-32 bg-zinc-50 rounded-[40px] border border-zinc-100">
-             <p className="heading-caps mb-4">Nenhum artigo publicado</p>
-             <button onClick={() => navigate('/')} className="btn-primary !py-3 !px-6 !text-[10px]">Voltar</button>
+          <div className="glass-card flex flex-col items-center justify-center py-32 text-center">
+             <Target size={48} className="text-zinc-800 mb-6" strokeWidth={1} />
+             <p className="text-sm font-black uppercase tracking-widest text-zinc-500 mb-8 italic">Nenhum protocolo editorial disponível de momento.</p>
+             <button onClick={() => navigate('/dashboard')} className="btn-control">Voltar ao Terminal</button>
           </div>
         ) : (
-          <div className="space-y-20">
-            {/* Hero Section */}
-            {posts.filter(p => p.is_hero).map((post, idx) => (
+          <div className="space-y-24">
+            {/* Hero Post */}
+            {heroPost && (
               <motion.article 
-                key={post.id}
-                initial={{ opacity: 0, scale: 0.98 }}
-                animate={{ opacity: 1, scale: 1 }}
-                className="group cursor-pointer relative rounded-[48px] overflow-hidden bg-zinc-900 border border-zinc-800 shadow-2xl min-h-[500px] flex flex-col justify-end p-8 md:p-16"
-                onClick={() => navigate(`/blog/${post.slug}`)}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="group relative cursor-pointer"
+                onClick={() => navigate(`/blog/${heroPost.slug}`)}
               >
-                <div className="absolute inset-0 z-0">
-                  <img 
-                    src={post.image_url} 
-                    alt={post.title} 
-                    className="w-full h-full object-cover opacity-40 transition-transform duration-1000 group-hover:scale-105"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent" />
-                </div>
-                
-                <div className="relative z-10 max-w-3xl">
-                  <div className="flex items-center gap-4 mb-6">
-                    <div className="px-5 py-2 bg-primary text-black text-[10px] font-black uppercase tracking-[0.2em] rounded-full shadow-lg transform -rotate-1">
-                       Destaque Hero
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+                  <div className="lg:col-span-7 relative">
+                    <div className="aspect-[16/9] rounded-[32px] overflow-hidden border border-white/10 ring-1 ring-white/5 shadow-2xl relative">
+                       <ProgressiveImage 
+                          src={normalizeUrl(heroPost.image_url)} 
+                          placeholder={heroPost.content_images?.[0]?.placeholder}
+                          className="w-full h-full group-hover:scale-105 transition-transform duration-1000"
+                          alt={heroPost.title}
+                       />
+                       <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-60 group-hover:opacity-40 transition-opacity" />
                     </div>
-                    <div className="text-[10px] font-black uppercase text-zinc-400 tracking-widest bg-white/5 backdrop-blur-sm px-4 py-2 rounded-full border border-white/5">
-                       {new Date(post.published_at).toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', year: 'numeric' })}
+                    {/* Floating Badge */}
+                    <div className="absolute -top-4 -right-4 bg-neon-flow p-4 rounded-2xl rotate-3 shadow-[0_0_20px_rgba(168,85,247,0.4)] group-hover:rotate-0 transition-transform hidden lg:block">
+                       <ArrowUpRight className="text-white" size={24} />
                     </div>
                   </div>
-                  
-                  <h3 className="text-4xl md:text-7xl font-black italic tracking-tighter text-white mb-6 leading-[0.9] group-hover:text-primary transition-colors">{post.title}</h3>
-                  <p className="text-zinc-300 text-lg md:text-xl font-medium mb-8 max-w-xl italic line-clamp-2">{post.subtitle || truncateContent(post.content)}</p>
-                  
-                  <div className="flex items-center gap-4">
-                    <div className="flex items-center gap-3">
-                       <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center font-black italic text-black">
-                         {post.author?.charAt(0) || 'F'}
-                       </div>
-                       <div className="text-[11px] font-black uppercase tracking-widest text-white">
-                         {post.author || 'FocusTime Team'}
-                       </div>
+
+                  <div className="lg:col-span-5 space-y-6">
+                    <div className="flex items-center gap-4">
+                       <span className="px-3 py-1 bg-neon-blue/10 border border-neon-blue/20 rounded-lg text-[8px] font-black text-neon-blue uppercase tracking-widest">
+                         DESTAQUE_GLOBAL
+                       </span>
+                       <span className="text-[10px] font-mono font-bold text-zinc-500 uppercase tracking-widest">
+                         {new Date(heroPost.published_at).toLocaleDateString('pt-PT', { month: 'short', year: 'numeric' })}
+                       </span>
                     </div>
-                    <div className="h-4 w-px bg-white/20 mx-2" />
-                    <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-primary group-hover:translate-x-2 transition-transform">
-                      Abrir Artigo <ChevronRight size={16} />
+
+                    <h2 className="text-3xl lg:text-5xl font-black italic tracking-tighter uppercase leading-[0.9] group-hover:text-neon-blue transition-colors">
+                      {heroPost.title}
+                    </h2>
+                    
+                    <p className="text-zinc-500 text-lg italic font-medium leading-relaxed line-clamp-3">
+                      {heroPost.subtitle || truncateContent(heroPost.content)}
+                    </p>
+
+                    <div className="flex items-center gap-4 pt-4">
+                       <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 rounded-full bg-white/5 border border-white/10 flex items-center justify-center font-black italic uppercase text-neon-purple shadow-lg">
+                            {heroPost.author?.charAt(0) || 'F'}
+                          </div>
+                          <div>
+                            <p className="text-[8px] font-black uppercase tracking-[0.2em] text-zinc-600 leading-none mb-1">Escrito por</p>
+                            <p className="text-[10px] font-black uppercase italic text-zinc-300">{heroPost.author || 'FocusTime Team'}</p>
+                          </div>
+                       </div>
+                       <div className="h-8 w-px bg-white/5 mx-2" />
+                       <div className="flex items-center gap-2 text-[9px] font-black uppercase tracking-[0.2em] text-neon-blue group-hover:translate-x-2 transition-transform">
+                         Iniciar Leitura <ChevronRight size={14} />
+                       </div>
                     </div>
                   </div>
                 </div>
               </motion.article>
-            ))}
+            )}
 
-            {/* Standard Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
-              {posts.filter(p => !p.is_hero).map((post, idx) => (
+            {/* Grid Posts */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 lg:gap-12">
+              {gridPosts.map((post, idx) => (
                 <motion.article 
                   key={post.id}
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: idx * 0.05 }}
-                  className="group cursor-pointer flex flex-col h-full bg-white rounded-[40px] border border-zinc-100 p-4 hover:shadow-2xl transition-all duration-500 hover:-translate-y-1"
+                  transition={{ delay: idx * 0.1 }}
+                  className="group cursor-pointer flex flex-col h-full glass-card hover:bg-white/5 transition-all"
                   onClick={() => navigate(`/blog/${post.slug}`)}
                 >
-                  <div className="relative aspect-[4/3] rounded-[32px] overflow-hidden bg-zinc-100 mb-6 flex items-center justify-center">
-                    {post.image_url ? (
-                      <img 
-                        src={post.content_images?.[0]?.thumb || post.image_url} 
-                        alt={post.title} 
-                        className="w-full h-full object-contain p-2 transition-transform duration-700 group-hover:scale-110"
-                      />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center text-zinc-300 bg-zinc-50">
-                         <Clock size={48} strokeWidth={1} />
-                      </div>
-                    )}
+                  <div className="relative aspect-[4/3] rounded-2xl overflow-hidden mb-6">
+                    <ProgressiveImage 
+                      src={normalizeUrl(post.content_images?.[0]?.thumb || post.image_url)} 
+                      placeholder={post.content_images?.[0]?.placeholder}
+                      className="w-full h-full group-hover:scale-110 transition-transform duration-700"
+                      alt={post.title}
+                    />
                     <div className="absolute top-4 left-4">
-                       <div className="px-3 py-1.5 bg-black/80 backdrop-blur-md text-white text-[8px] font-black uppercase tracking-widest rounded-lg border border-white/10 shadow-xl">
-                          {new Date(post.published_at).toLocaleDateString('pt-PT', { day: 'numeric', month: 'short' })}
+                       <div className="px-2 py-1 bg-black/60 backdrop-blur-md border border-white/10 rounded-md text-[8px] font-black uppercase text-white tracking-widest">
+                         {new Date(post.published_at).toLocaleDateString('pt-PT', { day: 'numeric', month: 'short' })}
                        </div>
                     </div>
                   </div>
                   
-                  <div className="px-4 flex flex-col flex-1">
-                    <h3 className="font-black text-xl italic tracking-tight leading-tight mb-3 group-hover:text-primary transition-colors line-clamp-2">{post.title}</h3>
-                    <p className="text-zinc-500 text-sm font-medium line-clamp-3 mb-6 italic">{post.subtitle || truncateContent(post.content)}</p>
+                  <div className="flex flex-col flex-1">
+                    <h3 className="text-xl font-black italic tracking-tight leading-tight uppercase mb-4 group-hover:text-neon-blue transition-colors line-clamp-2">
+                       {post.title}
+                    </h3>
+                    <p className="text-zinc-500 text-xs italic font-medium leading-relaxed line-clamp-3 mb-6">
+                      {post.subtitle || truncateContent(post.content)}
+                    </p>
                     
-                    <div className="mt-auto pt-6 border-t border-zinc-50 flex items-center justify-between">
-                       <div className="text-[9px] font-black uppercase tracking-widest text-zinc-400">
-                         Por <span className="text-zinc-900">{post.author || 'Redação'}</span>
+                    <div className="mt-auto pt-6 border-t border-white/5 flex items-center justify-between">
+                       <div className="flex items-center gap-2">
+                          <UserIcon className="text-zinc-700" size={10} />
+                          <span className="text-[8px] font-black uppercase tracking-widest text-zinc-500">
+                             {post.author || 'Padrão'}
+                          </span>
                        </div>
-                       <div className="w-8 h-8 rounded-full bg-zinc-950 flex items-center justify-center text-white group-hover:bg-primary group-hover:text-black transition-all">
+                       <div className="w-8 h-8 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-500 group-hover:bg-neon-blue group-hover:text-white transition-all shadow-lg">
                           <ChevronRight size={14} />
                        </div>
                     </div>
@@ -195,15 +191,26 @@ export function Blog() {
             </div>
           </div>
         )}
-      </main>
+      </div>
+    </MainLayout>
+  );
+}
 
-      <footer className="py-20 border-t border-border-subtle bg-zinc-50 mt-20">
-        <div className="max-w-5xl mx-auto px-6 text-center">
-           <div className="w-12 h-12 bg-black rounded-2xl flex items-center justify-center font-black text-2xl italic tracking-tight text-white shadow-lg mx-auto mb-8">F</div>
-           <p className="heading-caps mb-4 italic">Alta Performance é uma Estrela do Norte</p>
-           <p className="text-zinc-400 text-[10px] font-bold uppercase tracking-widest">© {new Date().getFullYear()} FocusTime by iLeve. Todos os direitos reservados.</p>
-        </div>
-      </footer>
-    </div>
+function UserIcon({ className, size }: { className?: string, size?: number }) {
+  return (
+    <svg 
+      className={className} 
+      width={size || 16} 
+      height={size || 16} 
+      viewBox="0 0 24 24" 
+      fill="none" 
+      stroke="currentColor" 
+      strokeWidth="2" 
+      strokeLinecap="round" 
+      strokeLinejoin="round"
+    >
+      <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+      <circle cx="12" cy="7" r="4" />
+    </svg>
   );
 }

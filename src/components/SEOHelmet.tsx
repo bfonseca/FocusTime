@@ -8,27 +8,47 @@ import { motion, AnimatePresence } from 'motion/react';
 import { EditableText } from './EditableText';
 
 interface SEOHelmetProps {
-  titleKey: string;
-  descriptionKey: string;
+  titleKey?: string;
+  descriptionKey?: string;
   defaultTitle?: string;
   defaultDescription?: string;
+  title?: string;
+  description?: string;
+  image?: string;
+  type?: string;
 }
 
-export function SEOHelmet({ titleKey, descriptionKey, defaultTitle, defaultDescription }: SEOHelmetProps) {
+export function SEOHelmet({ 
+  titleKey, 
+  descriptionKey, 
+  defaultTitle, 
+  defaultDescription,
+  title,
+  description,
+  image,
+  type = 'website'
+}: SEOHelmetProps) {
   const { t } = useI18n();
   const { adminEditMode, user } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   
-  const canEdit = adminEditMode && (user?.role === 'SUPERADMIN' || user?.role === 'ADMIN');
+  const canEdit = adminEditMode && (user?.role === 'SUPERADMIN' || user?.role === 'ADMIN') && titleKey && descriptionKey;
+
+  const finalTitle = title || (titleKey ? t(titleKey) : null) || defaultTitle || 'FocusTime';
+  const finalDescription = description || (descriptionKey ? t(descriptionKey) : null) || defaultDescription || 'FocusTime - Alta Performance';
 
   return (
     <>
       <Helmet>
-        <title>{t(titleKey) || defaultTitle || 'FocusTime'}</title>
-        <meta name="description" content={t(descriptionKey) || defaultDescription || 'FocusTime - Alta Performance'} />
+        <title>{finalTitle}</title>
+        <meta name="description" content={finalDescription} />
+        {image && <meta property="og:image" content={image} />}
+        <meta property="og:type" content={type} />
+        <meta property="og:title" content={finalTitle} />
+        <meta property="og:description" content={finalDescription} />
       </Helmet>
 
-      {canEdit && (
+      {canEdit && titleKey && descriptionKey && (
         <div className="fixed bottom-6 right-24 z-[1000]">
           <button 
             onClick={() => setIsOpen(!isOpen)}

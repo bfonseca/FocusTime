@@ -42,7 +42,7 @@
 @layer components {
   /* High-Tech Surfaces */
   .layout-main {
-    @apply pt-[64px] pb-[80px] min-h-screen;
+    @apply pt-4 lg:pt-[64px] pb-[80px] lg:pb-0 min-h-screen;
   }
 
   .glass-surface {
@@ -82,11 +82,11 @@
 
   /* Navigation */
   .top-header {
-    @apply fixed top-0 left-0 right-0 h-[64px] bg-abyss border-b border-white/10 flex items-center justify-between px-6 z-50;
+    @apply fixed top-0 left-0 right-0 h-[64px] bg-abyss border-b border-white/10 hidden lg:flex items-center justify-between px-6 z-50;
   }
 
   .bottom-nav-bar {
-    @apply fixed bottom-0 left-0 right-0 h-[80px] bg-black border-t border-white/10 flex items-center justify-around px-2 z-50;
+    @apply fixed bottom-0 left-0 right-0 h-[80px] bg-black border-t border-white/10 flex items-center justify-around px-2 z-50 lg:hidden;
   }
 
   .nav-item {

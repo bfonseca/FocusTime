@@ -9,7 +9,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { cn } from '../lib/utils';
 
-export function UserNav() {
+export function UserNav({ collapsed = false }: { collapsed?: boolean }) {
   const { user, logout, adminEditMode, setAdminEditMode } = useAuth();
   const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState(false);
@@ -21,29 +21,27 @@ export function UserNav() {
   const fullName = user.fullName || profile.fullName || 'Utilizador';
 
   return (
-    <div className="relative z-[110] isolation">
+    <div className="relative z-[110] isolation" id="user-nav-container">
       <button 
         onClick={(e) => {
           e.stopPropagation();
           setIsOpen(!isOpen);
         }}
-        className="flex items-center gap-2 bg-zinc-900/50 p-2 rounded-2xl border border-zinc-800 cursor-pointer hover:bg-zinc-800 transition-all overflow-hidden group ignore-edit"
+        className="flex items-center justify-center w-10 h-10 rounded-full border border-white/10 bg-black hover:border-neon-flow hover:scale-105 transition-all duration-300 group shadow-lg shadow-black/50 overflow-hidden relative"
+        id="user-nav-button"
       >
-            {profile.avatarUrl ? (
-              <img 
-                src={profile.avatarUrl} 
-                alt={fullName} 
-                className="w-10 h-10 rounded-xl object-cover ring-2 ring-white/5 group-hover:ring-white/20 transition-all" 
-              />
-            ) : (
-              <div className="w-10 h-10 rounded-xl bg-zinc-800 flex items-center justify-center font-black text-primary uppercase italic text-lg ring-2 ring-white/5 group-hover:ring-white/20 transition-all">
-                {fullName[0]}
-              </div>
-            )}
-        <ChevronDown 
-          size={16} 
-          className={cn("text-zinc-500 transition-transform duration-300 ml-1", isOpen && "rotate-180")} 
-        />
+        {profile.avatarUrl ? (
+          <img 
+            src={profile.avatarUrl} 
+            alt={fullName} 
+            className="w-full h-full object-cover" 
+          />
+        ) : (
+          <div className="w-full h-full bg-zinc-900 flex items-center justify-center group-hover:bg-zinc-800 transition-colors">
+            <UserIcon size={18} className="text-zinc-500 group-hover:text-white transition-colors" />
+          </div>
+        )}
+        <div className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-neon-emerald rounded-full border-2 border-black" />
       </button>
 
       <AnimatePresence>
@@ -60,10 +58,20 @@ export function UserNav() {
               className="absolute right-0 top-full pt-3 w-72 z-50"
             >
               <div className="bg-zinc-950 border border-zinc-800 rounded-[32px] shadow-2xl overflow-hidden p-2">
-                <div className="px-4 py-4 mb-2 border-b border-zinc-900">
-                  <p className="text-[10px] font-black text-zinc-500 uppercase tracking-[0.2em] mb-1">Conta Ativa</p>
-                  <p className="text-[11px] font-bold text-white truncate mb-1">{fullName}</p>
-                  <p className="text-[10px] text-zinc-500 truncate">{user.email}</p>
+                <div className="px-5 py-5 mb-2 border-b border-zinc-900 bg-white/[0.02]">
+                  <p className="text-[9px] font-mono font-black text-neon-blue uppercase tracking-[0.2em] mb-3 flex items-center gap-2">
+                    <div className="w-1.5 h-1.5 rounded-full bg-neon-blue animate-pulse" />
+                    NODE_ACTIVE_STATUS
+                  </p>
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-full border border-white/10 p-0.5 bg-zinc-900 overflow-hidden shrink-0">
+                       {profile.avatarUrl ? <img src={profile.avatarUrl} alt="" className="w-full h-full rounded-full object-cover" /> : <UserCircle2 className="w-full h-full text-zinc-700" />}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-xs font-black text-white truncate uppercase italic tracking-tight">{fullName}</p>
+                      <p className="text-[10px] text-zinc-500 truncate font-mono">{user.email}</p>
+                    </div>
+                  </div>
                 </div>
 
               <div className="space-y-1">

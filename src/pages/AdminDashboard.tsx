@@ -17,6 +17,7 @@ import { cn } from '../lib/utils';
 import { EditableText } from '../components/EditableText';
 import { EditableImage } from '../components/EditableImage';
 import { BlogManager } from '../components/BlogManager';
+import { MainLayout } from '../components/MainLayout';
 
 interface AdminStats {
   users: number;
@@ -415,19 +416,11 @@ export function AdminDashboard() {
   );
 
   return (
-    <div className="min-h-screen bg-abyss text-white font-sans selection:bg-neon-blue/30">
-      {/* Sidebar */}
-      <aside className="fixed left-0 top-0 bottom-0 w-64 bg-abyss border-r border-white/5 flex flex-col z-[105] shadow-2xl">
-        <div className="p-8 flex items-center justify-center">
-          <div className="flex items-center gap-3 cursor-pointer group" onClick={() => navigate('/')}>
-            <div className="w-10 h-10 bg-neon-flow rounded-xl flex items-center justify-center shadow-[0_0_15px_rgba(147,51,234,0.3)] group-hover:scale-110 transition-transform">
-               <Target size={20} className="text-white" />
-            </div>
-            <h1 className="font-black text-2xl tracking-tighter italic uppercase group-hover:text-neon-flow transition-colors">iLeve</h1>
-          </div>
-        </div>
-
-        <nav className="flex-1 px-4 space-y-2 mt-4">
+    <MainLayout>
+      <div className="min-h-screen bg-abyss text-white font-sans selection:bg-neon-blue/30">
+        
+        {/* Navigation Tabs for Admin */}
+        <div className="flex flex-wrap items-center gap-2 mb-12 bg-white/[0.02] p-2 rounded-[24px] border border-white/5 backdrop-blur-sm">
           {[
             { id: 'overview', label: 'Resumo', icon: Activity },
             { id: 'users', label: 'Utilizadores', icon: Users },
@@ -442,56 +435,40 @@ export function AdminDashboard() {
               key={tab.id}
               onClick={() => setActiveTab(tab.id as any)}
               className={cn(
-                "w-full flex items-center gap-4 px-5 py-3.5 rounded-2xl transition-all group relative overflow-hidden",
+                "flex items-center gap-3 px-6 py-3 rounded-xl transition-all group relative overflow-hidden",
                 activeTab === tab.id 
                   ? "bg-white/5 text-white shadow-lg border border-white/10" 
                   : "text-zinc-500 hover:text-white hover:bg-white/5"
               )}
             >
-              <tab.icon size={18} className={cn("transition-colors", activeTab === tab.id ? "text-neon-blue" : "group-hover:text-white")} />
+              <tab.icon size={16} className={cn("transition-colors", activeTab === tab.id ? "text-neon-blue" : "group-hover:text-white")} />
               <span className="text-[10px] font-black uppercase tracking-[0.2em]">{tab.label}</span>
               {activeTab === tab.id && (
-                <motion.div layoutId="activeTab" className="absolute left-0 w-1 h-6 bg-neon-flow rounded-full" />
+                <motion.div layoutId="activeTabUnder" className="absolute bottom-0 left-1/2 -translate-x-1/2 w-8 h-0.5 bg-neon-flow rounded-full" />
               )}
             </button>
           ))}
-        </nav>
+        </div>
 
-        <div className="p-6">
-          <div className="p-6 bg-white/5 rounded-[32px] border border-white/5">
-            <p className="text-[9px] font-black uppercase text-zinc-600 tracking-[0.3em] mb-4 text-center">Nerve Center Status</p>
-            <div className="flex justify-center">
-              <Shield className="text-neon-purple animate-pulse" size={32} />
-            </div>
+        <div className="mb-12">
+          <div className="flex items-center gap-3">
+            <h1 className="text-3xl lg:text-5xl font-black italic uppercase tracking-tighter text-white leading-none">
+              {activeTab === 'overview' && 'Central Hub'}
+              {activeTab === 'users' && 'Node Fleet Management'}
+              {activeTab === 'tiers' && 'Tier Infrastructure'}
+              {activeTab === 'blog' && 'Editorial Stream'}
+              {activeTab === 'localization' && 'Linguistic Protocols'}
+              {activeTab === 'metrics' && 'Engine Health'}
+              {activeTab === 'logs' && 'System Telemetry'}
+              {activeTab === 'settings' && 'Core Parameters'}
+            </h1>
+            <span className="px-2 py-0.5 bg-white/5 border border-white/10 rounded-md text-[8px] font-black text-neon-blue uppercase">SYSLOG_SEC V4.0</span>
+          </div>
+          <div className="flex items-center gap-2 mt-2">
+            <div className="w-1.5 h-1.5 rounded-full bg-neon-emerald animate-pulse" />
+            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500">Secure Admin Session Active</p>
           </div>
         </div>
-      </aside>
-
-      {/* Main Content */}
-      <main className="ml-64 p-8 lg:p-12 min-h-screen pt-36">
-        <header className="fixed top-0 right-0 left-64 h-24 bg-abyss/80 backdrop-blur-xl border-b border-white/5 z-[100] px-8 lg:px-12 flex items-center justify-between">
-          <div>
-            <div className="flex items-center gap-3">
-              <h1 className="text-xl font-black italic uppercase tracking-tighter text-white">
-                {activeTab === 'overview' && 'Central Hub'}
-                {activeTab === 'users' && 'Node Fleet Management'}
-                {activeTab === 'tiers' && 'Tier Infrastructure'}
-                {activeTab === 'blog' && 'Editorial Stream'}
-                {activeTab === 'localization' && 'Linguistic Protocols'}
-                {activeTab === 'metrics' && 'Engine Health'}
-                {activeTab === 'logs' && 'System Telemetry'}
-                {activeTab === 'settings' && 'Core Parameters'}
-              </h1>
-              <span className="px-2 py-0.5 bg-white/5 border border-white/10 rounded-md text-[8px] font-black text-neon-blue uppercase">SYSLOG_SEC V4.0</span>
-            </div>
-            <div className="flex items-center gap-2 mt-1">
-              <div className="w-1.5 h-1.5 rounded-full bg-neon-emerald animate-pulse" />
-              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500">Secure Admin Session Active</p>
-            </div>
-          </div>
-
-          <UserNav />
-        </header>
 
         <AnimatePresence mode="wait">
           {activeTab === 'overview' && (
@@ -725,7 +702,7 @@ export function AdminDashboard() {
           {selectedUserId && <UserDetailsModal />}
           {userToDelete && <DeleteConfirmModal />}
         </AnimatePresence>
-      </main>
-    </div>
+      </div>
+    </MainLayout>
   );
 }

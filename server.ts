@@ -1340,10 +1340,10 @@ async function startServer() {
     if (!req.file) return res.status(400).json({ error: "Nenhum ficheiro enviado" });
     
     try {
-      const slug = req.body.slug || 'temp';
+      const rawSlug = req.body.slug || 'temp';
+      const safeSlug = slugify(rawSlug);
       const timestamp = Date.now();
-      const filename = path.parse(req.file.filename).name;
-      const baseDir = `./uploads/blog/${slug}/${timestamp}`;
+      const baseDir = `./uploads/blog/${safeSlug}/${timestamp}`;
       
       if (!fs.existsSync(baseDir)) {
         fs.mkdirSync(baseDir, { recursive: true });
@@ -1354,10 +1354,6 @@ async function startServer() {
       const originalPath = req.file.path;
 
       // 1. Convert to Hero (1200px max side, WebP)
-      const heroMetadata = await sharp(originalPath).metadata();
-      const heroWidth = heroMetadata.width || 1200;
-      const heroHeight = heroMetadata.height || 1200;
-
       await sharp(originalPath)
         .resize(1200, 1200, {
           fit: 'inside',
@@ -1384,12 +1380,16 @@ async function startServer() {
       const placeholder = `data:image/webp;base64,${placeholderBuffer.toString('base64')}`;
 
       // Clean up original file
-      fs.unlinkSync(originalPath);
+      try {
+        fs.unlinkSync(originalPath);
+      } catch (unlinkErr) {
+        console.warn("⚠️ [UPLOAD] Failed to delete temp file:", originalPath);
+      }
 
-      const host = process.env.APP_URL || `${req.protocol}://${req.get('host')}`;
+      // Return relative URLs for better portability
       res.json({ 
-        url: `${host}/uploads/blog/${slug}/${timestamp}/hero.webp`,
-        thumb: `${host}/uploads/blog/${slug}/${timestamp}/thumb.webp`,
+        url: `/uploads/blog/${safeSlug}/${timestamp}/hero.webp`,
+        thumb: `/uploads/blog/${safeSlug}/${timestamp}/thumb.webp`,
         placeholder: placeholder
       });
     } catch (error: any) {
@@ -1399,15 +1399,34 @@ async function startServer() {
   });
 
   apiRouter.get("/blog", async (req, res) => {
+    console.log(`📝 [BLOG] Fetching posts. Admin mode: ${req.query.admin || 'false'}`);
     try {
+      if (!db) {
+        console.error("❌ [BLOG] Database not initialized");
+        return res.status(503).json({ error: "Database not ready" });
+      }
       const { admin } = req.query;
       let sql = "SELECT * FROM blog_posts WHERE is_published = TRUE AND published_at <= CURRENT_TIMESTAMP ORDER BY published_at DESC";
       if (admin === 'true') {
         sql = "SELECT * FROM blog_posts ORDER BY published_at DESC";
       }
       const posts = await db.all(sql);
-      res.json(posts);
+      const formattedPosts = posts.map((p: any) => {
+        try {
+          return {
+            ...p,
+            content_images: typeof p.content_images === 'string' && p.content_images.trim() !== '' 
+              ? JSON.parse(p.content_images) 
+              : (Array.isArray(p.content_images) ? p.content_images : [])
+          };
+        } catch (e) {
+          console.error(`⚠️ [BLOG] Failed to parse images for post ${p.id}:`, e);
+          return { ...p, content_images: [] };
+        }
+      });
+      res.json(formattedPosts);
     } catch (err: any) {
+      console.error("❌ [BLOG] Error listing posts:", err.message);
       res.status(500).json({ error: err.message });
     }
   });
@@ -1415,20 +1434,34 @@ async function startServer() {
   apiRouter.get("/blog/:slugOrId", async (req, res) => {
     try {
       const { slugOrId } = req.params;
+      console.log(`📝 [BLOG] Fetching post: ${slugOrId}`);
       let post;
       
-      // Try by ID first if it looks like a UUID
-      if (slugOrId.length > 30) {
-        post = await db.get("SELECT * FROM blog_posts WHERE id = ?::uuid", [slugOrId]);
+      // Improved UUID detection (8-4-4-4-12 format)
+      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+      if (uuidRegex.test(slugOrId)) {
+        post = await db.get("SELECT * FROM blog_posts WHERE id = ?", [slugOrId]);
       }
       
       if (!post) {
         post = await db.get("SELECT * FROM blog_posts WHERE slug = ?", [slugOrId]);
       }
 
-      if (!post) return res.status(404).json({ error: "Post não encontrado" });
-      res.json(post);
+      if (!post) {
+        console.warn(`⚠️ [BLOG] Post not found: ${slugOrId}`);
+        return res.status(404).json({ error: "Post não encontrado" });
+      }
+      
+      const formattedPost = {
+        ...post,
+        content_images: typeof post.content_images === 'string' && post.content_images.trim() !== ''
+          ? JSON.parse(post.content_images) 
+          : (Array.isArray(post.content_images) ? post.content_images : [])
+      };
+      
+      res.json(formattedPost);
     } catch (err: any) {
+      console.error(`❌ [BLOG] Error fetching post ${req.params.slugOrId}:`, err.message);
       res.status(500).json({ error: err.message });
     }
   });

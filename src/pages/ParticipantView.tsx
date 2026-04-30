@@ -11,6 +11,7 @@ import {
 import { audioEngine } from '../services/AudioEngine';
 import { bluetoothService } from '../services/BluetoothService';
 import { UserNav } from '../components/UserNav';
+import { BottomNav } from '../components/BottomNav';
 import { cn } from '../lib/utils';
 
 export function ParticipantView() {
@@ -183,7 +184,7 @@ export function ParticipantView() {
       </AnimatePresence>
 
       {/* Header Bar */}
-      <header className="h-20 lg:h-24 glass-surface border-b border-white/5 flex items-center justify-between px-6 lg:px-12 sticky top-0 z-[100] italic">
+      <header className="h-20 lg:h-24 glass-surface border-b border-white/5 hidden lg:flex items-center justify-between px-6 lg:px-12 sticky top-0 z-[100] italic">
         <div className="flex items-center gap-8">
           <div className="flex items-center gap-4 cursor-pointer" onClick={() => navigate('/')}>
              <div className="w-10 h-10 bg-neon-flow rounded-xl flex items-center justify-center shadow-[0_0_20px_rgba(147,51,234,0.3)]">
@@ -391,6 +392,9 @@ export function ParticipantView() {
             [SYSTEM_NODE_01_STABLE]
          </div>
       </footer>
+      <div className="lg:hidden">
+        <BottomNav />
+      </div>
     </div>
   );
 }
