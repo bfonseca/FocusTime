@@ -93,7 +93,7 @@ export function Login() {
 
   return (
     <MainLayout showSidebar={false}>
-      <div className="min-h-screen bg-abyss text-white font-sans selection:bg-neon-blue selection:text-white">
+      <div className="bg-abyss text-white font-sans selection:bg-neon-blue selection:text-white h-full overflow-hidden">
         <SEOHelmet 
           titleKey="seo_login_title" 
           descriptionKey="seo_login_desc" 

@@ -20,6 +20,7 @@ import { Blog } from './pages/Blog';
 import { BlogPost } from './pages/BlogPost';
 
 import { MainLayout } from './components/MainLayout';
+import { InstallBanner } from './components/InstallBanner';
 
 function PrivateRoute({ children }: { children: React.ReactNode }) {
   const { token, isLoading } = useAuth();
@@ -32,6 +33,7 @@ export default function App() {
     <HelmetProvider>
       <I18nProvider>
         <AuthProvider>
+          <InstallBanner />
           <BrowserRouter>
             <Routes>
               <Route path="/login" element={<Login />} />

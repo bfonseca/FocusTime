@@ -12,11 +12,14 @@ import { audioEngine } from '../services/AudioEngine';
 import { bluetoothService } from '../services/BluetoothService';
 import { UserNav } from '../components/UserNav';
 import { BottomNav } from '../components/BottomNav';
+import { MobileHeader } from '../components/MobileHeader';
+import { useDeviceType } from '../hooks/useDeviceType';
 import { cn } from '../lib/utils';
 
 export function ParticipantView() {
   const { groupId } = useParams();
   const navigate = useNavigate();
+  const { isMobile } = useDeviceType();
   const [socket, setSocket] = useState<Socket | null>(null);
   const [groupInfo, setGroupInfo] = useState<any>(null);
   const [participants, setParticipants] = useState<any[]>([]);
@@ -110,7 +113,7 @@ export function ParticipantView() {
 
   return (
     <div className={cn(
-      "min-h-screen bg-abyss text-white flex flex-col font-sans relative overflow-hidden transition-all duration-700",
+      "h-full bg-abyss text-white flex flex-col font-sans relative overflow-hidden transition-all duration-700",
       isPaused && "backdrop-blur-xl"
     )}>
       {/* Background Glow */}
@@ -184,52 +187,59 @@ export function ParticipantView() {
       </AnimatePresence>
 
       {/* Header Bar */}
-      <header className="h-20 lg:h-24 glass-surface border-b border-white/5 hidden lg:flex items-center justify-between px-6 lg:px-12 sticky top-0 z-[100] italic">
-        <div className="flex items-center gap-8">
-          <div className="flex items-center gap-4 cursor-pointer" onClick={() => navigate('/')}>
-             <div className="w-10 h-10 bg-neon-flow rounded-xl flex items-center justify-center shadow-[0_0_20px_rgba(147,51,234,0.3)]">
-                <Target size={18} className="text-white" />
-             </div>
-             <h1 className="font-black text-2xl tracking-tighter uppercase hidden md:block">iLeve</h1>
+      {isMobile ? (
+        <MobileHeader />
+      ) : (
+        <header className="h-20 lg:h-24 glass-surface border-b border-white/5 flex items-center justify-between px-6 lg:px-12 sticky top-0 z-[100] italic">
+          <div className="flex items-center gap-8">
+            <div className="flex items-center gap-4 cursor-pointer" onClick={() => navigate('/')}>
+               <div className="w-10 h-10 bg-neon-flow rounded-xl flex items-center justify-center shadow-[0_0_20px_rgba(147,51,234,0.3)]">
+                  <Target size={18} className="text-white" />
+               </div>
+               <h1 className="font-black text-2xl tracking-tighter uppercase hidden md:block">iLeve</h1>
+            </div>
+            
+            <div className="h-8 w-px bg-white/5" />
+  
+            <div className="flex flex-col">
+              <div className="flex items-center gap-2">
+                <div className="w-1.5 h-1.5 rounded-full bg-neon-emerald animate-pulse shadow-[0_0_8px_rgba(16,185,129,0.5)]" />
+                <span className="text-[10px] font-black uppercase tracking-[0.2em] text-white italic">{groupInfo?.name || "System Session"}</span>
+              </div>
+              <span className="text-[8px] font-bold text-zinc-600 uppercase tracking-widest mt-1">VETOR: TR-{groupId?.slice(0,6).toUpperCase()}</span>
+            </div>
           </div>
           
-          <div className="h-8 w-px bg-white/5" />
-
-          <div className="flex flex-col">
-            <div className="flex items-center gap-2">
-              <div className="w-1.5 h-1.5 rounded-full bg-neon-emerald animate-pulse shadow-[0_0_8px_rgba(16,185,129,0.5)]" />
-              <span className="text-[10px] font-black uppercase tracking-[0.2em] text-white italic">{groupInfo?.name || "System Session"}</span>
+          <div className="flex items-center gap-6">
+            <div className="hidden xl:flex items-center gap-4 bg-black/40 px-6 py-3 rounded-2xl border border-white/5">
+               <div className="flex gap-1.5 h-4 items-end">
+                  {[...Array(8)].map((_, i) => (
+                    <motion.div 
+                      key={i} 
+                      animate={{ height: ['40%', '100%', '60%'] }}
+                      transition={{ repeat: Infinity, duration: 1 + Math.random(), delay: i*0.1 }}
+                      className="w-1 bg-neon-blue rounded-full opacity-60" 
+                    />
+                  ))}
+               </div>
+               <span className="text-[9px] font-black uppercase tracking-[0.3em] text-zinc-500 italic">Syncing Matrix...</span>
             </div>
-            <span className="text-[8px] font-bold text-zinc-600 uppercase tracking-widest mt-1">VETOR: TR-{groupId?.slice(0,6).toUpperCase()}</span>
+            <UserNav />
+            <button 
+               onClick={toggleFullscreen}
+               className="w-14 h-14 flex items-center justify-center rounded-2xl bg-white/5 border border-white/5 text-zinc-600 hover:text-white transition-all hover:bg-white/10"
+            >
+               {isFullscreen ? <Minimize2 size={22} /> : <Maximize2 size={22} />}
+            </button>
           </div>
-        </div>
-        
-        <div className="flex items-center gap-6">
-          <div className="hidden xl:flex items-center gap-4 bg-black/40 px-6 py-3 rounded-2xl border border-white/5">
-             <div className="flex gap-1.5 h-4 items-end">
-                {[...Array(8)].map((_, i) => (
-                  <motion.div 
-                    key={i} 
-                    animate={{ height: ['40%', '100%', '60%'] }}
-                    transition={{ repeat: Infinity, duration: 1 + Math.random(), delay: i*0.1 }}
-                    className="w-1 bg-neon-blue rounded-full opacity-60" 
-                  />
-                ))}
-             </div>
-             <span className="text-[9px] font-black uppercase tracking-[0.3em] text-zinc-500 italic">Syncing Matrix...</span>
-          </div>
-          <UserNav />
-          <button 
-             onClick={toggleFullscreen}
-             className="w-14 h-14 flex items-center justify-center rounded-2xl bg-white/5 border border-white/5 text-zinc-600 hover:text-white transition-all hover:bg-white/10"
-          >
-             {isFullscreen ? <Minimize2 size={22} /> : <Maximize2 size={22} />}
-          </button>
-        </div>
-      </header>
+        </header>
+      )}
 
       {/* Main Focus Area */}
-      <main className="flex-1 flex flex-col xl:flex-row items-center gap-16 p-8 lg:p-16 relative z-10 italic">
+      <main className={cn(
+        "flex-1 flex flex-col xl:flex-row items-center gap-16 p-8 lg:p-16 relative z-10 italic overflow-y-auto",
+        isMobile ? "pt-24 pb-32" : "h-full"
+      )}>
         <div className="flex-1 flex flex-col items-center justify-center relative">
           <AnimatePresence mode="wait">
             <motion.div
@@ -392,9 +402,11 @@ export function ParticipantView() {
             [SYSTEM_NODE_01_STABLE]
          </div>
       </footer>
-      <div className="lg:hidden">
-        <BottomNav />
-      </div>
+      {isMobile && (
+        <div className="fixed bottom-0 left-0 right-0 z-[200] pb-[env(safe-area-inset-bottom)] bg-black">
+          <BottomNav />
+        </div>
+      )}
     </div>
   );
 }

@@ -19,6 +19,16 @@
   - Títulos: `Inter` ou `Plus Jakarta Sans` (geométrica).
   - Métricas/Logs/Timers: `JetBrains Mono` com `font-variant-numeric: tabular-nums`.
 
+## Estratégia de Responsividade & Layout
+- **Deteção de Dispositivo (Anti-Fluid Breakpoint):** A mudança de layout não deve basear-se apenas em largura de ecrã (CSS breakpoints).
+- **Lógica de Reconhecimento:** Utilizar utilitário isMobileDevice() (User-Agent + Touch Capability).
+- **Persistência de Contexto:** Impedir que o redimensionamento da janela em Desktop force a Bottom Nav ou o Mobile Header.
+##Componentes Mobile (Fixo)
+- **Top Header:** 64px de altura, fixo (Logo à esquerda, Notificações/Avatar à direita).
+- **Bottom Navigation:** 80px de altura, 5 slots fixos (Dash, Missions, Monitor, Groups, Config).
+- **Labels Bottom Nav:** 10px, Bold, Uppercase, abaixo do ícone.
+
+
 ## Estrutura de Layout (Mobile)
 - **Top Header**: Altura fixa de 64px. Logo à esquerda, Notificações e Avatar à direita.
 - **Bottom Navigation**: Altura fixa de 80px. 5 slots (Account, Missions, Dash, Groups, Timers). Labels UPPERCASE, 10px, negrito.
@@ -53,3 +63,4 @@
 - **Haptics**: `navigator.vibrate` em eventos críticos de sincronização.
 - **Pausa Global**: Blur de 12px e overlay de 40% em todos os ecrãs de participantes em modo Pause.
 - **Imagens**: Usar `ProgressiveImage` e suporte para previews rápidas (selfies).
+- **Safe Area Padding:** Aplicar padding-bottom: env(safe-area-inset-bottom) na navegação mobile.

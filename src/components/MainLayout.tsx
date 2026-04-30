@@ -1,7 +1,9 @@
 import React from 'react';
 import { TopHeader } from './TopHeader';
 import { BottomNav } from './BottomNav';
+import { MobileHeader } from './MobileHeader';
 import { Sidebar } from './Sidebar';
+import { useDeviceType } from '../hooks/useDeviceType';
 import { cn } from '../lib/utils';
 
 interface MainLayoutProps {
@@ -11,18 +13,21 @@ interface MainLayoutProps {
 
 export function MainLayout({ children, showSidebar = true }: MainLayoutProps) {
   const [collapsed, setCollapsed] = React.useState(false);
+  const { isMobile } = useDeviceType();
 
   return (
-    <div className="min-h-screen bg-abyss text-white" id="app-root">
-      <TopHeader />
-      {showSidebar && (
+    <div className="h-full bg-abyss text-white overflow-hidden" id="app-root">
+      {isMobile ? <MobileHeader /> : <TopHeader />}
+      
+      {!isMobile && showSidebar && (
         <Sidebar collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} />
       )}
+      
       <main 
         className={cn(
-          "layout-main transition-all duration-500 min-h-screen flex flex-col",
-          showSidebar && !collapsed ? "lg:pl-64" : (showSidebar && collapsed ? "lg:pl-20" : "lg:pl-0"),
-          "lg:pb-0"
+          "layout-main transition-all duration-500",
+          !isMobile && showSidebar && !collapsed ? "lg:pl-64" : (!isMobile && showSidebar && collapsed ? "lg:pl-20" : "lg:pl-0"),
+          isMobile ? "pt-[64px] pb-[80px]" : "pt-[64px] pb-0"
         )} 
         id="main-content"
       >
@@ -30,9 +35,13 @@ export function MainLayout({ children, showSidebar = true }: MainLayoutProps) {
           {children}
         </div>
       </main>
-      <div className="lg:hidden">
-        <BottomNav />
-      </div>
+
+      {isMobile && (
+        <div className="fixed bottom-0 left-0 right-0 z-[100] pb-[env(safe-area-inset-bottom)]">
+          <BottomNav />
+        </div>
+      )}
+      
       {/* Biometric Scan Line Decoration */}
       <div className="scan-line opacity-10" />
     </div>
