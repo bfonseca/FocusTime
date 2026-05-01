@@ -3,13 +3,14 @@ import React from 'react';
 import { NavLink } from 'react-router-dom';
 import { LayoutDashboard, Zap, Activity, Users, Settings, ChevronRight, Menu, ChevronLeft } from 'lucide-react';
 import { cn } from '../lib/utils';
+import { useI18n } from '../lib/i18n';
 
 const navItems = [
-  { icon: LayoutDashboard, label: 'Dashboard', path: '/dashboard' },
-  { icon: Zap, label: 'Missions', path: '/missions' },
-  { icon: Activity, label: 'Nerve Center', path: '/admin-panel' },
-  { icon: Users, label: 'Sync Groups', path: '/groups' },
-  { icon: Settings, label: 'System Config', path: '/account' },
+  { icon: LayoutDashboard, labelKey: 'sidebar_home', path: '/dashboard' },
+  { icon: Zap, labelKey: 'sidebar_missions', path: '/missions' },
+  { icon: Activity, labelKey: 'nav_administration', path: '/admin-panel' },
+  { icon: Users, labelKey: 'sidebar_groups', path: '/groups' },
+  { icon: Settings, labelKey: 'sidebar_settings', path: '/account' },
 ];
 
 interface SidebarProps {
@@ -18,6 +19,8 @@ interface SidebarProps {
 }
 
 export function Sidebar({ collapsed, onToggle }: SidebarProps) {
+  const { t } = useI18n();
+
   return (
     <aside 
       className={cn(
@@ -47,7 +50,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
                 ? "bg-white/5 text-white border border-white/10 shadow-[0_0_20px_rgba(255,255,255,0.02)]" 
                 : "text-zinc-500 hover:text-zinc-300 hover:bg-white/[0.02]"
             )}
-            title={collapsed ? item.label : undefined}
+            title={collapsed ? t(item.labelKey) : undefined}
           >
             <div className={cn("flex items-center gap-3", collapsed && "gap-0")}>
               <item.icon size={18} className={cn(
@@ -56,7 +59,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
               )} />
               {!collapsed && (
                 <span className="text-[11px] font-black uppercase tracking-[0.2em] whitespace-nowrap overflow-hidden">
-                  {item.label}
+                  {t(item.labelKey)}
                 </span>
               )}
             </div>
@@ -72,7 +75,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
               <Zap size={40} />
             </div>
             <p className="text-[9px] font-black uppercase tracking-widest text-[#94a3b8] mb-1">Status</p>
-            <p className="text-[10px] font-mono text-white tracking-widest">CPU_LOAD: 12%</p>
+            <p className="text-[10px] font-mono text-white tracking-widest">{t('sys_cpu_load', { load: 12 })}</p>
             <div className="w-full h-1 bg-white/5 rounded-full mt-2 overflow-hidden">
               <div className="w-1/3 h-full bg-neon-flow" />
             </div>

@@ -7,6 +7,7 @@ import {
   Users, LayoutDashboard
 } from 'lucide-react';
 import { cn } from '../lib/utils';
+import { useI18n } from '../lib/i18n';
 
 interface Tier {
   id: string;
@@ -32,6 +33,7 @@ interface Tier {
 }
 
 export function TierManager() {
+  const { t } = useI18n();
   const [tiers, setTiers] = useState<Tier[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -80,7 +82,7 @@ export function TierManager() {
 
       if (!res.ok) {
         const data = await res.json();
-        throw new Error(data.error || 'Erro ao guardar tier');
+        throw new Error(data.error || t('tier_err_save'));
       }
 
       fetchTiers();
@@ -94,7 +96,7 @@ export function TierManager() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Deseja realmente remover/desativar este tier?')) return;
+    if (!confirm(t('tier_confirm_purge'))) return;
     try {
       const res = await fetch(`/api/admin/tiers/${id}`, {
         method: 'DELETE',
@@ -134,7 +136,7 @@ export function TierManager() {
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-600" size={16} />
           <input 
             type="text"
-            placeholder="PROCURAR INFRAESTRUTURA..."
+            placeholder={t('tier_search_placeholder')}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full pl-12 pr-4 py-3 bg-black/40 border border-white/10 rounded-2xl text-[10px] font-black uppercase tracking-widest text-white focus:border-neon-blue outline-none transition-all placeholder:text-zinc-700"
@@ -164,7 +166,7 @@ export function TierManager() {
           className="px-8 py-4 bg-neon-flow text-white rounded-2xl font-black uppercase text-[10px] tracking-[0.2em] flex items-center gap-3 hover:scale-105 transition-all shadow-[0_0_20px_rgba(147,51,234,0.3)] italic"
         >
           <Plus size={18} />
-          Novo Protocolo
+          {t('tier_new_protocol')}
         </button>
       </div>
 
@@ -187,7 +189,7 @@ export function TierManager() {
             
             {!tier.is_active && (
               <div className="absolute top-6 right-6 px-2 py-1 bg-red-500/10 border border-red-500/20 text-[8px] font-black uppercase tracking-widest rounded-lg text-red-500">
-                OFFLINE
+                {t('tier_status_offline')}
               </div>
             )}
             
@@ -238,28 +240,28 @@ export function TierManager() {
 
               <div className="pt-6 border-t border-white/5 grid grid-cols-2 gap-y-4 gap-x-2 mt-auto">
                 <div className="flex flex-col">
-                  <span className="text-[9px] font-black uppercase text-zinc-600 tracking-widest">Pricing Monthly</span>
+                  <span className="text-[9px] font-black uppercase text-zinc-600 tracking-widest">{t('tier_pricing_monthly')}</span>
                   <span className="text-sm font-black text-white italic">{tier.price}€</span>
                 </div>
                 <div className="flex flex-col">
-                  <span className="text-[9px] font-black uppercase text-zinc-600 tracking-widest">Pricing Yearly</span>
+                  <span className="text-[9px] font-black uppercase text-zinc-600 tracking-widest">{t('tier_pricing_yearly')}</span>
                   <span className="text-sm font-black text-white italic">{tier.price_yearly}€</span>
                 </div>
                 <div className="flex items-center gap-2.5">
                   <div className="w-1.5 h-1.5 rounded-full bg-neon-emerald" />
-                  <span className="text-[9px] font-black uppercase tracking-widest text-zinc-400">{tier.timer_limit} Blocks</span>
+                  <span className="text-[9px] font-black uppercase tracking-widest text-zinc-400">{tier.timer_limit} {t('tier_blocks_limit')}</span>
                 </div>
                 <div className={cn("flex items-center gap-2.5", tier.has_groups ? "opacity-100" : "opacity-30")}>
                   <div className="w-1.5 h-1.5 rounded-full bg-neon-blue" />
-                  <span className="text-[9px] font-black uppercase tracking-widest text-zinc-400">{tier.group_limit} Clusters</span>
+                  <span className="text-[9px] font-black uppercase tracking-widest text-zinc-400">{tier.group_limit} {t('tier_clusters_limit')}</span>
                 </div>
                 <div className="flex items-center gap-2.5">
                    <div className="w-1.5 h-1.5 rounded-full bg-neon-purple text-neon-purple" />
-                  <span className="text-[9px] font-black uppercase tracking-widest text-zinc-400">{tier.participant_limit} Nodes</span>
+                  <span className="text-[9px] font-black uppercase tracking-widest text-zinc-400">{tier.participant_limit} {t('tier_nodes_limit')}</span>
                 </div>
                 <div className="flex items-center gap-2.5">
                    <div className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-                  <span className="text-[9px] font-black uppercase tracking-widest text-zinc-400">{tier.mission_limit} Flows</span>
+                  <span className="text-[9px] font-black uppercase tracking-widest text-zinc-400">{tier.mission_limit} {t('tier_flows_limit')}</span>
                 </div>
               </div>
             </div>
@@ -504,7 +506,7 @@ export function TierManager() {
                     onClick={() => setEditingTier(null)}
                     className="flex-1 px-8 h-18 bg-white/5 text-zinc-500 rounded-3xl font-black uppercase text-[10px] tracking-[0.3em] hover:bg-white/10 hover:text-white transition-all border border-white/10 italic"
                   >
-                    Abort Changes
+                    {t('tier_abort_changes')}
                   </button>
                   <button 
                     disabled={isSaving}
@@ -512,7 +514,7 @@ export function TierManager() {
                     className="flex-1 px-8 h-18 bg-neon-flow text-white rounded-3xl font-black uppercase text-[10px] tracking-[0.3em] hover:scale-[1.02] transition-all flex items-center justify-center gap-4 shadow-[0_0_50px_rgba(147,51,234,0.3)] italic"
                   >
                     {isSaving ? <Loader2 className="animate-spin" size={20} /> : <Save size={20} />}
-                    {editingTier.id ? 'Commit Protocol' : 'Deploy Protocol'}
+                    {editingTier.id ? t('tier_commit_protocol') : t('tier_deploy_protocol')}
                   </button>
                 </div>
               </form>

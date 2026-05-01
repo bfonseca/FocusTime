@@ -186,7 +186,7 @@ export function ParticipantsManager() {
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-600 group-focus-within:text-neon-blue transition-colors" size={18} />
           <input 
             type="text"
-            placeholder="LISTAR NODES REGISTADOS..."
+            placeholder={t('participants_list_nodes')}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full pl-12 pr-4 py-4 bg-black/40 border border-white/10 rounded-2xl text-[10px] font-black uppercase tracking-widest text-white outline-none focus:border-neon-blue transition-all italic placeholder:text-zinc-700"
@@ -202,7 +202,7 @@ export function ParticipantsManager() {
               className="px-5 py-4 bg-red-500/10 text-red-500 border border-red-500/20 rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] flex items-center gap-3 hover:bg-red-500/20 transition-all italic"
             >
               <Trash2 size={16} />
-              PURGE_SELECTED ({selectedIds.size})
+              {t('participants_purge_selected')} ({selectedIds.size})
             </motion.button>
           )}
           
@@ -211,7 +211,7 @@ export function ParticipantsManager() {
               onClick={() => handleDeleteBatch(true)}
               className="px-5 py-4 text-zinc-600 hover:text-red-500 rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] transition-all italic"
             >
-              PURGE_ALL
+              {t('participants_purge_all')}
             </button>
           )}
 
@@ -226,7 +226,7 @@ export function ParticipantsManager() {
             )}
           >
             {atParticipantLimit ? <Lock size={18} /> : <Plus size={18} />}
-            Novo Node
+            {t('participants_new_node')}
             {atParticipantLimit && <span className="ml-1 opacity-50">({participants.length}/{limits.maxParticipants})</span>}
           </button>
         </div>
@@ -244,13 +244,13 @@ export function ParticipantsManager() {
                 "w-4 h-4 rounded border flex items-center justify-center transition-all",
                 selectedIds.size === filteredParticipants.length ? "bg-neon-blue border-neon-blue text-black" : "border-white/20 bg-white/5"
               )}>
-                {selectedIds.size === filteredParticipants.length && <Check size={12} />}
+                {selectedIds.size === filteredParticipants.length ? <Check size={12} /> : null}
               </div>
-              {selectedIds.size === filteredParticipants.length ? "UNSELECT_ALL" : "SELECT_ALL_NODES"}
+              {selectedIds.size === filteredParticipants.length ? t('participants_unselect_all') : t('participants_select_all')}
             </button>
             <div className="w-1.5 h-1.5 rounded-full bg-zinc-800" />
             <span className="text-[9px] font-black uppercase tracking-[0.3em] text-zinc-600 italic">
-              TOTAL_NODES: <span className="text-white">{filteredParticipants.length}</span>
+              {t('participants_total_nodes')}: <span className="text-white">{filteredParticipants.length}</span>
             </span>
           </div>
           <div className="flex items-center gap-2 text-neon-emerald animate-pulse">
@@ -345,8 +345,8 @@ export function ParticipantsManager() {
                <Users size={40} className="opacity-20" />
             </div>
             <p className="font-black uppercase tracking-[0.4em] text-[10px] italic leading-loose text-center">
-              NENHUM NODE DETECTADO NA ÁREA DE SCAN<br/>
-              AGUARDANDO INPUT DE DADOS
+              {t('participants_empty_title')}<br/>
+              {t('participants_empty_desc')}
             </p>
           </div>
         )}
@@ -378,9 +378,9 @@ export function ParticipantsManager() {
                   </div>
                   <div>
                     <h2 className="text-3xl font-black uppercase tracking-[0.1em] text-white italic underline decoration-neon-blue decoration-4 underline-offset-4">
-                       {editingParticipant ? 'Rearranjar Node' : 'Expandir Rede'}
+                       {editingParticipant ? t('participants_rearrange') : t('participants_expand_network')}
                     </h2>
-                    <p className="text-[10px] font-black text-zinc-500 uppercase tracking-[0.2em] italic mt-3">Sincronização de Identidade iLeve Core</p>
+                    <p className="text-[10px] font-black text-zinc-500 uppercase tracking-[0.2em] italic mt-3">{t('participants_sync_desc')}</p>
                   </div>
                 </div>
                 <button onClick={closeModal} className="w-14 h-14 bg-white/5 hover:bg-white/10 border border-white/10 rounded-2xl flex items-center justify-center text-zinc-600 hover:text-white transition-all group">
@@ -391,7 +391,7 @@ export function ParticipantsManager() {
               <form onSubmit={handleSave} className="p-12 space-y-10 bg-black/20 overflow-y-auto custom-scrollbar">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
                   <div className="space-y-3">
-                    <label className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-600 ml-1 italic">Nome Identificado*</label>
+                    <label className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-600 ml-1 italic">{t('participants_label_name')}*</label>
                     <input 
                       required
                       type="text" 
@@ -402,7 +402,7 @@ export function ParticipantsManager() {
                     />
                   </div>
                   <div className="space-y-3">
-                    <label className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-600 ml-1 italic">Função no Sistema</label>
+                    <label className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-600 ml-1 italic">{t('participants_label_role')}</label>
                     <input 
                       type="text" 
                       value={formData.role}
@@ -414,7 +414,7 @@ export function ParticipantsManager() {
                 </div>
 
                 <div className="space-y-3">
-                  <label className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-600 ml-1 italic">Avatar Matricial (URL)</label>
+                  <label className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-600 ml-1 italic">{t('participants_label_avatar')}</label>
                   <div className="flex gap-6">
                     <div className="w-20 h-20 bg-black/60 rounded-3xl border-2 border-dashed border-white/5 flex items-center justify-center text-zinc-800 shrink-0 overflow-hidden shadow-inner">
                       {formData.photo_url ? <img src={formData.photo_url} className="w-full h-full object-cover" /> : <Camera size={28} />}
@@ -431,7 +431,7 @@ export function ParticipantsManager() {
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
                   <div className="space-y-3">
-                    <label className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-600 ml-1 italic">Canal de E-mail</label>
+                    <label className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-600 ml-1 italic">{t('participants_label_email')}</label>
                     <input 
                       type="email" 
                       value={formData.email}
@@ -441,7 +441,7 @@ export function ParticipantsManager() {
                     />
                   </div>
                   <div className="space-y-3">
-                    <label className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-600 ml-1 italic">Linha Operacional</label>
+                    <label className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-600 ml-1 italic">{t('participants_label_phone')}</label>
                     <input 
                       type="tel" 
                       value={formData.phone}
@@ -458,13 +458,13 @@ export function ParticipantsManager() {
                     onClick={closeModal}
                     className="flex-1 h-18 bg-white/5 text-zinc-500 rounded-2xl font-black uppercase text-[10px] tracking-[0.3em] border border-white/5 hover:text-white hover:bg-white/10 transition-all italic"
                   >
-                    Abortar Entrada
+                    {t('participants_abort')}
                   </button>
                   <button 
                     type="submit"
                     className="flex-1 h-18 bg-neon-flow text-white rounded-2xl font-black uppercase text-[10px] tracking-[0.3em] shadow-[0_0_50px_rgba(147,51,234,0.3)] hover:scale-[1.02] active:scale-95 transition-all italic border border-white/10"
                   >
-                    Confirmar Persistência
+                    {t('participants_confirm')}
                   </button>
                 </div>
               </form>

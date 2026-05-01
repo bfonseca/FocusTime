@@ -65,7 +65,7 @@ export function BlogPost() {
       <MainLayout showSidebar={false}>
         <div className="flex flex-col items-center justify-center py-32 space-y-4">
           <div className="w-12 h-12 border-2 border-white/5 border-t-neon-blue rounded-full animate-spin" />
-          <p className="text-[9px] font-mono font-black uppercase tracking-widest text-zinc-600">Loading_Protocol...</p>
+          <p className="text-[9px] font-mono font-black uppercase tracking-widest text-zinc-600">{t('blog_loading_protocol')}</p>
         </div>
       </MainLayout>
     );
@@ -76,8 +76,8 @@ export function BlogPost() {
       <MainLayout showSidebar={false}>
         <div className="glass-card flex flex-col items-center justify-center py-32 text-center">
            <Target size={48} className="text-zinc-800 mb-6" strokeWidth={1} />
-           <p className="text-sm font-black uppercase tracking-widest text-zinc-500 mb-8 italic">Transmissão não encontrada ou expirada.</p>
-           <button onClick={() => navigate('/blog')} className="btn-control">Voltar ao Arquivo</button>
+           <p className="text-sm font-black uppercase tracking-widest text-zinc-500 mb-8 italic">{t('blog_post_not_found')}</p>
+           <button onClick={() => navigate('/blog')} className="btn-control">{t('blog_back_to_archive')}</button>
         </div>
       </MainLayout>
     );
@@ -134,7 +134,7 @@ export function BlogPost() {
 
               <div className="flex items-center justify-center lg:justify-end gap-6 shrink-0 lg:pb-2">
                 <div className="text-center lg:text-right">
-                  <p className="text-[8px] font-black uppercase tracking-[0.2em] text-zinc-600 mb-1">AUTHOR_ID</p>
+                  <p className="text-[8px] font-black uppercase tracking-[0.2em] text-zinc-600 mb-1">{t('blog_author_id')}</p>
                   <p className="text-[10px] font-black uppercase italic text-zinc-300">{post.author || 'FocusTime Team'}</p>
                 </div>
                 <div className="w-14 h-14 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-neon-flow shadow-xl overflow-hidden relative group">
@@ -144,15 +144,17 @@ export function BlogPost() {
               </div>
            </div>
 
-           <div className="aspect-[21/9] rounded-[48px] overflow-hidden border border-white/5 shadow-2xl relative">
-              <ProgressiveImage 
-                src={normalizeUrl(post.image_url)} 
-                placeholder={post.content_images?.[0]?.placeholder}
-                className="w-full h-full object-cover"
-                alt={post.title}
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-abyss/80 via-transparent to-transparent opacity-40" />
-           </div>
+           {(post as any).is_hero && post.image_url && (
+             <div className="aspect-[21/9] rounded-[48px] overflow-hidden border border-white/5 shadow-2xl relative">
+                <ProgressiveImage 
+                  src={normalizeUrl(post.image_url)} 
+                  placeholder={post.content_images?.[0]?.placeholder}
+                  className="w-full h-full object-cover"
+                  alt={post.title}
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-abyss/80 via-transparent to-transparent opacity-40" />
+             </div>
+           )}
         </header>
 
         {/* Content Section */}
@@ -189,11 +191,11 @@ export function BlogPost() {
              <div className="flex items-center gap-6">
                 <div className="flex items-center gap-2">
                    <Clock size={16} className="text-neon-blue" />
-                   <span className="text-[10px] font-mono font-black text-zinc-500 uppercase tracking-widest">Tempo de Leitura: 5min</span>
+                   <span className="text-[10px] font-mono font-black text-zinc-500 uppercase tracking-widest">{t('blog_reading_time', { time: 5 })}</span>
                 </div>
                 <div className="flex items-center gap-2">
                    <Target size={16} className="text-neon-emerald" />
-                   <span className="text-[10px] font-mono font-black text-zinc-500 uppercase tracking-widest">Tags: Deep Work, Protocol</span>
+                   <span className="text-[10px] font-mono font-black text-zinc-500 uppercase tracking-widest">{t('blog_tags_label', { tags: 'Deep Work, Protocol' })}</span>
                 </div>
              </div>
              

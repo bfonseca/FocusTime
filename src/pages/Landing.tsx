@@ -51,7 +51,7 @@ export function Landing() {
               <div className="flex flex-col sm:flex-row items-center justify-center gap-6">
                  {user ? (
                    <button className="btn-mission min-w-[240px] text-lg uppercase h-16 shadow-[0_0_30px_rgba(147,51,234,0.4)]" onClick={() => navigate('/dashboard')}>
-                     <LayoutDashboard size={24} /> Dashboard
+                     <LayoutDashboard size={24} /> {t('nav_go_dashboard')}
                    </button>
                  ) : (
                    <button className="btn-mission min-w-[240px] text-lg uppercase h-16 shadow-[0_0_30px_rgba(147,51,234,0.4)]" onClick={() => setAuthModalOpen(true)}>

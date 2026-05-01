@@ -138,9 +138,9 @@ export function TranslationManager() {
               <div className="p-3 bg-white/5 rounded-2xl border border-white/10 shadow-inner">
                 <Languages className="text-neon-blue drop-shadow-[0_0_8px_rgba(59,130,246,0.5)]" size={24} />
               </div>
-              <h3 className="font-black text-white uppercase tracking-[0.3em] text-xl italic">Linguagem do Sistema</h3>
+              <h3 className="font-black text-white uppercase tracking-[0.3em] text-xl italic">{t('admin_tab_localization')}</h3>
             </div>
-            <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest italic ml-1">Regência de Sincronização e Traduções Globais iLeve</p>
+            <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest italic ml-1">{t('admin_translation_matrix_active')}</p>
           </div>
           
       <div className="flex items-center gap-4 w-full md:w-auto">
@@ -166,7 +166,7 @@ export function TranslationManager() {
               title="Sincronizar com base de dados"
             >
               <Loader2 size={20} className="group-hover:rotate-180 transition-transform duration-500" />
-              <span className="text-[9px] font-black uppercase tracking-widest hidden lg:inline">Repair Matrix</span>
+              <span className="text-[9px] font-black uppercase tracking-widest hidden lg:inline">{t('admin_repair_matrix')}</span>
             </button>
 
             <div className="relative flex-1 md:w-80">
@@ -192,10 +192,10 @@ export function TranslationManager() {
           <table className="w-full text-left border-collapse">
             <thead className="bg-black/40 text-[9px] uppercase tracking-[0.3em] text-zinc-600 font-black border-b border-white/5 italic">
               <tr>
-                <th className="px-10 py-6">Identity Block (KEY)</th>
-                <th className="px-10 py-6">Primário (PT-PT)</th>
-                <th className="px-10 py-6">Global (EN-US)</th>
-                <th className="px-10 py-6 text-right">Controlo</th>
+                <th className="px-10 py-6">{t('admin_table_key')}</th>
+                <th className="px-10 py-6">{t('admin_table_native')}</th>
+                <th className="px-10 py-6">{t('admin_table_global')}</th>
+                <th className="px-10 py-6 text-right">{t('admin_table_control')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5">
@@ -238,11 +238,11 @@ export function TranslationManager() {
            <div className="flex items-center gap-4 text-[9px] font-black uppercase tracking-[0.3em] text-zinc-700 italic">
               <span>Nodes: {filteredRows.length}</span>
               <span className="w-1 h-1 rounded-full bg-zinc-800" />
-              <span>Translation Matrix Active</span>
+              <span>{t('admin_translation_matrix_active')}</span>
            </div>
            <div className="flex items-center gap-2 text-neon-emerald animate-pulse">
               <div className="w-1.5 h-1.5 rounded-full bg-neon-emerald shadow-[0_0_8px_currentColor]" />
-              <span className="text-[9px] font-black uppercase tracking-[0.4em] italic">Encrypted Connection</span>
+              <span className="text-[9px] font-black uppercase tracking-[0.4em] italic">{t('admin_encrypted_connection')}</span>
            </div>
         </div>
       </div>

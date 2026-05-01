@@ -45,7 +45,7 @@ export function Billing() {
             </button>
             <div>
               <h1 className="text-xl font-black uppercase tracking-widest italic text-white flex items-center gap-3 leading-none">
-                Billing <span className="text-[10px] text-neon-blue font-bold tracking-tighter not-italic bg-neon-blue/10 px-2 py-0.5 border border-neon-blue/20 rounded"><EditableText tKey="billing_portal_company" /></span>
+                {t('sidebar_subscription')} <span className="text-[10px] text-neon-blue font-bold tracking-tighter not-italic bg-neon-blue/10 px-2 py-0.5 border border-neon-blue/20 rounded"><EditableText tKey="billing_portal_company" /></span>
               </h1>
               <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest mt-1"><EditableText tKey="billing_subtitle" /></p>
             </div>

@@ -72,7 +72,7 @@ export function TopHeader() {
                   exit={{ opacity: 0, y: 10, scale: 0.95 }}
                   className="absolute right-0 top-full mt-2 w-48 bg-black border border-white/10 rounded-2xl shadow-2xl z-50 p-2 overflow-hidden"
                 >
-                  <p className="text-[9px] font-black uppercase tracking-widest text-zinc-500 px-3 py-2 border-b border-white/5 mb-1">Select_Protocol_Lang</p>
+                  <p className="text-[9px] font-black uppercase tracking-widest text-zinc-500 px-3 py-2 border-b border-white/5 mb-1">{t('select_protocol_lang')}</p>
                   {languages.map((lang) => (
                     <button
                       key={lang.code}

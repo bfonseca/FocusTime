@@ -157,10 +157,10 @@ export function MissionsList({ openCreateFromExternal, setOpenCreateFromExternal
       <div className="flex items-center justify-between pb-4 border-b border-white/5">
         <div>
           <h2 className="text-2xl font-black uppercase italic tracking-[0.2em] text-white underline decoration-neon-blue decoration-2 underline-offset-8">
-            {t('sidebar_missions') || "Protocolos Ativos"}
+            {t('sidebar_missions')}
           </h2>
           <p className="text-[10px] font-black text-zinc-600 uppercase tracking-[0.3em] mt-4 italic">
-            DEFINIÇÃO DE MISSÕES PARA <span className="text-neon-blue">{missions.length}</span> NODES OPERACIONAIS
+            {t('missions_nodes_operacionais', { count: missions.length })}
           </p>
         </div>
         <button 
@@ -174,7 +174,7 @@ export function MissionsList({ openCreateFromExternal, setOpenCreateFromExternal
           )}
         >
           {atMissionLimit ? <Lock size={16} /> : <Plus size={16} />}
-          Lançar Protocolo
+          {t('missions_launch_protocol')}
           {atMissionLimit && <span className="ml-1 opacity-50">({missions.length}/{limits.maxMissions})</span>}
         </button>
       </div>
@@ -194,8 +194,8 @@ export function MissionsList({ openCreateFromExternal, setOpenCreateFromExternal
                 <Target size={40} className="text-zinc-700" />
              </div>
              <p className="font-black uppercase tracking-[0.4em] text-[10px] text-zinc-600 italic leading-loose">
-               NENHUM PROTOCOLO DE ALTO IMPACTO ENCONTRADO<br/>
-               AGUARDANDO INICIALIZAÇÃO DE PERCURSO
+               {t('missions_empty_title')}<br/>
+               {t('missions_empty_desc')}
              </p>
           </div>
         )}
@@ -214,9 +214,9 @@ export function MissionsList({ openCreateFromExternal, setOpenCreateFromExternal
             <div className="absolute top-0 right-0 w-32 h-32 bg-neon-flow opacity-10 blur-[80px]" />
             
             <h3 className="text-3xl font-black uppercase tracking-[0.1em] mb-3 italic text-white underline decoration-neon-blue decoration-4 underline-offset-4">
-              {editingMission ? 'Recalibrar Protocolo' : 'Novo Protocolo'}
+              {editingMission ? t('missions_recalibrate') : t('missions_new_protocol')}
             </h3>
-            <p className="text-[10px] font-black text-zinc-500 uppercase tracking-[0.2em] mb-12 italic">Definição de Parâmetros de Performance em Massa</p>
+            <p className="text-[10px] font-black text-zinc-500 uppercase tracking-[0.2em] mb-12 italic">{t('missions_mass_params')}</p>
 
             {createError && (
               <div className="p-5 bg-red-500/10 border border-red-500/20 rounded-2xl text-red-500 text-[10px] font-black uppercase tracking-widest mb-10 italic animate-shake">
@@ -226,7 +226,7 @@ export function MissionsList({ openCreateFromExternal, setOpenCreateFromExternal
 
             <form onSubmit={handleCreateMission} className="space-y-8">
               <div className="space-y-3">
-                <label className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-600 ml-1 italic">Codificação da Missão*</label>
+                <label className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-600 ml-1 italic">{t('missions_codename_label')}</label>
                 <input 
                   required
                   type="text"
@@ -238,30 +238,30 @@ export function MissionsList({ openCreateFromExternal, setOpenCreateFromExternal
               </div>
               
               <div className="space-y-3">
-                <label className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-600 ml-1 italic">Vetor de Descrição</label>
+                <label className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-600 ml-1 italic">{t('missions_desc_vector')}</label>
                 <textarea 
                   value={newMission.description}
                   onChange={e => setNewMission({...newMission, description: e.target.value})}
                   className="w-full bg-black/40 border border-white/10 rounded-2xl px-6 py-5 text-sm font-black text-zinc-400 italic outline-none focus:border-neon-blue transition-all min-h-[120px] resize-none"
-                  placeholder="Especificações da operação de foco..."
+                  placeholder={t('mission_desc')}
                 />
               </div>
 
               <div className="space-y-3">
-                <label className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-600 ml-1 italic">Chave de Encriptação</label>
+                <label className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-600 ml-1 italic">{t('missions_encryption_key')}</label>
                 <input 
                   required={!editingMission}
                   type="password"
                   value={newMission.password}
                   onChange={e => setNewMission({...newMission, password: e.target.value})}
                   className="w-full bg-black/40 border border-white/10 rounded-2xl px-6 py-5 text-sm font-mono text-neon-purple outline-none focus:border-neon-purple transition-all"
-                  placeholder={editingMission ? "Deixar em branco para manter chave" : "••••••••"}
+                  placeholder={editingMission ? t('blog_draft') : "••••••••"}
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-8">
                 <div className="space-y-3">
-                  <label className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-600 ml-1 italic">Tempo Nominal</label>
+                  <label className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-600 ml-1 italic">{t('missions_nominal_time')}</label>
                   <input 
                     type="text"
                     value={durationInput}
@@ -271,21 +271,21 @@ export function MissionsList({ openCreateFromExternal, setOpenCreateFromExternal
                   />
                 </div>
                 <div className="space-y-3">
-                  <label className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-600 ml-1 italic">Modo de Fluxo</label>
+                  <label className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-600 ml-1 italic">{t('missions_flow_mode')}</label>
                   <div className="flex bg-black/40 p-1.5 rounded-2xl border border-white/10 h-[64px]">
                     <button
                       type="button"
                       onClick={() => setNewMission({...newMission, is_timer: true})}
                       className={`flex-1 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all italic ${newMission.is_timer ? 'bg-white text-black shadow-[0_0_15px_rgba(255,255,255,0.2)]' : 'text-zinc-600 hover:text-white'}`}
                     >
-                      Regressivo
+                      {t('missions_label_countdown')}
                     </button>
                     <button
                       type="button"
                       onClick={() => setNewMission({...newMission, is_timer: false})}
                       className={`flex-1 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all italic ${!newMission.is_timer ? 'bg-white text-black shadow-[0_0_15px_rgba(255,255,255,0.2)]' : 'text-zinc-600 hover:text-white'}`}
                     >
-                      Progressivo
+                      {t('missions_label_countup')}
                     </button>
                   </div>
                 </div>
@@ -297,7 +297,7 @@ export function MissionsList({ openCreateFromExternal, setOpenCreateFromExternal
                   onClick={handleClose}
                   className="flex-1 py-5 bg-white/5 text-zinc-600 rounded-2xl font-black uppercase text-[10px] tracking-[0.3em] border border-white/5 hover:text-white transition-all italic hover:bg-white/10"
                 >
-                  Abortar
+                  {t('missions_cancel')}
                 </button>
                 <button 
                   type="submit"
@@ -305,7 +305,7 @@ export function MissionsList({ openCreateFromExternal, setOpenCreateFromExternal
                   className="flex-1 py-5 bg-neon-flow text-white rounded-2xl font-black uppercase text-[10px] tracking-[0.3em] hover:scale-[1.02] active:scale-95 disabled:opacity-50 shadow-[0_0_40px_rgba(147,51,234,0.3)] transition-all italic border border-white/10 flex items-center justify-center gap-3"
                 >
                   {isSaving ? <Loader2 className="animate-spin" size={16} /> : <Play size={16} fill="currentColor" />}
-                  {editingMission ? 'Sincronizar' : 'Inicializar Protocolo'}
+                  {editingMission ? t('missions_sync') : t('missions_initialize')}
                 </button>
               </div>
             </form>
@@ -361,14 +361,14 @@ const MissionCard: React.FC<{ mission: any, onEdit: () => void, onDelete: () => 
 
       <div className="grid grid-cols-2 gap-8 mb-10 pt-8 border-t border-white/5 mt-auto">
         <div className="flex flex-col">
-          <span className="text-[10px] font-black text-zinc-600 uppercase tracking-[0.2em] mb-2 italic">Nodes Link</span>
+          <span className="text-[10px] font-black text-zinc-600 uppercase tracking-[0.2em] mb-2 italic">{t('missions_nodes_link')}</span>
           <div className="flex items-baseline gap-2">
             <span className="text-2xl font-black text-white italic">--</span>
             <div className="w-2 h-2 rounded-full bg-neon-blue animate-pulse" />
           </div>
         </div>
         <div className="flex flex-col">
-          <span className="text-[10px] font-black text-zinc-600 uppercase tracking-[0.2em] mb-2 italic">Ciclo Nominal</span>
+          <span className="text-[10px] font-black text-zinc-600 uppercase tracking-[0.2em] mb-2 italic">{t('missions_nominal_cycle')}</span>
           <div className="flex items-baseline gap-2">
             <span className="text-2xl font-black text-white italic">{Math.floor(mission.timer_value / 60)}</span>
             <span className="text-[10px] font-black text-zinc-700 italic">MIN</span>
@@ -378,7 +378,7 @@ const MissionCard: React.FC<{ mission: any, onEdit: () => void, onDelete: () => 
 
       <div className="flex gap-4">
         <button className="flex-1 h-14 bg-neon-flow text-white rounded-2xl text-[10px] font-black uppercase tracking-[0.3em] flex items-center justify-center gap-3 shadow-[0_0_20px_rgba(147,51,234,0.3)] hover:scale-105 transition-all italic border border-white/10 group-active:scale-95">
-          <Play size={16} fill="currentColor" /> Inicializar
+          <Play size={16} fill="currentColor" /> {t('missions_action_init')}
         </button>
         <button className="w-14 h-14 bg-white/5 border border-white/5 rounded-2xl flex items-center justify-center text-zinc-600 hover:text-white hover:bg-white/10 transition-all italic">
           <BarChart2 size={20} />

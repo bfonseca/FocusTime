@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Download, Share, PlusSquare } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { useI18n } from '../lib/i18n';
 
 interface BeforeInstallPromptEvent extends Event {
   readonly platforms: string[];
@@ -12,6 +13,7 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 export function InstallBanner() {
+  const { t } = useI18n();
   const [isVisible, setIsVisible] = useState(false);
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [isIOS, setIsIOS] = useState(false);
@@ -93,19 +95,19 @@ export function InstallBanner() {
                 </div>
                 
                 <div>
-                  <h3 className="text-sm font-black italic uppercase tracking-tighter text-white">Instala a FocusTime</h3>
+                  <h3 className="text-sm font-black italic uppercase tracking-tighter text-white">{t('install_title')}</h3>
                   {isIOS ? (
                     isSafari ? (
                       <p className="text-[10px] text-zinc-400 font-medium">
-                        Clica em <Share size={12} className="inline mx-1" /> e <PlusSquare size={12} className="inline mx-1" /> "Ecrã Principal"
+                        {t('common_click')} <Share size={12} className="inline mx-1" /> {t('common_and')} <PlusSquare size={12} className="inline mx-1" /> "{t('common_home_screen')}"
                       </p>
                     ) : (
                       <p className="text-[10px] text-neon-amber font-black animate-pulse">
-                        Para instalares a FocusTime, abre esta página no Safari.
+                        {t('install_safari_req')}
                       </p>
                     )
                   ) : (
-                    <p className="text-[10px] text-zinc-400 font-medium">Melhora a tua experiência de foco.</p>
+                    <p className="text-[10px] text-zinc-400 font-medium">{t('install_desc')}</p>
                   )}
                 </div>
               </div>
@@ -116,7 +118,7 @@ export function InstallBanner() {
                     onClick={handleInstall}
                     className="px-4 py-2 bg-white text-black text-[10px] font-black italic uppercase rounded-lg hover:bg-zinc-200 transition-colors"
                   >
-                    Instalar
+                    {t('common_install')}
                   </button>
                 )}
                 <button

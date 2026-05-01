@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { cn } from '../lib/utils';
+import { useI18n } from '../lib/i18n';
 import { 
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, 
   ResponsiveContainer, AreaChart, Area 
@@ -53,6 +54,7 @@ interface HistoryPoint {
 }
 
 export const SystemMetrics = () => {
+  const { t } = useI18n();
   const { token } = useAuth();
   const [metrics, setMetrics] = useState<Metrics | null>(null);
   const [history, setHistory] = useState<HistoryPoint[]>([]);
@@ -156,7 +158,7 @@ export const SystemMetrics = () => {
     return (
       <div className="flex flex-col items-center justify-center py-32 space-y-4">
         <RefreshCw className="w-10 h-10 text-emerald-400 animate-spin" />
-        <p className="text-zinc-500 font-mono text-xs uppercase tracking-widest">A carregar BI de Infraestrutura...</p>
+        <p className="text-zinc-500 font-mono text-xs uppercase tracking-widest">{t('metrics_loading')}</p>
       </div>
     );
   }
@@ -185,44 +187,44 @@ export const SystemMetrics = () => {
         </div>
         <div className="flex items-center gap-3 px-4 py-1.5 bg-neon-emerald/5 border border-neon-emerald/20 rounded-full">
           <div className="w-2 h-2 rounded-full bg-neon-emerald animate-pulse shadow-[0_0_10px_rgba(16,185,129,0.8)]" />
-          <span className="uppercase tracking-[0.3em] font-black text-neon-emerald">CORE_ENGINE_STABLE</span>
+          <span className="uppercase tracking-[0.3em] font-black text-neon-emerald">{t('metrics_engine_stable')}</span>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
         <div className="lg:col-span-1 flex flex-col gap-6">
           <UsageBlock 
-            title="Sincronização Indivíduos" 
+            title={t('metrics_usage_individuals')} 
             icon={<UserCheck className="text-neon-blue" />}
             stats={[
-              { label: "Registos na DB", value: metrics?.usage.individuals.registered || 0 },
-              { label: "Sessões Ativas", value: metrics?.usage.individuals.activeSessions || 0 },
-              { label: "Fluxos de Foco", value: metrics?.usage.individuals.activeTimers || 0 }
+              { label: t('metrics_db_registros'), value: metrics?.usage.individuals.registered || 0 },
+              { label: t('metrics_db_sessoes_ativas'), value: metrics?.usage.individuals.activeSessions || 0 },
+              { label: t('metrics_db_fluxos_foco'), value: metrics?.usage.individuals.activeTimers || 0 }
             ]}
           />
           <UsageBlock 
-            title="Protocolos Empresas" 
+            title={t('metrics_usage_companies')} 
             icon={<Briefcase className="text-neon-purple" />}
             stats={[
-              { label: "Organizações", value: metrics?.usage.companies.registered || 0 },
-              { label: "Admin Online", value: metrics?.usage.companies.activeSessions || 0 },
-              { label: "Timers Solo", value: metrics?.usage.companies.activeSoloTimers || 0 },
-              { label: "Células Ativas", value: metrics?.usage.companies.activeSoloGroups || 0 }
+              { label: t('metrics_db_organizacoes'), value: metrics?.usage.companies.registered || 0 },
+              { label: t('metrics_db_admin_online'), value: metrics?.usage.companies.activeSessions || 0 },
+              { label: t('metrics_db_timers_solo'), value: metrics?.usage.companies.activeSoloTimers || 0 },
+              { label: t('metrics_db_celulas_ativas'), value: metrics?.usage.companies.activeSoloGroups || 0 }
             ]}
           />
           <UsageBlock 
-            title="Matriz de Missões" 
+            title={t('metrics_usage_missions')} 
             icon={<Target className="text-amber-500" />}
             stats={[
-              { label: "Missões Totais", value: metrics?.usage.missions.created || 0 },
-              { label: "Missões em Curso", value: metrics?.usage.missions.active || 0 },
-              { label: "Grupos Conectados", value: metrics?.usage.missions.groups || 0 },
-              { label: "Nervos Expandidos", value: metrics?.usage.missions.participants || 0 }
+              { label: t('metrics_db_missoes_totais'), value: metrics?.usage.missions.created || 0 },
+              { label: t('metrics_db_missoes_em_curso'), value: metrics?.usage.missions.active || 0 },
+              { label: t('metrics_db_grupos_conectados'), value: metrics?.usage.missions.groups || 0 },
+              { label: t('metrics_db_nervos_expandidos'), value: metrics?.usage.missions.participants || 0 }
             ]}
           />
           <div className="mt-auto bg-neon-flow rounded-[32px] p-8 text-white relative overflow-hidden shadow-[0_0_40px_rgba(147,51,234,0.4)] border border-white/20">
              <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 blur-[60px] rounded-full" />
-             <p className="text-[10px] font-black uppercase tracking-[0.3em] opacity-60 mb-2 italic">ACUMULADO_GLOBAL_SYNC</p>
+             <p className="text-[10px] font-black uppercase tracking-[0.3em] opacity-60 mb-2 italic">{t('metrics_global_sync')}</p>
              <h3 className="text-4xl font-black italic tracking-tighter drop-shadow-lg">{metrics?.usage.accumulated.totalTime}</h3>
              
              {/* Decorative lines */}
@@ -238,49 +240,49 @@ export const SystemMetrics = () => {
           <TechCard 
             id="heap"
             icon={<Cpu className="text-neon-blue" />} 
-            label="Heap Memory (RAM)" 
+            label={t('metrics_label_ram')} 
             value={metrics?.memory.heapUsed || '...'} 
-            subtitle={`${metrics?.memory.heapTotal} / ${metrics?.memory.heapLimit}`}
+            subtitle={t('metrics_subtitle_ram')}
             onClick={() => setSelectedMetric({ id: 'heap', label: 'HEAP_MEMORY_SNAPSHOT', color: '#3B82F6' })}
           />
           <TechCard 
             id="cpu"
             icon={<Activity className="text-neon-purple" />} 
-            label="Process Core Load" 
+            label={t('metrics_label_cpu')} 
             value={metrics?.cpuPercent || '...'} 
-            subtitle="Current V8 CPU cycle load"
+            subtitle={t('metrics_subtitle_cpu')}
             onClick={() => setSelectedMetric({ id: 'cpu', label: 'CPU_CORE_TRAFFIC', color: '#9333EA' })}
           />
           <TechCard 
             id="dbLatency"
             icon={<Database className="text-amber-500" />} 
-            label="Database Latency" 
+            label={t('metrics_label_db_latency')} 
             value={metrics?.dbLatency || '...'} 
-            subtitle="I/O Response time (ms)"
+            subtitle={t('metrics_subtitle_db')}
             onClick={() => setSelectedMetric({ id: 'dbLatency', label: 'DB_IO_RESPONSE_LOG', color: '#F59E0B' })}
           />
           <TechCard 
             id="requests"
             icon={<RefreshCw className="text-neon-emerald" />} 
-            label="Traffic Throughput" 
+            label={t('metrics_label_traffic')} 
             value={(metrics?.totalRequests || 0).toLocaleString()} 
-            subtitle="Aggregated session requests"
+            subtitle={t('metrics_subtitle_traffic')}
             onClick={() => setSelectedMetric({ id: 'requests', label: 'REQUEST_THROUGHPUT', color: '#10B981' })}
           />
            <TechCard 
             id="lag"
             icon={<Clock className="text-neon-blue" />} 
-            label="Loop Lag (Matriz)" 
+            label={t('metrics_label_loop_lag')} 
             value={metrics?.eventLoopLag || '...'} 
-            subtitle="Event loop execution delay"
+            subtitle={t('metrics_subtitle_loop')}
             onClick={() => setSelectedMetric({ id: 'lag', label: 'EVENT_LOOP_MATRIZ_LAG', color: '#3B82F6' })}
           />
           <TechCard 
             id="uptime"
             icon={<Zap className={cn("transition-colors", metrics?.uptime ? "text-neon-emerald shadow-[0_0_10px_rgba(16,185,129,0.5)]" : "text-zinc-800")} />} 
-            label="Network Uptime (SLA)" 
+            label={t('metrics_label_uptime')} 
             value={metrics?.uptime || '...'} 
-            subtitle="Cluster persistence metrics"
+            subtitle={t('metrics_subtitle_uptime')}
             onClick={() => setSelectedMetric({ id: 'uptime', label: 'SLA_HEARTBEAT_GRID', color: '#10B981' })}
           />
         </div>
@@ -306,7 +308,7 @@ export const SystemMetrics = () => {
                 <div className="flex flex-wrap justify-between items-center mb-12 gap-6">
                   <div>
                     <h3 className="text-3xl font-black text-white italic uppercase tracking-[0.1em] underline decoration-neon-blue decoration-4 underline-offset-8">{selectedMetric.label}</h3>
-                    <p className="text-zinc-600 text-[10px] font-black uppercase tracking-[0.2em] mt-6 italic">Monitorização Termal de Alta Frequência</p>
+                    <p className="text-zinc-600 text-[10px] font-black uppercase tracking-[0.2em] mt-6 italic">{t('metrics_thermal_desc')}</p>
                   </div>
                   <div className="flex gap-4">
                     <button 

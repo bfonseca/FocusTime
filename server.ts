@@ -1198,7 +1198,7 @@ async function startServer() {
   });
 
   apiRouter.post("/admin/translations/sync", authenticateToken, checkSuperAdmin, async (req, res) => {
-    console.log("🔄 [ADMIN] Sincronização forçada de traduções iniciada por:", req.user?.email);
+    console.log("🔄 [ADMIN] Sincronização forçada de traduções iniciada por:", (req as AuthRequest).user?.email);
     try {
       let updatedCount = 0;
       for (const [key, langs] of Object.entries(INITIAL_TRANSLATIONS)) {

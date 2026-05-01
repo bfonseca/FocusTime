@@ -149,10 +149,10 @@ export function Account() {
                     </div>
 
                     <div className="space-y-4 mb-10 font-mono">
-                      <Benefit icon={<Clock size={14} />} text={`${tier.timer_limit} GLOBAL_TIMERS`} />
-                      <Benefit icon={<Users size={14} />} text={`${tier.group_limit} SYNC_GROUPS`} />
-                      <Benefit icon={<Shield size={14} />} text={`CADENCE_${tier.timer_cadence_seconds}S`} />
-                      <Benefit icon={<Check size={14} />} text="PRIORITY_SUPPORT" />
+                      <Benefit icon={<Clock size={14} />} text={t('account_global_timers', { count: tier.timer_limit })} />
+                      <Benefit icon={<Users size={14} />} text={t('account_sync_groups', { count: tier.group_limit })} />
+                      <Benefit icon={<Shield size={14} />} text={t('account_timer_cadence', { cadence: tier.timer_cadence_seconds })} />
+                      <Benefit icon={<Check size={14} />} text={t('account_priority_support')} />
                     </div>
                   </div>
 

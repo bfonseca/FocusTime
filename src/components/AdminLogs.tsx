@@ -81,8 +81,8 @@ export const AdminLogs = () => {
     <div className="space-y-8">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div>
-          <h2 className="text-2xl font-black text-white italic tracking-tighter uppercase">{t('admin_telemetry_title') || 'Nerve Center Telemetry'}</h2>
-          <p className="text-[10px] font-black uppercase text-zinc-600 tracking-[0.3em] mt-1">{t('admin_telemetry_subtitle') || 'Real-time System Audit & Execution Logs'}</p>
+          <h2 className="text-2xl font-black text-white italic tracking-tighter uppercase">{t('admin_telemetry_title')}</h2>
+          <p className="text-[10px] font-black uppercase text-zinc-600 tracking-[0.3em] mt-1">{t('admin_telemetry_subtitle')}</p>
         </div>
         
         <div className="flex items-center gap-3">
@@ -91,7 +91,7 @@ export const AdminLogs = () => {
             className="flex items-center gap-3 px-5 py-3 glass-surface border border-white/10 rounded-xl hover:border-white/20 transition-all text-[10px] font-black uppercase tracking-[0.2em] text-zinc-400"
           >
             {copied ? <Check size={14} className="text-neon-emerald" /> : <Copy size={14} />}
-            {copied ? (t('copied') || 'Copied') : (t('export_logs') || 'Export Logs')}
+            {copied ? t('copied') : t('export_logs')}
           </button>
           
           <button 
@@ -121,14 +121,14 @@ export const AdminLogs = () => {
                     : "text-zinc-600 hover:text-zinc-400"
                 )}
               >
-                {f}
+                {t(`common_${f}`) || f}
               </button>
             ))}
           </div>
           <div className="ml-auto flex items-center gap-3 pr-4">
              <div className="flex items-center gap-1.5">
                 <div className="w-1.5 h-1.5 rounded-full bg-neon-emerald animate-pulse" />
-                <span className="text-[8px] font-black uppercase text-zinc-600 tracking-widest italic">{t('live_feed_active') || 'Live Feed Active'}</span>
+                <span className="text-[8px] font-black uppercase text-zinc-600 tracking-widest italic">{t('live_feed_active')}</span>
              </div>
           </div>
         </div>
@@ -137,12 +137,12 @@ export const AdminLogs = () => {
           {loading && logs.length === 0 ? (
             <div className="py-24 text-center">
                <RefreshCw size={32} className="mx-auto mb-4 text-white/10 animate-spin" />
-               <p className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-700 italic">{t('accessing_logs') || 'Accessing Encrypted Logs...'}</p>
+               <p className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-700 italic">{t('accessing_logs')}</p>
             </div>
           ) : filteredLogs.length === 0 ? (
             <div className="py-24 text-center">
                <Terminal size={32} className="mx-auto mb-4 text-white/10" />
-               <p className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-700 italic">{t('empty_logs') || 'Empty Protocol Stack'}</p>
+               <p className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-700 italic">{t('empty_logs')}</p>
             </div>
           ) : (
             filteredLogs.map((log, idx) => (
@@ -188,7 +188,7 @@ export const AdminLogs = () => {
                         <div className="flex items-center justify-between mb-4">
                           <div className="flex items-center gap-2">
                              <Cpu size={12} className="text-neon-blue" />
-                             <span className="text-[9px] font-black uppercase tracking-[0.2em] text-zinc-500 italic">Detailed Telemetry Payload</span>
+                             <span className="text-[9px] font-black uppercase tracking-[0.2em] text-zinc-500 italic">{t('admin_detailed_telemetry')}</span>
                           </div>
                           <button 
                             onClick={(e) => {

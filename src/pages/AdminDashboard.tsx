@@ -301,9 +301,9 @@ export function AdminDashboard() {
                   onChange={(e) => setLocalRole(e.target.value)}
                   className="form-select !bg-zinc-900 !border-zinc-800 !text-white !rounded-2xl"
                 >
-                  <option value="OWNER">Owner ({t('blog_default_author')})</option>
-                  <option value="ADMIN">Admin</option>
-                  <option value="SUPERADMIN">Super Admin</option>
+                  <option value="OWNER">{t('admin_role_owner')} ({t('blog_default_author')})</option>
+                  <option value="ADMIN">{t('admin_role_admin')}</option>
+                  <option value="SUPERADMIN">{t('admin_role_superadmin')}</option>
                 </select>
               </div>
             </div>
@@ -469,7 +469,7 @@ export function AdminDashboard() {
               {activeTab === 'metrics' && t('admin_title_metrics')}
               {activeTab === 'settings' && t('admin_title_settings')}
             </h1>
-            <span className="px-2 py-0.5 bg-white/5 border border-white/10 rounded-md text-[8px] font-black text-neon-blue uppercase">SYSLOG_SEC V4.0</span>
+            <span className="px-2 py-0.5 bg-white/5 border border-white/10 rounded-md text-[8px] font-black text-neon-blue uppercase">{t('admin_syslog_sec')}</span>
           </div>
           <div className="flex items-center gap-2 mt-2">
             <div className="w-1.5 h-1.5 rounded-full bg-neon-emerald animate-pulse" />
@@ -630,7 +630,7 @@ export function AdminDashboard() {
                               </div>
                             )}
                             <div>
-                              <p className="text-sm font-black text-white italic tracking-tighter uppercase">{u.fullName || 'Anonymous'}</p>
+                              <p className="text-sm font-black text-white italic tracking-tighter uppercase">{u.fullName || t('common_anonymous')}</p>
                               <p className="text-[8px] font-bold text-zinc-500 uppercase tracking-widest">{u.email}</p>
                             </div>
                           </div>
@@ -664,9 +664,9 @@ export function AdminDashboard() {
                               u.role === 'ADMIN' ? "text-amber-400" : "text-zinc-500"
                             )}
                           >
-                            <option value="OWNER">OWNER</option>
-                            <option value="ADMIN">ADMIN</option>
-                            <option value="SUPERADMIN">SUPERADMIN</option>
+                            <option value="OWNER">{t('admin_role_owner')}</option>
+                            <option value="ADMIN">{t('admin_role_admin')}</option>
+                            <option value="SUPERADMIN">{t('admin_role_superadmin')}</option>
                           </select>
                         </td>
                         <td className="px-8 py-5 text-[10px] font-black uppercase tracking-widest text-zinc-600">

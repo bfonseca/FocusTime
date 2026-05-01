@@ -74,10 +74,10 @@ export function GroupsManager() {
       <div className="flex items-center justify-between pb-4 border-b border-white/5">
         <div>
           <h2 className="text-2xl font-black uppercase italic tracking-[0.2em] text-white underline decoration-neon-blue decoration-2 underline-offset-8">
-            {t('sidebar_groups') || "Clusters Operacionais"}
+            {t('sidebar_groups')}
           </h2>
           <p className="text-[10px] font-black text-zinc-600 uppercase tracking-[0.3em] mt-4 italic">
-            <span className="text-neon-blue">{groups.length}</span> DE <span className="text-white">{limits.maxGroups === 999999 ? '∞' : limits.maxGroups}</span> CÉLULAS ATIVAS NO SERVER
+            {t('groups_at_server_limit', { count: groups.length, max: limits.maxGroups === 999999 ? '∞' : limits.maxGroups })}
           </p>
         </div>
         <button 
@@ -91,7 +91,7 @@ export function GroupsManager() {
           )}
         >
           {atGroupLimit ? <Lock size={16} /> : <Plus size={16} />}
-          Novo Cluster
+          {t('groups_new_cluster')}
         </button>
       </div>
 
@@ -106,7 +106,7 @@ export function GroupsManager() {
                 <Users className="text-neon-blue drop-shadow-[0_0_8px_rgba(59,130,246,0.4)]" size={24} />
               </div>
               <div className="flex flex-col items-end">
-                <span className="text-[8px] font-black uppercase tracking-[0.3em] text-zinc-600 mb-2 italic">Protocol ID</span>
+                <span className="text-[8px] font-black uppercase tracking-[0.3em] text-zinc-600 mb-2 italic">{t('groups_protocol_id')}</span>
                 <span className="text-xs font-mono font-black text-neon-purple bg-black/40 border border-white/10 px-3 py-1.5 rounded-lg select-all tracking-[0.2em] shadow-inner">{group.join_code}</span>
               </div>
             </div>
@@ -117,14 +117,14 @@ export function GroupsManager() {
             
             <div className="grid grid-cols-2 gap-6 pt-6 border-t border-white/5 mt-auto">
                <div className="flex flex-col">
-                 <span className="text-[9px] font-black text-zinc-600 uppercase tracking-widest mb-1 italic">Nodes Ativos</span>
+                 <span className="text-[9px] font-black text-zinc-600 uppercase tracking-widest mb-1 italic">{t('groups_active_nodes_count')}</span>
                  <div className="flex items-baseline gap-2">
                     <span className="text-lg font-black text-white italic">--</span>
                     <div className="w-1.5 h-1.5 rounded-full bg-neon-emerald animate-pulse" />
                  </div>
                </div>
                <div className="flex flex-col">
-                 <span className="text-[9px] font-black text-zinc-600 uppercase tracking-widest mb-1 italic">Métricas Sync</span>
+                 <span className="text-[9px] font-black text-zinc-600 uppercase tracking-widest mb-1 italic">{t('groups_sync_metrics_label')}</span>
                  <div className="flex items-baseline gap-2">
                     <span className="text-lg font-black text-white italic">--</span>
                     <span className="text-[8px] font-black text-zinc-700">%</span>
@@ -134,7 +134,7 @@ export function GroupsManager() {
             
             <div className="mt-10 flex gap-4">
                <button className="flex-1 py-4 bg-white/5 hover:bg-white/10 text-zinc-400 hover:text-white rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] transition-all border border-white/5 italic">
-                  Relatório Terminal
+                  {t('groups_report_terminal')}
                </button>
                <button className="w-14 h-14 bg-white text-black rounded-2xl hover:scale-110 active:scale-95 transition-all flex items-center justify-center shadow-xl shadow-white/5">
                  <Play size={18} fill="currentColor" className="ml-0.5" />
@@ -158,8 +158,8 @@ export function GroupsManager() {
                 <Users size={40} className="text-zinc-700" />
              </div>
              <p className="font-black uppercase tracking-[0.4em] text-[10px] text-zinc-600 italic leading-loose">
-               NENHUMA CÉLULA OPERACIONAL DETECTADA<br/>
-               AGUARDANDO INICIALIZAÇÃO DE PROTOCOLO
+               {t('groups_empty_title')}<br/>
+               {t('groups_empty_desc')}
              </p>
           </div>
         )}
@@ -177,9 +177,9 @@ export function GroupsManager() {
               <div className="absolute top-0 right-0 w-32 h-32 bg-neon-flow opacity-10 blur-[80px]" />
               
               <h3 className="text-3xl font-black uppercase tracking-[0.1em] mb-3 italic text-white underline decoration-neon-flow decoration-4 underline-offset-4">
-                Novo Cluster
+                {t('groups_new_cluster')}
               </h3>
-              <p className="text-[10px] font-black text-zinc-500 uppercase tracking-[0.2em] mb-10 italic">Unidade Organizacional para Protocolos de Alta Performance</p>
+              <p className="text-[10px] font-black text-zinc-500 uppercase tracking-[0.2em] mb-10 italic">{t('groups_org_unit_desc')}</p>
               
               {error && (
                 <div className="p-5 bg-red-500/10 border border-red-500/20 rounded-2xl text-red-500 text-[10px] font-black uppercase tracking-widest mb-8 italic animate-shake">
@@ -189,7 +189,7 @@ export function GroupsManager() {
               
               <form onSubmit={handleCreateGroup} className="space-y-8">
                 <div className="space-y-3">
-                  <label className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-600 ml-1 italic">Identificador da Unidade</label>
+                  <label className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-600 ml-1 italic">{t('groups_unit_identifier')}</label>
                   <input 
                     required
                     autoFocus
@@ -206,14 +206,14 @@ export function GroupsManager() {
                     onClick={() => setIsCreating(false)}
                     className="flex-1 py-5 bg-white/5 text-zinc-600 rounded-2xl font-black uppercase text-[10px] tracking-[0.3em] border border-white/5 hover:text-white transition-all italic hover:bg-white/10"
                   >
-                    Abortar
+                    {t('missions_cancel')}
                   </button>
                   <button 
                     type="submit"
                     disabled={isSaving || !newGroupName}
                     className="flex-1 py-5 bg-neon-flow text-white rounded-2xl font-black uppercase text-[10px] tracking-[0.3em] hover:scale-[1.02] active:scale-95 disabled:opacity-50 shadow-[0_0_40px_rgba(147,51,234,0.3)] transition-all italic"
                   >
-                    {isSaving ? "SYNCING..." : "DEPLOY CLUSTER"}
+                    {isSaving ? t('groups_syncing') : t('groups_deploy_cluster')}
                   </button>
                 </div>
               </form>
