@@ -8,7 +8,7 @@ import { cn } from '../lib/utils';
 import { useNavigate } from 'react-router-dom';
 
 export function TopHeader() {
-  const { user } = useAuth();
+  const { user, setAuthModalOpen } = useAuth();
   const { language, setLanguage } = useI18n();
   const [langOpen, setLangOpen] = useState(false);
   const navigate = useNavigate();
@@ -24,24 +24,22 @@ export function TopHeader() {
   const currentLang = languages.find(l => l.code === language) || languages[0];
 
   return (
-    <header className="top-header hidden lg:flex" id="top-header">
-      <div className="flex items-center gap-4 cursor-pointer group" onClick={() => navigate('/')}>
+    <header className="top-header hidden lg:flex min-w-[1200px]" id="top-header">
+      <div className="flex items-center gap-4 cursor-pointer group shrink-0" onClick={() => navigate('/')}>
         <div className="w-8 h-8 bg-neon-flow rounded flex items-center justify-center font-black italic text-sm tracking-tighter shadow-lg shadow-purple-500/20 group-hover:scale-110 transition-transform">
           FT
         </div>
         <span className="font-black italic uppercase tracking-widest text-lg group-hover:text-neon-flow transition-colors">FocusTime</span>
       </div>
 
-      <div className="flex items-center gap-8 ml-12 overflow-hidden">
+      <div className="absolute left-1/2 -translate-x-1/2 flex items-center gap-10">
         <button onClick={() => navigate('/')} className="text-[10px] font-black uppercase tracking-widest text-white hover:text-neon-blue transition-colors italic">Início</button>
         <button onClick={() => navigate('/pricing')} className="text-[10px] font-black uppercase tracking-widest text-white hover:text-neon-blue transition-colors italic">Pricing</button>
         <button onClick={() => navigate('/blog')} className="text-[10px] font-black uppercase tracking-widest text-white hover:text-neon-blue transition-colors italic">Blog</button>
         <button onClick={() => navigate('/demo')} className="text-[10px] font-black uppercase tracking-widest text-white hover:text-neon-blue transition-colors italic">Demo</button>
       </div>
 
-      <div className="flex-1" />
-
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-4 ml-auto">
         {/* Language Selector */}
         <div className="relative">
           <button 
@@ -97,7 +95,7 @@ export function TopHeader() {
           </div>
         ) : (
           <button 
-            onClick={() => navigate('/login')}
+            onClick={() => setAuthModalOpen(true)}
             className="btn-control px-6 h-10 text-[10px] hidden sm:flex"
           >
             LOG_IN

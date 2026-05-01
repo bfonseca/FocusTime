@@ -29,8 +29,8 @@
   }
 
   html, body, #root {
-    @apply font-sans bg-abyss text-white antialiased overflow-hidden;
-    background: radial-gradient(at 50% 50%, #0A0A0A 0%, #050505 100%);
+    @apply font-sans text-white antialiased overflow-hidden;
+    background: radial-gradient(circle at 50% 50%, #1a1a1a 0%, #050505 100%) fixed;
     height: 100dvh;
     width: 100vw;
     position: fixed;
@@ -88,7 +88,7 @@
 
   /* Navigation */
   .top-header {
-    @apply fixed top-0 left-0 right-0 h-[64px] bg-abyss border-b border-white/10 flex items-center justify-between px-6 z-50;
+    @apply fixed top-0 left-0 right-0 h-[64px] bg-transparent backdrop-blur-md border-b border-white/10 flex items-center justify-between px-6 z-50;
   }
 
   .bottom-nav-bar {

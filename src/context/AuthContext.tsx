@@ -40,6 +40,8 @@ interface AuthContextType {
   isLoading: boolean;
   adminEditMode: boolean;
   setAdminEditMode: (mode: boolean) => void;
+  isAuthModalOpen: boolean;
+  setAuthModalOpen: (isOpen: boolean) => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -49,6 +51,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [token, setToken] = useState<string | null>(localStorage.getItem('focustime_token'));
   const [isLoading, setIsLoading] = useState(true);
   const [adminEditMode, setAdminEditMode] = useState(localStorage.getItem('admin_edit_mode') === 'true');
+  const [isAuthModalOpen, setAuthModalOpen] = useState(false);
 
   const toggleAdminEditMode = (mode: boolean) => {
     setAdminEditMode(mode);
@@ -129,7 +132,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       updateUser, 
       isLoading,
       adminEditMode,
-      setAdminEditMode: toggleAdminEditMode
+      setAdminEditMode: toggleAdminEditMode,
+      isAuthModalOpen,
+      setAuthModalOpen
     }}>
       {children}
     </AuthContext.Provider>

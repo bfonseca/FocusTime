@@ -1,104 +1,24 @@
 
-import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import React from 'react';
+import { motion } from 'motion/react';
 import { 
-  LogIn, UserPlus, Timer, ArrowRight, Chrome, Globe, PlayCircle, Users, Layers, Play,
+  Timer, ArrowRight, Chrome, Globe, PlayCircle, Users, Layers, Play,
   FileEdit, LayoutDashboard, Target, Zap, Shield, Cpu, Activity, Search
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
-import { useI18n, Language } from '../lib/i18n';
-import { EditableText } from '../components/EditableText';
-import { UserNav } from '../components/UserNav';
+import { useI18n } from '../lib/i18n';
 import { SEOHelmet } from '../components/SEOHelmet';
 import { MainLayout } from '../components/MainLayout';
-import { cn } from '../lib/utils';
 
-export function Login({ forceShowModal = false }: { forceShowModal?: boolean }) {
-  const [showAuthModal, setShowAuthModal] = useState(forceShowModal);
-  const [isLogin, setIsLogin] = useState(true);
-
-  // Sync state if prop changes
-  React.useEffect(() => {
-    if (forceShowModal) setShowAuthModal(true);
-  }, [forceShowModal]);
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [fullName, setFullName] = useState('');
-  const [userType, setUserType] = useState<'INDIVIDUAL' | 'COMPANY'>('INDIVIDUAL');
-  const [error, setError] = useState('');
-  const [isScanning, setIsScanning] = useState(false);
-  const [isVerified, setIsVerified] = useState(false);
-  
-  const { login, token, user } = useAuth();
+export function Login() {
+  const { user, setAuthModalOpen } = useAuth();
   const navigate = useNavigate();
-  const { t, language, setLanguage } = useI18n();
-
-  const handleGoogleLogin = async () => {
-    try {
-      const response = await fetch('/api/auth/google/url');
-      if (!response.ok) throw new Error('Não foi possível obter URL de autenticação');
-      const { url } = await response.json();
-      window.open(url, 'google_oauth_popup', 'width=600,height=700');
-    } catch (err: any) {
-      setError(err.message);
-    }
-  };
-
-  const simulateBiometric = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsScanning(true);
-    
-    // Simulate scan duration
-    await new Promise(resolve => setTimeout(resolve, 2000));
-    
-    setIsScanning(false);
-    setIsVerified(true);
-    
-    // Final flash and login
-    await new Promise(resolve => setTimeout(resolve, 500));
-    handleSubmit(e);
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e?.preventDefault();
-    setError('');
-    const endpoint = isLogin ? '/api/auth/login' : '/api/auth/register';
-    const body = isLogin ? { email, password } : { email, password, fullName, userType };
-
-    try {
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body)
-      });
-      
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.error || 'Erro ao processar');
-      }
-      
-      const data = await res.json();
-      if (isLogin) {
-        login(data.token, data.user);
-        if (data.user.role === 'SUPERADMIN' || data.user.role === 'ADMIN') {
-          navigate('/admin-panel');
-        } else {
-          navigate('/dashboard');
-        }
-      } else {
-        setIsLogin(true);
-        setIsVerified(false);
-      }
-    } catch (err: any) {
-      setError(err.message);
-      setIsVerified(false);
-    }
-  };
+  const { t } = useI18n();
 
   return (
     <MainLayout showSidebar={false}>
-      <div className="bg-abyss text-white font-sans selection:bg-neon-blue selection:text-white h-full overflow-hidden">
+      <div className="bg-transparent text-white font-sans selection:bg-neon-blue selection:text-white h-full overflow-hidden">
         <SEOHelmet 
           titleKey="seo_login_title" 
           descriptionKey="seo_login_desc" 
@@ -110,12 +30,6 @@ export function Login({ forceShowModal = false }: { forceShowModal?: boolean }) 
           {/* Abstract Background Effects */}
           <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-[800px] bg-gradient-to-b from-purple-500/10 to-transparent opacity-50 pointer-events-none" />
           <div className="absolute top-[20%] left-0 w-96 h-96 bg-neon-blue/5 blur-[120px] rounded-full pointer-events-none" />
-          
-          {/* Biometric Scan Overlay Level */}
-          <AnimatePresence>
-             {isScanning && <div className="scan-line h-screen bg-neon-emerald/5 backdrop-blur-[2px] transition-all z-50 fixed inset-0" />}
-             {isVerified && <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[300] bg-neon-emerald/20 pointer-events-none" />}
-          </AnimatePresence>
 
           <div className="max-w-7xl mx-auto text-center relative z-10">
             <motion.div
@@ -140,7 +54,7 @@ export function Login({ forceShowModal = false }: { forceShowModal?: boolean }) 
                      <LayoutDashboard size={24} /> Dashboard
                    </button>
                  ) : (
-                   <button className="btn-mission min-w-[240px] text-lg uppercase h-16 shadow-[0_0_30px_rgba(147,51,234,0.4)]" onClick={() => setShowAuthModal(true)}>
+                   <button className="btn-mission min-w-[240px] text-lg uppercase h-16 shadow-[0_0_30px_rgba(147,51,234,0.4)]" onClick={() => setAuthModalOpen(true)}>
                      <Zap size={24} /> {t('start_protocol_button') || 'Start Protocol'}
                    </button>
                  )}
@@ -243,141 +157,8 @@ export function Login({ forceShowModal = false }: { forceShowModal?: boolean }) 
              </div>
           </div>
         </section>
-
-        {/* Auth Modal Overlay */}
-        <AnimatePresence>
-          {showAuthModal && (
-            <motion.div 
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="fixed inset-0 z-[201] flex items-center justify-center p-6"
-            >
-              <div className="absolute inset-0 bg-black/90 backdrop-blur-md" onClick={() => setShowAuthModal(false)} />
-              
-              <motion.div 
-                initial={{ scale: 0.95, opacity: 0, y: 20 }}
-                animate={{ scale: 1, opacity: 1, y: 0 }}
-                className="flow-card w-full max-w-lg relative shadow-[0_0_100px_rgba(0,0,0,1)] border-white/5"
-              >
-                <button 
-                  onClick={() => setShowAuthModal(false)}
-                  className="absolute top-6 right-6 text-zinc-600 hover:text-white transition-colors"
-                  id="close-auth-modal"
-                >
-                  <LogIn size={24} className="rotate-180" />
-                </button>
-
-                <div className="mb-10 text-center">
-                  <div className="w-12 h-12 bg-neon-flow rounded-xl mx-auto mb-4 flex items-center justify-center shadow-lg shadow-purple-500/30">
-                    <Shield size={24} className="text-white" />
-                  </div>
-                  <h2 className="text-3xl font-black uppercase italic tracking-tighter mb-2">
-                    {isLogin ? "System Access" : "Network Entry"}
-                  </h2>
-                  <div className="text-[10px] font-mono font-black uppercase tracking-[0.3em] text-neon-blue italic">
-                     {isLogin ? "IDENTITY_VERIFICATION_REQUIRED" : "REGISTER_NEW_LOGICAL_NODE"}
-                  </div>
-                </div>
-
-                {error && (
-                  <div className="mb-8 p-4 bg-red-500/10 border border-red-500/20 text-red-500 rounded-xl text-[10px] font-black uppercase tracking-widest text-center animate-pulse italic">
-                    {error}
-                  </div>
-                )}
-
-                <form onSubmit={simulateBiometric} className="space-y-6">
-                  {!isLogin && (
-                    <div className="space-y-2">
-                      <label className="text-[10px] font-black uppercase tracking-[0.2em] text-[#94a3b8] px-1 italic">Codename_ID</label>
-                      <input 
-                        type="text" 
-                        value={fullName}
-                        onChange={(e) => setFullName(e.target.value)}
-                        required
-                        className="w-full bg-black border border-white/10 rounded-xl px-5 py-4 text-white placeholder:text-zinc-700 font-mono text-sm focus:border-neon-blue outline-none transition-all shadow-inner"
-                        placeholder="ENTER_FULL_NAME"
-                      />
-                    </div>
-                  )}
-
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase tracking-[0.2em] text-[#94a3b8] px-1 italic">Network_Identity</label>
-                    <input 
-                      type="email" 
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      required
-                      className="w-full bg-black border border-white/10 rounded-xl px-5 py-4 text-white placeholder:text-zinc-700 font-mono text-sm focus:border-neon-blue outline-none transition-all shadow-inner"
-                      placeholder="IDENTITY@NODE.NETWORK"
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase tracking-[0.2em] text-[#94a3b8] px-1 italic">Authentication_Key</label>
-                    <input 
-                      type="password" 
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      required
-                      className="w-full bg-black border border-white/10 rounded-xl px-5 py-4 text-white placeholder:text-zinc-700 font-mono text-sm focus:border-neon-blue outline-none transition-all shadow-inner"
-                      placeholder="••••••••••••"
-                    />
-                  </div>
-
-                  <button 
-                    type="submit"
-                    disabled={isScanning || isVerified}
-                    className={cn(
-                      "w-full h-16 rounded-xl font-black uppercase italic tracking-widest text-sm transition-all flex items-center justify-center gap-3 relative overflow-hidden mt-8 shadow-2xl",
-                      isVerified ? "bg-neon-emerald text-white shadow-[0_0_30px_rgba(16,185,129,0.3)]" : "bg-white text-black hover:bg-zinc-200"
-                    )}
-                  >
-                    {isScanning ? (
-                      <>
-                        <Zap size={20} className="animate-spin text-neon-blue" />
-                        SCANNIG_ID...
-                        <div className="absolute bottom-0 left-0 h-1 bg-neon-blue animate-[loading_2s_linear_infinite]" />
-                      </>
-                    ) : isVerified ? (
-                      <>
-                        <Shield size={20} />
-                        ID_VERIFIED
-                      </>
-                    ) : (
-                      <>
-                        <LogIn size={20} />
-                        {isLogin ? "INIT_SESSION" : "PROVISION_NODE"}
-                      </>
-                    )}
-                  </button>
-                </form>
-
-                <div className="mt-10 flex flex-col items-center gap-5">
-                   <button onClick={handleGoogleLogin} className="flex items-center gap-3 text-[10px] font-black uppercase tracking-[0.2em] text-[#94a3b8] hover:text-white transition-colors italic">
-                      <Chrome size={16} className="text-neon-blue" /> FAST_OAUTH_SYNC
-                   </button>
-                   <div className="w-full h-px bg-white/5" />
-                   <button 
-                      onClick={() => setIsLogin(!isLogin)} 
-                      className="text-[10px] font-black uppercase tracking-widest text-neon-blue hover:text-neon-flow transition-colors italic"
-                   >
-                      {isLogin ? "Need a codename? REGISTER_NODE" : "Already in the network? SYNC_ID"}
-                   </button>
-                </div>
-              </motion.div>
-            </motion.div>
-          )}
-        </AnimatePresence>
       </div>
     </MainLayout>
   );
 }
-
-const styles = `
-@keyframes loading {
-  from { width: 0; }
-  to { width: 100%; }
-}
-`;
 

@@ -4,11 +4,11 @@ import { UserNav } from './UserNav';
 import { useNavigate } from 'react-router-dom';
 
 export function MobileHeader() {
-  const { user } = useAuth();
+  const { user, setAuthModalOpen } = useAuth();
   const navigate = useNavigate();
 
   return (
-    <header className="fixed top-0 left-0 right-0 h-[64px] bg-abyss border-b border-white/10 flex lg:hidden items-center justify-between px-6 z-[100]" id="mobile-header">
+    <header className="fixed top-0 left-0 right-0 h-[64px] bg-transparent backdrop-blur-md border-b border-white/10 flex lg:hidden items-center justify-between px-6 z-[100]" id="mobile-header">
       <div className="flex items-center gap-3 cursor-pointer group" onClick={() => navigate('/')}>
         <div className="w-8 h-8 bg-neon-flow rounded flex items-center justify-center font-black italic text-sm tracking-tighter shadow-lg shadow-purple-500/20">
           FT
@@ -23,10 +23,10 @@ export function MobileHeader() {
           </div>
         ) : (
           <button 
-            onClick={() => navigate('/login')}
-            className="w-10 h-10 bg-zinc-900 rounded-full border border-white/10 flex items-center justify-center"
+            onClick={() => setAuthModalOpen(true)}
+            className="btn-control px-4 h-9 text-[10px]"
           >
-            <span className="text-[10px] font-black italic">LOGIN</span>
+            LOG_IN
           </button>
         )}
       </div>

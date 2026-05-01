@@ -3,6 +3,7 @@ import { TopHeader } from './TopHeader';
 import { BottomNav } from './BottomNav';
 import { MobileHeader } from './MobileHeader';
 import { Sidebar } from './Sidebar';
+import { AuthModal } from './AuthModal';
 import { useDeviceType } from '../hooks/useDeviceType';
 import { cn } from '../lib/utils';
 
@@ -16,7 +17,8 @@ export function MainLayout({ children, showSidebar = true }: MainLayoutProps) {
   const { isMobile } = useDeviceType();
 
   return (
-    <div className="h-full bg-abyss text-white overflow-hidden" id="app-root">
+    <div className="h-full bg-transparent text-white overflow-hidden" id="app-root">
+      <AuthModal />
       {isMobile ? <MobileHeader /> : <TopHeader />}
       
       {!isMobile && showSidebar && (
