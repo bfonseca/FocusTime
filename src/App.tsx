@@ -63,13 +63,14 @@ export default function App() {
                   <Account />
                 </PrivateRoute>
               } />
-              <Route path="/admin-panel" element={
+              <Route path="/admin" element={
                 <PrivateRoute>
                   <AdminDashboard />
                 </PrivateRoute>
               } />
-              <Route path="/admin" element={<Navigate to="/admin-panel" replace />} />
-              <Route path="/admindashboard" element={<Navigate to="/admin-panel" replace />} />
+              <Route path="/admin-panel" element={<Navigate to="/admin" replace />} />
+              <Route path="/admin-dashboard" element={<Navigate to="/admin" replace />} />
+              <Route path="/admindashboard" element={<Navigate to="/admin" replace />} />
               <Route path="/" element={<HomeLoader />} />
             </Routes>
           </BrowserRouter>

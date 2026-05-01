@@ -197,5 +197,12 @@
 
 body.admin-edit-active a:not(.ignore-edit), 
 body.admin-edit-active button:not(.ignore-edit) {
-  cursor: text !important;
+  pointer-events: none !important;
+  cursor: default !important;
+  opacity: 0.7;
+}
+
+body.admin-edit-active .ignore-edit {
+  pointer-events: auto !important;
+  cursor: pointer !important;
 }

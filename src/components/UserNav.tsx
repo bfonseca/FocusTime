@@ -21,13 +21,13 @@ export function UserNav({ collapsed = false }: { collapsed?: boolean }) {
   const fullName = user.fullName || profile.fullName || 'Utilizador';
 
   return (
-    <div className="relative z-[110] isolation" id="user-nav-container">
+    <div className="relative z-[110] isolation ignore-edit" id="user-nav-container">
       <button 
         onClick={(e) => {
           e.stopPropagation();
           setIsOpen(!isOpen);
         }}
-        className="flex items-center justify-center w-10 h-10 rounded-full border border-white/10 bg-black hover:border-neon-flow hover:scale-105 transition-all duration-300 group shadow-lg shadow-black/50 overflow-hidden relative"
+        className="flex items-center justify-center w-10 h-10 rounded-full border border-white/10 bg-black hover:border-neon-flow hover:scale-105 transition-all duration-300 group shadow-lg shadow-black/50 overflow-hidden relative ignore-edit"
         id="user-nav-button"
       >
         {profile.avatarUrl ? (
@@ -167,7 +167,11 @@ export function UserNav({ collapsed = false }: { collapsed?: boolean }) {
 
               <div className="mt-2 pt-2 border-t border-zinc-900">
                 <button 
-                  onClick={() => logout()}
+                  onClick={() => {
+                    logout();
+                    navigate('/login');
+                    setIsOpen(false);
+                  }}
                   className="w-full flex items-center gap-3 px-4 py-3 hover:bg-red-500/10 rounded-2xl transition-colors text-red-500 group ignore-edit"
                 >
                   <LogOut size={18} />

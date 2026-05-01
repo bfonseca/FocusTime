@@ -19,6 +19,7 @@ export function AuthModal() {
   const [fullName, setFullName] = useState('');
   const [userType, setUserType] = useState<'INDIVIDUAL' | 'COMPANY'>('INDIVIDUAL');
   const [error, setError] = useState('');
+  const [isVerifying, setIsVerifying] = useState(false);
   const [isScanning, setIsScanning] = useState(false);
   const [isVerified, setIsVerified] = useState(false);
 
@@ -44,10 +45,20 @@ export function AuthModal() {
 
   const simulateBiometric = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsScanning(true);
-    await new Promise(resolve => setTimeout(resolve, 2000));
+    setIsVerifying(true); // Start the background blur/green effect immediately
+    
+    // Give a tiny moment for the background to settle before the line starts
+    await new Promise(resolve => setTimeout(resolve, 300));
+    setIsScanning(true); 
+    
+    // Total animation time for the scan
+    await new Promise(resolve => setTimeout(resolve, 3000));
+    
     setIsScanning(false);
-    setIsVerified(true);
+    setIsVerified(true); // Now the ID is officially verified
+    setIsVerifying(false); // Remove the scan overlay
+    
+    // Brief pause showing "ID_VERIFIED" on button before redirect
     await new Promise(resolve => setTimeout(resolve, 500));
     handleSubmit(e);
   };
@@ -75,7 +86,7 @@ export function AuthModal() {
         login(data.token, data.user);
         setAuthModalOpen(false);
         if (data.user.role === 'SUPERADMIN' || data.user.role === 'ADMIN') {
-          navigate('/admin-dashboard');
+          navigate('/admin');
         } else {
           navigate('/dashboard');
         }
@@ -86,6 +97,8 @@ export function AuthModal() {
     } catch (err: any) {
       setError(err.message);
       setIsVerified(false);
+      setIsScanning(false);
+      setIsVerifying(false);
     }
   };
 
@@ -95,20 +108,14 @@ export function AuthModal() {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="fixed inset-0 z-[1000] flex items-center justify-center p-6"
+        className="fixed inset-0 z-[10000] flex items-center justify-center p-6"
       >
         <div className="absolute inset-0 bg-black/90 backdrop-blur-md" onClick={() => setAuthModalOpen(false)} />
         
-        {/* Biometric Scan Overlay */}
-        <AnimatePresence>
-          {isScanning && <div className="scan-line h-screen bg-neon-emerald/5 backdrop-blur-[2px] transition-all z-[10001] fixed inset-0 pointer-events-none" />}
-          {isVerified && <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[10002] bg-neon-emerald/20 pointer-events-none" />}
-        </AnimatePresence>
-
         <motion.div 
           initial={{ scale: 0.95, opacity: 0, y: 20 }}
           animate={{ scale: 1, opacity: 1, y: 0 }}
-          className="flow-card w-full max-w-lg relative shadow-[0_0_100px_rgba(0,0,0,1)] border-white/5 z-[1003]"
+          className="flow-card w-full max-w-lg relative shadow-[0_0_100px_rgba(0,0,0,1)] border-white/5 z-[10001]"
         >
           <button 
             onClick={() => setAuthModalOpen(false)}
@@ -122,10 +129,10 @@ export function AuthModal() {
               <Shield size={24} className="text-white" />
             </div>
             <h2 className="text-3xl font-black uppercase italic tracking-tighter mb-2">
-              {isLogin ? "System Access" : "Network Entry"}
+              {isLogin ? t('system_access') : t('network_entry')}
             </h2>
             <div className="text-[10px] font-mono font-black uppercase tracking-[0.3em] text-neon-blue italic">
-               {isLogin ? "IDENTITY_VERIFICATION_REQUIRED" : "REGISTER_NEW_LOGICAL_NODE"}
+               {isLogin ? t('id_verify_req') : t('reg_logical_node')}
             </div>
           </div>
 
@@ -138,32 +145,32 @@ export function AuthModal() {
           <form onSubmit={simulateBiometric} className="space-y-6">
             {!isLogin && (
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-[0.2em] text-[#94a3b8] px-1 italic">Codename_ID</label>
+                <label className="text-[10px] font-black uppercase tracking-[0.2em] text-[#94a3b8] px-1 italic">{t('codename_id')}</label>
                 <input 
                   type="text" 
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   required
                   className="w-full bg-black border border-white/10 rounded-xl px-5 py-4 text-white placeholder:text-zinc-700 font-mono text-sm focus:border-neon-blue outline-none transition-all shadow-inner"
-                  placeholder="ENTER_FULL_NAME"
+                  placeholder={t('enter_fullname')}
                 />
               </div>
             )}
 
             <div className="space-y-2">
-              <label className="text-[10px] font-black uppercase tracking-[0.2em] text-[#94a3b8] px-1 italic">Network_Identity</label>
+              <label className="text-[10px] font-black uppercase tracking-[0.2em] text-[#94a3b8] px-1 italic">{t('network_identity')}</label>
               <input 
                 type="email" 
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
                 className="w-full bg-black border border-white/10 rounded-xl px-5 py-4 text-white placeholder:text-zinc-700 font-mono text-sm focus:border-neon-blue outline-none transition-all shadow-inner"
-                placeholder="IDENTITY@NODE.NETWORK"
+                placeholder={t('identity_placeholder')}
               />
             </div>
 
             <div className="space-y-2">
-              <label className="text-[10px] font-black uppercase tracking-[0.2em] text-[#94a3b8] px-1 italic">Authentication_Key</label>
+              <label className="text-[10px] font-black uppercase tracking-[0.2em] text-[#94a3b8] px-1 italic">{t('auth_key')}</label>
               <input 
                 type="password" 
                 value={password}
@@ -176,7 +183,7 @@ export function AuthModal() {
 
             <button 
               type="submit"
-              disabled={isScanning || isVerified}
+              disabled={isScanning || isVerified || isVerifying}
               className={cn(
                 "w-full h-16 rounded-xl font-black uppercase italic tracking-widest text-sm transition-all flex items-center justify-center gap-3 relative overflow-hidden mt-8 shadow-2xl",
                 isVerified ? "bg-neon-emerald text-white shadow-[0_0_30px_rgba(16,185,129,0.3)]" : "bg-white text-black hover:bg-zinc-200"
@@ -185,17 +192,17 @@ export function AuthModal() {
               {isScanning ? (
                 <>
                   <Zap size={20} className="animate-spin text-neon-blue" />
-                  SCANNIG_ID...
+                  {t('scanning_id')}
                 </>
               ) : isVerified ? (
                 <>
                   <Shield size={20} />
-                  ID_VERIFIED
+                  {t('id_verified_msg')}
                 </>
               ) : (
                 <>
                   <LogIn size={20} />
-                  {isLogin ? "INIT_SESSION" : "PROVISION_NODE"}
+                  {isLogin ? t('init_session') : t('provision_node')}
                 </>
               )}
             </button>
@@ -203,17 +210,44 @@ export function AuthModal() {
 
           <div className="mt-10 flex flex-col items-center gap-5">
              <button onClick={handleGoogleLogin} className="flex items-center gap-3 text-[10px] font-black uppercase tracking-[0.2em] text-[#94a3b8] hover:text-white transition-colors italic">
-                <Chrome size={16} className="text-neon-blue" /> FAST_OAUTH_SYNC
+                <Chrome size={16} className="text-neon-blue" /> {t('fast_oauth_sync')}
              </button>
              <div className="w-full h-px bg-white/5" />
              <button 
                 onClick={() => setIsLogin(!isLogin)} 
                 className="text-[10px] font-black uppercase tracking-widest text-neon-blue hover:text-neon-flow transition-colors italic"
              >
-                {isLogin ? "Need a codename? REGISTER_NODE" : "Already in the network? SYNC_ID"}
+                {isLogin ? t('need_codename') : t('already_network')}
              </button>
           </div>
         </motion.div>
+
+        {/* Biometric Scan Overlay - Positioned after modal but before main wrapper ends */}
+        <AnimatePresence>
+          {isVerifying && (
+            <motion.div 
+              initial={{ opacity: 0 }} 
+              animate={{ opacity: 1 }} 
+              exit={{ opacity: 0 }} 
+              className="fixed inset-0 z-[20000] bg-neon-emerald/20 backdrop-blur-[6px] pointer-events-none" 
+            />
+          )}
+          {isScanning && (
+            <motion.div 
+              initial={{ top: -10 }}
+              animate={{ 
+                top: ["0%", "calc(100vh - 100px)", "0%"],
+                opacity: [0, 1, 1, 0]
+              }}
+              transition={{ 
+                duration: 3,
+                times: [0, 0.5, 1],
+                ease: "easeInOut"
+              }}
+              className="fixed left-0 right-0 h-[3px] bg-gradient-to-r from-transparent via-neon-emerald to-transparent z-[20001] shadow-[0_0_35px_rgba(16,185,129,1)] pointer-events-none" 
+            />
+          )}
+        </AnimatePresence>
       </motion.div>
     </AnimatePresence>
   );

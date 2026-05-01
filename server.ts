@@ -91,6 +91,97 @@ interface AuthRequest extends express.Request {
   };
 }
 
+async function bootstrapTiers(db: any) {
+  console.log("🛠️ [BOOTSTRAP] Verificando tiers...");
+  try {
+    const countRes = await db.get("SELECT COUNT(*) as count FROM tiers");
+    if (countRes && countRes.count === 0) {
+      console.log("🛠️ [BOOTSTRAP] Tabela de tiers vazia. Populando tiers base...");
+      
+      const defaultTiers = [
+        {
+          name: "Gratuito",
+          slug: "GRATUITO",
+          description: "Plano básico para início rápido",
+          timer_limit: 1,
+          group_limit: 1,
+          participant_limit: 5,
+          mission_limit: 1,
+          timer_cadence_seconds: 1,
+          price: 0,
+          account_type: "INDIVIDUAL"
+        },
+        {
+          name: "Standard",
+          slug: "STANDARD",
+          description: "Performance equilibrada",
+          timer_limit: 4,
+          group_limit: 3,
+          participant_limit: 15,
+          mission_limit: 3,
+          timer_cadence_seconds: 2,
+          price: 9.99,
+          account_type: "INDIVIDUAL"
+        },
+        {
+          name: "Pro",
+          slug: "PRO",
+          description: "Foco radical e sem limites",
+          timer_limit: 10,
+          group_limit: 5,
+          participant_limit: 50,
+          mission_limit: 10,
+          timer_cadence_seconds: -1,
+          price: 19.99,
+          account_type: "INDIVIDUAL"
+        },
+        {
+          name: "Business Standard",
+          slug: "STANDARD",
+          description: "Equipas em crescimento",
+          timer_limit: 5,
+          group_limit: 5,
+          participant_limit: 50,
+          mission_limit: 5,
+          timer_cadence_seconds: 5,
+          price: 49.99,
+          account_type: "COMPANY"
+        },
+        {
+          name: "Business Pro",
+          slug: "PRO",
+          description: "Potência industrial para empresas",
+          timer_limit: 10,
+          group_limit: 20,
+          participant_limit: 200,
+          mission_limit: 20,
+          timer_cadence_seconds: -1,
+          price: 99.99,
+          account_type: "COMPANY"
+        }
+      ];
+
+      for (const tier of defaultTiers) {
+        await db.run(`
+          INSERT INTO tiers (
+            id, name, slug, description, timer_limit, group_limit, 
+            participant_limit, mission_limit, timer_cadence_seconds, 
+            price, account_type
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            uuidv4(), tier.name, tier.slug, tier.description, tier.timer_limit, tier.group_limit,
+            tier.participant_limit, tier.mission_limit, tier.timer_cadence_seconds,
+            tier.price, tier.account_type
+          ]
+        );
+      }
+      console.log("🚀 [BOOTSTRAP] Tiers populadas com sucesso.");
+    }
+  } catch (err: any) {
+    console.error("❌ [BOOTSTRAP] Erro ao popular tiers:", err.message);
+  }
+}
+
 async function bootstrapTranslations(db: any) {
   console.log("🛠️ [BOOTSTRAP] Verificando traduções...");
   try {
@@ -195,6 +286,7 @@ async function startServer() {
       db = await getDb();
       if (db) {
         await bootstrapSuperAdmin(db);
+        await bootstrapTiers(db);
         await bootstrapTranslations(db);
         console.log("✅ [SYSTEM] Database ready and SuperAdmin checked.");
       } else {

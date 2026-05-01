@@ -241,6 +241,60 @@ async function initializeSchema(db: any) {
       ]
     },
     {
+      name: 'affiliates',
+      createSql: `
+        CREATE TABLE IF NOT EXISTS affiliates (
+          id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+          user_id UUID REFERENCES users(id) ON DELETE CASCADE,
+          code TEXT UNIQUE NOT NULL,
+          commission_rate FLOAT DEFAULT 0.1,
+          total_earnings DECIMAL(10, 2) DEFAULT 0.00,
+          status TEXT DEFAULT 'ACTIVE',
+          created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+          updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+        );
+      `,
+      columns: [
+        { name: 'id', type: 'UUID' },
+        { name: 'user_id', type: 'UUID' },
+        { name: 'code', type: 'TEXT' },
+        { name: 'commission_rate', type: 'FLOAT', default: '0.1' },
+        { name: 'total_earnings', type: 'DECIMAL(10, 2)', default: '0.00' },
+        { name: 'status', type: 'TEXT', default: "'ACTIVE'" },
+        { name: 'created_at', type: 'TIMESTAMP WITH TIME ZONE', default: 'CURRENT_TIMESTAMP' },
+        { name: 'updated_at', type: 'TIMESTAMP WITH TIME ZONE', default: 'CURRENT_TIMESTAMP' }
+      ]
+    },
+    {
+      name: 'coupons',
+      createSql: `
+        CREATE TABLE IF NOT EXISTS coupons (
+          id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+          code TEXT UNIQUE NOT NULL,
+          discount_percent INTEGER,
+          discount_amount INTEGER,
+          currency TEXT DEFAULT 'EUR',
+          max_redemptions INTEGER,
+          times_redeemed INTEGER DEFAULT 0,
+          expires_at TIMESTAMP WITH TIME ZONE,
+          is_active BOOLEAN DEFAULT TRUE,
+          created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+        );
+      `,
+      columns: [
+        { name: 'id', type: 'UUID' },
+        { name: 'code', type: 'TEXT' },
+        { name: 'discount_percent', type: 'INTEGER' },
+        { name: 'discount_amount', type: 'INTEGER' },
+        { name: 'currency', type: 'TEXT', default: "'EUR'" },
+        { name: 'max_redemptions', type: 'INTEGER' },
+        { name: 'times_redeemed', type: 'INTEGER', default: '0' },
+        { name: 'expires_at', type: 'TIMESTAMP WITH TIME ZONE' },
+        { name: 'is_active', type: 'BOOLEAN', default: 'TRUE' },
+        { name: 'created_at', type: 'TIMESTAMP WITH TIME ZONE', default: 'CURRENT_TIMESTAMP' }
+      ]
+    },
+    {
       name: 'tiers',
       createSql: `
         CREATE TABLE IF NOT EXISTS tiers (
@@ -557,6 +611,7 @@ async function initializeSchema(db: any) {
   const finalConstraints = [
     { table: 'timer_groups', sql: 'ALTER TABLE timer_groups ADD CONSTRAINT fk_groups_owner FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE' },
     { table: 'participants', sql: 'ALTER TABLE participants ADD CONSTRAINT fk_participants_owner FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE' },
+    { table: 'affiliates', sql: 'ALTER TABLE affiliates ADD CONSTRAINT fk_affiliates_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE' },
     { table: 'timers', sql: 'ALTER TABLE timers ADD CONSTRAINT fk_timers_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE' },
     { table: 'timers', sql: 'ALTER TABLE timers ADD CONSTRAINT fk_timers_group FOREIGN KEY (group_id) REFERENCES timer_groups(id) ON DELETE CASCADE' },
     { table: 'participants', sql: 'ALTER TABLE participants ADD CONSTRAINT fk_participants_group FOREIGN KEY (group_id) REFERENCES timer_groups(id) ON DELETE CASCADE' },

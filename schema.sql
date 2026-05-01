@@ -1,15 +1,16 @@
 
--- FocusTime PostgreSQL Schema (Updated: 2026-04-26)
+-- FocusTime PostgreSQL Schema (Updated: 2026-05-01)
 
 -- Users table
 CREATE TABLE IF NOT EXISTS users (
-  id UUID PRIMARY KEY,
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   email TEXT UNIQUE NOT NULL,
   password_hash TEXT,
   google_id TEXT UNIQUE,
   user_type TEXT NOT NULL DEFAULT 'INDIVIDUAL',
   tier TEXT NOT NULL DEFAULT 'GRATUITO',
   role TEXT NOT NULL DEFAULT 'OWNER',
+  stripe_customer_id TEXT,
   subscription_id TEXT,
   subscription_status TEXT,
   payment_method_id TEXT,
@@ -27,6 +28,8 @@ CREATE TABLE IF NOT EXISTS missions (
   password TEXT,
   timer_settings JSONB DEFAULT '{"mode": "DOWN", "type": "SIMULTANEOUS"}'::jsonb,
   timer_value INTEGER DEFAULT 300,
+  is_timer BOOLEAN DEFAULT TRUE,
+  duration_mode TEXT DEFAULT 'SAME_AS_MISSION',
   status TEXT DEFAULT 'ACTIVE',
   created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
@@ -60,13 +63,43 @@ CREATE TABLE IF NOT EXISTS timers (
 
 -- Participants table
 CREATE TABLE IF NOT EXISTS participants (
-  id UUID PRIMARY KEY,
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  owner_id UUID REFERENCES users(id) ON DELETE CASCADE,
   group_id TEXT REFERENCES timer_groups(id) ON DELETE CASCADE,
   timer_id UUID REFERENCES timers(id) ON DELETE SET NULL,
   mission_id TEXT REFERENCES missions(id) ON DELETE SET NULL,
   name TEXT NOT NULL,
   photo_url TEXT,
+  role TEXT,
+  email TEXT,
+  phone TEXT,
   joined_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Affiliates table
+CREATE TABLE IF NOT EXISTS affiliates (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID REFERENCES users(id) ON DELETE CASCADE,
+  code TEXT UNIQUE NOT NULL,
+  commission_rate FLOAT DEFAULT 0.1,
+  total_earnings DECIMAL(10, 2) DEFAULT 0.00,
+  status TEXT DEFAULT 'ACTIVE',
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Coupons table
+CREATE TABLE IF NOT EXISTS coupons (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  code TEXT UNIQUE NOT NULL,
+  discount_percent INTEGER,
+  discount_amount INTEGER,
+  currency TEXT DEFAULT 'EUR',
+  max_redemptions INTEGER,
+  times_redeemed INTEGER DEFAULT 0,
+  expires_at TIMESTAMP WITH TIME ZONE,
+  is_active BOOLEAN DEFAULT TRUE,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
 -- Admin Audit Log
@@ -99,9 +132,9 @@ CREATE TABLE IF NOT EXISTS system_metrics_history (
   created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
--- Translations table (Long format for better indexing and real-time editing)
+-- Translations table
 CREATE TABLE IF NOT EXISTS translations (
-  id UUID PRIMARY KEY,
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   key TEXT NOT NULL,
   lang TEXT NOT NULL,
   value TEXT NOT NULL,
@@ -109,14 +142,6 @@ CREATE TABLE IF NOT EXISTS translations (
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
   UNIQUE(key, lang)
 );
-
--- Performance Indexes
-CREATE INDEX IF NOT EXISTS idx_timers_user ON timers(user_id);
-CREATE INDEX IF NOT EXISTS idx_participants_group ON participants(group_id);
-CREATE INDEX IF NOT EXISTS idx_participants_mission ON participants(mission_id);
-CREATE INDEX IF NOT EXISTS idx_users_profile_meta_gin ON users USING gin (profile_meta);
-CREATE INDEX IF NOT EXISTS idx_translations_key ON translations(key);
-CREATE INDEX IF NOT EXISTS idx_translations_lang ON translations(lang);
 
 -- Tiers table
 CREATE TABLE IF NOT EXISTS tiers (
@@ -144,3 +169,30 @@ CREATE TABLE IF NOT EXISTS tiers (
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
+-- Blog Posts table
+CREATE TABLE IF NOT EXISTS blog_posts (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  title TEXT NOT NULL,
+  subtitle TEXT,
+  author TEXT,
+  content TEXT NOT NULL,
+  image_url TEXT,
+  content_images JSONB DEFAULT '[]'::jsonb,
+  slug TEXT UNIQUE,
+  is_hero BOOLEAN DEFAULT FALSE,
+  published_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  is_published BOOLEAN DEFAULT TRUE,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Performance Indexes
+CREATE INDEX IF NOT EXISTS idx_users_profile_meta_gin ON users USING gin (profile_meta);
+CREATE INDEX IF NOT EXISTS idx_timers_user ON timers(user_id);
+CREATE INDEX IF NOT EXISTS idx_timer_groups_owner ON timer_groups(owner_id);
+CREATE INDEX IF NOT EXISTS idx_participants_group ON participants(group_id);
+CREATE INDEX IF NOT EXISTS idx_participants_mission ON participants(mission_id);
+CREATE INDEX IF NOT EXISTS idx_translations_key ON translations(key);
+CREATE INDEX IF NOT EXISTS idx_translations_lang ON translations(lang);
+CREATE INDEX IF NOT EXISTS idx_affiliates_code ON affiliates(code);
+CREATE INDEX IF NOT EXISTS idx_blog_posts_slug ON blog_posts(slug);

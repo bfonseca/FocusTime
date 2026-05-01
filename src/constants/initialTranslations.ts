@@ -130,5 +130,41 @@ export const INITIAL_TRANSLATIONS: Record<string, Record<string, string>> = {
   'blog_seo_title': { pt: 'Blog FocusTime - Insights de Alta Performance', en: 'FocusTime Blog - High Performance Insights' },
   'blog_seo_desc': { pt: 'Explora artigos sobre gestão de tempo, produtividade e a ciência do foco.', en: 'Explore articles on time management, productivity, and the science of focus.' },
   'blog_post_seo_title': { pt: 'Artigo - FocusTime Insights', en: 'Article - FocusTime Insights' },
-  'blog_post_seo_desc': { pt: 'Lê insights exclusivos da equipa iLeve sobre performance radical.', en: 'Read exclusive insights from the iLeve team on radical performance.' }
+  'blog_post_seo_desc': { pt: 'Lê insights exclusivos da equipa iLeve sobre performance radical.', en: 'Read exclusive insights from the iLeve team on radical performance.' },
+
+  // Auth Modal (System Industrial)
+  'system_access': { pt: 'System Access', en: 'System Access' },
+  'network_entry': { pt: 'Network Entry', en: 'Network Entry' },
+  'id_verify_req': { pt: 'IDENTITY_VERIFICATION_REQUIRED', en: 'IDENTITY_VERIFICATION_REQUIRED' },
+  'reg_logical_node': { pt: 'REGISTER_NEW_LOGICAL_NODE', en: 'REGISTER_NEW_LOGICAL_NODE' },
+  'codename_id': { pt: 'Codename_ID', en: 'Codename_ID' },
+  'enter_fullname': { pt: 'ENTER_FULL_NAME', en: 'ENTER_FULL_NAME' },
+  'network_identity': { pt: 'Network_Identity', en: 'Network_Identity' },
+  'identity_placeholder': { pt: 'IDENTITY@NODE.NETWORK', en: 'IDENTITY@NODE.NETWORK' },
+  'auth_key': { pt: 'Authentication_Key', en: 'Authentication_Key' },
+  'scanning_id': { pt: 'SCANNIG_ID...', en: 'SCANNIG_ID...' },
+  'id_verified_msg': { pt: 'ID_VERIFIED', en: 'ID_VERIFIED' },
+  'init_session': { pt: 'INIT_SESSION', en: 'INIT_SESSION' },
+  'provision_node': { pt: 'PROVISION_NODE', en: 'PROVISION_NODE' },
+  'fast_oauth_sync': { pt: 'FAST_OAUTH_SYNC', en: 'FAST_OAUTH_SYNC' },
+  'need_codename': { pt: 'Need a codename? REGISTER_NODE', en: 'Need a codename? REGISTER_NODE' },
+  'already_network': { pt: 'Already in the network? SYNC_ID', en: 'Already in the network? SYNC_ID' },
+
+  // Dashboard Refined
+  'sys_status_operational': { pt: 'System_Status: Operational', en: 'System_Status: Operational' },
+  'welcome_prefix': { pt: 'Welcome,', en: 'Welcome,' },
+  'dash_efficiency_msg': { pt: 'Neural sync established. Your focus efficiency is optimized at {{efficiency}} for current mission objectives.', en: 'Neural sync established. Your focus efficiency is optimized at {{efficiency}} for current mission objectives.' },
+  'latency': { pt: 'Latency', en: 'Latency' },
+  'node_id': { pt: 'Node_ID', en: 'Node_ID' },
+  'active_sprint': { pt: 'Active Sprint', en: 'Active Sprint' },
+  'time_remaining': { pt: 'Time_Remaining', en: 'Time_Remaining' },
+  'cohesion_index': { pt: 'Cohesion Index', en: 'Cohesion Index' },
+  'daily_target': { pt: 'Daily_Target', en: 'Daily_Target' },
+  'xp_accumulated': { pt: 'XP_ACCUMULATED', en: 'XP_ACCUMULATED' },
+  'sync_rate': { pt: 'Sync_Rate', en: 'Sync_Rate' },
+  'flow_efficiency': { pt: 'FLOW_EFFICIENCY', en: 'FLOW_EFFICIENCY' },
+  'cluster_nodes': { pt: 'Cluster_Nodes', en: 'Cluster_Nodes' },
+  'sys_logs': { pt: 'System_Logs', en: 'System_Logs' },
+  'expand_logs': { pt: 'Expand_Logs', en: 'Expand_Logs' },
+  'view_all_short': { pt: 'View All', en: 'View All' }
 };

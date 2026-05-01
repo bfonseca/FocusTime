@@ -35,24 +35,24 @@ export function Dashboard() {
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6" id="dashboard-header">
           <div>
             <span className="text-[10px] font-mono font-bold uppercase tracking-[0.4em] text-neon-blue mb-2 block">
-              System_Status: Operational
+              {t('sys_status_operational')}
             </span>
             <h1 className="text-4xl lg:text-5xl font-black italic uppercase tracking-tighter leading-none">
-              Welcome, <span className="text-neon-flow">{user?.fullName?.split(' ')[0] || 'Victor'}</span>
+              {t('welcome_prefix')} <span className="text-neon-flow">{user?.fullName?.split(' ')[0] || t('user_default')}</span>
             </h1>
             <p className="text-[#94a3b8] font-medium text-sm mt-3 max-w-md">
-              Neural sync established. Your focus efficiency is optimized at <span className="text-white font-bold">98.4%</span> for current mission objectives.
+              {t('dash_efficiency_msg', { efficiency: '98.4%' })}
             </p>
           </div>
           
           <div className="flex items-center gap-3 bg-black/40 border border-white/5 p-4 rounded-xl backdrop-blur-md" id="telemetry-compact">
             <div className="flex flex-col items-end">
-              <span className="text-[9px] font-mono text-[#94a3b8] uppercase tracking-widest">Latency</span>
+              <span className="text-[9px] font-mono text-[#94a3b8] uppercase tracking-widest">{t('latency')}</span>
               <span className="text-sm font-mono font-bold text-neon-emerald">24ms</span>
             </div>
             <div className="w-px h-8 bg-white/10 mx-2" />
             <div className="flex flex-col items-end">
-              <span className="text-[9px] font-mono text-[#94a3b8] uppercase tracking-widest">Node_ID</span>
+              <span className="text-[9px] font-mono text-[#94a3b8] uppercase tracking-widest">{t('node_id')}</span>
               <span className="text-sm font-mono font-bold text-white uppercase italic">{dbType}</span>
             </div>
           </div>
@@ -69,11 +69,11 @@ export function Dashboard() {
               <div>
                 <div className="flex items-center gap-2 mb-2">
                   <div className="node-online animate-pulse" />
-                  <span className="text-[10px] font-black uppercase tracking-[0.2em] text-neon-blue">Active Sprint</span>
+                  <span className="text-[10px] font-black uppercase tracking-[0.2em] text-neon-blue">{t('active_sprint')}</span>
                 </div>
                 <h2 className="text-3xl lg:text-4xl font-black italic uppercase tracking-tight">Design_Reconstruction</h2>
               </div>
-              <button className="p-3 bg-white/5 border border-white/10 rounded-xl text-zinc-400 hover:text-white hover:bg-white/10 transition-all">
+              <button className="p-3 bg-white/5 border border-white/10 rounded-xl text-zinc-400 hover:text-white hover:bg-white/10 transition-all shadow-lg active:scale-95 ignore-edit">
                 <Settings size={18} />
               </button>
             </div>
@@ -88,16 +88,16 @@ export function Dashboard() {
                  </svg>
                  
                  <div className="absolute inset-0 flex flex-col items-center justify-center">
-                    <span className="text-[10px] font-mono font-black uppercase tracking-[0.5em] text-[#94a3b8] mb-2">Time_Remaining</span>
+                    <span className="text-[10px] font-mono font-black uppercase tracking-[0.5em] text-[#94a3b8] mb-2">{t('time_remaining')}</span>
                     <span className="text-6xl lg:text-7xl font-mono font-black tabular-nums tracking-tighter text-white">24:59</span>
                     <div className="mt-4 flex items-center gap-4">
-                      <button className="w-10 h-10 rounded-full border border-white/10 flex items-center justify-center bg-white/5 hover:bg-white/20 transition-all">
+                      <button className="w-10 h-10 rounded-full border border-white/10 flex items-center justify-center bg-white/5 hover:bg-white/20 transition-all ignore-edit">
                          <Clock size={16} />
                       </button>
-                      <button className="w-14 h-14 rounded-full bg-neon-flow flex items-center justify-center shadow-xl shadow-purple-500/20 hover:scale-110 active:scale-95 transition-all">
+                      <button className="w-14 h-14 rounded-full bg-neon-flow flex items-center justify-center shadow-xl shadow-purple-500/20 hover:scale-110 active:scale-95 transition-all ignore-edit">
                          <Plus size={24} className="text-white" />
                       </button>
-                      <button className="w-10 h-10 rounded-full border border-white/10 flex items-center justify-center bg-white/5 hover:bg-white/20 transition-all">
+                      <button className="w-10 h-10 rounded-full border border-white/10 flex items-center justify-center bg-white/5 hover:bg-white/20 transition-all ignore-edit">
                          <Settings size={16} />
                       </button>
                     </div>
@@ -117,7 +117,7 @@ export function Dashboard() {
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                <span className="text-[10px] font-mono font-bold text-[#94a3b8] uppercase tracking-widest">Cohesion Index:</span>
+                <span className="text-[10px] font-mono font-bold text-[#94a3b8] uppercase tracking-widest">{t('cohesion_index')}:</span>
                 <span className="text-xs font-mono font-black text-neon-emerald">0.962</span>
               </div>
             </div>
@@ -130,9 +130,9 @@ export function Dashboard() {
                 <div className="w-10 h-10 bg-indigo-500/10 rounded-lg flex items-center justify-center text-indigo-500">
                   <Target size={20} />
                 </div>
-                <span className="text-[10px] font-bold italic text-[#94a3b8] uppercase tracking-widest">Daly_Target</span>
+                <span className="text-[10px] font-bold italic text-[#94a3b8] uppercase tracking-widest">{t('daily_target')}</span>
               </div>
-              <p className="text-[10px] uppercase font-black tracking-widest text-[#94a3b8] mb-1">XP_ACCUMULATED</p>
+              <p className="text-[10px] uppercase font-black tracking-widest text-[#94a3b8] mb-1">{t('xp_accumulated')}</p>
               <h3 className="text-4xl font-mono font-black italic tabular-nums leading-none mb-4">12,450</h3>
               <div className="mt-auto">
                 <div className="flex justify-between text-[8px] font-black uppercase tracking-widest mb-2">
@@ -150,9 +150,9 @@ export function Dashboard() {
                 <div className="w-10 h-10 bg-emerald-500/10 rounded-lg flex items-center justify-center text-neon-emerald">
                   <Activity size={20} />
                 </div>
-                <span className="text-[10px] font-bold italic text-[#94a3b8] uppercase tracking-widest">Sync_Rate</span>
+                <span className="text-[10px] font-bold italic text-[#94a3b8] uppercase tracking-widest">{t('sync_rate')}</span>
               </div>
-              <p className="text-[10px] uppercase font-black tracking-widest text-[#94a3b8] mb-1">FLOW_EFFICIENCY</p>
+              <p className="text-[10px] uppercase font-black tracking-widest text-[#94a3b8] mb-1">{t('flow_efficiency')}</p>
               <h3 className="text-4xl font-mono font-black italic tabular-nums leading-none mb-4">94%</h3>
               <div className="mt-auto h-16 w-full flex items-end gap-1 overflow-hidden" id="mini-sparkline">
                 {[4, 7, 5, 8, 3, 9, 6, 12, 15, 10, 8, 14, 18, 11, 7, 13].map((h, i) => (
@@ -171,18 +171,18 @@ export function Dashboard() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8" id="dashboard-lower-sections">
           <div className="space-y-6">
             <div className="flex items-center justify-between">
-              <h3 className="text-lg font-black italic uppercase tracking-tighter">Cluster_Nodes</h3>
-              <button onClick={() => navigate('/groups')} className="text-[10px] font-black uppercase tracking-widest text-neon-blue hover:underline">View All</button>
+              <h3 className="text-lg font-black italic uppercase tracking-tighter">{t('cluster_nodes')}</h3>
+              <button onClick={() => navigate('/groups')} className="text-[10px] font-black uppercase tracking-widest text-neon-blue hover:underline ignore-edit">{t('view_all_short')}</button>
             </div>
             <div className="grid grid-cols-2 gap-4">
-              <div className="flow-card p-5 group cursor-pointer hover:border-neon-blue/30 transition-all">
+              <div className="flow-card p-5 group cursor-pointer hover:border-neon-blue/30 transition-all ignore-edit">
                 <div className="w-8 h-8 rounded-lg bg-zinc-900 border border-white/5 flex items-center justify-center mb-3 text-zinc-500 group-hover:text-neon-blue transition-colors">
                    <Users size={16} />
                 </div>
                 <p className="text-xs font-black uppercase italic tracking-tighter mb-1">Design_Ops</p>
                 <span className="text-[9px] font-mono text-neon-emerald font-bold uppercase tracking-widest">12_Online</span>
               </div>
-              <div className="flow-card p-5 group cursor-pointer hover:border-neon-blue/30 transition-all">
+              <div className="flow-card p-5 group cursor-pointer hover:border-neon-blue/30 transition-all ignore-edit">
                 <div className="w-8 h-8 rounded-lg bg-zinc-900 border border-white/5 flex items-center justify-center mb-3 text-zinc-500 group-hover:text-neon-blue transition-colors">
                    <LayoutDashboard size={16} />
                 </div>
@@ -194,8 +194,13 @@ export function Dashboard() {
 
           <div className="space-y-6">
             <div className="flex items-center justify-between">
-              <h3 className="text-lg font-black italic uppercase tracking-tighter">System_Logs</h3>
-              <button onClick={() => navigate('/missions')} className="text-[10px] font-black uppercase tracking-widest text-[#94a3b8] hover:text-white">Expand_Logs</button>
+              <h3 className="text-lg font-black italic uppercase tracking-tighter">{t('sys_logs')}</h3>
+              <button 
+                onClick={() => navigate('/missions')} 
+                className="text-[10px] font-black uppercase tracking-widest text-[#94a3b8] hover:text-white ignore-edit"
+              >
+                {t('expand_logs')}
+              </button>
             </div>
             <div className="flow-card p-4 min-h-[140px] font-mono text-[10px] text-[#94a3b8] space-y-1 terminal-stream overflow-y-auto bg-black/40" id="dashboard-mini-logs">
               <p className="text-neon-emerald">[23:45:12.04] [SYSTEM_NODE_01] &gt; AUTH_SYNCHRONIZED</p>
