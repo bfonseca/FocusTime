@@ -104,7 +104,7 @@ export function ParticipantView() {
 
   if (!myParticipant) {
     return (
-      <div className="min-h-screen bg-abyss flex flex-col items-center justify-center gap-4">
+      <div className="min-h-screen bg-transparent flex flex-col items-center justify-center gap-4">
         <div className="w-12 h-12 border-4 border-neon-blue border-t-transparent rounded-full animate-spin"></div>
         <p className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-500">Sincronização de Protocolo...</p>
       </div>
@@ -113,11 +113,10 @@ export function ParticipantView() {
 
   return (
     <div className={cn(
-      "h-full bg-abyss text-white flex flex-col font-sans relative overflow-hidden transition-all duration-700",
+      "min-h-screen bg-transparent text-white flex flex-col font-sans relative transition-all duration-700",
       isPaused && "backdrop-blur-xl"
     )}>
-      {/* Background Glow */}
-      <div className="absolute inset-0 bg-[radial-gradient(at_50%_40%,#0A0A0A_0%,#050505_100%)] pointer-events-none" />
+      {/* Background Glow removed to use global fixed background */}
 
       {/* Global Pause Blur Overlay */}
       <AnimatePresence>
@@ -144,7 +143,7 @@ export function ParticipantView() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[1000] bg-abyss flex flex-col items-center justify-center p-6 text-center select-none"
+            className="fixed inset-0 z-[1000] bg-black flex flex-col items-center justify-center p-6 text-center select-none"
           >
              {/* Biometric Line Simulation */}
              <div className="absolute inset-0 overflow-hidden pointer-events-none">
@@ -190,7 +189,7 @@ export function ParticipantView() {
       {isMobile ? (
         <MobileHeader />
       ) : (
-        <header className="h-20 lg:h-24 glass-surface border-b border-white/5 flex items-center justify-between px-6 lg:px-12 sticky top-0 z-[100] italic">
+        <header className="h-20 lg:h-24 bg-black border-b border-white/5 flex items-center justify-between px-6 lg:px-12 sticky top-0 z-[100] italic">
           <div className="flex items-center gap-8">
             <div className="flex items-center gap-4 cursor-pointer" onClick={() => navigate('/')}>
                <div className="w-10 h-10 bg-neon-flow rounded-xl flex items-center justify-center shadow-[0_0_20px_rgba(147,51,234,0.3)]">
@@ -357,7 +356,7 @@ export function ParticipantView() {
                     <motion.div 
                       key={p.timerId}
                       layoutId={`avatar-${p.timerId}`}
-                      className="w-14 h-14 rounded-2xl border-4 border-abyss bg-zinc-900 flex items-center justify-center text-sm font-black ring-1 ring-white/10 hover:z-10 transition-all cursor-pointer overflow-hidden group grayscale hover:grayscale-0"
+                      className="w-14 h-14 rounded-2xl border-4 border-black bg-zinc-900 flex items-center justify-center text-sm font-black ring-1 ring-white/10 hover:z-10 transition-all cursor-pointer overflow-hidden group grayscale hover:grayscale-0"
                     >
                        {p.photoUrl ? (
                          <img src={p.photoUrl} className="w-full h-full object-cover" alt="" />

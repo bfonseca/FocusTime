@@ -417,7 +417,7 @@ export function AdminDashboard() {
 
   return (
     <MainLayout>
-      <div className="min-h-screen bg-abyss text-white font-sans selection:bg-neon-blue/30">
+      <div className="min-h-screen bg-transparent text-white font-sans selection:bg-neon-blue/30">
         
         {/* Navigation Tabs for Admin */}
         <div className="flex flex-wrap items-center gap-2 mb-12 bg-white/[0.02] p-2 rounded-[24px] border border-white/5 backdrop-blur-sm">

@@ -25,17 +25,17 @@
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
   html {
-    background-color: #050505;
+    @apply bg-black;
   }
 
-  html, body, #root {
-    @apply font-sans text-white antialiased overflow-hidden;
-    background: radial-gradient(circle at 50% 50%, #1a1a1a 0%, #050505 100%) fixed;
-    height: 100dvh;
-    width: 100vw;
-    position: fixed;
-    top: 0;
-    left: 0;
+  body {
+    @apply font-sans text-white antialiased m-0 p-0 min-h-screen w-full;
+    background: radial-gradient(circle at center, #0a0a0a 0%, #000000 100%) fixed;
+    background-attachment: fixed;
+  }
+
+  #root {
+    @apply min-h-screen w-full relative;
   }
 
   h1, h2, h3, h4, h5, h6 {
@@ -46,9 +46,8 @@
 @layer components {
   /* High-Tech Surfaces */
   .layout-main {
-    @apply pt-4 lg:pt-[64px] pb-[80px] lg:pb-0 h-full overflow-y-auto;
+    @apply pt-[64px] pb-[80px] lg:pb-0 min-h-screen bg-transparent;
     -webkit-overflow-scrolling: touch;
-    overscroll-behavior-y: contain;
   }
 
   .glass-surface {
@@ -88,7 +87,9 @@
 
   /* Navigation */
   .top-header {
-    @apply fixed top-0 left-0 right-0 h-[64px] bg-transparent backdrop-blur-md border-b border-white/10 flex items-center justify-between px-6 z-50;
+    @apply fixed top-0 left-0 right-0 h-[64px] flex items-center justify-between px-6 z-50;
+    background-color: #000000 !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
   }
 
   .bottom-nav-bar {

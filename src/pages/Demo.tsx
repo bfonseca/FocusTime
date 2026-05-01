@@ -113,9 +113,6 @@ export function Demo() {
              </AnimatePresence>
 
              <div className="glass-card min-h-[600px] flex flex-col items-center justify-center relative overflow-hidden group">
-                <div className="absolute top-0 left-0 w-full h-px bg-gradient-to-r from-transparent via-white/10 to-transparent" />
-                <div className="absolute inset-0 bg-radial-at-t from-white/5 to-transparent pointer-events-none" />
-                
                 <AnimatePresence mode="wait">
                   <motion.div
                     key={activeTab}
@@ -280,8 +277,6 @@ const IndividualDemo = ({ config, onStop }: { config: SandboxConfig, onStop: any
       </div>
       
       <div className="bg-black/40 border border-white/5 p-12 lg:p-20 rounded-[48px] shadow-2xl relative group">
-        <div className="absolute inset-0 bg-neon-flow opacity-5 blur-[100px] pointer-events-none group-hover:opacity-10 transition-opacity" />
-        <div className="absolute inset-x-0 -top-px h-px bg-gradient-to-r from-transparent via-white/20 to-transparent opacity-50" />
         <Timer 
           id="demo-ind"
           name={config.name}

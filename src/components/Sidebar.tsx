@@ -21,7 +21,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
   return (
     <aside 
       className={cn(
-        "fixed left-0 top-[64px] bottom-0 bg-abyss border-r border-white/5 hidden lg:flex flex-col z-40 transition-all duration-500",
+        "fixed left-0 top-[64px] bottom-0 bg-black border-r border-white/5 hidden lg:flex flex-col z-40 transition-all duration-500",
         collapsed ? "w-20" : "w-64"
       )} 
       id="desktop-sidebar"

@@ -28,7 +28,6 @@ export function Login() {
         {/* Hero Section */}
         <main className="relative pt-20 pb-20 px-0 overflow-hidden">
           {/* Abstract Background Effects */}
-          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-[800px] bg-gradient-to-b from-purple-500/10 to-transparent opacity-50 pointer-events-none" />
           <div className="absolute top-[20%] left-0 w-96 h-96 bg-neon-blue/5 blur-[120px] rounded-full pointer-events-none" />
 
           <div className="max-w-7xl mx-auto text-center relative z-10">

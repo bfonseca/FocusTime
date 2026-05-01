@@ -17,7 +17,7 @@ export function MainLayout({ children, showSidebar = true }: MainLayoutProps) {
   const { isMobile } = useDeviceType();
 
   return (
-    <div className="h-full bg-transparent text-white overflow-hidden" id="app-root">
+    <div className="min-h-screen bg-transparent text-white" id="app-root">
       <AuthModal />
       {isMobile ? <MobileHeader /> : <TopHeader />}
       
