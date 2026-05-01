@@ -5,10 +5,9 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { I18nProvider } from './lib/i18n';
 import { HelmetProvider } from 'react-helmet-async';
 import { ParticipantView } from './pages/ParticipantView';
-import { Login } from './pages/Login';
+import { Landing } from './pages/Landing';
 import { Dashboard } from './pages/Dashboard';
 import { AdminDashboard } from './pages/AdminDashboard';
-import { AdminLogs } from './pages/AdminLogs';
 import { SystemMetrics } from './components/SystemMetrics';
 import { Profile } from './pages/Profile';
 import { GroupJoin } from './pages/GroupJoin';
@@ -25,7 +24,7 @@ import { InstallBanner } from './components/InstallBanner';
 function PrivateRoute({ children }: { children: React.ReactNode }) {
   const { token, isLoading } = useAuth();
   if (isLoading) return <div className="min-h-screen bg-transparent" />;
-  return token ? <>{children}</> : <Navigate to="/login" />;
+  return token ? <>{children}</> : <Navigate to="/" />;
 }
 
 export default function App() {
@@ -36,7 +35,6 @@ export default function App() {
           <InstallBanner />
           <BrowserRouter>
             <Routes>
-              <Route path="/login" element={<Login />} />
               <Route path="/demo" element={<Demo />} />
               <Route path="/pricing" element={<Pricing />} />
               <Route path="/blog" element={<Blog />} />
@@ -84,6 +82,6 @@ function HomeLoader() {
   const { token, user, isLoading } = useAuth();
   if (isLoading) return <div className="min-h-screen bg-transparent" />;
   
-  // Instead of auto-redirecting, we just show the landing page (Login)
-  return <Login />;
+  // Instead of auto-redirecting, we just show the landing page
+  return <Landing />;
 }

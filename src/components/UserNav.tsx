@@ -7,18 +7,20 @@ import {
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useI18n } from '../lib/i18n';
 import { cn } from '../lib/utils';
 
 export function UserNav({ collapsed = false }: { collapsed?: boolean }) {
   const { user, logout, adminEditMode, setAdminEditMode } = useAuth();
   const navigate = useNavigate();
+  const { t } = useI18n();
   const [isOpen, setIsOpen] = useState(false);
 
   if (!user) return null;
 
   const profile = (user.profile_meta as any) || {};
   const isCompany = user.userType === 'COMPANY';
-  const fullName = user.fullName || profile.fullName || 'Utilizador';
+  const fullName = user.fullName || profile.fullName || t('user_default');
 
   return (
     <div className="relative z-[110] isolation ignore-edit" id="user-nav-container">
@@ -61,7 +63,7 @@ export function UserNav({ collapsed = false }: { collapsed?: boolean }) {
                 <div className="px-5 py-5 mb-2 border-b border-zinc-900 bg-white/[0.02]">
                   <p className="text-[9px] font-mono font-black text-neon-blue uppercase tracking-[0.2em] mb-3 flex items-center gap-2">
                     <div className="w-1.5 h-1.5 rounded-full bg-neon-blue animate-pulse" />
-                    NODE_ACTIVE_STATUS
+                    {t('nav_status')}
                   </p>
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-full border border-white/10 p-0.5 bg-zinc-900 overflow-hidden shrink-0">
@@ -80,7 +82,7 @@ export function UserNav({ collapsed = false }: { collapsed?: boolean }) {
                   className="w-full flex items-center gap-3 px-4 py-3 hover:bg-zinc-900 rounded-2xl transition-colors text-zinc-300 hover:text-white group ignore-edit"
                 >
                   <UserCircle2 size={18} className="text-zinc-500 group-hover:text-primary transition-colors" />
-                  <span className="text-xs font-black uppercase tracking-widest">Ver Perfil</span>
+                  <span className="text-xs font-black uppercase tracking-widest">{t('nav_view_profile')}</span>
                 </button>
 
                 {isCompany && (
@@ -89,7 +91,7 @@ export function UserNav({ collapsed = false }: { collapsed?: boolean }) {
                     className="w-full flex items-center gap-3 px-4 py-3 hover:bg-zinc-900 rounded-2xl transition-colors text-zinc-300 hover:text-white group ignore-edit"
                   >
                     <CreditCard size={18} className="text-zinc-500 group-hover:text-emerald-500 transition-colors" />
-                    <span className="text-xs font-black uppercase tracking-widest">Dados Faturação</span>
+                    <span className="text-xs font-black uppercase tracking-widest">{t('nav_billing_data')}</span>
                   </button>
                 )}
 
@@ -101,7 +103,7 @@ export function UserNav({ collapsed = false }: { collapsed?: boolean }) {
                   className="w-full flex items-center gap-3 px-4 py-3 hover:bg-zinc-900 rounded-2xl transition-colors text-zinc-300 hover:text-white group ignore-edit"
                 >
                   <CreditCard size={18} className="text-zinc-500 group-hover:text-primary transition-colors" />
-                  <span className="text-xs font-black uppercase tracking-widest">Ver Planos</span>
+                  <span className="text-xs font-black uppercase tracking-widest">{t('nav_view_plans')}</span>
                 </button>
 
                 <button 
@@ -109,7 +111,7 @@ export function UserNav({ collapsed = false }: { collapsed?: boolean }) {
                   className="w-full flex items-center gap-3 px-4 py-3 hover:bg-zinc-900 rounded-2xl transition-colors text-zinc-300 hover:text-white group ignore-edit"
                 >
                   <Building2 size={18} className="text-zinc-500 group-hover:text-primary transition-colors" />
-                  <span className="text-xs font-black uppercase tracking-widest">Ver Demo</span>
+                  <span className="text-xs font-black uppercase tracking-widest">{t('nav_view_demo')}</span>
                 </button>
 
                 <button 
@@ -119,10 +121,10 @@ export function UserNav({ collapsed = false }: { collapsed?: boolean }) {
                   <LayoutDashboard size={18} className="text-zinc-500 group-hover:text-primary transition-colors" />
                   <div className="flex flex-col text-left">
                     <span className="text-xs font-black uppercase tracking-widest leading-none">
-                      {(user.role === 'SUPERADMIN' || user.role === 'ADMIN') ? 'Dashboard (Full Access)' : 'Ir para Dashboard'}
+                      {(user.role === 'SUPERADMIN' || user.role === 'ADMIN') ? t('nav_dashboard_full') : t('nav_go_dashboard')}
                     </span>
                     {(user.role === 'SUPERADMIN' || user.role === 'ADMIN') && (
-                      <span className="text-[8px] font-black text-primary uppercase tracking-widest mt-1">Modo Administrador Ativo</span>
+                      <span className="text-[8px] font-black text-primary uppercase tracking-widest mt-1">{t('nav_admin_mode_active')}</span>
                     )}
                   </div>
                 </button>
@@ -133,13 +135,13 @@ export function UserNav({ collapsed = false }: { collapsed?: boolean }) {
                     className="w-full flex items-center gap-3 px-4 py-3 hover:bg-zinc-900 rounded-2xl transition-colors text-zinc-300 hover:text-white group ignore-edit"
                   >
                     <Settings size={18} className="text-zinc-500 group-hover:text-amber-500 transition-colors" />
-                    <span className="text-xs font-black uppercase tracking-widest">Administração</span>
+                    <span className="text-xs font-black uppercase tracking-widest">{t('nav_administration')}</span>
                   </button>
                 )}
 
                 {(user.role === 'SUPERADMIN' || user.role === 'ADMIN') && (
                   <div className="px-4 py-3 mt-1 border-t border-zinc-900/50">
-                    <p className="text-[9px] font-black text-zinc-500 uppercase tracking-[0.2em] mb-3">Edição iLeve</p>
+                    <p className="text-[9px] font-black text-zinc-500 uppercase tracking-[0.2em] mb-3">{t('nav_edition_title')}</p>
                     <button 
                       onClick={() => setAdminEditMode(!adminEditMode)}
                       className={cn(
@@ -149,7 +151,7 @@ export function UserNav({ collapsed = false }: { collapsed?: boolean }) {
                           : "bg-zinc-900/30 border-zinc-800/50 text-zinc-500 hover:border-zinc-700"
                       )}
                     >
-                      <span className="text-[10px] font-black uppercase tracking-widest">Edição Inline</span>
+                      <span className="text-[10px] font-black uppercase tracking-widest">{t('nav_inline_edit')}</span>
                       <div className={cn(
                         "w-7 h-4 rounded-full relative transition-colors duration-300",
                         adminEditMode ? "bg-primary" : "bg-zinc-700"
@@ -169,13 +171,13 @@ export function UserNav({ collapsed = false }: { collapsed?: boolean }) {
                 <button 
                   onClick={() => {
                     logout();
-                    navigate('/login');
+                    navigate('/');
                     setIsOpen(false);
                   }}
                   className="w-full flex items-center gap-3 px-4 py-3 hover:bg-red-500/10 rounded-2xl transition-colors text-red-500 group ignore-edit"
                 >
                   <LogOut size={18} />
-                  <span className="text-xs font-black uppercase tracking-widest">Sair da Sessão</span>
+                  <span className="text-xs font-black uppercase tracking-widest">{t('nav_logout')}</span>
                 </button>
               </div>
             </div>

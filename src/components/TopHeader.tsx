@@ -5,13 +5,16 @@ import { UserNav } from './UserNav';
 import { useI18n, Language } from '../lib/i18n';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../lib/utils';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
+
+import { EditableText } from './EditableText';
 
 export function TopHeader() {
-  const { user, setAuthModalOpen } = useAuth();
+  const { user, setAuthModalOpen, adminEditMode } = useAuth();
   const { language, setLanguage } = useI18n();
   const [langOpen, setLangOpen] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
 
   const languages: { code: Language; label: string; flag: string }[] = [
     { code: 'pt', label: 'Português', flag: '🇵🇹' },
@@ -33,10 +36,18 @@ export function TopHeader() {
       </div>
 
       <div className="absolute left-1/2 -translate-x-1/2 flex items-center gap-10">
-        <button onClick={() => navigate('/')} className="text-[10px] font-black uppercase tracking-widest text-white hover:text-neon-blue transition-colors italic">Início</button>
-        <button onClick={() => navigate('/pricing')} className="text-[10px] font-black uppercase tracking-widest text-white hover:text-neon-blue transition-colors italic">Pricing</button>
-        <button onClick={() => navigate('/blog')} className="text-[10px] font-black uppercase tracking-widest text-white hover:text-neon-blue transition-colors italic">Blog</button>
-        <button onClick={() => navigate('/demo')} className="text-[10px] font-black uppercase tracking-widest text-white hover:text-neon-blue transition-colors italic">Demo</button>
+        <button onClick={() => navigate('/')} className="text-[10px] font-black uppercase tracking-widest text-white hover:text-neon-blue transition-colors italic">
+          <EditableText tKey="nav_home" />
+        </button>
+        <button onClick={() => navigate('/pricing')} className="text-[10px] font-black uppercase tracking-widest text-white hover:text-neon-blue transition-colors italic">
+          <EditableText tKey="nav_pricing" />
+        </button>
+        <button onClick={() => navigate('/blog')} className="text-[10px] font-black uppercase tracking-widest text-white hover:text-neon-blue transition-colors italic">
+          <EditableText tKey="nav_blog" />
+        </button>
+        <button onClick={() => navigate('/demo')} className="text-[10px] font-black uppercase tracking-widest text-white hover:text-neon-blue transition-colors italic">
+          <EditableText tKey="nav_demo" />
+        </button>
       </div>
 
       <div className="flex items-center gap-4 ml-auto">
@@ -98,7 +109,7 @@ export function TopHeader() {
             onClick={() => setAuthModalOpen(true)}
             className="btn-control px-6 h-10 text-[10px] hidden sm:flex"
           >
-            LOG_IN
+            <EditableText tKey="nav_login" />
           </button>
         )}
       </div>

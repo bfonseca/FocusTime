@@ -1,9 +1,9 @@
 
 import React, { useEffect, useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Terminal, RefreshCw, ChevronLeft, AlertCircle, Info, AlertTriangle, Copy, Check, Filter, Cpu } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Terminal, RefreshCw, ChevronLeft, Copy, Check, Filter, Cpu } from 'lucide-react';
 import { cn } from '../lib/utils';
+import { useI18n } from '../lib/i18n';
 
 type LogEntry = {
   timestamp: string;
@@ -13,6 +13,7 @@ type LogEntry = {
 };
 
 export const AdminLogs = () => {
+  const { t } = useI18n();
   const [logs, setLogs] = useState<LogEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<'all' | 'info' | 'warn' | 'error'>('all');
@@ -80,8 +81,8 @@ export const AdminLogs = () => {
     <div className="space-y-8">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div>
-          <h2 className="text-2xl font-black text-white italic tracking-tighter uppercase">Nerve Center Telemetry</h2>
-          <p className="text-[10px] font-black uppercase text-zinc-600 tracking-[0.3em] mt-1">Real-time System Audit & Execution Logs</p>
+          <h2 className="text-2xl font-black text-white italic tracking-tighter uppercase">{t('admin_telemetry_title') || 'Nerve Center Telemetry'}</h2>
+          <p className="text-[10px] font-black uppercase text-zinc-600 tracking-[0.3em] mt-1">{t('admin_telemetry_subtitle') || 'Real-time System Audit & Execution Logs'}</p>
         </div>
         
         <div className="flex items-center gap-3">
@@ -90,7 +91,7 @@ export const AdminLogs = () => {
             className="flex items-center gap-3 px-5 py-3 glass-surface border border-white/10 rounded-xl hover:border-white/20 transition-all text-[10px] font-black uppercase tracking-[0.2em] text-zinc-400"
           >
             {copied ? <Check size={14} className="text-neon-emerald" /> : <Copy size={14} />}
-            {copied ? 'Copied' : 'Export Logs'}
+            {copied ? (t('copied') || 'Copied') : (t('export_logs') || 'Export Logs')}
           </button>
           
           <button 
@@ -127,7 +128,7 @@ export const AdminLogs = () => {
           <div className="ml-auto flex items-center gap-3 pr-4">
              <div className="flex items-center gap-1.5">
                 <div className="w-1.5 h-1.5 rounded-full bg-neon-emerald animate-pulse" />
-                <span className="text-[8px] font-black uppercase text-zinc-600 tracking-widest italic">Live Feed Active</span>
+                <span className="text-[8px] font-black uppercase text-zinc-600 tracking-widest italic">{t('live_feed_active') || 'Live Feed Active'}</span>
              </div>
           </div>
         </div>
@@ -136,12 +137,12 @@ export const AdminLogs = () => {
           {loading && logs.length === 0 ? (
             <div className="py-24 text-center">
                <RefreshCw size={32} className="mx-auto mb-4 text-white/10 animate-spin" />
-               <p className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-700 italic">Accessing Encrypted Logs...</p>
+               <p className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-700 italic">{t('accessing_logs') || 'Accessing Encrypted Logs...'}</p>
             </div>
           ) : filteredLogs.length === 0 ? (
             <div className="py-24 text-center">
                <Terminal size={32} className="mx-auto mb-4 text-white/10" />
-               <p className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-700 italic">Empty Protocol Stack</p>
+               <p className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-700 italic">{t('empty_logs') || 'Empty Protocol Stack'}</p>
             </div>
           ) : (
             filteredLogs.map((log, idx) => (
@@ -214,5 +215,3 @@ export const AdminLogs = () => {
     </div>
   );
 };
-
-export default AdminLogs;

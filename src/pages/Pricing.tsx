@@ -86,17 +86,17 @@ export const Pricing = () => {
             </button>
             <div>
               <h1 className="text-xl font-black uppercase tracking-widest italic text-white flex items-center gap-3 leading-none">
-                Pricing <span className="text-[10px] text-neon-blue font-bold tracking-tighter not-italic bg-neon-blue/10 px-2 py-0.5 border border-neon-blue/20 rounded">MODELS_SLA</span>
+                <EditableText tKey="sidebar_subscription" /> <span className="text-[10px] text-neon-blue font-bold tracking-tighter not-italic bg-neon-blue/10 px-2 py-0.5 border border-neon-blue/20 rounded"><EditableText tKey="pricing_badge_models_sla" /></span>
               </h1>
-              <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest mt-1">Infrastructure Hierarchy and Feature Sets</p>
+              <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest mt-1"><EditableText tKey="pricing_infra_hierarchy" /></p>
             </div>
           </div>
         </header>
 
         <main className="max-w-7xl mx-auto">
           <div className="text-center mb-12">
-            <h2 className="text-4xl lg:text-7xl font-black italic tracking-tighter uppercase mb-4">{t('pricing_hero_title')}</h2>
-            <p className="text-[#94a3b8] font-medium text-lg lg:text-xl max-w-2xl mx-auto">{t('pricing_hero_subtitle')}</p>
+            <h2 className="text-4xl lg:text-7xl font-black italic tracking-tighter uppercase mb-4"><EditableText tKey="pricing_hero_title" /></h2>
+            <p className="text-[#94a3b8] font-medium text-lg lg:text-xl max-w-2xl mx-auto"><EditableText tKey="pricing_hero_subtitle" /></p>
           </div>
 
           {/* View Mode Toggle */}
@@ -109,7 +109,7 @@ export const Pricing = () => {
                   viewMode === 'INDIVIDUAL' ? "bg-white text-black shadow-lg" : "text-zinc-500 hover:text-white"
                 )}
               >
-                {t('pricing_tab_individual')}
+                <EditableText tKey="pricing_tab_individual" />
               </button>
               <button 
                 onClick={() => setViewMode('COMPANY')}
@@ -118,7 +118,7 @@ export const Pricing = () => {
                   viewMode === 'COMPANY' ? "bg-white text-black shadow-lg" : "text-zinc-500 hover:text-white"
                 )}
               >
-                {t('pricing_tab_company')}
+                <EditableText tKey="pricing_tab_company" />
               </button>
             </div>
           </div>
@@ -159,8 +159,8 @@ export const Pricing = () => {
              
              <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-12 relative z-10">
                 <div>
-                  <h3 className="text-3xl font-black uppercase italic tracking-tighter text-white">{t('pricing_compare_title')}</h3>
-                  <p className="text-zinc-500 text-xs font-black uppercase tracking-widest mt-1">{t('pricing_compare_subtitle')}</p>
+                  <h3 className="text-3xl font-black uppercase italic tracking-tighter text-white"><EditableText tKey="pricing_compare_title" /></h3>
+                  <p className="text-zinc-500 text-xs font-black uppercase tracking-widest mt-1"><EditableText tKey="pricing_compare_subtitle" /></p>
                 </div>
                 
                 <div className="flex items-center gap-4 w-full md:w-auto">
@@ -185,40 +185,40 @@ export const Pricing = () => {
              {tierA && tierB && (
                <div className="space-y-8 relative z-10">
                   <CompareRow 
-                    label={t('pricing_compare_investment')} 
+                    label={<EditableText tKey="pricing_compare_investment" />} 
                     valA={`${tierA.price}€ /mês`} 
                     valB={`${tierB.price}€ /mês`} 
                     highlight={true}
                   />
                   <CompareRow 
-                    label={t('pricing_compare_timers')} 
-                    valA={tierA.timer_limit === 0 ? t('pricing_unlimited') : tierA.timer_limit} 
-                    valB={tierB.timer_limit === 0 ? t('pricing_unlimited') : tierB.timer_limit} 
+                    label={<EditableText tKey="pricing_compare_timers" />} 
+                    valA={tierA.timer_limit === 0 ? <EditableText tKey="pricing_unlimited" /> : tierA.timer_limit} 
+                    valB={tierB.timer_limit === 0 ? <EditableText tKey="pricing_unlimited" /> : tierB.timer_limit} 
                   />
                   <CompareRow 
-                    label={t('pricing_compare_groups')} 
-                    valA={tierA.has_groups ? (tierA.group_limit === 0 ? t('pricing_unlimited') : tierA.group_limit) : t('pricing_not_available')} 
-                    valB={tierB.has_groups ? (tierB.group_limit === 0 ? t('pricing_unlimited') : tierB.group_limit) : t('pricing_not_available')} 
+                    label={<EditableText tKey="pricing_compare_groups" />} 
+                    valA={tierA.has_groups ? (tierA.group_limit === 0 ? <EditableText tKey="pricing_unlimited" /> : tierA.group_limit) : <EditableText tKey="pricing_not_available" />} 
+                    valB={tierB.has_groups ? (tierB.group_limit === 0 ? <EditableText tKey="pricing_unlimited" /> : tierB.group_limit) : <EditableText tKey="pricing_not_available" />} 
                     highlight={tierA.has_groups !== tierB.has_groups}
                   />
                   <CompareRow 
-                    label={t('pricing_compare_participants')} 
+                    label={<EditableText tKey="pricing_compare_participants" />} 
                     valA={tierA.participant_limit} 
                     valB={tierB.participant_limit} 
                   />
                   <CompareRow 
-                    label={t('pricing_compare_missions')} 
-                    valA={tierA.has_missions ? (tierA.mission_limit === 0 ? t('pricing_unlimited') : tierA.mission_limit) : <X size={16} className="text-red-500" />} 
-                    valB={tierB.has_missions ? (tierB.mission_limit === 0 ? t('pricing_unlimited') : tierB.mission_limit) : <X size={16} className="text-red-500" />} 
+                    label={<EditableText tKey="pricing_compare_missions" />} 
+                    valA={tierA.has_missions ? (tierA.mission_limit === 0 ? <EditableText tKey="pricing_unlimited" /> : tierA.mission_limit) : <X size={16} className="text-red-500" />} 
+                    valB={tierB.has_missions ? (tierB.mission_limit === 0 ? <EditableText tKey="pricing_unlimited" /> : tierB.mission_limit) : <X size={16} className="text-red-500" />} 
                     highlight={tierA.has_missions !== tierB.has_missions}
                   />
                   <CompareRow 
-                    label={t('pricing_compare_restriction')} 
-                    valA={tierA.restrict_modifications ? <ShieldCheck size={20} className="text-neon-emerald" /> : t('pricing_flexible')} 
-                    valB={tierB.restrict_modifications ? <ShieldCheck size={20} className="text-neon-emerald" /> : t('pricing_flexible')} 
+                    label={<EditableText tKey="pricing_compare_restriction" />} 
+                    valA={tierA.restrict_modifications ? <ShieldCheck size={20} className="text-neon-emerald" /> : <EditableText tKey="pricing_flexible" />} 
+                    valB={tierB.restrict_modifications ? <ShieldCheck size={20} className="text-neon-emerald" /> : <EditableText tKey="pricing_flexible" />} 
                   />
                   <CompareRow 
-                    label={t('pricing_compare_bi')} 
+                    label={<EditableText tKey="pricing_compare_bi" />} 
                     valA={tierA.account_type === 'COMPANY' ? <Check size={20} className="text-neon-blue" /> : <X size={16} className="text-red-500" />} 
                     valB={tierB.account_type === 'COMPANY' ? <Check size={20} className="text-neon-blue" /> : <X size={16} className="text-red-500" />} 
                   />
@@ -244,21 +244,21 @@ const TierCard: React.FC<{ tier: Tier }> = ({ tier }) => {
         </div>
         <div className="text-right">
           <div className="text-2xl font-black italic tracking-tighter text-white">{tier.price}€</div>
-          <div className="text-[8px] font-black uppercase text-zinc-500 tracking-widest">{t('pricing_per_month')}</div>
+          <div className="text-[8px] font-black uppercase text-zinc-500 tracking-widest"><EditableText tKey="pricing_per_month" /></div>
         </div>
       </div>
-      <h4 className="text-2xl font-black italic uppercase tracking-tighter mb-2 text-white">{tier.name || t('tier_personalized')}</h4>
-      <p className="text-zinc-500 text-sm font-medium mb-6 line-clamp-2">{tier.description || t('tier_no_description')}</p>
+      <h4 className="text-2xl font-black italic uppercase tracking-tighter mb-2 text-white">{tier.name || <EditableText tKey="tier_personalized" />}</h4>
+      <p className="text-zinc-500 text-sm font-medium mb-6 line-clamp-2">{tier.description || <EditableText tKey="tier_no_description" />}</p>
       
       <div className="space-y-3 mb-8">
-         <FeatureItem label={t('participant_limit_label', { count: tier.participant_limit === 0 ? '∞' : tier.participant_limit })} active={true} />
+         <FeatureItem label={<EditableText tKey="participant_limit_label" params={{ count: tier.participant_limit === 0 ? '∞' : tier.participant_limit }} />} active={true} />
          <FeatureItem label={<><EditableText tKey="pricing_value_limit" params={{ count: tier.timer_limit === 0 ? t('pricing_unlimited') : tier.timer_limit }} /> <EditableText tKey="timers_label" /></>} active={true} />
          <FeatureItem label={<EditableText tKey="sidebar_missions" />} active={tier.has_missions} />
          <FeatureItem label={<EditableText tKey="group_control" />} active={tier.has_groups} />
       </div>
 
       <button className="btn-mission w-full !from-zinc-900 !to-zinc-900 hover:!from-neon-flow-from hover:!to-neon-flow-to !shadow-none hover:!shadow-lg !rounded-2xl transition-all">
-        {t('pricing_select')} <ArrowRight size={14} />
+        <EditableText tKey="pricing_select" /> <ArrowRight size={14} />
       </button>
     </div>
   );

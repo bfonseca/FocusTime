@@ -28,10 +28,19 @@
     @apply bg-[#050505] h-full overflow-hidden;
   }
 
+  body::before {
+    content: "";
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100dvh;
+    background: radial-gradient(at 50% 50%, #0A0A0A 0%, #050505 100%);
+    z-index: -1;
+  }
+
   body {
     @apply font-sans text-white antialiased m-0 p-0;
-    background: radial-gradient(at 50% 50%, #0A0A0A 0%, #050505 100%) fixed;
-    background-attachment: fixed;
   }
 
   #root {

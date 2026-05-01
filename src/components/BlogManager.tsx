@@ -117,19 +117,55 @@ export function BlogManager() {
     }
   };
 
-  const insertImageAtCursor = (imgUrl: string) => {
+  const getPlainText = () => {
+    if (!editorRef.current) return;
+    const text = editorRef.current.innerText;
+    navigator.clipboard.writeText(text);
+    alert("Texto limpo copiado para a área de transferência.");
+  };
+
+  const removeImageCodes = () => {
+    if (!editorRef.current) return;
+    let html = editorRef.current.innerHTML;
+    // Remove img tags and potentially their wrappers if any
+    html = html.replace(/<img[^>]*>/g, '');
+    editorRef.current.innerHTML = html;
+    syncContent();
+  };
+
+  const cycleAlignment = (idx: number, direction: 'prev' | 'next') => {
+    if (!editingPost?.content_images) return;
+    const alignments: ('left' | 'center' | 'right')[] = ['left', 'center', 'right'];
+    const newImgs = [...editingPost.content_images];
+    const current = newImgs[idx].alignment || 'center';
+    const currentIndex = alignments.indexOf(current);
+    let nextIndex = direction === 'next' ? currentIndex + 1 : currentIndex - 1;
+    if (nextIndex > 2) nextIndex = 0;
+    if (nextIndex < 0) nextIndex = 2;
+    newImgs[idx].alignment = alignments[nextIndex];
+    setEditingPost({ ...editingPost, content_images: newImgs });
+  };
+
+  const insertImageAtCursor = (imgUrl: string, isHeroMode: boolean = false) => {
     if (!editorRef.current) return;
     editorRef.current.focus();
     const img = editingPost?.content_images?.find(i => i.url === imgUrl);
-    const alignment = img?.alignment || 'center';
+    const alignment = isHeroMode ? 'center' : (img?.alignment || 'center');
     
-    // Normalize URL for editor insertion
+    // Normalize URL
     const normalizedUrl = normalizeUrl(imgUrl);
     
-    // We create a wrapper that matches the public site's layout
+    // Classes based on mode and alignment
     let alignmentClasses = "block mx-auto my-8 rounded-[32px] shadow-xl max-w-full";
-    if (alignment === 'left') alignmentClasses = "float-left mr-8 mb-4 rounded-[32px] shadow-xl max-w-[300px] w-full";
-    if (alignment === 'right') alignmentClasses = "float-right ml-8 mb-4 rounded-[32px] shadow-xl max-w-[300px] w-full";
+    
+    if (!isHeroMode) {
+      if (alignment === 'left') alignmentClasses = "float-left mr-8 mb-4 rounded-[32px] shadow-xl max-w-[300px] w-full";
+      else if (alignment === 'right') alignmentClasses = "float-right ml-8 mb-4 rounded-[32px] shadow-xl max-w-[300px] w-full";
+      else alignmentClasses = "block mx-auto my-8 rounded-[32px] shadow-xl max-w-[400px] w-full";
+    } else {
+      // Hero mode is always centered and large
+      alignmentClasses = "block mx-auto my-12 rounded-[40px] shadow-2xl max-w-full w-full border-4 border-neon-blue/20";
+    }
 
     const html = `<img src="${normalizedUrl}" class="${alignmentClasses}" alt="" />`;
     document.execCommand('insertHTML', false, html);
@@ -402,40 +438,47 @@ export function BlogManager() {
                         <div key={idx} className="relative group rounded-2xl overflow-hidden aspect-square border border-white/5 bg-zinc-900/40 shadow-xl p-1">
                           <ProgressiveImage src={normalizeUrl(img.thumb || img.url)} placeholder={img.placeholder} className="w-full h-full rounded-xl" />
                           <div className="absolute inset-x-2 bottom-2 flex justify-between z-10 opacity-0 group-hover:opacity-100 transition-opacity">
-                             <div className="flex gap-1.5">
+                             <div className="flex gap-1">
                                 <button 
                                   onClick={() => {
                                     const newImgs = editingPost.content_images!.map((m, i) => ({...m, isFeatured: i === idx}));
                                     setEditingPost({...editingPost, content_images: newImgs, image_url: img.url});
                                   }} 
                                   className={cn(
-                                    "w-7 h-7 rounded-lg flex items-center justify-center transition-all bg-black/60 backdrop-blur-md border", 
+                                    "w-6 h-6 rounded-lg flex items-center justify-center transition-all bg-black/60 backdrop-blur-md border", 
                                     img.isFeatured ? "border-neon-blue text-neon-blue" : "border-white/10 text-white/40 hover:text-white"
                                   )}
-                                  title="Definir como Principal"
+                                  title="Destaque Principal"
                                 >
-                                  <Star size={12} fill={img.isFeatured ? "currentColor" : "none"}/>
+                                  <Star size={10} fill={img.isFeatured ? "currentColor" : "none"}/>
                                 </button>
                                 
-                                {img.isFeatured && (
-                                  <button 
-                                    onClick={() => setEditingPost({...editingPost, is_hero: !editingPost.is_hero})}
-                                    className={cn(
-                                      "w-7 h-7 rounded-lg flex items-center justify-center transition-all bg-black/60 backdrop-blur-md border", 
-                                      editingPost.is_hero ? "border-neon-purple text-neon-purple shadow-[0_0_10px_rgba(147,51,234,0.5)]" : "border-white/10 text-white/40 hover:text-white"
-                                    )}
-                                    title="Destaque Hero"
-                                  >
-                                    <Target size={12} />
-                                  </button>
-                                )}
+                                <button 
+                                  onClick={() => cycleAlignment(idx, 'prev')}
+                                  className="w-6 h-6 rounded-lg flex items-center justify-center bg-black/60 backdrop-blur-md border border-white/10 text-white/40 hover:text-white"
+                                  title="Align Left/Prev"
+                                >
+                                  <ArrowLeft size={10} />
+                                </button>
+
+                                <div className="w-6 h-6 rounded-lg flex items-center justify-center bg-neon-blue/20 backdrop-blur-md border border-neon-blue/40 text-neon-blue text-[8px] font-black uppercase">
+                                  {img.alignment?.charAt(0) || 'C'}
+                                </div>
+
+                                <button 
+                                  onClick={() => cycleAlignment(idx, 'next')}
+                                  className="w-6 h-6 rounded-lg flex items-center justify-center bg-black/60 backdrop-blur-md border border-white/10 text-white/40 hover:text-white"
+                                  title="Align Right/Next"
+                                >
+                                  <ArrowRight size={10} />
+                                </button>
                              </div>
                              
                              <button 
-                                onClick={() => setEditingPost({...editingPost, content_images: editingPost.content_images!.filter((_, i) => i !== idx)})} 
-                                className="w-7 h-7 bg-red-500/80 hover:bg-red-500 text-white rounded-lg flex items-center justify-center transition-all border border-white/10 backdrop-blur-md"
+                                onClick={() => setEditingPost({...editingPost, content_images: editingPost.content_images!.filter((i, n) => n !== idx)})} 
+                                className="w-6 h-6 bg-red-500/80 hover:bg-red-500 text-white rounded-lg flex items-center justify-center transition-all border border-white/10 backdrop-blur-md"
                               >
-                                <Trash2 size={12}/>
+                                <Trash2 size={10}/>
                               </button>
                           </div>
                         </div>
@@ -467,6 +510,8 @@ export function BlogManager() {
                       <button onClick={() => setIsSelectorOpen(true)} className="p-2.5 hover:bg-white/5 text-zinc-500 hover:text-neon-blue rounded-xl transition-all" title="Media_Library"><ImageIcon size={14}/></button>
                       <button onClick={() => handleToolAction('truncate')} className="p-2.5 hover:bg-white/5 text-zinc-500 hover:text-neon-flow-from rounded-xl transition-all" title="Protocol_Break"><Scissors size={14}/></button>
                       <button onClick={handlePaste} className="p-2.5 hover:bg-white/5 text-zinc-500 hover:text-white rounded-xl transition-all" title="Sanitize_Paste"><Clipboard size={14}/></button>
+                      <button onClick={getPlainText} className="p-2.5 hover:bg-white/5 text-zinc-500 hover:text-neon-amber rounded-xl transition-all" title="Copy_Plain_Text"><Type size={14}/></button>
+                      <button onClick={removeImageCodes} className="p-2.5 hover:bg-white/5 text-zinc-500 hover:text-red-500 rounded-xl transition-all" title="Clean_Images"><Scissors size={14}/></button>
                     </div>
                   </div>
                   
@@ -595,12 +640,27 @@ export function BlogManager() {
                 
                 <div className="grid grid-cols-2 gap-6">
                   {editingPost?.content_images?.map((img, i) => (
-                    <button key={i} onClick={() => insertImageAtCursor(img.url)} className="group relative rounded-[24px] overflow-hidden aspect-video border border-white/5 hover:border-neon-blue transition-all bg-black/40 ring-1 ring-white/5">
+                    <div key={i} className="group relative rounded-[24px] overflow-hidden aspect-video border border-white/5 hover:border-neon-blue transition-all bg-black/40 ring-1 ring-white/5">
                       <ProgressiveImage src={normalizeUrl(img.thumb || img.url)} placeholder={img.placeholder} className="w-full h-full opacity-60 group-hover:opacity-100 group-hover:scale-105 transition-all duration-700" />
-                      <div className="absolute inset-0 bg-black/40 group-hover:bg-transparent transition-all flex items-center justify-center opacity-0 group-hover:opacity-100">
-                         <div className="px-5 py-2 bg-white text-black text-[9px] font-black uppercase tracking-[0.2em] rounded-lg shadow-2xl transform scale-90 group-hover:scale-100 transition-all duration-300">Insert_Buffer</div>
+                      <div className="absolute inset-0 bg-black/40 group-hover:bg-transparent transition-all flex items-center justify-center gap-3">
+                         <button 
+                           onClick={() => insertImageAtCursor(img.url, false)}
+                           className="px-4 py-2 bg-white text-black text-[9px] font-black uppercase tracking-[0.2em] rounded-lg shadow-2xl transform hover:scale-110 transition-all duration-300"
+                         >
+                           Insert_Small
+                         </button>
+                         <button 
+                           onClick={() => insertImageAtCursor(img.url, true)}
+                           className="w-10 h-10 bg-neon-blue text-white rounded-lg shadow-2xl flex items-center justify-center hover:scale-110 transition-all duration-300"
+                           title="Insert As Hero"
+                         >
+                           <Eye size={18} />
+                         </button>
                       </div>
-                    </button>
+                      <div className="absolute top-3 left-3 px-2 py-1 bg-black/60 backdrop-blur-sm rounded text-[7px] font-mono font-bold text-zinc-400 uppercase">
+                        Align: {img.alignment || 'center'}
+                      </div>
+                    </div>
                   ))}
                   {(!editingPost?.content_images || editingPost.content_images.length === 0) && (
                     <div className="col-span-2 py-16 text-center border-2 border-dashed border-white/5 rounded-3xl bg-zinc-950/20">

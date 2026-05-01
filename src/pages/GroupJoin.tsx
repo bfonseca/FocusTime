@@ -7,6 +7,8 @@ import { useI18n } from '../lib/i18n';
 import { isTouchDevice } from '../lib/imageUtils';
 import { MainLayout } from '../components/MainLayout';
 
+import { EditableText } from '../components/EditableText';
+
 export function GroupJoin() {
   const navigate = useNavigate();
   const { t } = useI18n();
@@ -34,7 +36,7 @@ export function GroupJoin() {
     
     if (step === 'IDENTIFY') {
       if (!groupId || !password) {
-        setError('Preencha os dados do grupo.');
+        setError(t('join_err_group_data'));
         return;
       }
       setStep('PROFILE');
@@ -42,7 +44,7 @@ export function GroupJoin() {
     }
 
     if (!name) {
-      setError('O teu nome é obrigatório.');
+      setError(t('join_err_name_required'));
       return;
     }
 
@@ -55,7 +57,7 @@ export function GroupJoin() {
       });
 
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Falha ao entrar no grupo');
+      if (!res.ok) throw new Error(data.error || t('join_err_failed'));
 
       sessionStorage.setItem('participant_id', data.participantId);
       sessionStorage.setItem('timer_id', data.timerId);
@@ -80,7 +82,7 @@ export function GroupJoin() {
       }
     } catch (err) {
       console.error("Camera error:", err);
-      setError("Não foi possível aceder à câmara.");
+      setError(t('join_err_camera'));
       setCameraActive(false);
     }
   };
@@ -145,10 +147,10 @@ export function GroupJoin() {
               <Users size={32} className="text-white" />
             </div>
             <h2 className="text-3xl font-black italic tracking-tighter uppercase text-center text-white">
-              {step === 'IDENTIFY' ? 'Entrar em Grupo' : 'Teu Perfil'}
+              {step === 'IDENTIFY' ? <EditableText tKey="join_title_identify" /> : <EditableText tKey="join_title_profile" />}
             </h2>
             <p className="text-zinc-500 font-bold uppercase tracking-widest text-[10px] text-center mt-2 italic">
-              {step === 'IDENTIFY' ? 'Insere o código e a password do treino.' : 'Como queres ser identificado?'}
+              {step === 'IDENTIFY' ? <EditableText tKey="join_desc_identify" /> : <EditableText tKey="join_desc_profile" />}
             </p>
           </div>
 
@@ -170,17 +172,17 @@ export function GroupJoin() {
                   className="space-y-6"
                 >
                   <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase tracking-widest text-zinc-500 px-1 italic">Código do Grupo</label>
+                    <label className="text-[10px] font-black uppercase tracking-widest text-zinc-500 px-1 italic"><EditableText tKey="join_label_group_id" /></label>
                     <input 
                       type="text" 
                       value={groupId}
                       onChange={(e) => setGroupId(e.target.value.toUpperCase())}
                       className="w-full bg-black border border-white/5 rounded-2xl px-6 py-5 text-white font-black text-lg tracking-[0.3em] placeholder:text-zinc-800 placeholder:tracking-normal placeholder:font-medium outline-none focus:border-neon-flow transition-colors"
-                      placeholder="ex: TR-A82B"
+                      placeholder={t('join_placeholder_group_id')}
                     />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase tracking-widest text-zinc-500 px-1 italic">Password</label>
+                    <label className="text-[10px] font-black uppercase tracking-widest text-zinc-500 px-1 italic"><EditableText tKey="join_label_password" /></label>
                     <input 
                       type="password" 
                       value={password}
@@ -243,27 +245,27 @@ export function GroupJoin() {
                         className="mt-8 bg-zinc-900 border border-white/5 text-white p-5 rounded-2xl relative shadow-2xl"
                       >
                         <div className="absolute -top-1.5 left-1/2 -translate-x-1/2 w-3 h-3 bg-zinc-900 rotate-45 border-l border-t border-white/5" />
-                        <p className="text-[9px] font-black uppercase tracking-[0.3em] text-center mb-2 italic">Identificação Neural</p>
-                        <p className="text-[10px] font-medium text-zinc-500 text-center leading-relaxed">Sincronização biométrica recomendada para coesão de grupo.</p>
+                        <p className="text-[9px] font-black uppercase tracking-[0.3em] text-center mb-2 italic"><EditableText tKey="join_selfie_title" /></p>
+                        <p className="text-[10px] font-medium text-zinc-500 text-center leading-relaxed"><EditableText tKey="join_selfie_desc" /></p>
                         <button 
                           type="button"
                           onClick={startCamera}
                           className="w-full mt-4 py-2.5 bg-white text-black rounded-xl text-[9px] font-black uppercase tracking-widest hover:bg-zinc-100 transition-colors italic"
                         >
-                          Ativar Biometria
+                          <EditableText tKey="join_selfie_action" />
                         </button>
                       </motion.div>
                     )}
                   </div>
 
                   <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase tracking-widest text-zinc-500 px-1 italic">Codinome Neural</label>
+                    <label className="text-[10px] font-black uppercase tracking-widest text-zinc-500 px-1 italic"><EditableText tKey="join_label_name" /></label>
                     <input 
                       type="text" 
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       className="w-full bg-black border border-white/5 rounded-2xl px-6 py-5 text-white font-bold placeholder:text-zinc-800 outline-none focus:border-neon-blue transition-colors"
-                      placeholder="Como te identificas na Matriz?"
+                      placeholder={t('join_placeholder_name')}
                       autoFocus
                     />
                   </div>
@@ -280,7 +282,7 @@ export function GroupJoin() {
                 <Loader2 className="w-6 h-6 animate-spin" />
               ) : (
                 <>
-                  {step === 'IDENTIFY' ? 'Seguinte' : 'Estabilizar Ligação'}
+                  {step === 'IDENTIFY' ? <EditableText tKey="join_btn_next" /> : <EditableText tKey="join_btn_stabilize" />}
                   <ArrowRight size={20} />
                 </>
               )}

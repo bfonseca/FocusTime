@@ -16,10 +16,14 @@ import { MobileHeader } from '../components/MobileHeader';
 import { useDeviceType } from '../hooks/useDeviceType';
 import { cn } from '../lib/utils';
 
+import { useI18n } from '../lib/i18n';
+import { EditableText } from '../components/EditableText';
+
 export function ParticipantView() {
   const { groupId } = useParams();
   const navigate = useNavigate();
   const { isMobile } = useDeviceType();
+  const { t } = useI18n();
   const [socket, setSocket] = useState<Socket | null>(null);
   const [groupInfo, setGroupInfo] = useState<any>(null);
   const [participants, setParticipants] = useState<any[]>([]);
@@ -106,7 +110,7 @@ export function ParticipantView() {
     return (
       <div className="min-h-screen bg-transparent flex flex-col items-center justify-center gap-4">
         <div className="w-12 h-12 border-4 border-neon-blue border-t-transparent rounded-full animate-spin"></div>
-        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-500">Sincronização de Protocolo...</p>
+        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-500"><EditableText tKey="participant_syncing_protocol" /></p>
       </div>
     );
   }
@@ -129,8 +133,8 @@ export function ParticipantView() {
           >
              <div className="p-8 glass-surface border border-white/10 rounded-[40px] text-center">
                 <Target size={48} className="text-neon-purple mx-auto mb-6 animate-pulse" />
-                <h2 className="heading-premium text-3xl mb-2 italic">Flow Suspended</h2>
-                <p className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Aguarde pelo Admin</p>
+                <h2 className="heading-premium text-3xl mb-2 italic"><EditableText tKey="participant_flow_suspended" /></h2>
+                <p className="text-[10px] font-black uppercase text-zinc-500 tracking-widest"><EditableText tKey="participant_wait_admin" /></p>
              </div>
           </motion.div>
         )}
@@ -167,13 +171,13 @@ export function ParticipantView() {
              >
                <h2 className="text-5xl font-black italic uppercase tracking-tighter text-white mb-4">Focus_Zone <span className="text-neon-blue">V4.0</span></h2>
                <p className="text-zinc-600 max-w-sm mx-auto mb-16 text-[10px] font-black uppercase tracking-[0.4em] leading-loose italic">
-                 Sincronização de percurso neural e regência sensorial distribuída em tempo real.
+                 <EditableText tKey="participant_gate_desc" />
                </p>
                <button 
                  onClick={handleAudioGate}
                  className="px-16 py-6 bg-white text-black font-black uppercase tracking-[0.4em] italic rounded-2xl hover:scale-105 active:scale-95 transition-all shadow-[0_0_50px_rgba(255,255,255,0.1)] text-lg"
                >
-                 Aceder à Matriz
+                 <EditableText tKey="participant_gate_action" />
                </button>
              </motion.div>
 
@@ -203,7 +207,7 @@ export function ParticipantView() {
             <div className="flex flex-col">
               <div className="flex items-center gap-2">
                 <div className="w-1.5 h-1.5 rounded-full bg-neon-emerald animate-pulse shadow-[0_0_8px_rgba(16,185,129,0.5)]" />
-                <span className="text-[10px] font-black uppercase tracking-[0.2em] text-white italic">{groupInfo?.name || "System Session"}</span>
+                <span className="text-[10px] font-black uppercase tracking-[0.2em] text-white italic">{groupInfo?.name || t('participant_default_session')}</span>
               </div>
               <span className="text-[8px] font-bold text-zinc-600 uppercase tracking-widest mt-1">VETOR: TR-{groupId?.slice(0,6).toUpperCase()}</span>
             </div>
@@ -221,7 +225,7 @@ export function ParticipantView() {
                     />
                   ))}
                </div>
-               <span className="text-[9px] font-black uppercase tracking-[0.3em] text-zinc-500 italic">Syncing Matrix...</span>
+               <span className="text-[9px] font-black uppercase tracking-[0.3em] text-zinc-500 italic"><EditableText tKey="participant_syncing_matrix" /></span>
             </div>
             <UserNav />
             <button 
@@ -273,8 +277,8 @@ export function ParticipantView() {
               {/* Enhanced Visual Progress */}
               <div className="mt-20 w-full max-w-md">
                 <div className="flex justify-between text-[11px] font-black uppercase tracking-[0.4em] mb-6 text-zinc-600 italic">
-                  <span className="flex items-center gap-3"><Activity size={14} className="text-neon-blue" /> Flow Integrity</span>
-                  <span className="text-white drop-shadow-[0_0_5px_rgba(255,255,255,0.5)]">Sincronizado</span>
+                  <span className="flex items-center gap-3"><Activity size={14} className="text-neon-blue" /> <EditableText tKey="participant_flow_integrity" /></span>
+                  <span className="text-white drop-shadow-[0_0_5px_rgba(255,255,255,0.5)]"><EditableText tKey="participant_status_synced" /></span>
                 </div>
                 <div className="flex gap-3 h-1.5">
                   {[0.8, 0.6, 0.4, 0.2, 0].map((val, idx) => (
@@ -304,15 +308,15 @@ export function ParticipantView() {
                     <Music size={24} className="text-neon-purple drop-shadow-[0_0_8px_rgba(147,51,234,0.5)]" />
                  </div>
                  <div>
-                    <h3 className="text-sm font-black uppercase tracking-[0.3em] italic">Sensorial Engine</h3>
-                    <p className="text-[9px] font-black uppercase text-zinc-700 tracking-[0.4em] mt-2 italic">Standard: 432Hz Core</p>
+                    <h3 className="text-sm font-black uppercase tracking-[0.3em] italic"><EditableText tKey="participant_sensorial_engine" /></h3>
+                    <p className="text-[9px] font-black uppercase text-zinc-700 tracking-[0.4em] mt-2 italic"><EditableText tKey="participant_sensorial_standard" /></p>
                  </div>
               </div>
 
               <div className="space-y-12">
                  <div className="space-y-5">
                     <div className="flex justify-between items-center text-[10px] font-black uppercase tracking-[0.3em] text-zinc-500 italic">
-                       <span className="flex items-center gap-3"><Waves size={16} className="text-zinc-700"/> White Noise</span>
+                       <span className="flex items-center gap-3"><Waves size={16} className="text-zinc-700"/> <EditableText tKey="participant_white_noise" /></span>
                        <span className="text-white">{Math.round(noiseLevel * 100)}%</span>
                     </div>
                     <input 
@@ -326,7 +330,7 @@ export function ParticipantView() {
 
                  <div className="space-y-5">
                     <div className="flex justify-between items-center text-[10px] font-black uppercase tracking-[0.3em] text-zinc-500 italic">
-                       <span className="flex items-center gap-3"><Zap size={16} className="text-zinc-700"/> Alpha Waves</span>
+                       <span className="flex items-center gap-3"><Zap size={16} className="text-zinc-700"/> <EditableText tKey="participant_alpha_waves" /></span>
                        <span className="text-white">{Math.round(alphaWaves * 100)}%</span>
                     </div>
                     <input 
@@ -344,13 +348,13 @@ export function ParticipantView() {
                    onClick={() => navigator.vibrate?.([100, 50, 100])}
                    className="flex items-center gap-3 text-[10px] font-black uppercase tracking-[0.4em] text-zinc-700 hover:text-white transition-all italic hover:scale-105"
                  >
-                    <Smartphone size={16} className="text-neon-emerald" /> Sync Haptics
+                    <Smartphone size={16} className="text-neon-emerald" /> <EditableText tKey="participant_sync_haptics" />
                  </button>
               </div>
            </div>
 
            <div className="glass-card border border-white/5 py-8">
-              <h4 className="text-[10px] font-black uppercase tracking-[0.4em] text-zinc-600 mb-6 px-2 italic">Active Neural Nodes</h4>
+              <h4 className="text-[10px] font-black uppercase tracking-[0.4em] text-zinc-600 mb-6 px-2 italic"><EditableText tKey="participant_active_nodes" /></h4>
               <div className="flex -space-x-4 overflow-hidden px-2">
                  {participants.map((p, idx) => (
                     <motion.div 
@@ -370,7 +374,7 @@ export function ParticipantView() {
                  </button>
               </div>
               <div className="mt-6 px-2">
-                 <p className="text-[8px] font-black text-zinc-800 uppercase tracking-[0.5em] italic">Cluster: Node_LX_Grid</p>
+                 <p className="text-[8px] font-black text-zinc-800 uppercase tracking-[0.5em] italic"><EditableText tKey="participant_cluster_info" /></p>
               </div>
            </div>
         </aside>

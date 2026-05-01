@@ -10,8 +10,9 @@ import { useNavigate } from 'react-router-dom';
 import { useI18n } from '../lib/i18n';
 import { SEOHelmet } from '../components/SEOHelmet';
 import { MainLayout } from '../components/MainLayout';
+import { EditableText } from '../components/EditableText';
 
-export function Login() {
+export function Landing() {
   const { user, setAuthModalOpen } = useAuth();
   const navigate = useNavigate();
   const { t } = useI18n();
@@ -37,14 +38,14 @@ export function Login() {
               transition={{ duration: 0.8 }}
             >
               <span className="inline-block px-4 py-1.5 bg-white/5 border border-white/10 rounded-full text-[10px] font-black uppercase tracking-[0.3em] text-neon-blue mb-8 italic">
-                System_Protocol: Focus_V4.0
+                <EditableText tKey="landing_sys_protocol" />
               </span>
               <h1 className="text-5xl lg:text-8xl font-black italic tracking-tighter leading-[0.9] mb-8">
-                <span className="block text-white">DOMINE O SEU TEMPO.</span>
-                <span className="block text-neon-flow">REGENERE O SEU FOCO.</span>
+                <span className="block text-white"><EditableText tKey="landing_hero_title_1" /></span>
+                <span className="block text-neon-flow"><EditableText tKey="landing_hero_title_2" /></span>
               </h1>
               <p className="max-w-2xl mx-auto text-[#94a3b8] text-lg lg:text-xl font-medium leading-relaxed mb-12 italic">
-                A primeira plataforma de produtividade coletiva com regência sensorial e sincronização industrial de fluxo.
+                <EditableText tKey="landing_hero_subtitle" />
               </p>
 
               <div className="flex flex-col sm:flex-row items-center justify-center gap-6">
@@ -54,11 +55,11 @@ export function Login() {
                    </button>
                  ) : (
                    <button className="btn-mission min-w-[240px] text-lg uppercase h-16 shadow-[0_0_30px_rgba(147,51,234,0.4)]" onClick={() => setAuthModalOpen(true)}>
-                     <Zap size={24} /> {t('start_protocol_button') || 'Start Protocol'}
+                     <Zap size={24} /> <EditableText tKey="landing_start_protocol" />
                    </button>
                  )}
                  <button className="btn-control h-16 px-10 text-lg uppercase group" onClick={() => navigate('/demo')}>
-                   <Play size={24} className="text-neon-blue group-hover:scale-110 transition-transform" /> Demo_Mode
+                   <Play size={24} className="text-neon-blue group-hover:scale-110 transition-transform" /> <EditableText tKey="landing_demo_mode" />
                  </button>
               </div>
             </motion.div>
@@ -83,12 +84,12 @@ export function Login() {
                      <span className="text-[10px] font-mono font-black uppercase tracking-widest text-[#94a3b8]">Node_LX_01</span>
                   </div>
                   <div className="text-4xl font-mono font-black italic tabular-nums leading-none">98.2<span className="text-sm">%</span></div>
-                  <div className="text-[8px] font-black uppercase tracking-widest text-[#94a3b8] mt-2">Sync_Success_Rate</div>
+                  <div className="text-[8px] font-black uppercase tracking-widest text-[#94a3b8] mt-2"><EditableText tKey="landing_sync_success_rate" /></div>
                </div>
 
                <div className="absolute -bottom-12 -right-12 w-72 h-48 flow-card p-6 rotate-[8deg] hidden lg:block border-neon-purple/20">
                   <div className="flex items-center justify-between mb-4">
-                     <span className="text-[10px] font-black uppercase tracking-widest text-[#94a3b8]">Binaural_Feed</span>
+                     <span className="text-[10px] font-black uppercase tracking-widest text-[#94a3b8]"><EditableText tKey="landing_binaural_feed" /></span>
                      <div className="flex gap-1 h-3 items-end">
                         {[1,2,3,4,5].map(i => <div key={i} className="w-1 bg-neon-purple animate-pulse" style={{ height: `${Math.random()*100}%` }} />)}
                      </div>
@@ -108,20 +109,20 @@ export function Login() {
           <div className="max-w-7xl mx-auto grid lg:grid-cols-2 gap-20 items-center">
              <div>
                <span className="text-neon-emerald font-mono font-black uppercase tracking-[0.3em] text-[10px] mb-4 block">System_Status: Live</span>
-               <h2 className="text-5xl lg:text-7xl font-black mb-8 uppercase italic tracking-tighter leading-none">Nerve<br/><span className="text-neon-flow">Center</span></h2>
+               <h2 className="text-5xl lg:text-7xl font-black mb-8 uppercase italic tracking-tighter leading-none"><EditableText tKey="landing_nerve_center_title" /><br/><span className="text-neon-flow"><EditableText tKey="landing_nerve_center_subtitle" /></span></h2>
                <p className="text-[#94a3b8] text-lg italic leading-relaxed mb-10 max-w-md">
-                 Monitorização de recursos em tempo real e KPIs de negócio integrados num único centro de comando tático de alta precisão.
+                 <EditableText tKey="landing_nerve_center_desc" />
                </p>
                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="flow-card p-5">
-                     <div className="text-[#94a3b8] text-[9px] font-black uppercase tracking-widest mb-2 italic">Connected_Nodes</div>
+                     <div className="text-[#94a3b8] text-[9px] font-black uppercase tracking-widest mb-2 italic"><EditableText tKey="landing_connected_nodes" /></div>
                      <div className="text-3xl font-mono font-black italic">1,248</div>
                      <div className="w-full h-1 bg-zinc-900 mt-3 rounded-full overflow-hidden">
                         <div className="h-full w-2/3 bg-neon-emerald" />
                      </div>
                   </div>
                   <div className="flow-card p-5">
-                     <div className="text-[#94a3b8] text-[9px] font-black uppercase tracking-widest mb-2 italic">Global_Focus_Time</div>
+                     <div className="text-[#94a3b8] text-[9px] font-black uppercase tracking-widest mb-2 italic"><EditableText tKey="landing_global_focus_time" /></div>
                      <div className="text-3xl font-mono font-black italic">42,8k<span className="text-sm">h</span></div>
                      <div className="w-full h-1 bg-zinc-900 mt-3 rounded-full overflow-hidden">
                         <div className="h-full w-4/5 bg-neon-flow" />
@@ -133,7 +134,7 @@ export function Login() {
                 <div className="bg-zinc-900/50 p-4 border-b border-white/5 flex items-center justify-between">
                    <div className="flex items-center gap-2">
                       <div className="w-2 h-2 bg-neon-flow rounded-full animate-pulse" />
-                      <span className="text-[10px] font-mono font-black uppercase tracking-[0.2em] text-[#94a3b8]">NERVE_STREAM://GLOBAL</span>
+                      <span className="text-[10px] font-mono font-black uppercase tracking-[0.2em] text-[#94a3b8]"><EditableText tKey="landing_nerve_stream" /></span>
                    </div>
                    <div className="flex gap-1.5">
                       <div className="w-1.5 h-1.5 rounded-full bg-red-500/50" />

@@ -8,6 +8,7 @@ import { SEOHelmet } from '../components/SEOHelmet';
 import { MainLayout } from '../components/MainLayout';
 import { normalizeUrl } from '../lib/media';
 import { ProgressiveImage } from '../components/ProgressiveImage';
+import { EditableText } from '../components/EditableText';
 
 interface BlogPost {
   id: string;
@@ -68,13 +69,13 @@ export function Blog() {
         {loading ? (
           <div className="flex flex-col items-center justify-center py-32 space-y-4">
             <div className="w-12 h-12 border-2 border-white/5 border-t-neon-blue rounded-full animate-spin" />
-            <p className="text-[9px] font-mono font-black uppercase tracking-widest text-zinc-600">Initializing_Content_Buffers...</p>
+            <p className="text-[9px] font-mono font-black uppercase tracking-widest text-zinc-600"><EditableText tKey="blog_initializing" /></p>
           </div>
         ) : posts.length === 0 ? (
           <div className="glass-card flex flex-col items-center justify-center py-32 text-center">
              <Target size={48} className="text-zinc-800 mb-6" strokeWidth={1} />
-             <p className="text-sm font-black uppercase tracking-widest text-zinc-500 mb-8 italic">Nenhum protocolo editorial disponível de momento.</p>
-             <button onClick={() => navigate('/dashboard')} className="btn-control">Voltar ao Terminal</button>
+             <p className="text-sm font-black uppercase tracking-widest text-zinc-500 mb-8 italic"><EditableText tKey="blog_no_posts" /></p>
+             <button onClick={() => navigate('/dashboard')} className="btn-control"><EditableText tKey="blog_back_terminal" /></button>
           </div>
         ) : (
           <div className="space-y-24">
@@ -106,7 +107,7 @@ export function Blog() {
                   <div className="lg:col-span-5 space-y-6">
                     <div className="flex items-center gap-4">
                        <span className="px-3 py-1 bg-neon-blue/10 border border-neon-blue/20 rounded-lg text-[8px] font-black text-neon-blue uppercase tracking-widest">
-                         DESTAQUE_GLOBAL
+                         <EditableText tKey="blog_featured" />
                        </span>
                        <span className="text-[10px] font-mono font-bold text-zinc-500 uppercase tracking-widest">
                          {new Date(heroPost.published_at).toLocaleDateString('pt-PT', { month: 'short', year: 'numeric' })}
@@ -127,13 +128,13 @@ export function Blog() {
                             {heroPost.author?.charAt(0) || 'F'}
                           </div>
                           <div>
-                            <p className="text-[8px] font-black uppercase tracking-[0.2em] text-zinc-600 leading-none mb-1">Escrito por</p>
+                            <p className="text-[8px] font-black uppercase tracking-[0.2em] text-zinc-600 leading-none mb-1"><EditableText tKey="blog_written_by" /></p>
                             <p className="text-[10px] font-black uppercase italic text-zinc-300">{heroPost.author || 'FocusTime Team'}</p>
                           </div>
                        </div>
                        <div className="h-8 w-px bg-white/5 mx-2" />
                        <div className="flex items-center gap-2 text-[9px] font-black uppercase tracking-[0.2em] text-neon-blue group-hover:translate-x-2 transition-transform">
-                         Iniciar Leitura <ChevronRight size={14} />
+                         <EditableText tKey="blog_start_reading" /> <ChevronRight size={14} />
                        </div>
                     </div>
                   </div>
@@ -178,7 +179,7 @@ export function Blog() {
                        <div className="flex items-center gap-2">
                           <UserIcon className="text-zinc-700" size={10} />
                           <span className="text-[8px] font-black uppercase tracking-widest text-zinc-500">
-                             {post.author || 'Padrão'}
+                             {post.author || t('blog_default_author')}
                           </span>
                        </div>
                        <div className="w-8 h-8 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-500 group-hover:bg-neon-blue group-hover:text-white transition-all shadow-lg">

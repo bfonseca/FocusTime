@@ -78,19 +78,19 @@ export function Demo() {
                active={activeTab === 'individual'} 
                onClick={() => setActiveTab('individual')}
                icon={<Zap size={14} />}
-               label="Individual"
+               label={<EditableText tKey="demo_tab_individual" />}
              />
              <TabButton 
                active={activeTab === 'group'} 
                onClick={() => setActiveTab('group')}
                icon={<Users size={14} />}
-               label="Cluster"
+               label={<EditableText tKey="demo_tab_cluster" />}
              />
              <TabButton 
                active={activeTab === 'mission'} 
                onClick={() => setActiveTab('mission')}
                icon={<Target size={14} />}
-               label="Mission"
+               label={<EditableText tKey="demo_tab_mission" />}
              />
           </motion.div>
         </div>
@@ -133,7 +133,7 @@ export function Demo() {
                <section className="mt-20 pt-10 border-t border-white/5">
                   <div className="flex items-center gap-3 mb-10">
                      <div className="w-10 h-10 bg-zinc-900 border border-white/5 rounded-xl flex items-center justify-center text-zinc-500"><History size={18} /></div>
-                     <h3 className="font-mono font-black uppercase tracking-[0.3em] text-[10px] text-zinc-600">SYSLOG_HISTORY_STREAM</h3>
+                     <h3 className="font-mono font-black uppercase tracking-[0.3em] text-[10px] text-zinc-600"><EditableText tKey="demo_syslog_history" /></h3>
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                      {history.map(entry => (
@@ -158,8 +158,8 @@ export function Demo() {
             <div className="glass-card bg-abyss/40 border-white/5 p-8 lg:p-10 sticky top-24 shadow-2xl">
               <div className="flex items-center justify-between mb-12">
                  <div>
-                   <h3 className="text-xl font-black uppercase italic tracking-tighter text-white leading-none mb-1">Params_Config</h3>
-                   <p className="text-[8px] font-mono font-bold text-zinc-600 uppercase tracking-widest italic">Operational_Tuning_Manual</p>
+                   <h3 className="text-xl font-black uppercase italic tracking-tighter text-white leading-none mb-1"><EditableText tKey="demo_params_config" /></h3>
+                   <p className="text-[8px] font-mono font-bold text-zinc-600 uppercase tracking-widest italic"><EditableText tKey="demo_params_manual" /></p>
                  </div>
                  <div className="w-10 h-10 rounded-xl bg-neon-blue/10 border border-neon-blue/20 flex items-center justify-center text-neon-blue shadow-[0_0_15px_rgba(59,130,246,0.1)]">
                    <Settings2 size={18} />
@@ -189,7 +189,7 @@ export function Demo() {
                   {/* Settings Grid */}
                   <div className="space-y-6 pt-8 border-t border-white/5">
                     <div className="flex items-center justify-between">
-                       <label className="text-[8px] font-black uppercase text-zinc-500 tracking-[0.3em] px-1 italic">Temporal_Drift (SEC)</label>
+                       <label className="text-[8px] font-black uppercase text-zinc-500 tracking-[0.3em] px-1 italic"><EditableText tKey="demo_temporal_drift" /></label>
                        <span className="text-[10px] font-mono font-black text-neon-blue opacity-50">180_MAX</span>
                     </div>
                     <div className="flex items-center gap-6">
@@ -206,7 +206,7 @@ export function Demo() {
                   </div>
 
                   <div className="space-y-4 pt-8 border-t border-white/5">
-                    <label className="text-[8px] font-black uppercase text-zinc-500 tracking-[0.3em] px-1 italic">Operational_Pulse_Mode</label>
+                    <label className="text-[8px] font-black uppercase text-zinc-500 tracking-[0.3em] px-1 italic"><EditableText tKey="demo_pulse_mode" /></label>
                     <div className="grid grid-cols-2 gap-2 p-1.5 bg-zinc-950 border border-white/5 rounded-2xl shadow-inner">
                        <button 
                          onClick={() => setConfig({...config, mode: 'TIMER'})}
@@ -216,7 +216,7 @@ export function Demo() {
                          )}
                        >
                          {config.mode === 'TIMER' && <motion.div layoutId="mode-bg" className="absolute inset-0 bg-white" />}
-                         <span className="relative z-10">Timer_Exec</span>
+                         <span className="relative z-10"><EditableText tKey="demo_timer_exec" /></span>
                        </button>
                        <button 
                          onClick={() => setConfig({...config, mode: 'STOPWATCH'})}
@@ -226,7 +226,7 @@ export function Demo() {
                          )}
                        >
                          {config.mode === 'STOPWATCH' && <motion.div layoutId="mode-bg" className="absolute inset-0 bg-white" />}
-                         <span className="relative z-10">Stopwatch_Run</span>
+                         <span className="relative z-10"><EditableText tKey="demo_stopwatch_run" /></span>
                        </button>
                     </div>
                   </div>
@@ -239,10 +239,10 @@ export function Demo() {
                        <div className="w-8 h-8 rounded-lg bg-neon-purple/10 border border-neon-purple/20 flex items-center justify-center text-neon-purple">
                           <Info size={16} />
                        </div>
-                       <h4 className="text-[9px] font-black uppercase tracking-[0.2em] italic text-zinc-100 uppercase">Neural_Link_Status</h4>
+                       <h4 className="text-[9px] font-black uppercase tracking-[0.2em] italic text-zinc-100 uppercase"><EditableText tKey="demo_neural_status" /></h4>
                     </div>
                     <p className="text-[10px] font-medium leading-relaxed text-zinc-500">
-                      Os dados guardados são locais a esta sessão. Estabeleça uma ligação neural (Sign Up) para sincronizar entre todos os nodes.
+                       <EditableText tKey="demo_signup_sync_desc" />
                     </p>
                   </div>
               </div>
@@ -355,11 +355,11 @@ const MissionDemo = ({ config, onStop, missionConfig }: { config: SandboxConfig,
         <div className="flex items-center justify-center gap-6">
           <div className="flex items-center gap-3 text-[9px] font-mono font-black uppercase tracking-widest text-white bg-white/[0.03] border border-white/5 px-6 py-2.5 rounded-full backdrop-blur-sm">
             <Clock size={14} className="text-neon-purple" />
-            <span>SYNC_MODE: {config.mode === 'TIMER' ? 'T-MINUS' : 'L-START'}</span>
+            <span><EditableText tKey="demo_sync_mode" />: {config.mode === 'TIMER' ? 'T-MINUS' : 'L-START'}</span>
           </div>
           <div className="flex items-center gap-3 text-[9px] font-mono font-black uppercase tracking-widest text-zinc-500 bg-white/[0.03] border border-white/5 px-6 py-2.5 rounded-full backdrop-blur-sm">
             <Layout size={14} />
-            <span>TOPOLOGY: GRID_BETA</span>
+            <span><EditableText tKey="demo_topology" />: GRID_BETA</span>
           </div>
         </div>
       </div>
@@ -374,8 +374,8 @@ const MissionDemo = ({ config, onStop, missionConfig }: { config: SandboxConfig,
               <Target size={24} />
             </div>
             <div>
-               <h3 className="text-2xl font-black italic uppercase tracking-tighter text-white leading-none mb-1">Combat_Ops: {missionConfig.name}</h3>
-               <p className="text-[10px] font-mono font-bold text-zinc-600 uppercase tracking-widest">Neural_Deployment_Sector_07</p>
+               <h3 className="text-2xl font-black italic uppercase tracking-tighter text-white leading-none mb-1"><EditableText tKey="demo_combat_ops" />: {missionConfig.name}</h3>
+               <p className="text-[10px] font-mono font-bold text-zinc-600 uppercase tracking-widest"><EditableText tKey="demo_sector_07" /></p>
             </div>
          </div>
          <div className="grid grid-cols-1 md:grid-cols-2 gap-10 relative z-10">

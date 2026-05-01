@@ -183,23 +183,30 @@ async function bootstrapTiers(db: any) {
 }
 
 async function bootstrapTranslations(db: any) {
-  console.log("🛠️ [BOOTSTRAP] Verificando traduções...");
+  console.log("🛠️ [BOOTSTRAP] Sincronizando chaves de tradução...");
   try {
-    const countRes = await db.get("SELECT COUNT(*) as count FROM translations");
-    if (countRes && countRes.count === 0) {
-      console.log("🛠️ [BOOTSTRAP] Tabela de traduções vazia. Populando...");
-      for (const [key, langs] of Object.entries(INITIAL_TRANSLATIONS)) {
-        for (const [lang, value] of Object.entries(langs)) {
+    let newKeysCount = 0;
+    for (const [key, langs] of Object.entries(INITIAL_TRANSLATIONS)) {
+      for (const [lang, value] of Object.entries(langs as Record<string, string>)) {
+        // Verificamos se a combinação chave+língua já existe
+        const existing = await db.get("SELECT id FROM translations WHERE key = ? AND lang = ?", [key, lang]);
+        
+        if (!existing) {
           await db.run(
             "INSERT INTO translations (id, key, lang, value) VALUES (?, ?, ?, ?)",
             [uuidv4(), key, lang, value]
           );
+          newKeysCount++;
         }
       }
-      console.log("🚀 [BOOTSTRAP] Traduções populadas com sucesso.");
+    }
+    if (newKeysCount > 0) {
+      console.log(`🚀 [BOOTSTRAP] ${newKeysCount} novas traduções inseridas na base de dados.`);
+    } else {
+      console.log("✅ [BOOTSTRAP] Todas as traduções já estão sincronizadas.");
     }
   } catch (err: any) {
-    console.error("❌ [BOOTSTRAP] Erro ao popular traduções:", err.message);
+    console.error("❌ [BOOTSTRAP] Erro ao sincronizar traduções:", err.message);
   }
 }
 
@@ -1143,22 +1150,73 @@ async function startServer() {
   });
 
   apiRouter.post("/translations", authenticateToken, isAnyAdmin, async (req, res) => {
-    const user = (req as AuthRequest).user;
     const { key, pt, en, fr, es, de } = req.body;
     try {
       const langs = { pt, en, fr, es, de };
       for (const [lang, value] of Object.entries(langs)) {
         if (value !== undefined && value !== "") {
+          // Usar ON CONFLICT para PostgreSQL
           await db.run(
-            "INSERT INTO translations (id, key, lang, value) VALUES (?, ?, ?, ?)",
+            `INSERT INTO translations (id, key, lang, value) 
+             VALUES (?, ?, ?, ?) 
+             ON CONFLICT (key, lang) DO UPDATE SET value = EXCLUDED.value, updated_at = CURRENT_TIMESTAMP`,
             [uuidv4(), key, lang, value]
           );
         }
       }
+      // Notificar via socket
+      io.emit('translation_updated', { key, allLangs: true });
       res.json({ success: true });
     } catch (error: any) {
-      console.error("Error creating translation:", error);
-      res.status(500).json({ error: "Erro ao criar tradução" });
+      console.error("Error creating/updating translation:", error);
+      res.status(500).json({ error: "Erro ao processar tradução na base de dados." });
+    }
+  });
+
+  apiRouter.put("/translations/:key", authenticateToken, isAnyAdmin, async (req, res) => {
+    const { key } = req.params;
+    const { pt, en, fr, es, de } = req.body;
+    try {
+      const langs = { pt, en, fr, es, de };
+      for (const [lang, value] of Object.entries(langs)) {
+        if (value !== undefined) {
+           await db.run(
+            `INSERT INTO translations (id, key, lang, value) 
+             VALUES (?, ?, ?, ?) 
+             ON CONFLICT (key, lang) DO UPDATE SET value = EXCLUDED.value, updated_at = CURRENT_TIMESTAMP`,
+            [uuidv4(), key, lang, value]
+          );
+          // Opcional: Notificar individualmente
+          io.emit('translation_updated', { key, lang, newValue: value });
+        }
+      }
+      res.json({ success: true });
+    } catch (error: any) {
+      console.error("Error updating translation:", error);
+      res.status(500).json({ error: "Erro ao atualizar tradução." });
+    }
+  });
+
+  apiRouter.post("/admin/translations/sync", authenticateToken, checkSuperAdmin, async (req, res) => {
+    console.log("🔄 [ADMIN] Sincronização forçada de traduções iniciada por:", req.user?.email);
+    try {
+      let updatedCount = 0;
+      for (const [key, langs] of Object.entries(INITIAL_TRANSLATIONS)) {
+        for (const [lang, value] of Object.entries(langs as Record<string, string>)) {
+           await db.run(
+            `INSERT INTO translations (id, key, lang, value) 
+             VALUES (?, ?, ?, ?) 
+             ON CONFLICT (key, lang) DO UPDATE SET value = EXCLUDED.value, updated_at = CURRENT_TIMESTAMP`,
+            [uuidv4(), key, lang, value]
+          );
+          updatedCount++;
+        }
+      }
+      io.emit('translation_updated', { all: true });
+      res.json({ success: true, updatedCount });
+    } catch (error: any) {
+      console.error("Error syncing translations:", error);
+      res.status(500).json({ error: "Erro ao sincronizar traduções." });
     }
   });
 

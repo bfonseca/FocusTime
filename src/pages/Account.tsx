@@ -3,11 +3,12 @@ import { motion, AnimatePresence } from 'motion/react';
 import { 
   Package, Check, Zap, Shield, 
   ChevronLeft, ArrowRight, Star, 
-  Users, Clock, Play
+  Users, Clock, Play, LogOut
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { UserNav } from '../components/UserNav';
+import { useI18n } from '../lib/i18n';
+import { EditableText } from '../components/EditableText';
 import { cn } from '../lib/utils';
 
 import { MainLayout } from '../components/MainLayout';
@@ -25,8 +26,9 @@ interface Tier {
 }
 
 export function Account() {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const { t } = useI18n();
   const [tiers, setTiers] = useState<Tier[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -53,9 +55,11 @@ export function Account() {
         <header className="mb-12">
            <div className="flex items-center gap-3 mb-2">
              <div className="w-2 h-2 rounded-full bg-neon-purple animate-pulse" />
-             <span className="text-[10px] font-mono font-black uppercase tracking-[0.3em] text-neon-purple">PLAN_PROVISIONING</span>
+             <span className="text-[10px] font-mono font-black uppercase tracking-[0.3em] text-neon-purple"><EditableText tKey="account_plan_prov" /></span>
            </div>
-           <h1 className="text-4xl font-black italic tracking-tighter uppercase leading-none">Account<br/><span className="text-neon-flow">Capabilities</span></h1>
+           <h1 className="text-4xl font-black italic tracking-tighter uppercase leading-none">
+             <EditableText tKey="account_title" /><br/><span className="text-neon-flow"><EditableText tKey="account_subtitle" /></span>
+           </h1>
         </header>
 
         <div className="flex flex-col lg:flex-row gap-12">
@@ -66,20 +70,20 @@ export function Account() {
                 <Star size={120} />
               </div>
               
-              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#94a3b8] mb-6">CURRENT_TIER</p>
+              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#94a3b8] mb-6"><EditableText tKey="account_current_tier" /></p>
               <h2 className="text-4xl font-black italic tracking-tighter text-neon-flow mb-2 leading-none uppercase">{user.tier}</h2>
               <div className="flex items-center gap-2 mb-8">
                 <div className="w-2 h-2 rounded-full bg-neon-emerald animate-pulse" />
-                <span className="text-[10px] font-mono font-black uppercase tracking-widest text-[#94a3b8]">BILLING_ACTIVE</span>
+                <span className="text-[10px] font-mono font-black uppercase tracking-widest text-[#94a3b8]"><EditableText tKey="account_billing_active" /></span>
               </div>
 
               <div className="space-y-4 pt-6 border-t border-white/5 font-mono">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-black uppercase text-[#94a3b8]">ACCOUNT_TYPE</span>
+                  <span className="text-[10px] font-black uppercase text-[#94a3b8]"><EditableText tKey="account_label_type" /></span>
                   <span className="text-[10px] font-black text-white">{user.userType}</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-black uppercase text-[#94a3b8]">NODE_SINCE</span>
+                  <span className="text-[10px] font-black uppercase text-[#94a3b8]"><EditableText tKey="account_label_since" /></span>
                   <span className="text-[10px] font-black text-white">{user.created_at ? new Date(user.created_at).toLocaleDateString('pt-PT') : '...'}</span>
                 </div>
               </div>
@@ -87,20 +91,31 @@ export function Account() {
 
             <div className="flow-card p-6 space-y-6 bg-white/5 border-white/10">
               <h3 className="text-[11px] font-black uppercase tracking-widest italic text-white flex items-center gap-2">
-                <Shield size={14} className="text-neon-blue" /> SYSTEM_SUPPORT
+                <Shield size={14} className="text-neon-blue" /> <EditableText tKey="account_system_support" />
               </h3>
-              <p className="text-[10px] text-[#94a3b8] leading-relaxed font-medium">Need a custom node configuration for your enterprise or organization? Contact our synchronization experts.</p>
+              <p className="text-[10px] text-[#94a3b8] leading-relaxed font-medium"><EditableText tKey="account_support_desc" /></p>
               <button className="w-full py-4 bg-white/5 border border-white/10 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-white/10 transition-all">
-                CONTACT_COMMERCIAL
+                <EditableText tKey="account_contact_comm" />
               </button>
             </div>
+
+            <button 
+              onClick={() => {
+                logout();
+                navigate('/');
+              }}
+              className="w-full h-16 bg-red-500/10 border border-red-500/20 rounded-[24px] flex items-center justify-center gap-3 text-red-500 hover:bg-red-500/20 transition-all group"
+            >
+              <LogOut size={18} className="group-hover:rotate-12 transition-transform" />
+              <span className="text-[11px] font-black uppercase tracking-widest italic"><EditableText tKey="profile_logout" /></span>
+            </button>
           </div>
 
           {/* Upgrade Options */}
-          <div className="flex-1 space-y-10">
+           <div className="flex-1 space-y-10">
             <div>
-              <h2 className="text-3xl font-black uppercase italic tracking-tighter text-white mb-2 leading-none">Upgrade_Protocols</h2>
-              <p className="text-[11px] font-black uppercase tracking-[0.2em] text-[#94a3b8]">Select the operational tier that fits your focus cadence.</p>
+              <h2 className="text-3xl font-black uppercase italic tracking-tighter text-white mb-2 leading-none"><EditableText tKey="account_upgrade_title" /></h2>
+              <p className="text-[11px] font-black uppercase tracking-[0.2em] text-[#94a3b8]"><EditableText tKey="account_upgrade_desc" /></p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
@@ -118,7 +133,7 @@ export function Account() {
                 >
                   {tier.slug === user.tier && (
                     <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-4 py-1.5 bg-neon-flow text-white text-[9px] font-black uppercase tracking-widest rounded-full italic shadow-xl shadow-purple-500/20 leading-none">
-                      ACTIVE_PROTOCOL
+                      <EditableText tKey="account_active_protocol" />
                     </div>
                   )}
 
@@ -150,13 +165,13 @@ export function Account() {
                         : "bg-white text-black hover:scale-105 active:scale-95 shadow-xl shadow-white/5"
                     )}
                   >
-                    {tier.slug === user.tier ? 'PROTOCOL_DEPLOYED' : 'INITIALIZE_UPGRADE'}
+                    {tier.slug === user.tier ? <EditableText tKey="account_protocol_deployed" /> : <EditableText tKey="account_initialize_upgrade" />}
                     {tier.slug !== user.tier && <ArrowRight size={14} />}
                   </button>
                 </motion.div>
               )) : (
                 <div className="col-span-full p-20 text-center text-[#94a3b8] text-[10px] font-black uppercase tracking-[0.3em] italic border border-dashed border-white/10 rounded-2xl">
-                  NO_PUBLIC_TIERS_AVAILABLE_AT_THE_MOMENT_NODE
+                  <EditableText tKey="account_no_tiers" />
                 </div>
               )}
             </div>

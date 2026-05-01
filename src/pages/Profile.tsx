@@ -1,19 +1,19 @@
 
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { User, Mail, Phone, MapPin, FileEdit, Camera, Save, ChevronLeft, Loader2, CheckCircle2, Upload, RefreshCw, X, Zap, Shield } from 'lucide-react';
+import { User, Mail, Phone, MapPin, FileEdit, Camera, Save, ChevronLeft, Loader2, CheckCircle2, Upload, RefreshCw, X, Zap, Shield, LogOut } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useI18n } from '../lib/i18n';
 import { processImage, getCroppedImg } from '../lib/imageUtils';
 import Cropper from 'react-easy-crop';
-import { UserNav } from '../components/UserNav';
+import { EditableText } from '../components/EditableText';
 import { cn } from '../lib/utils';
 
 import { MainLayout } from '../components/MainLayout';
 
 export function Profile() {
-  const { user, token, updateUser } = useAuth();
+  const { user, token, updateUser, logout } = useAuth();
   const navigate = useNavigate();
   const { t } = useI18n();
 
@@ -140,9 +140,11 @@ export function Profile() {
         <header className="mb-12">
           <div className="flex items-center gap-3 mb-2">
             <div className="w-2 h-2 rounded-full bg-neon-blue animate-pulse" />
-            <span className="text-[10px] font-mono font-black uppercase tracking-[0.3em] text-neon-blue">SYSTEM_ID_CENTER</span>
+            <span className="text-[10px] font-mono font-black uppercase tracking-[0.3em] text-neon-blue"><EditableText tKey="profile_sys_id" /></span>
           </div>
-          <h1 className="text-4xl font-black italic tracking-tighter uppercase leading-none">Profile<br/><span className="text-neon-flow">Architecture</span></h1>
+          <h1 className="text-4xl font-black italic tracking-tighter uppercase leading-none">
+            <EditableText tKey="profile_title" /><br/><span className="text-neon-flow"><EditableText tKey="profile_subtitle" /></span>
+          </h1>
         </header>
 
         <form onSubmit={handleSubmit} className="space-y-12">
@@ -165,7 +167,7 @@ export function Profile() {
                   ) : (
                     <div className="flex flex-col items-center gap-2 text-zinc-800 group-hover/avatar:text-zinc-600 transition-colors">
                       <Camera size={48} strokeWidth={1.5} />
-                      <span className="text-[8px] font-black uppercase tracking-widest text-center px-4 leading-tight">WAITING_FOR_ID_DATA</span>
+                      <span className="text-[8px] font-black uppercase tracking-widest text-center px-4 leading-tight"><EditableText tKey="profile_waiting_id" /></span>
                     </div>
                   )}
                 </div>
@@ -181,7 +183,7 @@ export function Profile() {
               </div>
 
               <div className="text-center md:text-left">
-                <h3 className="font-black text-3xl uppercase italic tracking-tighter mb-2 leading-none text-white">{formData.fullName || 'UNREGISTERED_NODE'}</h3>
+                <h3 className="font-black text-3xl uppercase italic tracking-tighter mb-2 leading-none text-white">{formData.fullName || <EditableText tKey="profile_unregistered" />}</h3>
                 <div className="flex flex-wrap justify-center md:justify-start gap-3 items-center">
                    <div className="flex items-center gap-2 px-3 py-1 bg-white/5 border border-white/10 rounded-lg">
                       <Zap size={12} className="text-neon-flow" />
@@ -189,7 +191,7 @@ export function Profile() {
                    </div>
                    <div className="flex items-center gap-2 px-3 py-1 bg-white/5 border border-white/10 rounded-lg">
                       <Shield size={12} className="text-neon-emerald" />
-                      <span className="text-[10px] font-mono font-black text-neon-emerald uppercase tracking-widest">VERIFIED_ID</span>
+                      <span className="text-[10px] font-mono font-black text-neon-emerald uppercase tracking-widest"><EditableText tKey="profile_verified" /></span>
                    </div>
                    <span className="text-[9px] font-mono font-black text-[#94a3b8] uppercase tracking-widest ml-1">{user?.role}</span>
                 </div>
@@ -197,21 +199,21 @@ export function Profile() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8 relative z-10">
-              <InputGroup label="Identity_Codename" icon={<User size={12} />} value={formData.fullName} onChange={(val) => setFormData({...formData, fullName: val})} />
-              <InputGroup label="Network_Access_Email" icon={<Mail size={12} />} value={user?.email || ''} disabled />
-              <InputGroup label="Communication_Link" icon={<Phone size={12} />} value={formData.phone} onChange={(val) => setFormData({...formData, phone: val})} placeholder="+351 9XX XXX XXX" />
-              <InputGroup label="Deployment_Base" icon={<MapPin size={12} />} value={formData.address} onChange={(val) => setFormData({...formData, address: val})} />
+              <InputGroup label={t('profile_label_codename')} icon={<User size={12} />} value={formData.fullName} onChange={(val) => setFormData({...formData, fullName: val})} />
+              <InputGroup label={t('profile_label_email')} icon={<Mail size={12} />} value={user?.email || ''} disabled />
+              <InputGroup label={t('profile_label_phone')} icon={<Phone size={12} />} value={formData.phone} onChange={(val) => setFormData({...formData, phone: val})} placeholder="+351 9XX XXX XXX" />
+              <InputGroup label={t('profile_label_base')} icon={<MapPin size={12} />} value={formData.address} onChange={(val) => setFormData({...formData, address: val})} />
               
               <div className="md:col-span-2 space-y-2">
                 <label className="text-[10px] font-black uppercase tracking-[0.2em] text-[#94a3b8] px-1 flex items-center gap-2">
-                  <FileEdit size={12} className="text-neon-blue" /> BIOMETRIC_RECORDS
+                  <FileEdit size={12} className="text-neon-blue" /> <EditableText tKey="profile_label_biometric" />
                 </label>
                 <textarea 
                   value={formData.bio}
                   onChange={(e) => setFormData({ ...formData, bio: e.target.value })}
                   rows={4}
                   className="w-full bg-black border border-white/10 rounded-2xl px-5 py-4 text-white placeholder:text-zinc-700 font-mono text-sm focus:border-neon-blue outline-none transition-all shadow-inner min-h-[120px]"
-                  placeholder="Record your mission chronicles or node description..."
+                  placeholder={t('profile_placeholder_bio')}
                 />
               </div>
             </div>
@@ -227,7 +229,7 @@ export function Profile() {
                     exit={{ opacity: 0, x: 20 }}
                     className="flex items-center gap-3 px-6 py-4 bg-neon-emerald/10 border border-neon-emerald/20 rounded-xl text-neon-emerald text-[10px] font-black uppercase tracking-widest w-full justify-center lg:justify-start"
                   >
-                    <CheckCircle2 size={18} /> RECORDS_UPDATED
+                    <CheckCircle2 size={18} /> <EditableText tKey="profile_records_updated" />
                   </motion.div>
                 )}
               </AnimatePresence>
@@ -236,14 +238,28 @@ export function Profile() {
               )}
             </div>
 
-            <button 
-              type="submit"
-              disabled={saving}
-              className="btn-mission w-full sm:w-auto min-w-[280px] h-16 shadow-lg shadow-purple-500/20"
-            >
-              {saving ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save size={18} />}
-              COMMIT_ALTERATIONS
-            </button>
+            <div className="flex flex-col sm:flex-row items-center gap-4 w-full sm:w-auto">
+              <button 
+                type="button"
+                onClick={() => {
+                   logout();
+                   navigate('/');
+                }}
+                className="btn-control px-8 h-16 flex items-center gap-3 border-red-500/20 text-red-500 hover:bg-red-500/10"
+              >
+                <LogOut size={18} />
+                <EditableText tKey="profile_logout" />
+              </button>
+
+              <button 
+                type="submit"
+                disabled={saving}
+                className="btn-mission w-full sm:w-auto min-w-[280px] h-16 shadow-lg shadow-purple-500/20"
+              >
+                {saving ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save size={18} />}
+                <EditableText tKey="profile_commit" />
+              </button>
+            </div>
           </footer>
         </form>
       </div>
@@ -267,8 +283,8 @@ export function Profile() {
             >
               <div className="p-10 flex justify-between items-center border-b border-zinc-900">
                 <div>
-                  <h3 className="font-black text-white uppercase tracking-widest text-sm italic mb-1">Ajuste de Fotografia</h3>
-                  <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest leading-none">Defina o enquadramento ideal para o seu perfil</p>
+                  <h3 className="font-black text-white uppercase tracking-widest text-sm italic mb-1"><EditableText tKey="profile_cropper_title" /></h3>
+                  <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest leading-none"><EditableText tKey="profile_cropper_desc" /></p>
                 </div>
                 <button onClick={() => setImageToCrop(null)} className="p-3 hover:bg-white/10 rounded-2xl transition-colors text-white">
                   <X size={20} />
@@ -291,7 +307,7 @@ export function Profile() {
               <div className="p-10 space-y-8 bg-zinc-900/50">
                 <div className="space-y-4">
                   <div className="flex justify-between items-center">
-                    <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest italic">Zoom Enquadramento</label>
+                    <label className="text-[10px] font-black uppercase text-zinc-500 tracking-widest italic"><EditableText tKey="profile_cropper_zoom" /></label>
                     <span className="text-[10px] font-mono text-primary font-bold">{zoom.toFixed(1)}X</span>
                   </div>
                   <input 
@@ -309,13 +325,13 @@ export function Profile() {
                     onClick={() => setImageToCrop(null)}
                     className="flex-1 px-8 py-5 bg-zinc-900 text-white rounded-[24px] font-black uppercase text-[10px] tracking-widest hover:bg-zinc-800 transition-all border border-zinc-800"
                   >
-                    Descartar
+                    <EditableText tKey="profile_cropper_discard" />
                   </button>
                   <button 
                     onClick={handleApplyCrop}
                     className="flex-1 px-8 py-5 bg-white text-black rounded-[24px] font-black uppercase text-[10px] tracking-widest hover:scale-105 active:scale-95 transition-all shadow-xl shadow-white/5"
                   >
-                    Aplicar Corte
+                    <EditableText tKey="profile_cropper_apply" />
                   </button>
                 </div>
               </div>

@@ -143,8 +143,33 @@ export function TranslationManager() {
             <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest italic ml-1">Regência de Sincronização e Traduções Globais iLeve</p>
           </div>
           
-          <div className="flex items-center gap-4 w-full md:w-auto">
-            <div className="relative flex-1 md:w-96">
+      <div className="flex items-center gap-4 w-full md:w-auto">
+            <button 
+              onClick={async () => {
+                if (!confirm('Esta ação irá sobrepor as traduções na base de dados com os valores base do sistema. Continuar?')) return;
+                try {
+                  const res = await fetch('/api/admin/translations/sync', {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${localStorage.getItem('focustime_token')}` }
+                  });
+                  if (res.ok) {
+                    alert('Sincronização concluída com sucesso!');
+                    await refreshTranslations();
+                  } else {
+                    alert('Erro na sincronização. Verifique se é SuperAdmin.');
+                  }
+                } catch (err) {
+                  console.error(err);
+                }
+              }}
+              className="p-4 bg-white/5 hover:bg-white/10 rounded-2xl border border-white/10 text-zinc-500 hover:text-white transition-all flex items-center gap-3 group"
+              title="Sincronizar com base de dados"
+            >
+              <Loader2 size={20} className="group-hover:rotate-180 transition-transform duration-500" />
+              <span className="text-[9px] font-black uppercase tracking-widest hidden lg:inline">Repair Matrix</span>
+            </button>
+
+            <div className="relative flex-1 md:w-80">
               <Search className="absolute left-5 top-1/2 -translate-y-1/2 text-zinc-600" size={18} />
               <input 
                 type="text"
