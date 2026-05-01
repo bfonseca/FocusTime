@@ -24,7 +24,7 @@ import { InstallBanner } from './components/InstallBanner';
 
 function PrivateRoute({ children }: { children: React.ReactNode }) {
   const { token, isLoading } = useAuth();
-  if (isLoading) return <div className="min-h-screen bg-black" />;
+  if (isLoading) return <div className="min-h-screen bg-transparent" />;
   return token ? <>{children}</> : <Navigate to="/login" />;
 }
 
@@ -81,7 +81,7 @@ export default function App() {
 
 function HomeLoader() {
   const { token, user, isLoading } = useAuth();
-  if (isLoading) return <div className="min-h-screen bg-zinc-950" />;
+  if (isLoading) return <div className="min-h-screen bg-transparent" />;
   
   // Instead of auto-redirecting, we just show the landing page (Login)
   return <Login />;

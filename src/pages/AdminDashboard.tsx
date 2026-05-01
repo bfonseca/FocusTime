@@ -409,7 +409,7 @@ export function AdminDashboard() {
   };
 
   if (loading) return (
-    <div className="min-h-screen bg-zinc-950 flex flex-col items-center justify-center gap-4">
+    <div className="min-h-screen bg-transparent flex flex-col items-center justify-center gap-4">
       <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
       <p className="text-zinc-500 font-black uppercase tracking-[0.2em] text-[10px]">Autenticando Acesso Seguro...</p>
     </div>

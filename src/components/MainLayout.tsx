@@ -4,6 +4,7 @@ import { BottomNav } from './BottomNav';
 import { MobileHeader } from './MobileHeader';
 import { Sidebar } from './Sidebar';
 import { AuthModal } from './AuthModal';
+import { useLocation } from 'react-router-dom';
 import { useDeviceType } from '../hooks/useDeviceType';
 import { cn } from '../lib/utils';
 
@@ -15,9 +16,17 @@ interface MainLayoutProps {
 export function MainLayout({ children, showSidebar = true }: MainLayoutProps) {
   const [collapsed, setCollapsed] = React.useState(false);
   const { isMobile } = useDeviceType();
+  const location = useLocation();
+
+  React.useEffect(() => {
+    const main = document.getElementById('main-content');
+    if (main) {
+      main.scrollTop = 0;
+    }
+  }, [location.pathname]);
 
   return (
-    <div className="min-h-screen bg-transparent text-white" id="app-root">
+    <div className="h-full bg-transparent text-white overflow-hidden" id="app-root">
       <AuthModal />
       {isMobile ? <MobileHeader /> : <TopHeader />}
       

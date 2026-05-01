@@ -101,8 +101,8 @@ export function AuthModal() {
         
         {/* Biometric Scan Overlay */}
         <AnimatePresence>
-          {isScanning && <div className="scan-line h-screen bg-neon-emerald/5 backdrop-blur-[2px] transition-all z-[1001] fixed inset-0 pointer-events-none" />}
-          {isVerified && <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[1002] bg-neon-emerald/20 pointer-events-none" />}
+          {isScanning && <div className="scan-line h-screen bg-neon-emerald/5 backdrop-blur-[2px] transition-all z-[10001] fixed inset-0 pointer-events-none" />}
+          {isVerified && <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[10002] bg-neon-emerald/20 pointer-events-none" />}
         </AnimatePresence>
 
         <motion.div 

@@ -24,18 +24,18 @@
 @layer base {
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
-  html {
-    @apply bg-black;
+  html, body {
+    @apply bg-[#050505] h-full overflow-hidden;
   }
 
   body {
-    @apply font-sans text-white antialiased m-0 p-0 min-h-screen w-full;
-    background: radial-gradient(circle at center, #0a0a0a 0%, #000000 100%) fixed;
+    @apply font-sans text-white antialiased m-0 p-0;
+    background: radial-gradient(at 50% 50%, #0A0A0A 0%, #050505 100%) fixed;
     background-attachment: fixed;
   }
 
   #root {
-    @apply min-h-screen w-full relative;
+    @apply h-full w-full relative overflow-hidden;
   }
 
   h1, h2, h3, h4, h5, h6 {
@@ -46,8 +46,9 @@
 @layer components {
   /* High-Tech Surfaces */
   .layout-main {
-    @apply pt-[64px] pb-[80px] lg:pb-0 min-h-screen bg-transparent;
+    @apply pt-[64px] pb-[80px] lg:pb-0 h-full bg-transparent overflow-y-auto overflow-x-hidden;
     -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
   }
 
   .glass-surface {
