@@ -42,7 +42,7 @@ export function BlogManager() {
   const [searchTerm, setSearchTerm] = useState('');
   const [isSelectorOpen, setIsSelectorOpen] = useState(false);
   const [isCodeView, setIsCodeView] = useState(false);
-  const [lastSelection, setLastSelection] = useState<Range | null>(null);
+  const lastSelectionRef = useRef<Range | null>(null);
 
   const editorRef = useRef<HTMLDivElement>(null);
 
@@ -77,6 +77,7 @@ export function BlogManager() {
   const handleToolAction = (command: string, value?: string) => {
     if (!editorRef.current) return;
     editorRef.current.focus();
+    restoreSelection();
     
     if (command === 'truncate') {
       const html = '<hr class="truncate-marker" contenteditable="false" data-marker="<!--more-->" />';
@@ -111,15 +112,15 @@ export function BlogManager() {
   const saveSelection = () => {
     const selection = window.getSelection();
     if (selection && selection.rangeCount > 0) {
-      setLastSelection(selection.getRangeAt(0).cloneRange());
+      lastSelectionRef.current = selection.getRangeAt(0).cloneRange();
     }
   };
 
   const restoreSelection = () => {
-    if (lastSelection && editorRef.current) {
+    if (lastSelectionRef.current && editorRef.current) {
       const selection = window.getSelection();
       selection?.removeAllRanges();
-      selection?.addRange(lastSelection);
+      selection?.addRange(lastSelectionRef.current);
     }
   };
 
