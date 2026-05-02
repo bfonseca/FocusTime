@@ -44,13 +44,20 @@ export function Blog() {
   }, []);
 
   const truncateContent = (content: string) => {
-    const moreIndex = content.indexOf('<!--more-->');
-    if (moreIndex !== -1) {
+    let moreIndex = content.indexOf('<!--more-->');
+    if (moreIndex === -1) {
+      moreIndex = content.indexOf('truncate-marker');
+      if (moreIndex !== -1) {
+        moreIndex = content.lastIndexOf('<hr', moreIndex);
+      }
+    }
+
+    if (moreIndex !== -1 && moreIndex > 0) {
       const textChunk = content.substring(0, moreIndex);
-      return textChunk.replace(/<img[^>]*>/g, '').replace(/<[^>]*>/g, ' ') + '...';
+      return textChunk.replace(/<img[^>]*>/g, '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim() + '...';
     } else {
       const textChunk = content.substring(0, 300);
-      return textChunk.replace(/<img[^>]*>/g, '').replace(/<[^>]*>/g, ' ').substring(0, 180) + '...';
+      return textChunk.replace(/<img[^>]*>/g, '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().substring(0, 180) + '...';
     }
   };
 
@@ -88,30 +95,24 @@ export function Blog() {
                 onClick={() => navigate(`/blog/${heroPost.slug}`)}
               >
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-                  <div className="lg:col-span-7 relative">
-                    {heroPost.image_url ? (
-                      <div className="aspect-[16/9] rounded-[32px] overflow-hidden border border-white/10 ring-1 ring-white/5 shadow-2xl relative">
-                         <ProgressiveImage 
-                            src={normalizeUrl(heroPost.image_url)} 
-                            placeholder={heroPost.content_images?.[0]?.placeholder}
-                            className="w-full h-full group-hover:scale-105 transition-transform duration-1000"
-                            alt={heroPost.title}
-                         />
-                         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-60 group-hover:opacity-40 transition-opacity" />
-                      </div>
-                    ) : (
-                      <div className="aspect-[16/9] rounded-[32px] bg-zinc-900 border border-white/5 flex items-center justify-center">
-                         <Target size={48} className="text-white/10" />
-                      </div>
-                    )}
-                    {/* Floating Badge */}
-                    <div className="absolute -top-4 -right-4 bg-neon-flow p-4 rounded-2xl rotate-3 shadow-[0_0_20px_rgba(168,85,247,0.4)] group-hover:rotate-0 transition-transform hidden lg:block">
-                       <ArrowUpRight className="text-white" size={24} />
-                    </div>
-                  </div>
-
-                  <div className="lg:col-span-5 space-y-6">
-                    <div className="flex items-center gap-4">
+                  <div className="lg:col-span-12 space-y-6">
+                    <div className="flex flex-col gap-6">
+                      {heroPost.image_url && (
+                        <div className="aspect-[21/9] rounded-[32px] overflow-hidden border border-white/10 ring-1 ring-white/5 shadow-2xl relative mb-6">
+                           <ProgressiveImage 
+                              src={normalizeUrl(heroPost.image_url)} 
+                              className="w-full h-full group-hover:scale-105 transition-transform duration-1000 object-cover"
+                              alt={heroPost.title}
+                           />
+                           <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-60 group-hover:opacity-40 transition-opacity" />
+                           {/* Floating Badge */}
+                           <div className="absolute top-6 right-6 bg-neon-flow p-4 rounded-2xl rotate-3 shadow-[0_0_20px_rgba(168,85,247,0.4)] group-hover:rotate-0 transition-transform hidden lg:block">
+                              <ArrowUpRight className="text-white" size={24} />
+                           </div>
+                        </div>
+                      )}
+                      <div>
+                        <div className="flex items-center gap-4 mb-6">
                        <span className="px-3 py-1 bg-neon-blue/10 border border-neon-blue/20 rounded-lg text-[8px] font-black text-neon-blue uppercase tracking-widest">
                          <EditableText tKey="blog_featured" />
                        </span>
@@ -144,7 +145,9 @@ export function Blog() {
                        </div>
                     </div>
                   </div>
+                 </div>
                 </div>
+               </div>
               </motion.article>
             )}
 
@@ -159,31 +162,34 @@ export function Blog() {
                   className="group cursor-pointer flex flex-col h-full glass-card hover:bg-white/5 transition-all"
                   onClick={() => navigate(`/blog/${post.slug}`)}
                 >
-                  <div className="relative aspect-[4/3] rounded-2xl overflow-hidden mb-6">
-                    {post.image_url ? (
-                      <ProgressiveImage 
-                        src={normalizeUrl(post.content_images?.[0]?.thumb || post.image_url)} 
-                        placeholder={post.content_images?.[0]?.placeholder}
-                        className="w-full h-full group-hover:scale-110 transition-transform duration-700"
-                        alt={post.title}
-                      />
-                    ) : (
-                      <div className="w-full h-full bg-zinc-950 flex items-center justify-center border border-white/5">
-                        <Target size={24} className="text-white/5" />
+                  <div className="flex flex-col h-full">
+                    {post.image_url && (
+                      <div className="relative aspect-[4/3] rounded-2xl overflow-hidden mb-6 shrink-0">
+                        <ProgressiveImage 
+                          src={normalizeUrl(post.image_url)} 
+                          className="w-full h-full group-hover:scale-110 transition-transform duration-700 object-cover"
+                          alt={post.title}
+                        />
+                        <div className="absolute top-4 left-4">
+                           <div className="px-2 py-1 bg-black/60 backdrop-blur-md border border-white/10 rounded-md text-[8px] font-black uppercase text-white tracking-widest">
+                             {new Date(post.published_at).toLocaleDateString('pt-PT', { day: 'numeric', month: 'short' })}
+                           </div>
+                        </div>
                       </div>
                     )}
-                    <div className="absolute top-4 left-4">
-                       <div className="px-2 py-1 bg-black/60 backdrop-blur-md border border-white/10 rounded-md text-[8px] font-black uppercase text-white tracking-widest">
-                         {new Date(post.published_at).toLocaleDateString('pt-PT', { day: 'numeric', month: 'short' })}
-                       </div>
-                    </div>
-                  </div>
-                  
-                  <div className="flex flex-col flex-1">
-                    <h3 className="text-xl font-black italic tracking-tight leading-tight uppercase mb-4 group-hover:text-neon-blue transition-colors line-clamp-2">
-                       {post.title}
-                    </h3>
-                    <p className="text-zinc-500 text-xs italic font-medium leading-relaxed line-clamp-3 mb-6">
+                    
+                    <div className="flex flex-col flex-1">
+                      {!post.image_url && (
+                        <div className="mb-4">
+                           <div className="inline-block px-2 py-1 bg-zinc-900 border border-white/10 rounded-md text-[8px] font-black uppercase text-zinc-400 tracking-widest">
+                             {new Date(post.published_at).toLocaleDateString('pt-PT', { day: 'numeric', month: 'short' })}
+                           </div>
+                        </div>
+                      )}
+                      <h3 className="text-xl font-black italic tracking-tight leading-tight uppercase mb-4 group-hover:text-neon-blue transition-colors line-clamp-2">
+                         {post.title}
+                      </h3>
+                      <p className="text-zinc-500 text-xs italic font-medium leading-relaxed line-clamp-3 mb-6">
                       {post.subtitle || truncateContent(post.content)}
                     </p>
                     
@@ -199,6 +205,7 @@ export function Blog() {
                        </div>
                     </div>
                   </div>
+                 </div>
                 </motion.article>
               ))}
             </div>

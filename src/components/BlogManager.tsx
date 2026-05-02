@@ -71,7 +71,7 @@ export function BlogManager() {
 
   const processContentForSave = (html: string) => {
     // Convert visible marker back to <!--more-->
-    return html.replace(/<hr class="truncate-marker" [^>]*>/g, '<!--more-->');
+    return html.replace(/<hr[^>]*truncate-marker[^>]*>/g, '<!--more-->');
   };
 
   const handleToolAction = (command: string, value?: string) => {
@@ -112,7 +112,15 @@ export function BlogManager() {
   const saveSelection = () => {
     const selection = window.getSelection();
     if (selection && selection.rangeCount > 0) {
-      lastSelectionRef.current = selection.getRangeAt(0).cloneRange();
+      const range = selection.getRangeAt(0);
+      let node = range.commonAncestorContainer;
+      while (node) {
+        if (node === editorRef.current) {
+          lastSelectionRef.current = range.cloneRange();
+          return;
+        }
+        node = node.parentNode as Node;
+      }
     }
   };
 
