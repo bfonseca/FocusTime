@@ -11,7 +11,7 @@ import { EditableText } from './EditableText';
 
 export function TopHeader() {
   const { user, setAuthModalOpen, adminEditMode } = useAuth();
-  const { language, setLanguage } = useI18n();
+  const { language, setLanguage, t } = useI18n();
   const [langOpen, setLangOpen] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();

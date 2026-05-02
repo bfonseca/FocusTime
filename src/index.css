@@ -43,6 +43,15 @@
     @apply font-sans text-white antialiased m-0 p-0;
   }
 
+  /* Global input padding reduction */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not(.hidden),
+  textarea:not(.resize-none) {
+    padding-top: 0.35rem !important;
+    padding-bottom: 0.35rem !important;
+    padding-left: 0.75rem !important;
+    padding-right: 0.75rem !important;
+  }
+
   #root {
     @apply h-full w-full relative overflow-hidden;
   }

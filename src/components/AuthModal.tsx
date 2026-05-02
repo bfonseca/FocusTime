@@ -8,7 +8,7 @@ import { cn } from '../lib/utils';
 import { useNavigate, useLocation } from 'react-router-dom';
 
 export function AuthModal() {
-  const { isAuthModalOpen, setAuthModalOpen, login } = useAuth();
+  const { isAuthModalOpen, setAuthModalOpen, login, authModalConfig } = useAuth();
   const { t } = useI18n();
   const navigate = useNavigate();
   const location = useLocation();
@@ -22,6 +22,15 @@ export function AuthModal() {
   const [isVerifying, setIsVerifying] = useState(false);
   const [isScanning, setIsScanning] = useState(false);
   const [isVerified, setIsVerified] = useState(false);
+
+  React.useEffect(() => {
+    if (isAuthModalOpen && authModalConfig) {
+       setIsLogin(authModalConfig.intent !== 'REGISTER');
+       if (authModalConfig.defaultValues?.userType) {
+         setUserType(authModalConfig.defaultValues.userType);
+       }
+    }
+  }, [isAuthModalOpen, authModalConfig]);
 
   // Open modal automatically if user navigates to /login
   React.useEffect(() => {
@@ -67,7 +76,14 @@ export function AuthModal() {
     e?.preventDefault();
     setError('');
     const endpoint = isLogin ? '/api/auth/login' : '/api/auth/register';
-    const body = isLogin ? { email, password } : { email, password, fullName, userType };
+    const body = isLogin ? { email, password } : { 
+      email, 
+      password, 
+      fullName, 
+      userType,
+      planId: authModalConfig?.defaultValues?.planId,
+      billingCycle: authModalConfig?.defaultValues?.billingCycle
+    };
 
     try {
       const res = await fetch(endpoint, {

@@ -43,7 +43,7 @@ export const AdminLogs = () => {
     return () => clearInterval(interval);
   }, []);
 
-  const filteredLogs = logs.filter(log => filter === 'all' || log.level === filter);
+  const filteredLogs = logs.filter(log => filter === 'all' || log.level === filter).reverse();
 
   const handleCopyLogs = () => {
     const text = filteredLogs.map(log => 

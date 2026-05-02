@@ -41,8 +41,8 @@ export function Landing() {
                 <EditableText tKey="landing_sys_protocol" />
               </span>
               <h1 className="text-5xl lg:text-8xl font-black italic tracking-tighter leading-[0.9] mb-8">
-                <span className="block text-white"><EditableText tKey="landing_hero_title_1" /></span>
-                <span className="block text-neon-flow"><EditableText tKey="landing_hero_title_2" /></span>
+                <EditableText className="block text-white" tKey="landing_hero_title_1" />
+                <EditableText className="block text-neon-flow" tKey="landing_hero_title_2" />
               </h1>
               <p className="max-w-2xl mx-auto text-[#94a3b8] text-lg lg:text-xl font-medium leading-relaxed mb-12 italic">
                 <EditableText tKey="landing_hero_subtitle" />

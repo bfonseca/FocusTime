@@ -45,17 +45,17 @@ export function Blog() {
 
   const truncateContent = (content: string) => {
     const moreIndex = content.indexOf('<!--more-->');
-    let textChunk = '';
     if (moreIndex !== -1) {
-      textChunk = content.substring(0, moreIndex);
+      const textChunk = content.substring(0, moreIndex);
+      return textChunk.replace(/<img[^>]*>/g, '').replace(/<[^>]*>/g, ' ') + '...';
     } else {
-      textChunk = content.substring(0, 300);
+      const textChunk = content.substring(0, 300);
+      return textChunk.replace(/<img[^>]*>/g, '').replace(/<[^>]*>/g, ' ').substring(0, 180) + '...';
     }
-    return textChunk.replace(/<img[^>]*>/g, '').replace(/<[^>]*>/g, ' ').substring(0, 180) + '...';
   };
 
-  const heroPost = posts.find(p => p.is_hero) || posts[0];
-  const gridPosts = posts.filter(p => p.id !== heroPost?.id);
+  const heroPost = posts.find(p => p.is_hero);
+  const gridPosts = heroPost ? posts.filter(p => p.id !== heroPost.id) : posts;
 
   return (
     <MainLayout showSidebar={false}>

@@ -19,7 +19,7 @@ interface TranslationRow {
 }
 
 export function TranslationManager() {
-  const { translations, refreshTranslations, isLoading: isI18nLoading } = useI18n();
+  const { translations, refreshTranslations, isLoading: isI18nLoading, t } = useI18n();
   const [search, setSearch] = React.useState('');
   const [rows, setRows] = React.useState<TranslationRow[]>([]);
   const [editingRow, setEditingRow] = React.useState<TranslationRow | null>(null);

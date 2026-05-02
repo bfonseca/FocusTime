@@ -39,6 +39,8 @@ export const Pricing = () => {
   const [compareA, setCompareA] = useState<string | null>(null);
   const [compareB, setCompareB] = useState<string | null>(null);
 
+  const [billingCycle, setBillingCycle] = useState<'MONTHLY' | 'YEARLY'>('MONTHLY');
+
   useEffect(() => {
     fetch('/api/tiers')
       .then(async res => {
@@ -100,7 +102,7 @@ export const Pricing = () => {
           </div>
 
           {/* View Mode Toggle */}
-          <div className="flex justify-center mb-16">
+          <div className="flex flex-col items-center gap-6 mb-16">
             <div className="p-1.5 bg-black/40 rounded-[24px] border border-white/5 flex shadow-inner">
               <button 
                 onClick={() => setViewMode('INDIVIDUAL')}
@@ -121,6 +123,24 @@ export const Pricing = () => {
                 <EditableText tKey="pricing_tab_company" />
               </button>
             </div>
+            
+            <div className="flex items-center gap-4 text-[10px] font-black uppercase tracking-widest text-zinc-500 italic">
+               <span className={cn("transition-colors", billingCycle === 'MONTHLY' && "text-white")}>
+                 {t('tier_pricing_monthly') || 'Monthly'}
+               </span>
+               <button 
+                 onClick={() => setBillingCycle(b => b === 'MONTHLY' ? 'YEARLY' : 'MONTHLY')}
+                 className="relative w-12 h-6 bg-zinc-800 rounded-full border border-white/10 transition-colors hover:border-white/20"
+               >
+                 <div className={cn(
+                   "absolute top-1/2 -translate-y-1/2 w-4 h-4 bg-neon-blue rounded-full transition-all shadow-[0_0_10px_rgba(59,130,246,0.5)]",
+                   billingCycle === 'MONTHLY' ? "left-1" : "left-7"
+                 )} />
+               </button>
+               <span className={cn("transition-colors flex items-center gap-2", billingCycle === 'YEARLY' && "text-white")}>
+                 {t('tier_pricing_yearly') || 'Yearly'} <span className="bg-neon-emerald/20 text-neon-emerald px-2 py-0.5 rounded text-[8px] border border-neon-emerald/30">-20%</span>
+               </span>
+            </div>
           </div>
 
           {isLoading ? (
@@ -140,7 +160,7 @@ export const Pricing = () => {
                 >
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 justify-center max-w-5xl mx-auto">
                     {tiers.filter(t => t.account_type === viewMode).map(tier => (
-                      <TierCard key={tier.id} tier={tier} />
+                      <TierCard key={tier.id} tier={tier} billingCycle={billingCycle} />
                     ))}
                     {tiers.filter(t => t.account_type === viewMode).length === 0 && (
                       <div className="col-span-full p-12 text-center text-zinc-500 text-xs italic">
@@ -231,33 +251,51 @@ export const Pricing = () => {
   );
 };
 
-const TierCard: React.FC<{ tier: Tier }> = ({ tier }) => {
+import { useAuth } from '../context/AuthContext';
+
+const TierCard: React.FC<{ tier: Tier; billingCycle: 'MONTHLY' | 'YEARLY' }> = ({ tier, billingCycle }) => {
   const { t } = useI18n();
+  const { openAuthModal } = useAuth();
+  
+  const displayPrice = billingCycle === 'YEARLY' ? tier.price_yearly : tier.price;
+  const displayPeriod = billingCycle === 'YEARLY' ? t('tier_pricing_yearly') || 'Yearly' : t('pricing_per_month');
+
+  const handleSelect = () => {
+    openAuthModal({
+      intent: 'REGISTER',
+      defaultValues: {
+        userType: tier.account_type,
+        planId: tier.id,
+        billingCycle
+      }
+    });
+  };
+
   return (
-    <div className="flow-card group hover:border-white/20 !p-8 border-white/5 bg-black/40">
+    <div className="flow-card group hover:border-white/20 !p-8 border-white/5 bg-black/40 flex flex-col">
       <div className="flex justify-between items-start mb-6">
         <div 
-          className="w-12 h-12 rounded-xl flex items-center justify-center text-white shadow-lg shadow-black/50"
+          className="w-12 h-12 rounded-xl flex items-center justify-center text-white shadow-lg shadow-black/50 shrink-0"
           style={{ backgroundColor: tier.icon_color || '#1f1f1f' }}
         >
           {tier.account_type === 'COMPANY' ? <Building2 size={24} /> : <Zap size={24} />}
         </div>
         <div className="text-right">
-          <div className="text-2xl font-black italic tracking-tighter text-white">{tier.price}€</div>
-          <div className="text-[8px] font-black uppercase text-zinc-500 tracking-widest"><EditableText tKey="pricing_per_month" /></div>
+          <div className="text-2xl font-black italic tracking-tighter text-white">{displayPrice}€</div>
+          <div className="text-[8px] font-black uppercase text-zinc-500 tracking-widest">{displayPeriod}</div>
         </div>
       </div>
       <h4 className="text-2xl font-black italic uppercase tracking-tighter mb-2 text-white">{tier.name || <EditableText tKey="tier_personalized" />}</h4>
       <p className="text-zinc-500 text-sm font-medium mb-6 line-clamp-2">{tier.description || <EditableText tKey="tier_no_description" />}</p>
       
-      <div className="space-y-3 mb-8">
+      <div className="space-y-3 mb-8 flex-1">
          <FeatureItem label={<EditableText tKey="participant_limit_label" params={{ count: tier.participant_limit === 0 ? '∞' : tier.participant_limit }} />} active={true} />
          <FeatureItem label={<><EditableText tKey="pricing_value_limit" params={{ count: tier.timer_limit === 0 ? t('pricing_unlimited') : tier.timer_limit }} /> <EditableText tKey="timers_label" /></>} active={true} />
          <FeatureItem label={<EditableText tKey="sidebar_missions" />} active={tier.has_missions} />
          <FeatureItem label={<EditableText tKey="group_control" />} active={tier.has_groups} />
       </div>
 
-      <button className="btn-mission w-full !from-zinc-900 !to-zinc-900 hover:!from-neon-flow-from hover:!to-neon-flow-to !shadow-none hover:!shadow-lg !rounded-2xl transition-all">
+      <button onClick={handleSelect} className="btn-mission w-full mt-auto !from-zinc-900 !to-zinc-900 hover:!from-neon-flow-from hover:!to-neon-flow-to !shadow-none hover:!shadow-lg !rounded-2xl transition-all">
         <EditableText tKey="pricing_select" /> <ArrowRight size={14} />
       </button>
     </div>

@@ -31,6 +31,15 @@ interface User {
   };
 }
 
+interface AuthModalConfig {
+  intent?: 'LOGIN' | 'REGISTER';
+  defaultValues?: {
+    userType?: 'INDIVIDUAL' | 'COMPANY';
+    planId?: string;
+    billingCycle?: 'MONTHLY' | 'YEARLY';
+  };
+}
+
 interface AuthContextType {
   user: User | null;
   token: string | null;
@@ -42,6 +51,8 @@ interface AuthContextType {
   setAdminEditMode: (mode: boolean) => void;
   isAuthModalOpen: boolean;
   setAuthModalOpen: (isOpen: boolean) => void;
+  authModalConfig?: AuthModalConfig;
+  openAuthModal: (config?: AuthModalConfig) => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -52,6 +63,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const [adminEditMode, setAdminEditMode] = useState(localStorage.getItem('admin_edit_mode') === 'true');
   const [isAuthModalOpen, setAuthModalOpen] = useState(false);
+  const [authModalConfig, setAuthModalConfig] = useState<AuthModalConfig | undefined>(undefined);
+
+  const openAuthModal = (config?: AuthModalConfig) => {
+    setAuthModalConfig(config);
+    setAuthModalOpen(true);
+  };
 
   const toggleAdminEditMode = (mode: boolean) => {
     setAdminEditMode(mode);
@@ -134,7 +151,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       adminEditMode,
       setAdminEditMode: toggleAdminEditMode,
       isAuthModalOpen,
-      setAuthModalOpen
+      setAuthModalOpen,
+      authModalConfig,
+      openAuthModal
     }}>
       {children}
     </AuthContext.Provider>

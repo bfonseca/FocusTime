@@ -96,7 +96,6 @@ export function BlogManager() {
     } else {
       document.execCommand(command, false, value);
     }
-    syncContent();
   };
 
   const syncContent = () => {
@@ -209,11 +208,8 @@ export function BlogManager() {
       setEditingPost(prev => ({ 
         ...prev!, 
         is_hero: true, 
-        image_url: imgUrl,
-        content: editorRef.current!.innerHTML
+        image_url: imgUrl
       }));
-    } else {
-      syncContent();
     }
     
     setIsSelectorOpen(false);
@@ -274,7 +270,12 @@ export function BlogManager() {
   };
 
   const handleSave = async () => {
-    if (!editingPost?.title || !editingPost?.content) {
+    let finalContent = editingPost?.content || '';
+    if (!isCodeView && editorRef.current) {
+      finalContent = editorRef.current.innerHTML;
+    }
+
+    if (!editingPost?.title || !finalContent) {
       alert('Título e conteúdo são obrigatórios');
       return;
     }
@@ -285,7 +286,7 @@ export function BlogManager() {
 
       const postToSave = {
         ...editingPost,
-        content: processContentForSave(editingPost.content || '')
+        content: processContentForSave(finalContent)
       };
 
       const response = await fetch(url, {
@@ -447,66 +448,48 @@ export function BlogManager() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                       <label className="text-[8px] font-black uppercase tracking-[0.2em] text-zinc-600 px-1">{t('blog_timestamp')}</label>
-                       <input 
-                          type="datetime-local" 
-                          className="w-full bg-zinc-900/50 border border-white/5 rounded-xl px-3 py-2 text-[10px] font-mono font-black text-neon-blue outline-none focus:border-neon-blue" 
-                          value={editingPost.published_at?.slice(0, 16)} 
-                          onChange={e => setEditingPost({...editingPost, published_at: e.target.value})} 
-                        />
-                    </div>
-                    <div className="space-y-2">
-                       <label className="text-[8px] font-black uppercase tracking-[0.2em] text-zinc-600 px-1">{t('blog_status')}</label>
-                       <button 
-                          onClick={() => setEditingPost({...editingPost, is_published: !editingPost.is_published})}
-                          className={cn(
-                            "w-full h-10 flex items-center justify-between px-4 rounded-xl border transition-all duration-300 font-black text-[9px] uppercase tracking-widest",
-                            editingPost.is_published 
-                              ? "bg-neon-emerald/5 border-neon-emerald/20 text-neon-emerald shadow-[0_0_15px_rgba(16,185,129,0.1)]" 
-                              : "bg-zinc-900 border-white/5 text-zinc-500"
-                          )}
-                        >
-                          {editingPost.is_published ? t('blog_public_live') : t('blog_draft_stdby')}
-                          <div className={cn(
-                            "w-2 h-2 rounded-full",
-                            editingPost.is_published ? "bg-neon-emerald animate-pulse" : "bg-zinc-700"
-                          )} />
-                       </button>
-                    </div>
-                  </div>
-
                   <div className="space-y-4 pt-4">
                     <label className="text-[8px] font-black uppercase tracking-[0.3em] text-zinc-600 block px-1">{t('blog_media_buffers')}</label>
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-3 gap-3">
                       {editingPost.content_images?.map((img, idx) => (
                         <div key={idx} className="relative group rounded-2xl overflow-hidden aspect-square border border-white/5 bg-zinc-900/40 shadow-xl p-1">
                           <ProgressiveImage src={normalizeUrl(img.thumb || img.url)} placeholder={img.placeholder} className="w-full h-full rounded-xl" />
-                          <div className="absolute inset-x-2 bottom-2 flex justify-between z-10 opacity-0 group-hover:opacity-100 transition-opacity">
+                          
+                          {/* Top Action Bar (Featured & Delete) */}
+                          <div className="absolute inset-x-2 top-2 flex justify-between z-10 opacity-0 group-hover:opacity-100 transition-opacity">
+                             <button 
+                               onClick={() => {
+                                 const isAlreadyFeatured = img.isFeatured;
+                                 const newImgs = editingPost.content_images!.map((m, i) => ({
+                                   ...m, 
+                                   isFeatured: !isAlreadyFeatured && i === idx
+                                 }));
+                                 setEditingPost({
+                                   ...editingPost, 
+                                   content_images: newImgs, 
+                                   image_url: !isAlreadyFeatured ? img.url : ''
+                                 });
+                               }} 
+                               className={cn(
+                                 "w-6 h-6 rounded-lg flex items-center justify-center transition-all bg-black/60 backdrop-blur-md border", 
+                                 img.isFeatured ? "border-neon-blue text-neon-blue" : "border-white/10 text-white/40 hover:text-white"
+                               )}
+                               title="Destaque Principal"
+                             >
+                               <Star size={10} fill={img.isFeatured ? "currentColor" : "none"}/>
+                             </button>
+
+                             <button 
+                               onClick={() => setEditingPost({...editingPost, content_images: editingPost.content_images!.filter((i, n) => n !== idx)})} 
+                               className="w-6 h-6 bg-red-500/80 hover:bg-red-500 text-white rounded-lg flex items-center justify-center transition-all border border-white/10 backdrop-blur-md"
+                             >
+                               <Trash2 size={10}/>
+                             </button>
+                          </div>
+
+                          {/* Bottom Alignment Bar */}
+                          <div className="absolute inset-x-2 bottom-2 flex justify-center z-10 opacity-0 group-hover:opacity-100 transition-opacity">
                              <div className="flex gap-1">
-                                <button 
-                                  onClick={() => {
-                                    const isAlreadyFeatured = img.isFeatured;
-                                    const newImgs = editingPost.content_images!.map((m, i) => ({
-                                      ...m, 
-                                      isFeatured: !isAlreadyFeatured && i === idx
-                                    }));
-                                    setEditingPost({
-                                      ...editingPost, 
-                                      content_images: newImgs, 
-                                      image_url: !isAlreadyFeatured ? img.url : ''
-                                    });
-                                  }} 
-                                  className={cn(
-                                    "w-6 h-6 rounded-lg flex items-center justify-center transition-all bg-black/60 backdrop-blur-md border", 
-                                    img.isFeatured ? "border-neon-blue text-neon-blue" : "border-white/10 text-white/40 hover:text-white"
-                                  )}
-                                  title="Destaque Principal"
-                                >
-                                  <Star size={10} fill={img.isFeatured ? "currentColor" : "none"}/>
-                                </button>
-                                
                                 <button 
                                   onClick={() => cycleAlignment(idx, 'prev')}
                                   className="w-6 h-6 rounded-lg flex items-center justify-center bg-black/60 backdrop-blur-md border border-white/10 text-white/40 hover:text-white"
@@ -527,13 +510,6 @@ export function BlogManager() {
                                   <ArrowRight size={10} />
                                 </button>
                              </div>
-                             
-                             <button 
-                                onClick={() => setEditingPost({...editingPost, content_images: editingPost.content_images!.filter((i, n) => n !== idx)})} 
-                                className="w-6 h-6 bg-red-500/80 hover:bg-red-500 text-white rounded-lg flex items-center justify-center transition-all border border-white/10 backdrop-blur-md"
-                              >
-                                <Trash2 size={10}/>
-                              </button>
                           </div>
                         </div>
                       ))}
@@ -550,9 +526,44 @@ export function BlogManager() {
 
                 <div className="col-span-12 lg:col-span-8 flex flex-col min-h-[600px] space-y-4">
                   <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                       <div className="w-1.5 h-1.5 bg-neon-flow rounded-full animate-pulse" />
-                       <label className="text-[9px] font-black uppercase tracking-[0.3em] text-zinc-600">{t('blog_deep_flow_editor')}</label>
+                    <div className="flex items-center gap-4">
+                      {/* Moved status and date select here */}
+                      <div className="flex items-center gap-2">
+                         <button 
+                            onClick={() => setEditingPost({...editingPost, is_published: !editingPost.is_published})}
+                            className={cn(
+                              "px-3 py-1.5 rounded-lg border transition-all duration-300 font-black text-[9px] uppercase tracking-widest flex items-center gap-2",
+                              editingPost.is_published 
+                                ? "bg-neon-emerald/5 border-neon-emerald/20 text-neon-emerald shadow-[0_0_15px_rgba(16,185,129,0.1)]" 
+                                : "bg-zinc-900 border-white/5 text-zinc-500"
+                            )}
+                          >
+                            {editingPost.is_published ? t('blog_public_live') : t('blog_draft_stdby')}
+                            <div className={cn(
+                              "w-1.5 h-1.5 rounded-full",
+                              editingPost.is_published ? "bg-neon-emerald animate-pulse" : "bg-zinc-700"
+                            )} />
+                         </button>
+                         <button 
+                            onClick={() => setEditingPost({...editingPost, is_hero: !editingPost.is_hero})}
+                            className={cn(
+                              "px-3 py-1.5 rounded-lg border transition-all duration-300 font-black text-[9px] uppercase tracking-widest flex items-center gap-2",
+                              editingPost.is_hero 
+                                ? "bg-neon-purple/20 border-neon-purple text-neon-purple shadow-[0_0_15px_rgba(147,51,234,0.3)]" 
+                                : "bg-zinc-900 border-white/5 text-zinc-500"
+                            )}
+                            title="Tornar este post o Hero/Destaque do Blog"
+                          >
+                            <Star size={12} fill={editingPost.is_hero ? "currentColor" : "none"} />
+                            Hero
+                         </button>
+                         <input 
+                            type="datetime-local" 
+                            className="bg-zinc-900/50 border border-white/5 rounded-lg px-2 py-1.5 text-[9px] font-mono font-black text-neon-blue outline-none flex-1 max-w-[140px]" 
+                            value={editingPost.published_at?.slice(0, 16) || ''} 
+                            onChange={e => setEditingPost({...editingPost, published_at: e.target.value})} 
+                          />
+                      </div>
                     </div>
                     <div className="flex items-center gap-1 bg-zinc-900/50 p-1.5 rounded-2xl border border-white/5 backdrop-blur-md shadow-xl">
                       <button onClick={() => handleToolAction('bold')} className="p-2.5 hover:bg-white/5 text-zinc-500 hover:text-neon-blue rounded-xl transition-all" title={t('blog_bold')}><Bold size={14}/></button>
@@ -573,7 +584,7 @@ export function BlogManager() {
                     <textarea
                       value={editingPost.content || ''}
                       onChange={e => setEditingPost({ ...editingPost, content: e.target.value })}
-                      className="flex-1 bg-zinc-950/60 border border-white/5 rounded-[40px] p-10 outline-none overflow-y-auto custom-scrollbar font-mono text-sm text-zinc-400 max-w-none resize-none"
+                      className="flex-1 bg-zinc-950/60 border border-white/5 rounded-[40px] p-6 outline-none overflow-y-auto custom-scrollbar font-mono text-sm text-zinc-400 max-w-none resize-none"
                       style={{ minHeight: '650px' }}
                       placeholder={t('blog_raw_html_placeholder')}
                     />
@@ -582,11 +593,11 @@ export function BlogManager() {
                       key={editingPost.id || 'new'}
                       ref={editorRef}
                       contentEditable
-                      onBlur={() => { syncContent(); saveSelection(); }}
+                      onBlur={saveSelection}
                       onKeyUp={saveSelection}
                       onClick={saveSelection}
                       onPaste={(e) => { e.preventDefault(); }}
-                      className="flex-1 bg-zinc-950/40 border border-white/5 rounded-[40px] p-10 outline-none overflow-y-auto custom-scrollbar prose prose-invert max-w-none text-zinc-400 text-lg leading-relaxed selection:bg-neon-blue/20 italic font-medium"
+                      className="flex-1 bg-zinc-950/40 border border-white/5 rounded-[40px] p-6 outline-none overflow-y-auto custom-scrollbar prose prose-invert max-w-none text-zinc-400 text-lg leading-relaxed selection:bg-neon-blue/20 italic font-medium"
                       dangerouslySetInnerHTML={{ __html: processContentForEditor(editingPost.content || '') }}
                       style={{ minHeight: '650px' }}
                     />
@@ -595,7 +606,7 @@ export function BlogManager() {
               </div>
 
               <div className="p-10 border-t border-white/5 flex justify-end gap-6 bg-zinc-950/40 backdrop-blur-md">
-                <button onClick={() => setEditingPost(null)} className="px-8 py-4 font-black uppercase text-[10px] tracking-widest text-zinc-600 hover:text-white transition-all">{t('blog_cancel_abort')}</button>
+                <button onClick={() => setEditingPost(null)} className="px-6 py-3 font-black uppercase text-[10px] tracking-widest bg-zinc-900 border border-white/5 text-zinc-400 hover:text-white hover:bg-zinc-800 rounded-2xl transition-all">{t('blog_cancel_abort')}</button>
                 <button onClick={handleSave} disabled={saving} className="btn-mission !rounded-2xl shadow-neon-blue">
                    {saving ? <Loader2 className="animate-spin" size={18}/> : <Save size={18}/>}
                    {t('blog_deploy_changes')}
