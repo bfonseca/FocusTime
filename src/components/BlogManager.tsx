@@ -464,30 +464,25 @@ export function BlogManager() {
                         <div key={idx} className="relative group rounded-2xl overflow-hidden aspect-square border border-white/5 bg-zinc-900/40 shadow-xl p-1">
                           <ProgressiveImage src={normalizeUrl(img.thumb || img.url)} placeholder={img.placeholder} className="w-full h-full rounded-xl" />
                           
-                          {/* Top Action Bar (Featured & Delete) */}
+                          {/* Top Action Bar (Hero Toggle & Delete) */}
                           <div className="absolute inset-x-2 top-2 flex justify-between z-10 opacity-0 group-hover:opacity-100 transition-opacity">
                              <button 
                                onClick={() => {
-                                 const isAlreadyFeatured = img.isFeatured;
-                                 const newImgs = editingPost.content_images!.map((m, i) => ({
-                                   ...m, 
-                                   isFeatured: !isAlreadyFeatured && i === idx
-                                 }));
+                                 // Toggle Hero logic
                                  setEditingPost({
-                                   ...editingPost, 
-                                   content_images: newImgs, 
-                                   image_url: !isAlreadyFeatured ? img.url : ''
+                                   ...editingPost,
+                                   is_hero: !editingPost.is_hero,
+                                   image_url: img.url
                                  });
                                }} 
                                className={cn(
                                  "w-6 h-6 rounded-lg flex items-center justify-center transition-all bg-black/60 backdrop-blur-md border", 
-                                 img.isFeatured ? "border-neon-blue text-neon-blue" : "border-white/10 text-white/40 hover:text-white"
+                                 editingPost.is_hero && editingPost.image_url === img.url ? "border-neon-purple text-neon-purple" : "border-white/10 text-white/40 hover:text-white"
                                )}
-                               title="Destaque Principal"
+                               title="Definir como Hero"
                              >
-                               <Star size={10} fill={img.isFeatured ? "currentColor" : "none"}/>
+                               <Eye size={10} />
                              </button>
-
                              <button 
                                onClick={() => setEditingPost({...editingPost, content_images: editingPost.content_images!.filter((i, n) => n !== idx)})} 
                                className="w-6 h-6 bg-red-500/80 hover:bg-red-500 text-white rounded-lg flex items-center justify-center transition-all border border-white/10 backdrop-blur-md"
@@ -510,16 +505,21 @@ export function BlogManager() {
                                 <div className="w-6 h-6 rounded-lg flex items-center justify-center bg-neon-blue/20 backdrop-blur-md border border-neon-blue/40 text-neon-blue text-[8px] font-black uppercase">
                                   {img.alignment?.charAt(0) || 'C'}
                                 </div>
+<<<<<<< Updated upstream
 
                                 <button 
+=======
+                                <button
+                        type="button"
+>>>>>>> Stashed changes
                                   onClick={() => cycleAlignment(idx, 'next')}
                                   className="w-6 h-6 rounded-lg flex items-center justify-center bg-black/60 backdrop-blur-md border border-white/10 text-white/40 hover:text-white"
                                   title="Align Right/Next"
                                 >
                                   <ArrowRight size={10} />
-                                </button>
-                             </div>
-                          </div>
+                      </button>
+                    </div>
+                  </div>
                         </div>
                       ))}
                       {(editingPost.content_images?.length || 0) < 4 && (
@@ -542,8 +542,8 @@ export function BlogManager() {
                             onClick={() => setEditingPost({...editingPost, is_published: !editingPost.is_published})}
                             className={cn(
                               "px-3 py-1.5 rounded-lg border transition-all duration-300 font-black text-[9px] uppercase tracking-widest flex items-center gap-2",
-                              editingPost.is_published 
-                                ? "bg-neon-emerald/5 border-neon-emerald/20 text-neon-emerald shadow-[0_0_15px_rgba(16,185,129,0.1)]" 
+                              editingPost.is_published
+                                ? "bg-neon-emerald/5 border-neon-emerald/20 text-neon-emerald shadow-[0_0_15px_rgba(16,185,129,0.1)]"
                                 : "bg-zinc-900 border-white/5 text-zinc-500"
                             )}
                           >
@@ -553,27 +553,14 @@ export function BlogManager() {
                               editingPost.is_published ? "bg-neon-emerald animate-pulse" : "bg-zinc-700"
                             )} />
                          </button>
-                         <button 
-                            onClick={() => setEditingPost({...editingPost, is_hero: !editingPost.is_hero})}
-                            className={cn(
-                              "px-3 py-1.5 rounded-lg border transition-all duration-300 font-black text-[9px] uppercase tracking-widest flex items-center gap-2",
-                              editingPost.is_hero 
-                                ? "bg-neon-purple/20 border-neon-purple text-neon-purple shadow-[0_0_15px_rgba(147,51,234,0.3)]" 
-                                : "bg-zinc-900 border-white/5 text-zinc-500"
-                            )}
-                            title="Tornar este post o Hero/Destaque do Blog"
-                          >
-                            <Star size={12} fill={editingPost.is_hero ? "currentColor" : "none"} />
-                            Hero
-                         </button>
-                         <input 
-                            type="datetime-local" 
-                            className="bg-zinc-900/50 border border-white/5 rounded-lg px-2 py-1.5 text-[9px] font-mono font-black text-neon-blue outline-none flex-1 max-w-[140px]" 
-                            value={editingPost.published_at?.slice(0, 16) || ''} 
-                            onChange={e => setEditingPost({...editingPost, published_at: e.target.value})} 
+                         <input
+                            type="datetime-local"
+                            className="bg-zinc-900/50 border border-white/5 rounded-lg px-2 py-1.5 text-[9px] font-mono font-black text-neon-blue outline-none flex-1 max-w-[140px]"
+                            value={editingPost.published_at?.slice(0, 16) || ''}
+                            onChange={e => setEditingPost({...editingPost, published_at: e.target.value})}
                           />
-                      </div>
                     </div>
+          </div>
                     <div className="flex items-center gap-1 bg-zinc-900/50 p-1.5 rounded-2xl border border-white/5 backdrop-blur-md shadow-xl">
                       <button onClick={() => handleToolAction('bold')} className="p-2.5 hover:bg-white/5 text-zinc-500 hover:text-neon-blue rounded-xl transition-all" title={t('blog_bold')}><Bold size={14}/></button>
                       <button onClick={() => handleToolAction('italic')} className="p-2.5 hover:bg-white/5 text-zinc-500 hover:text-neon-blue rounded-xl transition-all" title={t('blog_italic')}><Italic size={14}/></button>
@@ -581,14 +568,25 @@ export function BlogManager() {
                       <button onClick={() => handleToolAction('fontSize', 'up')} className="p-2.5 hover:bg-white/5 text-zinc-500 hover:text-neon-blue rounded-xl transition-all flex items-center gap-0.5" title={t('blog_scale_up')}><TypeIcon size={14}/><Plus size={8}/></button>
                       <button onClick={() => handleToolAction('fontSize', 'down')} className="p-2.5 hover:bg-white/5 text-zinc-500 hover:text-neon-blue rounded-xl transition-all flex items-center gap-0.5" title={t('blog_scale_down')}><TypeIcon size={14}/><X size={8}/></button>
                       <div className="w-px h-4 bg-white/5 mx-1" />
+<<<<<<< Updated upstream
                       <button onClick={() => { saveSelection(); setIsSelectorOpen(true); }} className="p-2.5 hover:bg-white/5 text-zinc-500 hover:text-neon-blue rounded-xl transition-all" title={t('blog_media_library')}><ImageIcon size={14}/></button>
+=======
+                         <button 
+                           type="button"
+                           onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => { saveSelection(); setIsSelectorOpen(true); }}
+                        className="p-2.5 hover:bg-white/5 text-zinc-500 hover:text-neon-blue rounded-xl transition-all"
+                        title={t('blog_media_library')}
+                      >
+                        <ImageIcon size={14}/>
+                      </button>
+>>>>>>> Stashed changes
                       <button onClick={() => handleToolAction('truncate')} className="p-2.5 hover:bg-white/5 text-zinc-500 hover:text-neon-flow-from rounded-xl transition-all" title={t('blog_protocol_break')}><Scissors size={14}/></button>
                       <button onClick={handlePaste} className="p-2.5 hover:bg-white/5 text-zinc-500 hover:text-white rounded-xl transition-all" title={t('blog_sanitize_paste')}><Clipboard size={14}/></button>
                       <button onClick={toggleCodeView} className={cn("p-2.5 rounded-xl transition-all", isCodeView ? "bg-neon-amber/20 text-neon-amber" : "hover:bg-white/5 text-zinc-500 hover:text-neon-amber")} title={t('blog_toggle_code_view')}><Type size={14}/></button>
                       <button onClick={removeImageCodes} className="p-2.5 hover:bg-white/5 text-zinc-500 hover:text-red-500 rounded-xl transition-all" title={t('blog_clean_images')}><Scissors size={14}/></button>
-                    </div>
-                  </div>
-                  
+                      </div>
+                      </div>
                   {isCodeView ? (
                     <textarea
                       value={editingPost.content || ''}
@@ -610,8 +608,8 @@ export function BlogManager() {
                       dangerouslySetInnerHTML={{ __html: processContentForEditor(editingPost.content || '') }}
                       style={{ minHeight: '650px' }}
                     />
-                  )}
-                </div>
+        )}
+    </div>
               </div>
 
               <div className="p-10 border-t border-white/5 flex justify-end gap-6 bg-zinc-950/40 backdrop-blur-md">
@@ -652,8 +650,8 @@ export function BlogManager() {
 
                 {previewPost.image_url && (
                   <div className="aspect-[21/9] rounded-[40px] overflow-hidden mb-20 shadow-2xl">
-                    <ProgressiveImage 
-                      src={normalizeUrl(previewPost.image_url)} 
+                    <ProgressiveImage
+                      src={normalizeUrl(previewPost.image_url)}
                       placeholder={previewPost.content_images?.find(i => i.url === previewPost.image_url)?.placeholder}
                       className="w-full h-full" 
                     />
@@ -678,8 +676,8 @@ export function BlogManager() {
 
                             return (
                               <div className={cn("relative group", alignment !== 'center' && "inline-block")}>
-                                <ProgressiveImage 
-                                  src={normalizeUrl(props.src!)} 
+                                <ProgressiveImage
+                                  src={normalizeUrl(props.src!)}
                                   placeholder={imgInfo?.placeholder}
                                   className={className}
                                   alt={props.alt}
@@ -762,3 +760,4 @@ export function BlogManager() {
     </div>
   );
 }
+
