@@ -505,13 +505,8 @@ export function BlogManager() {
                                 <div className="w-6 h-6 rounded-lg flex items-center justify-center bg-neon-blue/20 backdrop-blur-md border border-neon-blue/40 text-neon-blue text-[8px] font-black uppercase">
                                   {img.alignment?.charAt(0) || 'C'}
                                 </div>
-<<<<<<< Updated upstream
-
-                                <button 
-=======
                                 <button
                         type="button"
->>>>>>> Stashed changes
                                   onClick={() => cycleAlignment(idx, 'next')}
                                   className="w-6 h-6 rounded-lg flex items-center justify-center bg-black/60 backdrop-blur-md border border-white/10 text-white/40 hover:text-white"
                                   title="Align Right/Next"
@@ -568,9 +563,6 @@ export function BlogManager() {
                       <button onClick={() => handleToolAction('fontSize', 'up')} className="p-2.5 hover:bg-white/5 text-zinc-500 hover:text-neon-blue rounded-xl transition-all flex items-center gap-0.5" title={t('blog_scale_up')}><TypeIcon size={14}/><Plus size={8}/></button>
                       <button onClick={() => handleToolAction('fontSize', 'down')} className="p-2.5 hover:bg-white/5 text-zinc-500 hover:text-neon-blue rounded-xl transition-all flex items-center gap-0.5" title={t('blog_scale_down')}><TypeIcon size={14}/><X size={8}/></button>
                       <div className="w-px h-4 bg-white/5 mx-1" />
-<<<<<<< Updated upstream
-                      <button onClick={() => { saveSelection(); setIsSelectorOpen(true); }} className="p-2.5 hover:bg-white/5 text-zinc-500 hover:text-neon-blue rounded-xl transition-all" title={t('blog_media_library')}><ImageIcon size={14}/></button>
-=======
                          <button 
                            type="button"
                            onMouseDown={(e) => e.preventDefault()}
@@ -580,7 +572,6 @@ export function BlogManager() {
                       >
                         <ImageIcon size={14}/>
                       </button>
->>>>>>> Stashed changes
                       <button onClick={() => handleToolAction('truncate')} className="p-2.5 hover:bg-white/5 text-zinc-500 hover:text-neon-flow-from rounded-xl transition-all" title={t('blog_protocol_break')}><Scissors size={14}/></button>
                       <button onClick={handlePaste} className="p-2.5 hover:bg-white/5 text-zinc-500 hover:text-white rounded-xl transition-all" title={t('blog_sanitize_paste')}><Clipboard size={14}/></button>
                       <button onClick={toggleCodeView} className={cn("p-2.5 rounded-xl transition-all", isCodeView ? "bg-neon-amber/20 text-neon-amber" : "hover:bg-white/5 text-zinc-500 hover:text-neon-amber")} title={t('blog_toggle_code_view')}><Type size={14}/></button>
