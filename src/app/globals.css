@@ -1,0 +1,440 @@
+@import url("https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@500;600&family=Instrument+Sans:wght@400;500;600&family=Spline+Sans+Mono:wght@500&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block");
+@import "tailwindcss";
+
+@theme {
+  /* ============================================================
+     COLOR SYSTEM — from Stitch (Essencial / Frost / Liquid)
+     CSS variables per study+theme handled in globals.css
+     Here we define the base semantic tokens
+  ============================================================ */
+  --color-bg-canvas: var(--bg-canvas);
+  --color-bg-card: var(--bg-card);
+  --color-bg-card-subtle: var(--bg-card-subtle);
+  --color-bg-pill: var(--bg-pill);
+  --color-bg-nav: var(--bg-nav);
+  --color-border-card: var(--border-card);
+  --color-border-subtle: var(--border-subtle);
+  --color-text-main: var(--text-main);
+  --color-text-muted: var(--text-muted);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-dock-bg: var(--dock-bg);
+
+  /* Semantic aliases for components */
+  --color-background: var(--color-bg-canvas);
+  --color-foreground: var(--color-text-main);
+  --color-muted: var(--color-text-muted);
+  --color-primary: var(--color-accent);
+  --color-primary-foreground: var(--color-on-accent);
+  --color-card: var(--color-bg-card);
+  --color-card-foreground: var(--color-text-main);
+  --color-border: var(--color-border-card);
+
+  /* ============================================================
+     TYPOGRAPHY — Afacad Flux / Instrument Sans / Spline Sans Mono
+  ============================================================ */
+  --font-display: "Afacad Flux", sans-serif;
+  --font-headline: "Afacad Flux", sans-serif;
+  --font-title: "Instrument Sans", sans-serif;
+  --font-body: "Instrument Sans", sans-serif;
+  --font-label: "Instrument Sans", sans-serif;
+  --font-metric: "Spline Sans Mono", sans-serif;
+
+  /* Font sizes with responsive variants */
+  --text-display-xl: 88px;
+  --text-display-xl--line-height: 92px;
+  --text-display-xl--letter-spacing: -2px;
+  --text-display-xl--font-weight: 500;
+
+  --text-display-xl-mobile: 52px;
+  --text-display-xl-mobile--line-height: 56px;
+  --text-display-xl-mobile--letter-spacing: -1px;
+  --text-display-xl-mobile--font-weight: 500;
+
+  --text-display-lg: 40px;
+  --text-display-lg--line-height: 46px;
+  --text-display-lg--letter-spacing: -0.5px;
+  --text-display-lg--font-weight: 600;
+
+  --text-display-lg-mobile: 28px;
+  --text-display-lg-mobile--line-height: 34px;
+  --text-display-lg-mobile--letter-spacing: -0.25px;
+  --text-display-lg-mobile--font-weight: 600;
+
+  --text-headline-md: 24px;
+  --text-headline-md--line-height: 30px;
+  --text-headline-md--letter-spacing: -0.25px;
+  --text-headline-md--font-weight: 600;
+
+  --text-title-lg: 18px;
+  --text-title-lg--line-height: 24px;
+  --text-title-lg--letter-spacing: 0px;
+  --text-title-lg--font-weight: 600;
+
+  --text-title-sm: 15px;
+  --text-title-sm--line-height: 20px;
+  --text-title-sm--letter-spacing: 0px;
+  --text-title-sm--font-weight: 600;
+
+  --text-body-md: 14px;
+  --text-body-md--line-height: 20px;
+  --text-body-md--letter-spacing: 0px;
+  --text-body-md--font-weight: 400;
+
+  --text-body-sm: 12px;
+  --text-body-sm--line-height: 16px;
+  --text-body-sm--letter-spacing: 0px;
+  --text-body-sm--font-weight: 400;
+
+  --text-label-lg: 14px;
+  --text-label-lg--line-height: 20px;
+  --text-label-lg--letter-spacing: 0px;
+  --text-label-lg--font-weight: 500;
+
+  --text-label-sm: 11px;
+  --text-label-sm--line-height: 14px;
+  --text-label-sm--letter-spacing: 0.6px;
+  --text-label-sm--font-weight: 600;
+
+  --text-metric-lg: 28px;
+  --text-metric-lg--line-height: 32px;
+  --text-metric-lg--letter-spacing: -0.5px;
+  --text-metric-lg--font-weight: 500;
+
+  /* ============================================================
+     SPACING — gutter scale + section + page-margin
+  ============================================================ */
+  --spacing-gutter-xs: 4px;
+  --spacing-gutter-sm: 8px;
+  --spacing-gutter-md: 16px;
+  --spacing-gutter-lg: 24px;
+  --spacing-gutter-xl: 32px;
+  --spacing-section: 40px;
+  --spacing-page-margin: 32px;
+
+  /* ============================================================
+     BORDER RADIUS
+  ============================================================ */
+  --radius-sm: 8px;
+  --radius-default: 12px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-xl: 28px;
+  --radius-full: 9999px;
+
+  /* ============================================================
+     TRANSITIONS
+  ============================================================ */
+  --transition-state-change: 150ms cubic-bezier(0.2, 0, 0, 1);
+  --transition-surface-enter: 280ms cubic-bezier(0.2, 0, 0, 1);
+
+  /* ============================================================
+     BREAKPOINTS
+  ============================================================ */
+  --breakpoint-xs: 390px;   /* mobile */
+  --breakpoint-sm: 640px;
+  --breakpoint-md: 768px;   /* tablet */
+  --breakpoint-lg: 1024px;
+  --breakpoint-xl: 1280px;  /* desktop max-width */
+  --breakpoint-2xl: 1536px;
+}
+
+/* ============================================================
+   BASE STYLES — applied globally
+============================================================ */
+@layer base {
+  :root {
+    /* Default to Essencial Dark */
+    --bg-canvas: #121214;
+    --bg-card: #1C1C1E;
+    --bg-card-subtle: #262629;
+    --bg-pill: #1C1C1E;
+    --bg-nav: transparent;
+    --border-card: #27272A;
+    --border-subtle: #2E2E32;
+    --text-main: #F4F4F5;
+    --text-muted: #9CA3AF;
+    --accent: #F4A273;
+    --on-accent: #1C120C;
+    --dock-bg: rgba(24, 24, 27, 0.94);
+    /* Study Essencial defaults (no blur/shadow) */
+    --card-blur: 0px;
+    --card-shadow: none;
+    --specular: none;
+    --nav-blur: 0px;
+    --panel-bg: transparent;
+    --panel-border: transparent;
+    --metric-bg: transparent;
+    --metric-border: transparent;
+  }
+
+  /* Study: Essencial Light */
+  [data-study="essencial"][data-theme="light"] {
+    --bg-canvas: #F4F4F6;
+    --bg-card: #FFFFFF;
+    --bg-card-subtle: #EAEAEF;
+    --bg-pill: #EAEAEF;
+    --bg-nav: transparent;
+    --border-card: #E2E2E7;
+    --border-subtle: #D4D4D8;
+    --text-main: #18181B;
+    --text-muted: #52525B;
+    --accent: #A8491C;
+    --on-accent: #FFFFFF;
+    --dock-bg: rgba(255, 255, 255, 0.92);
+    --card-blur: 0px;
+    --card-shadow: none;
+    --specular: none;
+    --nav-blur: 0px;
+    --panel-bg: transparent;
+    --panel-border: transparent;
+    --metric-bg: transparent;
+    --metric-border: transparent;
+  }
+
+  /* Study: Frost Light */
+  [data-study="frost"][data-theme="light"] {
+    --bg-canvas: radial-gradient(circle at 22% 45%, #DCE6F9 0%, #EEF1F8 45%, #E4E1F4 100%);
+    --bg-card: rgba(255, 255, 255, 0.56);
+    --bg-card-subtle: rgba(236, 240, 249, 0.72);
+    --bg-pill: rgba(255, 255, 255, 0.72);
+    --bg-nav: rgba(255, 255, 255, 0.55);
+    --border-card: rgba(255, 255, 255, 0.75);
+    --border-subtle: rgba(203, 213, 225, 0.65);
+    --text-main: #1A2238;
+    --text-muted: #55607A;
+    --accent: #2E5496;
+    --on-accent: #FFFFFF;
+    --dock-bg: rgba(255, 255, 255, 0.75);
+    --card-blur: 24px;
+    --card-shadow: 0 20px 50px rgba(30, 41, 72, 0.07);
+    --specular: none;
+    --nav-blur: 20px;
+    --panel-bg: transparent;
+    --panel-border: transparent;
+    --metric-bg: transparent;
+    --metric-border: transparent;
+  }
+
+  /* Study: Frost Dark */
+  [data-study="frost"][data-theme="dark"] {
+    --bg-canvas: radial-gradient(circle at 38% 45%, #233454 0%, #161F33 52%, #111827 100%);
+    --bg-card: rgba(31, 44, 68, 0.52);
+    --bg-card-subtle: rgba(42, 58, 88, 0.56);
+    --bg-pill: rgba(26, 37, 58, 0.72);
+    --bg-nav: rgba(24, 34, 54, 0.58);
+    --border-card: rgba(255, 255, 255, 0.14);
+    --border-subtle: rgba(255, 255, 255, 0.12);
+    --text-main: #F1F5F9;
+    --text-muted: #94A3B8;
+    --accent: #B8CCF4;
+    --on-accent: #0F1A30;
+    --dock-bg: rgba(20, 30, 48, 0.82);
+    --card-blur: 24px;
+    --card-shadow: 0 24px 60px rgba(5, 10, 22, 0.38);
+    --specular: none;
+    --nav-blur: 20px;
+    --panel-bg: transparent;
+    --panel-border: transparent;
+    --metric-bg: transparent;
+    --metric-border: transparent;
+  }
+
+  /* Study: Liquid Light */
+  [data-study="liquid"][data-theme="light"] {
+    --bg-canvas: radial-gradient(circle at 25% 40%, #D9E6FA 0%, #ECEFF7 46%, #E2DDF5 100%);
+    --bg-card: rgba(255, 255, 255, 0.42);
+    --bg-card-subtle: rgba(240, 244, 252, 0.58);
+    --bg-pill: rgba(255, 255, 255, 0.65);
+    --bg-nav: rgba(255, 255, 255, 0.48);
+    --border-card: rgba(255, 255, 255, 0.85);
+    --border-subtle: rgba(255, 255, 255, 0.72);
+    --text-main: #182138;
+    --text-muted: #4E5B75;
+    --accent: #2E5496;
+    --on-accent: #FFFFFF;
+    --dock-bg: rgba(255, 255, 255, 0.65);
+    --card-blur: 32px;
+    --card-shadow: 0 24px 60px rgba(34, 50, 88, 0.08);
+    --specular: inset 0 1px 1px rgba(255, 255, 255, 0.9), inset 0 -1px 1px rgba(255, 255, 255, 0.25);
+    --nav-blur: 28px;
+    --panel-bg: rgba(255, 255, 255, 0.36);
+    --panel-border: rgba(255, 255, 255, 0.8);
+    --metric-bg: rgba(255, 255, 255, 0.42);
+    --metric-border: rgba(255, 255, 255, 0.85);
+  }
+
+  /* Study: Liquid Dark */
+  [data-study="liquid"][data-theme="dark"] {
+    --bg-canvas: radial-gradient(circle at 38% 45%, #243658 0%, #151E32 52%, #0F1624 100%);
+    --bg-card: rgba(34, 49, 76, 0.40);
+    --bg-card-subtle: rgba(45, 64, 98, 0.46);
+    --bg-pill: rgba(24, 36, 58, 0.65);
+    --bg-nav: rgba(26, 38, 60, 0.46);
+    --border-card: rgba(255, 255, 255, 0.22);
+    --border-subtle: rgba(255, 255, 255, 0.16);
+    --text-main: #F8FAFC;
+    --text-muted: #9FB0C9;
+    --accent: #B8CCF4;
+    --on-accent: #0F1A30;
+    --dock-bg: rgba(20, 30, 50, 0.72);
+    --card-blur: 32px;
+    --card-shadow: 0 24px 60px rgba(4, 9, 20, 0.42);
+    --specular: inset 0 1px 1px rgba(255, 255, 255, 0.28), inset 0 -1px 1px rgba(255, 255, 255, 0.06);
+    --nav-blur: 28px;
+    --panel-bg: rgba(30, 44, 70, 0.36);
+    --panel-border: rgba(255, 255, 255, 0.2);
+    --metric-bg: rgba(30, 44, 70, 0.40);
+    --metric-border: rgba(255, 255, 255, 0.2);
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground font-body antialiased;
+    background: var(--bg-canvas);
+    color: var(--text-main);
+    transition: background var(--transition-surface-enter), color 200ms ease;
+  }
+
+  html {
+    @apply scroll-smooth;
+  }
+
+  /* Material Symbols Outlined */
+  .material-symbols-outlined {
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    line-height: 1 !important;
+    box-sizing: content-box;
+    overflow: hidden;
+    white-space: nowrap;
+    direction: ltr;
+    vertical-align: middle;
+  }
+}
+
+/* ============================================================
+   COMPONENT UTILITIES — reusable surface classes
+============================================================ */
+@layer components {
+  .surface-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-card);
+    backdrop-filter: blur(var(--card-blur));
+    -webkit-backdrop-filter: blur(var(--card-blur));
+    box-shadow: var(--card-shadow), var(--specular);
+    transition: background 250ms ease, border-color 250ms ease, box-shadow 250ms ease;
+  }
+
+  .surface-nav {
+    background: var(--bg-nav);
+    border: 1px solid transparent;
+    backdrop-filter: blur(var(--nav-blur));
+    -webkit-backdrop-filter: blur(var(--nav-blur));
+  }
+
+  [data-study="frost"] .surface-nav,
+  [data-study="liquid"] .surface-nav {
+    border-color: var(--border-card);
+    box-shadow: var(--specular);
+  }
+
+  .surface-panel {
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    backdrop-filter: blur(var(--card-blur));
+    -webkit-backdrop-filter: blur(var(--card-blur));
+    box-shadow: var(--specular);
+  }
+
+  .surface-metric {
+    background: var(--metric-bg);
+    border: 1px solid var(--metric-border);
+    backdrop-filter: blur(var(--card-blur));
+    -webkit-backdrop-filter: blur(var(--card-blur));
+    box-shadow: var(--specular);
+  }
+
+  .flip-tile {
+    background: var(--bg-card-subtle);
+    border: 1px solid var(--border-subtle);
+    box-shadow: var(--specular);
+    position: relative;
+  }
+
+  .flip-tile::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 1px;
+    background: rgba(0, 0, 0, 0.14);
+    pointer-events: none;
+  }
+
+  [data-theme="dark"] .flip-tile::after {
+    background: rgba(0, 0, 0, 0.38);
+  }
+
+  .btn-accent {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+
+  .text-accent {
+    color: var(--accent);
+  }
+
+  .text-muted {
+    color: var(--text-muted);
+  }
+
+  .pill-track {
+    background: var(--bg-pill);
+    border: 1px solid var(--border-subtle);
+  }
+
+  .bottom-dock {
+    background: var(--dock-bg);
+    border-top: 1px solid var(--border-card);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+  }
+}
+
+/* ============================================================
+   UTILITY CLASSES
+============================================================ */
+@layer utilities {
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .animate-fade-in {
+    animation: fadeIn var(--transition-surface-enter) ease-out;
+  }
+
+  .animate-slide-up {
+    animation: slideUp var(--transition-surface-enter) ease-out;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}

@@ -1,0 +1,276 @@
+import { create } from 'zustand';
+import { persist, createJSONStorage } from 'zustand/middleware';
+import { generateDeviceFingerprint } from '@/lib/utils';
+
+// Types
+export interface AnonymousTask {
+  id: string;
+  name: string;
+  projectName: string;
+  clientName?: string;
+  estimatedSeconds?: number;
+  accumulatedSeconds: number;
+  position: number;
+}
+
+export interface AnonymousTimerSession {
+  id: string;
+  type: 'stopwatch' | 'pomodoro';
+  status: 'running' | 'paused' | 'completed' | 'discarded';
+  taskId?: string; // optional - timer without task
+  projectId?: string;
+  startedAt: string;
+  pausedAt?: string;
+  completedAt?: string;
+  durationSeconds: number;
+  pomodoroCycle: number;
+  pomodoroConfig?: {
+    work: number;
+    shortBreak: number;
+    longBreak: number;
+    longBreakInterval: number;
+  };
+}
+
+export interface AnonymousData {
+  tasks: AnonymousTask[];
+  timerSessions: AnonymousTimerSession[];
+  currentTimerId?: string;
+  lastSyncedAt: string;
+}
+
+export interface AnonymousStore extends AnonymousData {
+  // Actions
+  addTask: (task: Omit<AnonymousTask, 'id' | 'accumulatedSeconds' | 'position'> & { id?: string }) => string;
+  updateTask: (id: string, updates: Partial<AnonymousTask>) => void;
+  deleteTask: (id: string) => void;
+  reorderTasks: (taskIds: string[]) => void;
+  
+  startTimer: (timer: Omit<AnonymousTimerSession, 'id'> & { id?: string }) => string;
+  updateTimer: (id: string, updates: Partial<AnonymousTimerSession>) => void;
+  stopTimer: (id: string, taskId?: string) => void;
+  discardTimer: (id: string) => void;
+  setCurrentTimer: (id: string | undefined) => void;
+  
+  // Sync
+  syncToServer: () => Promise<{ success: boolean; migrated?: { tasks: number; sessions: number }; error?: string }>;
+  loadFromServer: () => Promise<void>;
+  clearLocal: () => void;
+}
+
+const FINGERPRINT_KEY = 'tempo_fingerprint';
+const ANONYMOUS_STORAGE_KEY = 'tempo_anonymous_data';
+
+// Generate or get device fingerprint
+function getDeviceFingerprint(): string {
+  if (typeof window === 'undefined') return '';
+  let fp = localStorage.getItem(FINGERPRINT_KEY);
+  if (!fp) {
+    fp = generateDeviceFingerprint();
+    localStorage.setItem(FINGERPRINT_KEY, fp);
+  }
+  return fp;
+}
+
+// Default empty state
+const defaultState: AnonymousData = {
+  tasks: [],
+  timerSessions: [],
+  lastSyncedAt: new Date().toISOString(),
+};
+
+// Create store with localStorage persistence
+export const useAnonymousStore = create<AnonymousStore>()(
+  persist(
+    (set, get) => ({
+      ...defaultState,
+      
+      // Tasks
+      addTask: (task) => {
+        const id = task.id || crypto.randomUUID();
+        const newTask: AnonymousTask = {
+          ...task,
+          id,
+          accumulatedSeconds: 0,
+          position: get().tasks.length,
+        };
+        set((state) => ({ tasks: [...state.tasks, newTask] }));
+        return id;
+      },
+      
+      updateTask: (id, updates) => {
+        set((state) => ({
+          tasks: state.tasks.map((t) => (t.id === id ? { ...t, ...updates } : t)),
+        }));
+      },
+      
+      deleteTask: (id) => {
+        set((state) => ({
+          tasks: state.tasks.filter((t) => t.id !== id),
+          timerSessions: state.timerSessions.map((s) =>
+            s.taskId === id ? { ...s, taskId: undefined } : s
+          ),
+        }));
+      },
+      
+      reorderTasks: (taskIds) => {
+        set((state) => ({
+          tasks: taskIds.map((id, index) => {
+            const task = state.tasks.find((t) => t.id === id);
+            return task ? { ...task, position: index } : null;
+          }).filter(Boolean) as AnonymousTask[],
+        }));
+      },
+      
+      // Timers
+      startTimer: (timer) => {
+        const id = timer.id || crypto.randomUUID();
+        const newTimer: AnonymousTimerSession = {
+          ...timer,
+          id,
+          status: 'running',
+          startedAt: new Date().toISOString(),
+        };
+        set((state) => ({
+          timerSessions: [...state.timerSessions, newTimer],
+          currentTimerId: id,
+        }));
+        return id;
+      },
+      
+      updateTimer: (id, updates) => {
+        set((state) => ({
+          timerSessions: state.timerSessions.map((s) =>
+            s.id === id ? { ...s, ...updates } : s
+          ),
+        }));
+      },
+      
+      stopTimer: (id, taskId) => {
+        const now = new Date().toISOString();
+        set((state) => ({
+          timerSessions: state.timerSessions.map((s) =>
+            s.id === id
+              ? {
+                  ...s,
+                  status: 'completed',
+                  completedAt: now,
+                  durationSeconds: Math.floor(
+                    (new Date(now).getTime() - new Date(s.startedAt).getTime()) / 1000
+                  ),
+                  taskId: taskId || s.taskId,
+                }
+              : s
+          ),
+          currentTimerId: undefined,
+        }));
+        
+        // If taskId provided, accumulate time to task
+        if (taskId) {
+          const session = get().timerSessions.find((s) => s.id === id);
+          if (session) {
+            get().updateTask(taskId, {
+              accumulatedSeconds: (get().tasks.find((t) => t.id === taskId)?.accumulatedSeconds || 0) + session.durationSeconds,
+            });
+          }
+        }
+      },
+      
+      discardTimer: (id) => {
+        set((state) => ({
+          timerSessions: state.timerSessions.map((s) =>
+            s.id === id ? { ...s, status: 'discarded' } : s
+          ),
+          currentTimerId: state.currentTimerId === id ? undefined : state.currentTimerId,
+        }));
+      },
+      
+      setCurrentTimer: (id) => {
+        set({ currentTimerId: id });
+      },
+      
+      // Sync to server (called periodically or on auth)
+      syncToServer: async () => {
+        const fingerprint = getDeviceFingerprint();
+        if (!fingerprint) return { success: false, error: 'No fingerprint' };
+        
+        const data = {
+          tasks: get().tasks,
+          timerSessions: get().timerSessions,
+          currentTimerId: get().currentTimerId,
+        };
+        
+        try {
+          const response = await fetch('/api/anonymous/sync', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ fingerprint, data }),
+          });
+          
+          if (!response.ok) throw new Error('Sync failed');
+          
+          const result = await response.json();
+          if (result.success) {
+            set({ lastSyncedAt: new Date().toISOString() });
+          }
+          return result;
+        } catch (error) {
+          console.error('Anonymous sync error:', error);
+          return { success: false, error: String(error) };
+        }
+      },
+      
+      // Load from server (on app init if logged in)
+      loadFromServer: async () => {
+        const fingerprint = getDeviceFingerprint();
+        if (!fingerprint) return;
+        
+        try {
+          const response = await fetch(`/api/anonymous/sync?fingerprint=${fingerprint}`);
+          if (!response.ok) return;
+          
+          const result = await response.json();
+          if (result.data) {
+            set({
+              tasks: result.data.tasks || [],
+              timerSessions: result.data.timerSessions || [],
+              currentTimerId: result.data.currentTimerId,
+              lastSyncedAt: new Date().toISOString(),
+            });
+          }
+        } catch (error) {
+          console.error('Anonymous load error:', error);
+        }
+      },
+      
+      clearLocal: () => {
+        set(defaultState);
+        if (typeof window !== 'undefined') {
+          localStorage.removeItem(ANONYMOUS_STORAGE_KEY);
+        }
+      },
+    }),
+    {
+      name: ANONYMOUS_STORAGE_KEY,
+      storage: createJSONStorage(() => localStorage),
+      partialize: (state) => ({
+        tasks: state.tasks,
+        timerSessions: state.timerSessions,
+        currentTimerId: state.currentTimerId,
+        lastSyncedAt: state.lastSyncedAt,
+      }),
+    }
+  )
+);
+
+// Hook for current running timer
+export function useCurrentTimer() {
+  const currentTimerId = useAnonymousStore((s) => s.currentTimerId);
+  const timerSessions = useAnonymousStore((s) => s.timerSessions);
+  return currentTimerId ? timerSessions.find((t) => t.id === currentTimerId) : null;
+}
+
+// Hook for tasks
+export function useAnonymousTasks() {
+  return useAnonymousStore((s) => s.tasks);
+}

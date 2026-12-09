@@ -1,30 +1,54 @@
 services:
-  focustime:
-    build: .
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
     container_name: focustime-app
-    restart: always
+    restart: unless-stopped
     ports:
-      - "3030:3030"
+      - "3030:3000"
     environment:
-      - PORT=3030
       - NODE_ENV=production
-      - JWT_SECRET=ESTE_segrEd0_nUncA-SeRa_reVelaDo-pEnSo_eU
       - DATABASE_URL=postgres://postgres:focustime_pass@db:5432/focustime
-      - GOOGLE_CLIENT_ID=791574312259-j2rjv563dlrc4rrgm106hcie9pbv73h6.apps.googleusercontent.com
-      - GOOGLE_CLIENT_SECRET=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
-      - APP_URL=https://focustime.ileve.com.pt
+      - JWT_SECRET=${JWT_SECRET}
+      - JWT_EXPIRES_IN=${JWT_EXPIRES_IN}
+      - APP_URL=${APP_URL}
+      - STRIPE_SECRET_KEY=${STRIPE_SECRET_KEY}
+      - STRIPE_PUBLISHABLE_KEY=${STRIPE_PUBLISHABLE_KEY}
+      - STRIPE_WEBHOOK_SECRET=${STRIPE_WEBHOOK_SECRET}
+      - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}
+      - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET}
+      - ADSENSE_CLIENT_ID=${ADSENSE_CLIENT_ID}
+      - ADSENSE_SLOT_HEADER=${ADSENSE_SLOT_HEADER}
+      - ADSENSE_SLOT_SIDEBAR=${ADSENSE_SLOT_SIDEBAR}
+    env_file:
+      - .env
     depends_on:
       - db
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:3000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
 
   db:
     image: postgres:15-alpine
     container_name: focustime-db
-    restart: always
+    restart: unless-stopped
     environment:
-      - POSTGRES_USER=postgres
-      - POSTGRES_PASSWORD=focustime_pass
-      - POSTGRES_DB=focustime
+      - POSTGRES_USER=${POSTGRES_USER:-postgres}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - POSTGRES_DB=${POSTGRES_DB:-focustime}
     ports:
       - "5433:5432"
     volumes:
-      - ./postgres_data:/var/lib/postgresql/data
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres_data:

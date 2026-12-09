@@ -1,6 +1,0 @@
-{
-  "name": "FocusTime",
-  "description": "Plataforma SaaS para gestão de temporizadores e cronómetros com lógica de grupos e subscrições.",
-  "requestFramePermissions": ["camera"],
-  "majorCapabilities": []
-}

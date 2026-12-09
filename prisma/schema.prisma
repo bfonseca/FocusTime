@@ -1,0 +1,231 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserTier {
+  FREE
+  PERSONAL
+  TEAM
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  CANCELED
+  PAST_DUE
+  TRIALING
+  INCOMPLETE
+}
+
+enum TimerType {
+  STOPWATCH
+  POMODORO
+}
+
+enum TimerStatus {
+  RUNNING
+  PAUSED
+  COMPLETED
+  DISCARDED
+}
+
+enum TeamRole {
+  OWNER
+  ADMIN
+  MEMBER
+}
+
+model User {
+  id                    String             @id @default(cuid())
+  email                 String             @unique
+  passwordHash          String?
+  name                  String?
+  avatarUrl             String?
+  tier                  UserTier           @default(FREE)
+  stripeCustomerId      String?            @unique
+  stripeSubscriptionId  String?            @unique
+  subscriptionStatus    SubscriptionStatus?
+  subscriptionPeriodEnd DateTime?
+  createdAt             DateTime           @default(now())
+  updatedAt             DateTime           @updatedAt
+
+  clients               Client[]
+  projects              Project[]
+  tasks                 Task[]
+  timerSessions         TimerSession[]
+  templates             Template[]
+  teamMemberships       TeamMember[]
+  ownedTeams            Team[]             @relation("TeamOwner")
+  anonymousSessions     AnonymousSession[]
+  subscriptionEvents    SubscriptionEvent[]
+}
+
+model Team {
+  id                    String             @id @default(cuid())
+  name                  String
+  ownerId               String
+  owner                 User               @relation("TeamOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  stripeSubscriptionId  String?            @unique
+  maxMembers            Int                @default(10)
+  createdAt             DateTime           @default(now())
+  updatedAt             DateTime           @updatedAt
+
+  members               TeamMember[]
+  clients               Client[]
+  projects              Project[]
+  tasks                 Task[]
+  timerSessions         TimerSession[]
+  templates             Template[]
+  subscriptionEvents    SubscriptionEvent[]
+}
+
+model TeamMember {
+  id        String     @id @default(cuid())
+  teamId    String
+  team      Team       @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      TeamRole   @default(MEMBER)
+  joinedAt  DateTime   @default(now())
+
+  @@unique([teamId, userId])
+}
+
+model Client {
+  id        String     @id @default(cuid())
+  name      String
+  color     String?    @default("#6366f1")
+  userId    String?
+  user      User?      @relation(fields: [userId], references: [id], onDelete: SetNull)
+  teamId    String?
+  team      Team?      @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  projects  Project[]
+
+  @@index([userId])
+  @@index([teamId])
+}
+
+model Project {
+  id                String     @id @default(cuid())
+  name              String
+  description       String?
+  color             String?    @default("#6366f1")
+  pomodoroConfig    Json
+  clientId          String?
+  client            Client?    @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  userId            String?
+  user              User?      @relation(fields: [userId], references: [id], onDelete: SetNull)
+  teamId            String?
+  team              Team?      @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+
+  tasks             Task[]
+  timerSessions     TimerSession[]
+  sourceTemplates   Template[] @relation("TemplateSourceProject")
+
+  @@index([userId])
+  @@index([teamId])
+  @@index([clientId])
+}
+
+model Task {
+  id                 String     @id @default(cuid())
+  name               String
+  description        String?
+  estimatedSeconds   Int?
+  accumulatedSeconds Int        @default(0)
+  position           Int        @default(0)
+  projectId          String
+  project            Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  userId             String?
+  user               User?      @relation(fields: [userId], references: [id], onDelete: SetNull)
+  teamId             String?
+  team               Team?      @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
+
+  timerSessions      TimerSession[]
+
+  @@index([userId])
+  @@index([teamId])
+  @@index([projectId])
+}
+
+model TimerSession {
+  id                String      @id @default(cuid())
+  type              TimerType
+  status            TimerStatus @default(RUNNING)
+  durationSeconds   Int         @default(0)
+  pomodoroCycle     Int         @default(0)
+  startedAt         DateTime    @default(now())
+  pausedAt          DateTime?
+  completedAt       DateTime?
+  taskId            String?
+  task              Task?       @relation(fields: [taskId], references: [id], onDelete: SetNull)
+  projectId         String?
+  project           Project?     @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  userId            String?
+  user              User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+  teamId            String?
+  team              Team?       @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+
+  @@index([userId])
+  @@index([teamId])
+  @@index([taskId])
+  @@index([projectId])
+  @@index([status])
+}
+
+model Template {
+  id                String   @id @default(cuid())
+  name              String
+  description       String?
+  sourceType        String   @default("manual")
+  sourceProjectId   String?
+  sourceProject     Project?  @relation("TemplateSourceProject", fields: [sourceProjectId], references: [id], onDelete: SetNull)
+  data              Json
+  userId            String?
+  user              User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  teamId            String?
+  team              Team?    @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@index([userId])
+  @@index([teamId])
+}
+
+model AnonymousSession {
+  id                String   @id @default(cuid())
+  deviceFingerprint String   @unique
+  data              Json
+  expiresAt         DateTime @default(now()) @db.Timestamptz(6)
+  userId            String?
+  user              User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt         DateTime @default(now())
+}
+
+model SubscriptionEvent {
+  id            String   @id @default(cuid())
+  stripeEventId String   @unique
+  type          String
+  payload       Json
+  userId        String?
+  user          User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  teamId        String?
+  team          Team?    @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  processedAt   DateTime @default(now())
+}

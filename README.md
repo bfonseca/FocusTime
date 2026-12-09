@@ -1,20 +1,104 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
-</div>
+# tempo / studio — FocusTime
 
-# Run and deploy your AI Studio app
+Gestão de tempo focada. Pomodoro, cronómetro, tarefas e relatórios.
 
-This contains everything you need to run your app locally.
+## Stack
 
-View your app in AI Studio: https://ai.studio/apps/dbff60c0-6905-45d5-8f4e-d0ec7b21d385
+- **Framework**: Next.js 15 (App Router)
+- **Language**: TypeScript
+- **Styling**: Tailwind CSS v4 (CSS-first)
+- **Database**: PostgreSQL + Prisma ORM
+- **Auth**: JWT (jose) + HttpOnly cookies
+- **Payments**: Stripe
+- **Charts**: Recharts
+- **UI**: Radix UI + Lucide React
+- **Fonts**: Afacad Flux, Instrument Sans, Spline Sans Mono
 
-## Run Locally
+## Design System
 
-**Prerequisites:**  Node.js
+Baseado no design do Stitch com 3 estudos visuais:
+- **Essencial** — Sólido, minimalista
+- **Frost** — Glassmorphism com blur
+- **Liquid** — Glassmorphism avançado com specular highlights
 
+2 temas: Light / Dark
+Persistência via localStorage + CSS variables
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+## Estrutura
+
+```
+src/
+├── app/                    # App Router pages
+│   ├── api/               # API routes
+│   │   ├── auth/          # Login, register, logout, me
+│   │   └── health/        # Health check
+│   ├── globals.css        # Design tokens + base styles
+│   ├── layout.tsx         # Root layout
+│   └── page.tsx           # Landing / Dashboard
+├── components/
+│   ├── providers/         # Context providers (Theme)
+│   └── ui/                # Reusable UI components
+├── lib/
+│   ├── auth.ts            # JWT + session management
+│   ├── prisma.ts          # Prisma client singleton
+│   └── utils.ts           # Helpers (cn, formatting, tier limits)
+└── middleware.ts          # Auth middleware
+prisma/
+└── schema.prisma          # Database schema
+```
+
+## Tier Limits
+
+| Feature | Free | Personal | Team |
+|---------|------|----------|------|
+| Tasks | 3 | ∞ | ∞ |
+| Projects | 1 | ∞ | ∞ |
+| Clients | 1 | ∞ | ∞ |
+| Concurrent Timers | 1 | 5 | 5 |
+| Reports | ❌ | ✅ | ✅ |
+| Templates | ❌ | ✅ | ✅ |
+| Team Management | ❌ | ❌ | ✅ |
+
+## Development
+
+```bash
+# Install dependencies
+npm install
+
+# Setup database
+cp .env.example .env
+# Edit .env with your values
+docker compose up -d db
+npm run db:push
+
+# Run dev server
+npm run dev
+```
+
+## Docker
+
+```bash
+# Build and run
+docker compose up -d --build
+
+# Logs
+docker compose logs -f app
+```
+
+## Deploy no Umbrel
+
+1. `sudo usermod -aG docker umbrel && newgrp docker`
+2. `cd /home/umbrel/focustime`
+3. `docker compose up -d --build`
+4. Configure Nginx Proxy Manager: `focustime.ileve.com.pt` → `http://192.168.1.106:3000`
+5. Configure Cloudflare Tunnel ingress
+
+## Scripts
+
+- `npm run dev` — Development server
+- `npm run build` — Production build
+- `npm run start` — Production server
+- `npm run lint` — ESLint
+- `npm run db:generate` — Generate Prisma client
+- `npm run db:push` — Push schema to database
+- `npm run db:studio` — Open Prisma Studio
