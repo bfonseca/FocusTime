@@ -1,0 +1,337 @@
+<!DOCTYPE html><html lang="pt" class="dark" data-study="liquid" data-theme="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>tempo / studio — Proposta Mobile (390px)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'frost-light-primary': '#2E5496',
+        'on-frost-light-primary': '#FFFFFF',
+        'frost-dark-primary': '#B8CCF4',
+        'on-frost-dark-primary': '#0F1A30',
+        'light-primary': '#A8491C',
+        'light-on-primary': '#FFFFFF',
+        'light-secondary': '#52525B',
+        'light-on-secondary': '#FFFFFF',
+        'light-surface': '#F4F4F6',
+        'light-surface-container': '#FFFFFF',
+        'light-surface-container-low': '#EAEAEF',
+        'light-on-surface': '#18181B',
+        'light-on-surface-variant': '#52525B',
+        'light-outline': '#D4D4D8',
+        'dark-primary': '#F4A273',
+        'dark-on-primary': '#1C120C',
+        'dark-secondary': '#A1A1AA',
+        'dark-on-secondary': '#18181B',
+        'dark-surface': '#121214',
+        'dark-surface-container': '#1C1C1E',
+        'dark-surface-container-low': '#27272A',
+        'dark-on-surface': '#F4F4F5',
+        'dark-on-surface-variant': '#A1A1AA',
+        'dark-outline': '#2E2E32',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Afacad Flux"', 'sans-serif'],
+        'headline': ['"Afacad Flux"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'metric': ['"Spline Sans Mono"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-xl': ['88px', { lineHeight: '92px', letterSpacing: '-2px', fontWeight: '500' }],
+        'display-xl-mobile': ['52px', { lineHeight: '56px', letterSpacing: '-1px', fontWeight: '500' }],
+        'display-lg': ['40px', { lineHeight: '46px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.6px', fontWeight: '600' }],
+        'metric-lg': ['28px', { lineHeight: '32px', letterSpacing: '-0.5px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '280ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@500;600&amp;family=Instrument+Sans:wght@400;500;600&amp;family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+
+    :root {
+      --bg-canvas: #F4F4F6; --bg-card: #FFFFFF; --bg-card-subtle: #EAEAEF; --bg-pill: #EAEAEF;
+      --border-card: #E2E2E7; --border-subtle: #D4D4D8; --text-main: #18181B; --text-muted: #52525B;
+      --accent: #A8491C; --on-accent: #FFFFFF; --card-blur: 0px; --card-shadow: none; --specular: none;
+      --dock-bg: rgba(255,255,255,0.92);
+    }
+    html[data-theme="dark"][data-study="essencial"] {
+      --bg-canvas: #121214; --bg-card: #1C1C1E; --bg-card-subtle: #262629; --bg-pill: #1C1C1E;
+      --border-card: #27272A; --border-subtle: #2E2E32; --text-main: #F4F4F5; --text-muted: #9CA3AF;
+      --accent: #F4A273; --on-accent: #1C120C; --dock-bg: rgba(24,24,27,0.94);
+    }
+    html[data-theme="light"][data-study="frost"] {
+      --bg-canvas: radial-gradient(circle at 22% 30%, #DCE6F9 0%, #EEF1F8 50%, #E4E1F4 100%);
+      --bg-card: rgba(255, 255, 255, 0.56); --bg-card-subtle: rgba(236, 240, 249, 0.72);
+      --bg-pill: rgba(255, 255, 255, 0.72); --border-card: rgba(255, 255, 255, 0.75);
+      --border-subtle: rgba(203, 213, 225, 0.65); --text-main: #1A2238; --text-muted: #55607A;
+      --accent: #2E5496; --on-accent: #FFFFFF; --card-blur: 24px; --dock-bg: rgba(255,255,255,0.75);
+    }
+    html[data-theme="dark"][data-study="frost"] {
+      --bg-canvas: radial-gradient(circle at 40% 30%, #233454 0%, #161F33 55%, #111827 100%);
+      --bg-card: rgba(31, 44, 68, 0.52); --bg-card-subtle: rgba(42, 58, 88, 0.56);
+      --bg-pill: rgba(26, 37, 58, 0.72); --border-card: rgba(255, 255, 255, 0.14);
+      --border-subtle: rgba(255, 255, 255, 0.12); --text-main: #F1F5F9; --text-muted: #94A3B8;
+      --accent: #B8CCF4; --on-accent: #0F1A30; --card-blur: 24px; --dock-bg: rgba(20,30,48,0.82);
+    }
+    html[data-theme="light"][data-study="liquid"] {
+      --bg-canvas: radial-gradient(circle at 25% 30%, #D9E6FA 0%, #ECEFF7 50%, #E2DDF5 100%);
+      --bg-card: rgba(255, 255, 255, 0.42); --bg-card-subtle: rgba(240, 244, 252, 0.58);
+      --bg-pill: rgba(255, 255, 255, 0.65); --border-card: rgba(255, 255, 255, 0.85);
+      --border-subtle: rgba(255, 255, 255, 0.72); --text-main: #182138; --text-muted: #4E5B75;
+      --accent: #2E5496; --on-accent: #FFFFFF; --card-blur: 32px;
+      --specular: inset 0 1px 1px rgba(255, 255, 255, 0.9), inset 0 -1px 1px rgba(255, 255, 255, 0.25);
+      --dock-bg: rgba(255,255,255,0.65);
+    }
+    html[data-theme="dark"][data-study="liquid"] {
+      --bg-canvas: radial-gradient(circle at 40% 30%, #243658 0%, #151E32 55%, #0F1624 100%);
+      --bg-card: rgba(34, 49, 76, 0.42); --bg-card-subtle: rgba(45, 64, 98, 0.48);
+      --bg-pill: rgba(24, 36, 58, 0.65); --border-card: rgba(255, 255, 255, 0.22);
+      --border-subtle: rgba(255, 255, 255, 0.16); --text-main: #F8FAFC; --text-muted: #9FB0C9;
+      --accent: #B8CCF4; --on-accent: #0F1A30; --card-blur: 32px;
+      --specular: inset 0 1px 1px rgba(255, 255, 255, 0.28), inset 0 -1px 1px rgba(255, 255, 255, 0.06);
+      --dock-bg: rgba(20,30,50,0.72);
+    }
+
+    body { background: var(--bg-canvas); color: var(--text-main); }
+    .surface-card {
+      background: var(--bg-card); border: 1px solid var(--border-card);
+      backdrop-filter: blur(var(--card-blur)); -webkit-backdrop-filter: blur(var(--card-blur));
+      box-shadow: var(--specular);
+    }
+    .bottom-dock {
+      background: var(--dock-bg); border-top: 1px solid var(--border-card);
+      backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+    }
+    .flip-tile {
+      background: var(--bg-card-subtle); border: 1px solid var(--border-subtle);
+      box-shadow: var(--specular); position: relative;
+    }
+    .flip-tile::after {
+      content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px;
+      background: rgba(0, 0, 0, 0.35); pointer-events: none;
+    }
+    .btn-accent { background: var(--accent); color: var(--on-accent); }
+    .text-accent { color: var(--accent); }
+    .text-muted { color: var(--text-muted); }
+    .pill-track { background: var(--bg-pill); border: 1px solid var(--border-subtle); }
+  </style>
+</head>
+<body class="min-h-[884px] font-body antialiased" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+  <div class="min-h-[884px] max-w-[390px] mx-auto px-4 pt-4 pb-24 flex flex-col gap-4" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Compact Mobile Header -->
+    <header class="flex items-center justify-between gap-2">
+      <span data-design-text-token="title-lg" class="font-headline text-title-lg">tempo / studio</span>
+
+      <div class="flex items-center gap-1.5">
+        <button id="cycle-study-btn" type="button" class="pill-track px-3 py-1 rounded-full font-label text-label-sm">
+          <span id="study-label" data-design-text-token="label-sm">Liquid</span>
+        </button>
+        <button id="toggle-theme-btn" type="button" class="pill-track w-8 h-8 rounded-full flex items-center justify-center" aria-label="Alternar tema">
+          <span id="theme-icon" class="material-symbols-outlined text-[16px]" aria-hidden="true">light_mode</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Mobile Hero Title -->
+    <section class="flex flex-col gap-0.5">
+      <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-accent">O TEU TEMPO. A TUA ATENÇÃO.</span>
+      <h1 data-design-text-token="display-lg-mobile" class="font-display text-display-lg-mobile">Uma coisa de cada vez.</h1>
+    </section>
+
+    <!-- Focus Timer Card (Mobile Scaled) -->
+    <section class="surface-card rounded-lg p-5 flex flex-col items-center gap-4">
+      <div role="tablist" aria-label="Modo" class="pill-track rounded-full p-1 inline-flex items-center gap-1">
+        <button role="tab" aria-selected="true" class="px-3.5 py-1 rounded-full btn-accent font-label text-label-sm">
+          <span data-design-text-token="label-sm">Pomodoro</span>
+        </button>
+        <button role="tab" aria-selected="false" class="px-3.5 py-1 rounded-full text-muted font-label text-label-sm">
+          <span data-design-text-token="label-sm">Cronómetro</span>
+        </button>
+      </div>
+
+      <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-accent">FOCO · SESSÃO 2 DE 4</span>
+
+      <div class="flex items-center gap-2.5">
+        <div class="flip-tile rounded-md w-28 h-24 flex items-center justify-center">
+          <span data-design-text-token="display-xl-mobile" class="font-metric text-display-xl-mobile tabular-nums">18</span>
+        </div>
+        <span class="font-metric text-display-lg-mobile text-muted">:</span>
+        <div class="flip-tile rounded-md w-28 h-24 flex items-center justify-center">
+          <span data-design-text-token="display-xl-mobile" class="font-metric text-display-xl-mobile tabular-nums">42</span>
+        </div>
+      </div>
+
+      <div class="text-center">
+        <h2 data-design-text-token="title-sm" class="font-title text-title-sm">Desenhar a página inicial</h2>
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-muted">Website · Acme</p>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5 w-full">
+        <button type="button" class="btn-accent py-2.5 rounded-full font-label text-label-lg text-center">
+          <span data-design-text-token="label-lg">Pausar</span>
+        </button>
+        <button type="button" class="pill-track py-2.5 rounded-full font-label text-label-lg text-center">
+          <span data-design-text-token="label-lg">Terminar</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Compact Metrics Strip -->
+    <section class="grid grid-cols-3 gap-2">
+      <div class="surface-card rounded-md p-3 flex flex-col gap-0.5">
+        <span data-design-text-token="title-lg" class="font-metric text-title-lg tabular-nums">03:45</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted">Registado</span>
+      </div>
+      <div class="surface-card rounded-md p-3 flex flex-col gap-0.5">
+        <span data-design-text-token="title-lg" class="font-metric text-title-lg tabular-nums">02:15</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted">Foco</span>
+      </div>
+      <div class="surface-card rounded-md p-3 flex flex-col gap-0.5">
+        <span data-design-text-token="title-lg" class="font-metric text-title-lg tabular-nums">06/09</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted">Tarefas</span>
+      </div>
+    </section>
+
+    <!-- Today's Plan (Mobile Single Column) -->
+    <section class="flex flex-col gap-2.5">
+      <div class="flex items-center justify-between">
+        <h2 data-design-text-token="title-lg" class="font-headline text-title-lg">O teu plano de hoje</h2>
+        <button type="button" class="font-label text-label-sm text-accent">
+          <span data-design-text-token="label-sm">+ Tarefa</span>
+        </button>
+      </div>
+
+      <div class="surface-card rounded-md p-3.5 flex items-center justify-between gap-2">
+        <div>
+          <h3 data-design-text-token="title-sm" class="font-title text-title-sm">Desenhar a página inicial</h3>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-muted">Website · Acme</p>
+        </div>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-accent whitespace-nowrap">Em foco</span>
+      </div>
+
+      <div class="pill-track rounded-md p-3.5 flex items-center justify-between gap-2">
+        <div>
+          <h3 data-design-text-token="title-sm" class="font-title text-title-sm">Rever o fluxo de onboarding</h3>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-muted">Website · Acme</p>
+        </div>
+        <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted whitespace-nowrap">45 min</span>
+      </div>
+
+      <div class="pill-track rounded-md p-3.5 flex items-center justify-between gap-2">
+        <div>
+          <h3 data-design-text-token="title-sm" class="font-title text-title-sm">Preparar proposta comercial</h3>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-muted">Estúdio Norte · Interno</p>
+        </div>
+        <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted whitespace-nowrap">1 h</span>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- Fixed Mobile Bottom Navigation Dock -->
+  <nav aria-label="Navegação mobile" class="fixed bottom-0 left-0 right-0 z-40 bottom-dock px-3 py-2">
+    <div class="max-w-[390px] mx-auto grid grid-cols-5 gap-1 text-center">
+      <a href="#foco" class="flex flex-col items-center gap-0.5 text-accent">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">timer</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Foco</span>
+      </a>
+      <a href="#tarefas" class="flex flex-col items-center gap-0.5 text-muted">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">check_circle</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Tarefas</span>
+      </a>
+      <a href="#projetos" class="flex flex-col items-center gap-0.5 text-muted">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">folder</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Projetos</span>
+      </a>
+      <a href="#equipa" class="flex flex-col items-center gap-0.5 text-muted">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">group</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Equipa</span>
+      </a>
+      <a href="#relatorios" class="flex flex-col items-center gap-0.5 text-muted">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">bar_chart</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Relatórios</span>
+      </a>
+    </div>
+  </nav>
+
+  <script>
+    (function () {
+      const root = document.documentElement;
+      const studies = ['essencial', 'frost', 'liquid'];
+      const labels = { essencial: 'Essencial', frost: 'Frost', liquid: 'Liquid' };
+      let idx = 2;
+      const cycleBtn = document.getElementById('cycle-study-btn');
+      const studyLabel = document.getElementById('study-label');
+      cycleBtn.addEventListener('click', () => {
+        idx = (idx + 1) % studies.length;
+        const s = studies[idx];
+        root.setAttribute('data-study', s);
+        studyLabel.textContent = labels[s];
+      });
+
+      const themeBtn = document.getElementById('toggle-theme-btn');
+      const themeIcon = document.getElementById('theme-icon');
+      themeBtn.addEventListener('click', () => {
+        const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        root.setAttribute('data-theme', next);
+        root.classList.toggle('dark', next === 'dark');
+        themeIcon.textContent = next === 'dark' ? 'light_mode' : 'dark_mode';
+      });
+    })();
+  </script>
+
+
+</body></html>

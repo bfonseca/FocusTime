@@ -1,0 +1,712 @@
+<!DOCTYPE html><html lang="pt" class="dark" data-study="essencial" data-theme="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>tempo / studio — Desktop</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'frost-light-primary': '#2E5496',
+        'on-frost-light-primary': '#FFFFFF',
+        'frost-dark-primary': '#B8CCF4',
+        'on-frost-dark-primary': '#0F1A30',
+        'light-primary': '#A8491C',
+        'light-on-primary': '#FFFFFF',
+        'light-secondary': '#52525B',
+        'light-on-secondary': '#FFFFFF',
+        'light-surface': '#F4F4F6',
+        'light-surface-container': '#FFFFFF',
+        'light-surface-container-low': '#EAEAEF',
+        'light-on-surface': '#18181B',
+        'light-on-surface-variant': '#52525B',
+        'light-outline': '#D4D4D8',
+        'dark-primary': '#F4A273',
+        'dark-on-primary': '#1C120C',
+        'dark-secondary': '#A1A1AA',
+        'dark-on-secondary': '#18181B',
+        'dark-surface': '#121214',
+        'dark-surface-container': '#1C1C1E',
+        'dark-surface-container-low': '#27272A',
+        'dark-on-surface': '#F4F4F5',
+        'dark-on-surface-variant': '#A1A1AA',
+        'dark-outline': '#2E2E32',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Afacad Flux"', 'sans-serif'],
+        'headline': ['"Afacad Flux"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'metric': ['"Spline Sans Mono"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-xl': ['88px', { lineHeight: '92px', letterSpacing: '-2px', fontWeight: '500' }],
+        'display-xl-mobile': ['52px', { lineHeight: '56px', letterSpacing: '-1px', fontWeight: '500' }],
+        'display-lg': ['40px', { lineHeight: '46px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.6px', fontWeight: '600' }],
+        'metric-lg': ['28px', { lineHeight: '32px', letterSpacing: '-0.5px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '280ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@500;600&amp;family=Instrument+Sans:wght@400;500;600&amp;family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+
+    /* Study & Theme Surface Variables (Essencial, Frost, Liquid x Dark, Light) */
+    :root {
+      --bg-canvas: #F4F4F6;
+      --bg-card: #FFFFFF;
+      --bg-card-subtle: #EAEAEF;
+      --bg-pill: #EAEAEF;
+      --bg-nav: transparent;
+      --border-card: #E2E2E7;
+      --border-subtle: #D4D4D8;
+      --text-main: #18181B;
+      --text-muted: #52525B;
+      --accent: #A8491C;
+      --on-accent: #FFFFFF;
+      --card-blur: 0px;
+      --card-shadow: none;
+      --specular: none;
+      --nav-blur: 0px;
+      --panel-bg: transparent;
+      --panel-border: transparent;
+      --metric-bg: transparent;
+      --metric-border: transparent;
+    }
+
+    html[data-theme="dark"][data-study="essencial"] {
+      --bg-canvas: #121214;
+      --bg-card: #1C1C1E;
+      --bg-card-subtle: #262629;
+      --bg-pill: #1C1C1E;
+      --bg-nav: transparent;
+      --border-card: #27272A;
+      --border-subtle: #2E2E32;
+      --text-main: #F4F4F5;
+      --text-muted: #9CA3AF;
+      --accent: #F4A273;
+      --on-accent: #1C120C;
+    }
+
+    html[data-theme="light"][data-study="frost"] {
+      --bg-canvas: radial-gradient(circle at 22% 45%, #DCE6F9 0%, #EEF1F8 45%, #E4E1F4 100%);
+      --bg-card: rgba(255, 255, 255, 0.56);
+      --bg-card-subtle: rgba(236, 240, 249, 0.72);
+      --bg-pill: rgba(255, 255, 255, 0.72);
+      --bg-nav: rgba(255, 255, 255, 0.55);
+      --border-card: rgba(255, 255, 255, 0.75);
+      --border-subtle: rgba(203, 213, 225, 0.65);
+      --text-main: #1A2238;
+      --text-muted: #55607A;
+      --accent: #2E5496;
+      --on-accent: #FFFFFF;
+      --card-blur: 24px;
+      --card-shadow: 0 20px 50px rgba(30, 41, 72, 0.07);
+      --nav-blur: 20px;
+    }
+
+    html[data-theme="dark"][data-study="frost"] {
+      --bg-canvas: radial-gradient(circle at 38% 45%, #233454 0%, #161F33 52%, #111827 100%);
+      --bg-card: rgba(31, 44, 68, 0.52);
+      --bg-card-subtle: rgba(42, 58, 88, 0.56);
+      --bg-pill: rgba(26, 37, 58, 0.72);
+      --bg-nav: rgba(24, 34, 54, 0.58);
+      --border-card: rgba(255, 255, 255, 0.14);
+      --border-subtle: rgba(255, 255, 255, 0.12);
+      --text-main: #F1F5F9;
+      --text-muted: #94A3B8;
+      --accent: #B8CCF4;
+      --on-accent: #0F1A30;
+      --card-blur: 24px;
+      --card-shadow: 0 24px 60px rgba(5, 10, 22, 0.38);
+      --nav-blur: 20px;
+    }
+
+    html[data-theme="light"][data-study="liquid"] {
+      --bg-canvas: radial-gradient(circle at 25% 40%, #D9E6FA 0%, #ECEFF7 46%, #E2DDF5 100%);
+      --bg-card: rgba(255, 255, 255, 0.42);
+      --bg-card-subtle: rgba(240, 244, 252, 0.58);
+      --bg-pill: rgba(255, 255, 255, 0.65);
+      --bg-nav: rgba(255, 255, 255, 0.48);
+      --border-card: rgba(255, 255, 255, 0.85);
+      --border-subtle: rgba(255, 255, 255, 0.72);
+      --text-main: #182138;
+      --text-muted: #4E5B75;
+      --accent: #2E5496;
+      --on-accent: #FFFFFF;
+      --card-blur: 32px;
+      --card-shadow: 0 24px 60px rgba(34, 50, 88, 0.08);
+      --specular: inset 0 1px 1px rgba(255, 255, 255, 0.9), inset 0 -1px 1px rgba(255, 255, 255, 0.25);
+      --nav-blur: 28px;
+      --panel-bg: rgba(255, 255, 255, 0.36);
+      --panel-border: rgba(255, 255, 255, 0.8);
+      --metric-bg: rgba(255, 255, 255, 0.42);
+      --metric-border: rgba(255, 255, 255, 0.85);
+    }
+
+    html[data-theme="dark"][data-study="liquid"] {
+      --bg-canvas: radial-gradient(circle at 38% 45%, #243658 0%, #151E32 52%, #0F1624 100%);
+      --bg-card: rgba(34, 49, 76, 0.40);
+      --bg-card-subtle: rgba(45, 64, 98, 0.46);
+      --bg-pill: rgba(24, 36, 58, 0.65);
+      --bg-nav: rgba(26, 38, 60, 0.46);
+      --border-card: rgba(255, 255, 255, 0.22);
+      --border-subtle: rgba(255, 255, 255, 0.16);
+      --text-main: #F8FAFC;
+      --text-muted: #9FB0C9;
+      --accent: #B8CCF4;
+      --on-accent: #0F1A30;
+      --card-blur: 32px;
+      --card-shadow: 0 24px 60px rgba(4, 9, 20, 0.42);
+      --specular: inset 0 1px 1px rgba(255, 255, 255, 0.28), inset 0 -1px 1px rgba(255, 255, 255, 0.06);
+      --nav-blur: 28px;
+      --panel-bg: rgba(30, 44, 70, 0.36);
+      --panel-border: rgba(255, 255, 255, 0.2);
+      --metric-bg: rgba(30, 44, 70, 0.40);
+      --metric-border: rgba(255, 255, 255, 0.2);
+    }
+
+    body {
+      background: var(--bg-canvas);
+      color: var(--text-main);
+      transition: background 280ms ease, color 200ms ease;
+    }
+
+    .surface-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      backdrop-filter: blur(var(--card-blur));
+      -webkit-backdrop-filter: blur(var(--card-blur));
+      box-shadow: var(--card-shadow), var(--specular);
+      transition: background 250ms ease, border-color 250ms ease, box-shadow 250ms ease;
+    }
+
+    .surface-nav {
+      background: var(--bg-nav);
+      border: 1px solid transparent;
+      backdrop-filter: blur(var(--nav-blur));
+      -webkit-backdrop-filter: blur(var(--nav-blur));
+    }
+    html[data-study="frost"] .surface-nav,
+    html[data-study="liquid"] .surface-nav {
+      border-color: var(--border-card);
+      box-shadow: var(--specular);
+    }
+
+    .surface-panel {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(var(--card-blur));
+      -webkit-backdrop-filter: blur(var(--card-blur));
+      box-shadow: var(--specular);
+    }
+
+    .surface-metric {
+      background: var(--metric-bg);
+      border: 1px solid var(--metric-border);
+      backdrop-filter: blur(var(--card-blur));
+      -webkit-backdrop-filter: blur(var(--card-blur));
+      box-shadow: var(--specular);
+    }
+
+    .flip-tile {
+      background: var(--bg-card-subtle);
+      border: 1px solid var(--border-subtle);
+      box-shadow: var(--specular);
+      position: relative;
+    }
+    .flip-tile::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 50%;
+      height: 1px;
+      background: rgba(0, 0, 0, 0.14);
+      pointer-events: none;
+    }
+    html[data-theme="dark"] .flip-tile::after {
+      background: rgba(0, 0, 0, 0.38);
+    }
+
+    .btn-accent {
+      background: var(--accent);
+      color: var(--on-accent);
+    }
+    .text-accent {
+      color: var(--accent);
+    }
+    .text-muted {
+      color: var(--text-muted);
+    }
+    .pill-track {
+      background: var(--bg-pill);
+      border: 1px solid var(--border-subtle);
+    }
+
+  </style>
+</head>
+<body class="min-h-[1024px] font-body antialiased" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- Main Webapp Shell -->
+  <div id="app-shell" class="min-h-[1024px] max-w-[1280px] mx-auto px-8 py-6 flex flex-col justify-between gap-6" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Top Navigation Bar -->
+    <header class="surface-nav rounded-full px-6 py-3 flex items-center justify-between gap-4">
+      <a href="#foco" class="font-headline text-title-lg tracking-tight whitespace-nowrap">
+        <span data-design-text-token="title-lg">tempo / studio</span>
+      </a>
+
+      <nav aria-label="Navegação principal" class="flex items-center gap-6">
+        <a href="#foco" class="font-label text-label-lg text-accent whitespace-nowrap"><span data-design-text-token="label-lg">Foco</span></a>
+        <a href="#tarefas" class="font-label text-label-lg text-muted hover:opacity-80 whitespace-nowrap"><span data-design-text-token="label-lg">Tarefas</span></a>
+        <a href="#projetos" class="font-label text-label-lg text-muted hover:opacity-80 whitespace-nowrap"><span data-design-text-token="label-lg">Projetos</span></a>
+        <a href="#equipa" class="font-label text-label-lg text-muted hover:opacity-80 whitespace-nowrap"><span data-design-text-token="label-lg">Equipa</span></a>
+        <a href="#relatorios" class="font-label text-label-lg text-muted hover:opacity-80 whitespace-nowrap"><span data-design-text-token="label-lg">Relatórios</span></a>
+      </nav>
+
+      <div class="flex items-center gap-2.5">
+        <!-- Study Switcher (All 3 studies available) -->
+        <div role="group" aria-label="Estudo visual" class="pill-track rounded-full p-1 flex items-center gap-0.5">
+          <button type="button" data-study-btn="essencial" class="px-3 py-1 rounded-full font-label text-label-sm transition-colors">
+            <span data-design-text-token="label-sm">Essencial</span>
+          </button>
+          <button type="button" data-study-btn="frost" class="px-3 py-1 rounded-full font-label text-label-sm transition-colors">
+            <span data-design-text-token="label-sm">Frost</span>
+          </button>
+          <button type="button" data-study-btn="liquid" class="px-3 py-1 rounded-full font-label text-label-sm transition-colors">
+            <span data-design-text-token="label-sm">Liquid</span>
+          </button>
+        </div>
+
+        <!-- Workspace Scope Toggle -->
+        <button id="scope-toggle" type="button" class="pill-track px-3.5 py-1.5 rounded-full font-label text-label-sm whitespace-nowrap">
+          <span id="scope-label" data-design-text-token="label-sm">Pessoal / Equipa</span>
+        </button>
+
+        <!-- Light / Dark Toggle -->
+        <div role="group" aria-label="Tema" class="pill-track rounded-full p-1 flex items-center gap-0.5">
+          <button type="button" data-theme-btn="light" class="px-3 py-1 rounded-full font-label text-label-sm transition-colors">
+            <span data-design-text-token="label-sm">Claro</span>
+          </button>
+          <button type="button" data-theme-btn="dark" class="px-3 py-1 rounded-full font-label text-label-sm transition-colors">
+            <span data-design-text-token="label-sm">Escuro</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Page Header -->
+    <section class="flex items-end justify-between gap-4 pt-1">
+      <div class="flex flex-col gap-1">
+        <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-accent">O TEU TEMPO. A TUA ATENÇÃO.</span>
+        <h1 data-design-text-token="display-lg" class="font-display text-display-lg text-balance">Uma coisa de cada vez.</h1>
+      </div>
+      <span data-design-text-token="body-md" class="font-body text-body-md text-muted whitespace-nowrap">Seg, 7 dez 2026</span>
+    </section>
+
+    <!-- Main 12-Column Asymmetric Workspace -->
+    <main class="grid grid-cols-12 gap-6 items-stretch flex-1">
+
+      <!-- Left 8 Columns: Focus Timer Card -->
+      <section id="timer-card" data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="col-span-8 surface-card rounded-lg p-8 flex flex-col justify-between min-h-[520px]">
+        <!-- Card Top Row -->
+        <div class="flex items-center justify-between gap-4">
+          <div data-component-id="tabs-horizontal" data-component-type="tabs" data-component-variant="horizontal" role="tablist" aria-label="Modo do temporizador" class="pill-track rounded-full p-1 inline-flex items-center gap-1">
+            <button role="tab" id="tab-pomodoro" aria-selected="true" class="px-4 py-1.5 rounded-full btn-accent font-label text-label-lg transition-colors">
+              <span data-design-text-token="label-lg">Pomodoro</span>
+            </button>
+            <button role="tab" id="tab-cronometro" aria-selected="false" class="px-4 py-1.5 rounded-full text-muted font-label text-label-lg transition-colors">
+              <span data-design-text-token="label-lg">Cronómetro</span>
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2 font-body text-body-sm text-muted">
+            <span data-design-text-token="body-sm">Flip</span>
+            <span>/</span>
+            <span data-design-text-token="body-sm">Personalizar</span>
+          </div>
+        </div>
+
+        <!-- Center Flip Clock -->
+        <div class="flex flex-col items-center justify-center gap-5 my-6">
+          <span id="session-eyebrow" data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-accent">FOCO · SESSÃO 2 DE 4</span>
+
+          <div class="flex items-center gap-4">
+            <div class="flip-tile rounded-md w-44 h-40 flex items-center justify-center">
+              <span id="clock-min" data-design-text-token="display-xl" class="font-metric text-display-xl tabular-nums">18</span>
+            </div>
+            <span class="font-metric text-display-lg text-muted select-none">:</span>
+            <div class="flip-tile rounded-md w-44 h-40 flex items-center justify-center">
+              <span id="clock-sec" data-design-text-token="display-xl" class="font-metric text-display-xl tabular-nums">42</span>
+            </div>
+          </div>
+
+          <p id="session-subtitle" data-design-text-token="body-md" class="font-body text-body-md text-muted">de 25 minutos · pausa curta a seguir</p>
+
+          <!-- Active Task Display -->
+          <div class="flex flex-col items-center gap-0.5 mt-2">
+            <h2 id="active-task-title" data-design-text-token="title-lg" class="font-title text-title-lg">Desenhar a página inicial</h2>
+            <p id="active-task-project" data-design-text-token="body-sm" class="font-body text-body-sm text-muted">Website · Acme</p>
+          </div>
+
+          <!-- Primary & Secondary Session Controls -->
+          <div class="flex items-center gap-3 mt-1">
+            <button id="toggle-timer-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="btn-accent px-6 py-3 rounded-full font-label text-label-lg transition-opacity hover:opacity-90">
+              <span id="toggle-timer-label" data-design-text-token="label-lg">Pausar sessão</span>
+            </button>
+            <button id="reset-timer-btn" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="pill-track px-6 py-3 rounded-full font-label text-label-lg transition-opacity hover:opacity-80">
+              <span data-design-text-token="label-lg">Terminar</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Card Bottom Row -->
+        <div class="flex items-center justify-between gap-4">
+          <button id="sound-toggle-btn" type="button" class="font-body text-body-sm text-muted hover:opacity-80">
+            <span id="sound-label" data-design-text-token="body-sm">Som desligado</span>
+          </button>
+          <button id="immersive-btn" type="button" class="inline-flex items-center gap-1 font-body text-body-sm text-muted hover:opacity-80">
+            <span data-design-text-token="body-sm">Modo imersivo</span>
+            <span class="material-symbols-outlined text-[15px]" aria-hidden="true">north_east</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Right 4 Columns: Daily Task Plan -->
+      <aside id="plan-panel" class="col-span-4 surface-panel rounded-lg p-6 flex flex-col gap-4">
+        <div class="flex items-center justify-between gap-2">
+          <h2 data-design-text-token="headline-md" class="font-headline text-headline-md">O teu plano de hoje</h2>
+          <button id="add-task-btn" type="button" class="font-label text-label-lg text-accent hover:opacity-80 whitespace-nowrap">
+            <span data-design-text-token="label-lg">+ Tarefa</span>
+          </button>
+        </div>
+
+        <!-- Quick Add Task Form (hidden by default) -->
+        <form id="new-task-form" class="hidden flex-col gap-2 p-3 rounded-md pill-track">
+          <input id="new-task-input" type="text" placeholder="Nome da tarefa..." class="w-full bg-transparent border-0 p-0 text-body-md focus:ring-0">
+          <div class="flex items-center justify-end gap-2">
+            <button id="cancel-task-btn" type="button" class="font-label text-label-sm text-muted px-2 py-1">Cancelar</button>
+            <button type="submit" class="btn-accent font-label text-label-sm px-3 py-1 rounded-full">Adicionar</button>
+          </div>
+        </form>
+
+        <!-- Task Items -->
+        <div id="task-list" class="flex flex-col gap-2">
+          <div role="button" tabindex="0" data-task-item data-title="Desenhar a página inicial" data-project="Website · Acme" class="task-card active-task surface-card rounded-md p-4 cursor-pointer transition-opacity">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-accent">01</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted">Em foco</span>
+            </div>
+            <h3 data-design-text-token="title-sm" class="font-title text-title-sm">Desenhar a página inicial</h3>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-muted">Website · Acme</p>
+          </div>
+
+          <div role="button" tabindex="0" data-task-item data-title="Rever o fluxo de onboarding" data-project="Website · Acme" class="task-card rounded-md p-4 cursor-pointer hover:opacity-85 transition-opacity">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted">02</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted">45 min</span>
+            </div>
+            <h3 data-design-text-token="title-sm" class="font-title text-title-sm">Rever o fluxo de onboarding</h3>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-muted">Website · Acme</p>
+          </div>
+
+          <div role="button" tabindex="0" data-task-item data-title="Preparar proposta comercial" data-project="Estúdio Norte · Interno" class="task-card rounded-md p-4 cursor-pointer hover:opacity-85 transition-opacity">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted">03</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted">1 h</span>
+            </div>
+            <h3 data-design-text-token="title-sm" class="font-title text-title-sm">Preparar proposta comercial</h3>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-muted">Estúdio Norte · Interno</p>
+          </div>
+
+          <div role="button" tabindex="0" data-task-item data-title="Organizar biblioteca de UI" data-project="Estúdio Norte · Interno" class="task-card rounded-md p-4 cursor-pointer hover:opacity-85 transition-opacity">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted">04</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted">30 min</span>
+            </div>
+            <h3 data-design-text-token="title-sm" class="font-title text-title-sm">Organizar biblioteca de UI</h3>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-muted">Estúdio Norte · Interno</p>
+          </div>
+
+          <div role="button" tabindex="0" data-task-item data-title="Enviar resumo à equipa" data-project="Estúdio Norte · Interno" class="task-card rounded-md p-4 cursor-pointer hover:opacity-85 transition-opacity">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted">05</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted">15 min</span>
+            </div>
+            <h3 data-design-text-token="title-sm" class="font-title text-title-sm">Enviar resumo à equipa</h3>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-muted">Estúdio Norte · Interno</p>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Bottom 3 Summary Metrics -->
+    <footer class="grid grid-cols-3 gap-6">
+      <div class="surface-metric rounded-full px-6 py-3.5 flex items-center gap-4">
+        <span data-design-text-token="metric-lg" class="font-metric text-metric-lg tabular-nums">03:45</span>
+        <div class="flex flex-col">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-muted">TEMPO REGISTADO</span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted">de 6 h planeadas</span>
+        </div>
+      </div>
+
+      <div class="surface-metric rounded-full px-6 py-3.5 flex items-center gap-4">
+        <span data-design-text-token="metric-lg" class="font-metric text-metric-lg tabular-nums">02:15</span>
+        <div class="flex flex-col">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-muted">TEMPO DE FOCO</span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted">3 sessões concluídas</span>
+        </div>
+      </div>
+
+      <div class="surface-metric rounded-full px-6 py-3.5 flex items-center gap-4">
+        <span data-design-text-token="metric-lg" class="font-metric text-metric-lg tabular-nums">06 / 09</span>
+        <div class="flex flex-col">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-muted">TAREFAS CONCLUÍDAS</span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted">Bom ritmo!</span>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const root = document.documentElement;
+      const body = document.body;
+
+      // 1. Study & Theme Persistence
+      const studyBtns = document.querySelectorAll('[data-study-btn]');
+      const themeBtns = document.querySelectorAll('[data-theme-btn]');
+
+      function applyStudy(study) {
+        root.setAttribute('data-study', study);
+        studyBtns.forEach(btn => {
+          const active = btn.getAttribute('data-study-btn') === study;
+          btn.className = active
+            ? 'px-3 py-1 rounded-full btn-accent font-label text-label-sm transition-colors'
+            : 'px-3 py-1 rounded-full text-muted font-label text-label-sm transition-colors';
+        });
+        try { localStorage.setItem('tempo_studio_study', study); } catch (e) {}
+      }
+
+      function applyTheme(theme) {
+        root.setAttribute('data-theme', theme);
+        root.classList.toggle('dark', theme === 'dark');
+        themeBtns.forEach(btn => {
+          const active = btn.getAttribute('data-theme-btn') === theme;
+          btn.className = active
+            ? 'px-3 py-1 rounded-full btn-accent font-label text-label-sm transition-colors'
+            : 'px-3 py-1 rounded-full text-muted font-label text-label-sm transition-colors';
+        });
+        try { localStorage.setItem('tempo_studio_theme', theme); } catch (e) {}
+      }
+
+      let savedStudy = 'essencial';
+      let savedTheme = 'dark';
+      try {
+        savedStudy = localStorage.getItem('tempo_studio_study') || 'essencial';
+        savedTheme = localStorage.getItem('tempo_studio_theme') || 'dark';
+      } catch (e) {}
+      applyStudy(savedStudy);
+      applyTheme(savedTheme);
+
+      studyBtns.forEach(btn => btn.addEventListener('click', () => applyStudy(btn.getAttribute('data-study-btn'))));
+      themeBtns.forEach(btn => btn.addEventListener('click', () => applyTheme(btn.getAttribute('data-theme-btn'))));
+
+      // 2. Interactive Pomodoro / Cronómetro Timer
+      let mode = 'pomodoro';
+      let seconds = 18 * 60 + 42;
+      let running = false;
+      let timerId = null;
+
+      const minEl = document.getElementById('clock-min');
+      const secEl = document.getElementById('clock-sec');
+      const toggleBtn = document.getElementById('toggle-timer-btn');
+      const toggleLabel = document.getElementById('toggle-timer-label');
+      const resetBtn = document.getElementById('reset-timer-btn');
+      const tabPomodoro = document.getElementById('tab-pomodoro');
+      const tabCronometro = document.getElementById('tab-cronometro');
+      const sessionEyebrow = document.getElementById('session-eyebrow');
+      const sessionSubtitle = document.getElementById('session-subtitle');
+
+      function renderClock() {
+        const m = Math.floor(seconds / 60);
+        const s = seconds % 60;
+        minEl.textContent = String(m).padStart(2, '0');
+        secEl.textContent = String(s).padStart(2, '0');
+      }
+
+      function setMode(newMode) {
+        mode = newMode;
+        running = false;
+        clearInterval(timerId);
+        toggleLabel.textContent = 'Iniciar sessão';
+        if (mode === 'pomodoro') {
+          seconds = 25 * 60;
+          tabPomodoro.className = 'px-4 py-1.5 rounded-full btn-accent font-label text-label-lg transition-colors';
+          tabCronometro.className = 'px-4 py-1.5 rounded-full text-muted font-label text-label-lg transition-colors';
+          sessionEyebrow.textContent = 'FOCO · SESSÃO 2 DE 4';
+          sessionSubtitle.textContent = 'de 25 minutos · pausa curta a seguir';
+        } else {
+          seconds = 0;
+          tabCronometro.className = 'px-4 py-1.5 rounded-full btn-accent font-label text-label-lg transition-colors';
+          tabPomodoro.className = 'px-4 py-1.5 rounded-full text-muted font-label text-label-lg transition-colors';
+          sessionEyebrow.textContent = 'CRONÓMETRO · LIVRE';
+          sessionSubtitle.textContent = 'contagem progressiva em curso';
+        }
+        renderClock();
+      }
+
+      tabPomodoro.addEventListener('click', () => setMode('pomodoro'));
+      tabCronometro.addEventListener('click', () => setMode('cronometro'));
+
+      toggleBtn.addEventListener('click', () => {
+        running = !running;
+        toggleLabel.textContent = running ? 'Pausar sessão' : 'Retomar sessão';
+        clearInterval(timerId);
+        if (running) {
+          timerId = setInterval(() => {
+            if (mode === 'pomodoro') {
+              if (seconds > 0) seconds--;
+              else { running = false; clearInterval(timerId); toggleLabel.textContent = 'Concluído'; }
+            } else {
+              seconds++;
+            }
+            renderClock();
+          }, 1000);
+        }
+      });
+
+      resetBtn.addEventListener('click', () => setMode(mode));
+
+      // 4. Sound & Immersive Mode Toggles
+      const soundBtn = document.getElementById('sound-toggle-btn');
+      const soundLabel = document.getElementById('sound-label');
+      let soundOn = false;
+      soundBtn.addEventListener('click', () => {
+        soundOn = !soundOn;
+        soundLabel.textContent = soundOn ? 'Som ambiente ativo' : 'Som desligado';
+      });
+
+      const immersiveBtn = document.getElementById('immersive-btn');
+      const timerCard = document.getElementById('timer-card');
+      const planPanel = document.getElementById('plan-panel');
+      let immersive = false;
+      immersiveBtn.addEventListener('click', () => {
+        immersive = !immersive;
+        planPanel.classList.toggle('hidden', immersive);
+        timerCard.classList.toggle('col-span-8', !immersive);
+        timerCard.classList.toggle('col-span-12', immersive);
+      });
+
+      // 5. Task Selection & Quick Add
+      const activeTaskTitle = document.getElementById('active-task-title');
+      const activeTaskProject = document.getElementById('active-task-project');
+      const taskList = document.getElementById('task-list');
+
+      function bindTaskClicks() {
+        const items = taskList.querySelectorAll('[data-task-item]');
+        items.forEach(item => {
+          item.onclick = () => {
+            items.forEach(el => el.classList.remove('surface-card'));
+            item.classList.add('surface-card');
+            activeTaskTitle.textContent = item.getAttribute('data-title');
+            activeTaskProject.textContent = item.getAttribute('data-project');
+          };
+        });
+      }
+      bindTaskClicks();
+
+      const addTaskBtn = document.getElementById('add-task-btn');
+      const newTaskForm = document.getElementById('new-task-form');
+      const newTaskInput = document.getElementById('new-task-input');
+      const cancelTaskBtn = document.getElementById('cancel-task-btn');
+
+      addTaskBtn.addEventListener('click', () => {
+        newTaskForm.classList.remove('hidden');
+        newTaskForm.classList.add('flex');
+        newTaskInput.focus();
+      });
+      cancelTaskBtn.addEventListener('click', () => {
+        newTaskForm.classList.add('hidden');
+        newTaskForm.classList.remove('flex');
+      });
+      newTaskForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const val = newTaskInput.value.trim();
+        if (!val) return;
+        const count = taskList.querySelectorAll('[data-task-item]').length + 1;
+        const div = document.createElement('div');
+        div.setAttribute('role', 'button');
+        div.setAttribute('tabindex', '0');
+        div.setAttribute('data-task-item', '');
+        div.setAttribute('data-title', val);
+        div.setAttribute('data-project', 'Pessoal · Novo');
+        div.className = 'task-card rounded-md p-4 cursor-pointer hover:opacity-85 transition-opacity';
+        div.innerHTML = `
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted">${String(count).padStart(2, '0')}</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted">25 min</span>
+          </div>
+          <h3 data-design-text-token="title-sm" class="font-title text-title-sm">${val}</h3>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-muted">Pessoal · Novo</p>
+        `;
+        taskList.appendChild(div);
+        newTaskInput.value = '';
+        newTaskForm.classList.add('hidden');
+        newTaskForm.classList.remove('flex');
+        bindTaskClicks();
+      });
+    })();
+  </script>
+
+
+</body></html>
