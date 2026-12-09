@@ -28,15 +28,15 @@ export default function HomePage() {
   return (
     <div className="min-h-screen flex flex-col" data-study={study} data-theme={theme}>
       {/* App Shell Wrapper — corresponds to Stitch design */}
-      <div className="max-w-[1280px] mx-auto px-8 py-6 flex flex-col justify-between gap-6">
+      <div className="max-w-[1280px] mx-auto px-4 md:px-6 lg:px-8 py-4 lg:py-6 pb-28 lg:pb-6 flex flex-col justify-between gap-4 lg:gap-6 w-full">
 
         {/* Top Navigation Bar */}
-        <header className="surface-nav rounded-full px-6 py-3 flex items-center justify-between gap-4">
+        <header className="surface-nav rounded-full px-4 lg:px-6 py-3 flex items-center justify-between gap-4">
           <Link href="#foco" className="font-headline text-title-lg tracking-tight whitespace-nowrap">
             tempo / studio
           </Link>
 
-          <nav aria-label="Navegação principal" className="flex items-center gap-6">
+          <nav aria-label="Navegação principal" className="hidden lg:flex items-center gap-6">
             <Link href="#foco" className="font-label text-label-lg text-accent whitespace-nowrap">Foco</Link>
             <Link href="#tarefas" className="font-label text-label-lg text-muted hover:opacity-80 whitespace-nowrap">Tarefas</Link>
             <Link href="#projetos" className="font-label text-label-lg text-muted hover:opacity-80 whitespace-nowrap">Projetos</Link>
@@ -46,7 +46,7 @@ export default function HomePage() {
 
           <div className="flex items-center gap-2.5">
             {/* Study Switcher */}
-            <div role="group" aria-label="Estudo visual" className="pill-track rounded-full p-1 flex items-center gap-0.5">
+            <div role="group" aria-label="Estudo visual" className="hidden md:flex pill-track rounded-full p-1 items-center gap-0.5">
               {studies.map((s) => (
                 <button
                   key={s.id}
@@ -61,7 +61,7 @@ export default function HomePage() {
             </div>
 
             {/* Workspace Scope Toggle */}
-            <button id="scope-toggle" type="button" className="pill-track px-3.5 py-1.5 rounded-full font-label text-label-sm whitespace-nowrap">
+            <button id="scope-toggle" type="button" className="hidden lg:block pill-track px-3.5 py-1.5 rounded-full font-label text-label-sm whitespace-nowrap">
               Pessoal / Equipa
             </button>
 
@@ -88,26 +88,26 @@ export default function HomePage() {
             <span className="font-label text-label-sm uppercase text-accent">
               O TEU TEMPO. A TUA ATENÇÃO.
             </span>
-            <h1 className="font-display text-display-lg text-balance">
+            <h1 className="font-display text-display-lg-mobile lg:text-display-lg text-balance">
               Uma coisa de cada vez.
             </h1>
           </div>
-          <span className="font-body text-body-md text-muted whitespace-nowrap">
+          <span className="hidden md:block font-body text-body-md text-muted whitespace-nowrap">
             {new Date().toLocaleDateString('pt-PT', { weekday: 'short', day: 'numeric', month: 'short' })}
           </span>
         </section>
 
-        {/* Main 12-Column Asymmetric Workspace */}
-        <main className="grid grid-cols-12 gap-6 items-stretch flex-1">
+        {/* Main Workspace — 12 cols desktop, stacked below lg */}
+        <main className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-stretch flex-1">
           {/* Left 8 Columns: Focus Timer Card */}
-          <section id="timer-card" className="col-span-8 surface-card rounded-lg p-8 flex flex-col justify-between min-h-[520px] animate-fade-in">
+          <section id="timer-card" className="lg:col-span-8 surface-card rounded-lg p-4 md:p-6 lg:p-8 flex flex-col justify-between min-h-[420px] lg:min-h-[520px] animate-fade-in">
             <TimerControls
               onTaskSelect={handleTaskSelect}
               onCreateTask={handleCreateTask}
             />
 
             {/* Card Bottom Row */}
-            <div className="flex items-center justify-between gap-4 pt-4 border-t border-border-subtle">
+            <div className="flex items-center justify-between gap-4 pt-4 border-t border-border-subtle mt-6">
               <button type="button" className="font-body text-body-sm text-muted hover:opacity-80">
                 Som desligado
               </button>
@@ -119,7 +119,7 @@ export default function HomePage() {
           </section>
 
           {/* Right 4 Columns: Daily Task Plan */}
-          <aside id="plan-panel" className="col-span-4 surface-panel rounded-lg p-6 flex flex-col gap-4 animate-slide-up">
+          <aside id="plan-panel" className="lg:col-span-4 surface-panel rounded-lg p-4 md:p-6 flex flex-col gap-4 animate-slide-up">
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-headline text-headline-md">O teu plano de hoje</h2>
               <button
@@ -157,7 +157,7 @@ export default function HomePage() {
             </form>
 
             {/* Task Items */}
-            <div id="task-list" className="flex flex-col gap-2">
+            <div id="task-list" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 gap-2">
               {tasks.map((task) => (
                 <div
                   key={task.id}
@@ -187,7 +187,7 @@ export default function HomePage() {
         </main>
 
         {/* Bottom 3 Summary Metrics */}
-        <footer className="grid grid-cols-3 gap-6">
+        <footer className="grid grid-cols-1 sm:grid-cols-3 gap-3 lg:gap-6">
           <MetricCard
             value="03:45"
             label="TEMPO REGISTADO"

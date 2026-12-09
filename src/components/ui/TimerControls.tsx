@@ -230,15 +230,15 @@ export function TimerControls({ onTaskSelect, onCreateTask }: TimerControlsProps
 
       {/* Timer Display */}
       <div className="flex flex-col items-center gap-4">
-        <div className="flex items-center gap-3">
-          <div className="flip-tile rounded-md w-44 h-40 flex items-center justify-center">
-            <span className="font-metric text-display-xl tabular-nums">
+        <div className="flex items-center gap-2 md:gap-3 w-full justify-center">
+          <div className="flip-tile rounded-md w-[36vw] max-w-44 h-32 md:h-40 flex items-center justify-center">
+            <span className="font-metric text-[56px] md:text-display-xl tabular-nums">
               {Math.floor(seconds / 60).toString().padStart(2, '0')}
             </span>
           </div>
           <span className="font-metric text-display-lg text-muted">:</span>
-          <div className="flip-tile rounded-md w-44 h-40 flex items-center justify-center">
-            <span className="font-metric text-display-xl tabular-nums">
+          <div className="flip-tile rounded-md w-[36vw] max-w-44 h-32 md:h-40 flex items-center justify-center">
+            <span className="font-metric text-[56px] md:text-display-xl tabular-nums">
               {(seconds % 60).toString().padStart(2, '0')}
             </span>
           </div>
