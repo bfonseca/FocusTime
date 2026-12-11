@@ -49,6 +49,11 @@ model User {
   name                  String?
   avatarUrl             String?
   tier                  UserTier            @default(FREE)
+  emailVerified         Boolean             @default(false)
+  verificationCode      String?
+  verificationExpires   DateTime?
+  verificationAttempts  Int                 @default(0)
+  notifications         Json?
   stripeCustomerId      String?             @unique
   stripeSubscriptionId  String?             @unique
   subscriptionStatus    SubscriptionStatus?

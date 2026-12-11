@@ -205,7 +205,24 @@ de a página ser apagada da base de dados.
 
 ---
 
-## 12. Área de administração
+## 12. Contas, email e notificações
+
+- **Registo com confirmação**: ao criar conta é enviado um **código de 6 dígitos** (15 min de validade,
+  5 tentativas). Sem confirmar não há sessão; o login num email por confirmar devolve o passo de
+  verificação. O código é enviado por SMTP (`SMTP_HOST/PORT/USER/PASS`, `MAIL_FROM` no `.env`). Sem SMTP
+  configurado em produção o registo responde 503 em vez de criar contas inacessíveis.
+- **Preferências de contacto** em `/account`: newsletter, novas funcionalidades, campanhas e respostas a
+  tickets. Cada email de campanha/newsletter leva um link assinado de cancelamento
+  (`/api/notifications/unsubscribe?token=…`), que desliga aquela preferência num clique.
+- **Suporte**: com sessão iniciada o email vem preenchido e bloqueado e o ticket fica associado à conta.
+  A administração responde dentro do ticket e a resposta segue por email (respeitando a preferência
+  “respostas a pedidos de suporte”).
+- **Newsletters** (administração): assunto + texto, botão “Enviar aos subscritores” envia só a quem tem a
+  preferência ativa e fica registado o último envio.
+
+---
+
+## 13. Área de administração
 
 - URL: **`/admin`**. Acesso restrito aos emails de `ADMIN_EMAILS` (env, separados por vírgula);
   a API `/api/admin/*` devolve 403 sem sessão válida de administrador.
@@ -229,6 +246,11 @@ e política de publicidade. A imagem pode ser carregada do computador (até 4 MB
 guardada em `/uploads` num volume Docker) ou indicada por URL.
 
 - **Estilos**: normal, largo, centrado e herói (imagem grande com título sobreposto).
+- **Imagens no texto**: ao clicar numa imagem aparece um inspetor com largura (20–100 %), alinhamento
+  (esquerda/centro/direita/cheio) e “texto ao lado” (a imagem flutua e o texto contorna).
+  Guarda-se no markup como `![alt](url){align=left width=35 wrap=1}`.
+- **Blocos compostos**: `▦ grelha` (2–4 imagens lado a lado) e `▥ texto+imagem` (duas colunas), inseridos
+  pela barra do editor; ficam como marcadores e editam-se no modo markup.
 - **Menu**: `Menu principal` acrescenta o link ao cabeçalho (desktop) e ao dropup “Mais” (mobile),
   pela ordem definida; `Sem link` deixa a página acessível apenas pelo endereço.
 - **Publicidade**: sem anúncios · só nas marcas `{{ad}}` · topo e fundo · topo, meio e fundo.
@@ -246,7 +268,7 @@ guardada em `/uploads` num volume Docker) ou indicada por URL.
 
 ---
 
-## 13. Roadmap por prioridade
+## 14. Roadmap por prioridade
 
 **P0** = impede uso real ou arrisca perda de dados. **P1** = receita e produto. **P2** = polimento.
 Esforço: **S** (≤1 dia), **M** (2–4 dias), **L** (semana+).
@@ -283,7 +305,7 @@ Esforço: **S** (≤1 dia), **M** (2–4 dias), **L** (semana+).
 
 ---
 
-## 14. Decisões em aberto (preciso de ti)
+## 15. Decisões em aberto (preciso de ti)
 
 - **Preços**: mensal/anual de Pessoal e Equipas, e que limites os separam do Free.
 - **AdSense**: `ca-pub-…` e slots (banner + sidebar) — as envs estão vazias.
@@ -294,8 +316,11 @@ Esforço: **S** (≤1 dia), **M** (2–4 dias), **L** (semana+).
 
 ---
 
-## 15. Registo de alterações
+## 16. Registo de alterações
 
+- **2026-12-11** — confirmação de conta por código de 6 dígitos, preferências de contacto em `/account`,
+  respostas a tickets por email e gestão de newsletters.
+- **2026-12-11** — imagens com largura/alinhamento/texto ao lado e blocos de grelha e texto+imagem.
 - **2026-12-11** — editor visual de conteúdo, galeria de várias imagens, blocos de publicidade dentro do
   texto e página Funcionalidades movida para a administração.
 - **2026-12-11** — mini CMS de páginas e blog na administração (estilos, imagens, menu, anúncios),

@@ -1,16 +1,22 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { PageShell } from '@/components/ui/PageShell';
 import { useI18n } from '@/components/providers/i18n-provider';
+import { useSessionUser } from '@/lib/use-session';
 
 export default function SupportPage() {
   const { t } = useI18n();
-  const [email, setEmail] = useState('');
+  const sessionUser = useSessionUser();
+  const [email, setEmail] = useState(sessionUser?.email ?? '');
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
   const [website, setWebsite] = useState('');
   const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
+
+  useEffect(() => {
+    if (sessionUser?.email) setEmail(sessionUser.email);
+  }, [sessionUser?.email]);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -53,7 +59,10 @@ export default function SupportPage() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full p-2 rounded-md bg-transparent border border-border-subtle"
+              readOnly={Boolean(sessionUser?.email)}
+              className={`w-full p-2 rounded-md bg-transparent border border-border-subtle ${
+                sessionUser?.email ? 'opacity-70' : ''
+              }`}
               autoComplete="email"
             />
           </label>

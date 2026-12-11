@@ -105,6 +105,22 @@ const TYPES: TypeSpec[] = [
     ],
   },
   {
+    id: 'newsletter',
+    label: 'Newsletters',
+    description: 'Mensagens enviadas por email a quem aceitou receber.',
+    keyLabel: 'Identificador',
+    keyPlaceholder: 'novidades-de-dezembro',
+    fields: [
+      { name: 'subject', label: 'Assunto', type: 'text' },
+      {
+        name: 'body',
+        label: 'Texto',
+        type: 'textarea',
+        help: 'Uma linha em branco separa parágrafos. O email leva sempre o link para cancelar.',
+      },
+    ],
+  },
+  {
     id: 'page',
     label: 'Páginas',
     description: 'Páginas editáveis, com menu, estilos, imagens e anúncios.',
@@ -670,6 +686,16 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
               </label>
             </div>
 
+            {editing && spec.id === 'support' && (
+              <SupportReply id={editing.id} onDone={() => void load()} />
+            )}
+            {editing && spec.id === 'newsletter' && (
+              <NewsletterSend
+                id={editing.id}
+                sentAt={String((editing.data as Record<string, unknown>)?.lastSentAt ?? '')}
+              />
+            )}
+
             {error && <p className="font-body text-body-sm text-accent">{error}</p>}
             {status && <p className="font-body text-body-sm text-muted">{status}</p>}
 
@@ -824,6 +850,102 @@ function GalleryField({ value, onChange }: { value: string[]; onChange: (urls: s
         }}
       />
       {error && <span className="font-label text-[10px] text-accent">{error}</span>}
+    </div>
+  );
+}
+
+function SupportReply({ id, onDone }: { id: string; onDone: () => void }) {
+  const [reply, setReply] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+
+  const send = async () => {
+    if (!reply.trim()) return;
+    setBusy(true);
+    setMsg(null);
+    try {
+      const res = await fetch('/api/admin/support/reply', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id, reply }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error ?? 'falhou');
+      setMsg(data.emailed ? 'Resposta guardada e enviada por email.' : 'Resposta guardada (email não enviado).');
+      setReply('');
+      onDone();
+    } catch (err) {
+      setMsg(err instanceof Error ? err.message : 'Falhou o envio');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-1.5 border-t border-[color:var(--border-subtle)] pt-2">
+      <span className="font-label text-[11px] text-muted">Responder ao autor</span>
+      <textarea
+        rows={3}
+        value={reply}
+        onChange={(event) => setReply(event.target.value)}
+        placeholder="Escreve a resposta que segue no email…"
+        className="w-full p-2 rounded-md bg-transparent border border-border-subtle"
+      />
+      <button
+        type="button"
+        onClick={send}
+        disabled={busy || !reply.trim()}
+        className="pill-track rounded-full px-3 py-1.5 font-label text-[11px] self-start disabled:opacity-60"
+      >
+        {busy ? 'A enviar…' : 'Enviar resposta'}
+      </button>
+      {msg && <span className="font-label text-[10px] text-muted">{msg}</span>}
+    </div>
+  );
+}
+
+function NewsletterSend({ id, sentAt }: { id: string; sentAt: string }) {
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+
+  const send = async () => {
+    if (!window.confirm('Enviar esta newsletter agora a todos os subscritores?')) return;
+    setBusy(true);
+    setMsg(null);
+    try {
+      const res = await fetch('/api/admin/newsletter/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error ?? 'falhou');
+      setMsg(
+        `Enviados: ${data.sent}${data.skipped ? ` · sem SMTP: ${data.skipped}` : ''}${
+          data.failed?.length ? ` · falhas: ${data.failed.length}` : ''
+        }`
+      );
+    } catch (err) {
+      setMsg(err instanceof Error ? err.message : 'Falhou o envio');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-1.5 border-t border-[color:var(--border-subtle)] pt-2">
+      <span className="font-label text-[11px] text-muted">
+        {sentAt ? `Último envio: ${new Date(sentAt).toLocaleString('pt-PT')}` : 'Ainda não enviada'}
+      </span>
+      <button
+        type="button"
+        onClick={send}
+        disabled={busy}
+        className="btn-accent rounded-full px-3 py-1.5 font-label text-[11px] self-start disabled:opacity-60"
+      >
+        {busy ? 'A enviar…' : 'Enviar aos subscritores'}
+      </button>
+      {msg && <span className="font-label text-[10px] text-muted">{msg}</span>}
     </div>
   );
 }

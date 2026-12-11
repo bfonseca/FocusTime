@@ -15,6 +15,7 @@ const TYPES = [
   'blog',
   'support',
   'page',
+  'newsletter',
 ] as const;
 
 const createSchema = z.object({

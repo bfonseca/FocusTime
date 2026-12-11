@@ -34,6 +34,17 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    if (!user.emailVerified) {
+      return NextResponse.json(
+        {
+          error: 'Conta por confirmar. Introduz o código que enviámos para o teu email.',
+          requiresVerification: true,
+          email: user.email,
+        },
+        { status: 403 }
+      );
+    }
+
     const token = await createToken({
       userId: user.id,
       email: user.email,

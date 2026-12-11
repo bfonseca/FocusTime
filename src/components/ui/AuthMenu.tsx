@@ -32,7 +32,7 @@ const NAV_ITEMS = [
   { key: 'account.projects', href: '#projetos', icon: FolderKanban },
   { key: 'account.tasks', href: '#tarefas', icon: CheckCircle },
   { key: 'account.templates', href: null, icon: LayoutTemplate },
-  { key: 'account.account', href: null, icon: User },
+  { key: 'account.account', href: '/account', icon: User },
 ] as const;
 
 async function logoutSession() {
@@ -219,6 +219,11 @@ function AuthDialog({
   const [name, setName] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [verifyFor, setVerifyFor] = useState<string | null>(null);
+  const [code, setCode] = useState('');
+  const [devCode, setDevCode] = useState<string | null>(null);
+  const [resending, setResending] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -248,7 +253,19 @@ function AuthDialog({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
+        if (data?.requiresVerification && (data.email || email)) {
+          setVerifyFor(data.email || email);
+          setError(null);
+          setNotice(t('auth.verifySent'));
+          return;
+        }
         setError(data.error ?? t('auth.error'));
+        return;
+      }
+      if (data?.requiresVerification) {
+        setVerifyFor(data.email || email);
+        setDevCode(data.devCode ?? null);
+        setNotice(t('auth.verifySent'));
         return;
       }
       onAuthenticated(data.user ?? { id: 'me', email });
@@ -315,6 +332,18 @@ function AuthDialog({
           </button>
         </div>
 
+        {verifyFor ? (
+          <VerifyStep
+            email={verifyFor}
+            devCode={devCode}
+            onDone={onAuthenticated}
+            onBack={() => {
+              setVerifyFor(null);
+              setCode('');
+              setNotice(null);
+            }}
+          />
+        ) : (
         <form onSubmit={submit} className="flex flex-col gap-2">
           {mode === 'register' && (
             <label className="flex flex-col gap-1">
@@ -367,6 +396,9 @@ function AuthDialog({
             {submitting ? t('auth.working') : mode === 'login' ? t('auth.signIn') : t('auth.signUp')}
           </button>
         </form>
+        )}
+
+        {notice && <p className="font-body text-body-sm text-muted">{notice}</p>}
 
         <button
           type="button"
@@ -378,5 +410,120 @@ function AuthDialog({
       </div>
     </div>,
     document.body
+  );
+}
+
+function VerifyStep({
+  email,
+  devCode,
+  onDone,
+  onBack,
+}: {
+  email: string;
+  devCode: string | null;
+  onDone: (user: SessionUser) => void;
+  onBack: () => void;
+}) {
+  const { t } = useI18n();
+  const [code, setCode] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [resendNotice, setResendNotice] = useState<string | null>(null);
+
+  const submit = async (event?: FormEvent, override?: string) => {
+    event?.preventDefault();
+    const value = override ?? code;
+    if (value.length !== 6) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/auth/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ email, code: value }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.error ?? t('auth.error'));
+        return;
+      }
+      onDone(data.user ?? { id: 'me', email });
+    } catch {
+      setError(t('auth.offline'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const resend = async () => {
+    setResending(true);
+    setError(null);
+    setResendNotice(null);
+    try {
+      const res = await fetch('/api/auth/resend', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }),
+      });
+      const data = await res.json().catch(() => ({}));
+      setResendNotice(data?.devCode ? `${t('auth.verifyDevCode')}: ${data.devCode}` : t('auth.verifyResent'));
+    } catch {
+      setError(t('auth.offline'));
+    } finally {
+      setResending(false);
+    }
+  };
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-2">
+      <p className="font-body text-body-sm text-muted">{t('auth.verifyIntro')}</p>
+      <p className="font-label text-[11px]">{email}</p>
+
+      <label className="flex flex-col gap-1">
+        <span className="font-label text-[11px] text-muted">{t('auth.verifyCode')}</span>
+        <input
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          pattern="[0-9]*"
+          maxLength={6}
+          autoFocus
+          value={code}
+          onChange={(event) => {
+            const value = event.target.value.replace(/\D/g, '').slice(0, 6);
+            setCode(value);
+            if (value.length === 6) {
+              // submeter automaticamente ao completar os 6 dígitos
+              setTimeout(() => submit(undefined, value), 60);
+            }
+          }}
+          className="pill-track rounded-md px-3 py-2 font-metric text-[20px] tracking-[8px] text-center w-full"
+        />
+      </label>
+
+      {devCode && (
+        <p className="font-label text-[10px] text-muted">{t('auth.verifyDevCode')}: {devCode}</p>
+      )}
+      {error && <p role="alert" className="font-body text-body-sm text-[color:var(--accent)]">{error}</p>}
+      {resendNotice && <p className="font-body text-body-sm text-muted">{resendNotice}</p>}
+
+      <button
+        type="submit"
+        disabled={busy || code.length !== 6}
+        className="btn-accent rounded-full px-4 py-2 font-label text-label-lg mt-1 disabled:opacity-60"
+      >
+        {busy ? t('auth.working') : t('auth.verifyConfirm')}
+      </button>
+
+      <div className="flex items-center justify-between">
+        <button type="button" onClick={resend} disabled={resending} className="font-label text-[11px] text-muted">
+          {resending ? '…' : t('auth.verifyResend')}
+        </button>
+        <button type="button" onClick={onBack} className="font-label text-[11px] text-muted">
+          {t('auth.back')}
+        </button>
+      </div>
+    </form>
   );
 }

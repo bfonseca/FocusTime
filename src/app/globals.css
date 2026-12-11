@@ -833,3 +833,16 @@ html {
   content: 'Escreve aqui o conteúdo…';
   color: var(--muted-foreground);
 }
+
+/* Conteúdo das páginas: bloco normal (para as imagens flutuantes contornarem texto) */
+.content-body {
+  display: block;
+}
+.content-body > * + * {
+  margin-top: 0.75rem;
+}
+.content-body::after {
+  content: '';
+  display: table;
+  clear: both;
+}

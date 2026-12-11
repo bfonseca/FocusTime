@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
+import { getSession } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,6 +21,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Dados inválidos' }, { status: 400 });
   }
 
+  const session = await getSession();
   const { email, subject, message } = parsed.data;
   const key = `ticket-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 
@@ -28,7 +30,13 @@ export async function POST(request: NextRequest) {
       data: {
         type: 'support',
         key,
-        data: { email, subject, message, status: 'new' } as Prisma.InputJsonValue,
+        data: {
+          email,
+          subject,
+          message,
+          status: 'new',
+          ...(session?.userId ? { userId: session.userId } : {}),
+        } as Prisma.InputJsonValue,
         active: true,
       },
     });
