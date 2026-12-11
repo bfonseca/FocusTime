@@ -17,7 +17,7 @@ Cada feature experimentada no sandbox [`bfonseca/FocusTimeLAB`](https://github.c
 
 | Data | Feature | Origem (LAB) | Destino (produção) | PR | Estado |
 |---|---|---|---|---|---|
-| 2026-12-10 | (nenhum ainda — LAB criado, sem alterações no AI Studio) | — | — | — | LAB pronto |
+| 2026-12-11 | Mostradores (digital, flip com horas, analógico, orbital), fundos ambientes animados, toggle de animação, tipografia e branding | `0d5cc65`, `e1501e0` | `src/components/ui/Watchfaces.tsx`, `TimerControls.tsx`, `src/app/globals.css`, `page.tsx` | — (push direto `b1f5fa0`) | Portado; dot-matrix removido no LAB e não portado |
 
 ## Não portar
 
