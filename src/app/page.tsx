@@ -2,22 +2,12 @@
 
 import { useState, useEffect, useMemo, FormEvent } from 'react';
 import Link from 'next/link';
-import {
-  Timer,
-  CheckCircle,
-  FolderKanban,
-  Users,
-  BarChart3,
-  Check,
-  Trash2,
-  Play,
-  Square,
-  ChevronDown,
-} from 'lucide-react';
+import { Check, Trash2, Play, Square, ChevronDown } from 'lucide-react';
 import { useThemeProvider } from '@/components/providers/theme-provider';
 import { TimerControls, TimerTaskItem } from '@/components/ui/TimerControls';
 import { AdSenseBanner } from '@/components/ui/AdSenseBanner';
-import { LayoutMenu } from '@/components/ui/LayoutMenu';
+import { AppHeader } from '@/components/ui/AppHeader';
+import { AppDock } from '@/components/ui/AppDock';
 import { AuthMenu } from '@/components/ui/AuthMenu';
 import { InstallPrompt } from '@/components/ui/InstallPrompt';
 import { ElasticScroll } from '@/components/ui/ElasticScroll';
@@ -34,7 +24,6 @@ export default function HomePage() {
   const { addTask, updateTask, deleteTask, startTimer, updateTimer, discardTimer, setCurrentTimer } = useAnonymousStore();
 
   const [mounted, setMounted] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
   const [dateLabel, setDateLabel] = useState('');
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
@@ -64,16 +53,11 @@ export default function HomePage() {
       })
     );
 
-    const handleScroll = () => setScrolled(window.scrollY > 8);
-    handleScroll();
-    window.addEventListener('scroll', handleScroll, { passive: true });
-
     const handleFullscreenChange = () => {
       setIsFullscreen(Boolean(document.fullscreenElement));
     };
     document.addEventListener('fullscreenchange', handleFullscreenChange);
     return () => {
-      window.removeEventListener('scroll', handleScroll);
       document.removeEventListener('fullscreenchange', handleFullscreenChange);
     };
   }, []);
@@ -260,36 +244,7 @@ export default function HomePage() {
       <div className="relative z-10 max-w-[1280px] mx-auto px-4 md:px-6 lg:px-8 py-4 lg:py-6 pb-28 lg:pb-6 flex flex-col justify-between gap-4 lg:gap-6 w-full">
 
         {/* Top Navigation Bar */}
-        {show('header') && (
-        <header className={`safe-top sticky top-0 z-30 surface-nav${scrolled ? ' is-stuck' : ''} rounded-full px-4 lg:px-6 py-3 flex items-center justify-between gap-4`}>
-          <Link href="#foco" className="font-headline text-[21px] leading-none tracking-tight whitespace-nowrap">
-            <span className="font-bold">focus</span>
-            <span className="font-normal">time</span>
-          </Link>
-
-          <nav aria-label="Navegação principal" className="hidden lg:flex items-center gap-6">
-            <Link href="#foco" className="font-label text-label-lg text-accent whitespace-nowrap">{t('nav.focus')}</Link>
-            <Link href="#tarefas" className="font-label text-label-lg text-muted hover:opacity-80 whitespace-nowrap">{t('nav.tasks')}</Link>
-            <Link href="#projetos" className="font-label text-label-lg text-muted hover:opacity-80 whitespace-nowrap">{t('nav.projects')}</Link>
-            <Link href="#equipa" className="font-label text-label-lg text-muted hover:opacity-80 whitespace-nowrap">{t('nav.team')}</Link>
-            <Link href="#relatorios" className="font-label text-label-lg text-muted hover:opacity-80 whitespace-nowrap">{t('nav.reports')}</Link>
-          </nav>
-
-          <div className="flex items-center gap-2.5">
-            <LayoutMenu
-              study={study}
-              theme={theme}
-              motionEnabled={motionEnabled}
-              studies={studies}
-              themes={themes}
-              setStudy={setStudy}
-              setTheme={setTheme}
-              setMotionEnabled={setMotionEnabled}
-            />
-            <AuthMenu />
-          </div>
-        </header>
-        )}
+        {show('header') && <AppHeader />}
 
         {campaign && (
           <div className="surface-card rounded-lg px-4 py-3 flex items-center justify-between gap-3">
@@ -612,32 +567,7 @@ export default function HomePage() {
       {!isFullscreen && show('installPrompt') && <InstallPrompt />}
 
       {/* Mobile Bottom Navigation Dock */}
-      {!isFullscreen && show('dock') && (
-      <nav aria-label="Navegação mobile" className="safe-bottom fixed bottom-0 left-0 right-0 z-40 bottom-dock px-3 py-2 lg:hidden">
-        <div className="max-w-[390px] mx-auto grid grid-cols-5 gap-1 text-center">
-          <Link href="#foco" className="flex flex-col items-center gap-0.5 text-accent">
-            <Timer className="text-[20px]" aria-hidden="true" />
-            <span className="font-label text-label-sm">{t('nav.focus')}</span>
-          </Link>
-          <Link href="#tarefas" className="flex flex-col items-center gap-0.5 text-muted">
-            <CheckCircle className="text-[20px]" aria-hidden="true" />
-            <span className="font-label text-label-sm">{t('nav.tasks')}</span>
-          </Link>
-          <Link href="#projetos" className="flex flex-col items-center gap-0.5 text-muted">
-            <FolderKanban className="text-[20px]" aria-hidden="true" />
-            <span className="font-label text-label-sm">{t('nav.projects')}</span>
-          </Link>
-          <Link href="#equipa" className="flex flex-col items-center gap-0.5 text-muted">
-            <Users className="text-[20px]" aria-hidden="true" />
-            <span className="font-label text-label-sm">{t('nav.team')}</span>
-          </Link>
-          <Link href="#relatorios" className="flex flex-col items-center gap-0.5 text-muted">
-            <BarChart3 className="text-[20px]" aria-hidden="true" />
-            <span className="font-label text-label-sm">{t('nav.reports')}</span>
-          </Link>
-        </div>
-      </nav>
-      )}
+      {!isFullscreen && show('dock') && <AppDock />}
     </div>
   );
 }

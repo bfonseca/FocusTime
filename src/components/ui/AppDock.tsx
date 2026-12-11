@@ -1,0 +1,188 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { ChevronUp, Home, LayoutGrid, LifeBuoy, User } from 'lucide-react';
+import { useI18n } from '@/components/providers/i18n-provider';
+import { useSessionUser } from '@/lib/use-session';
+import { AccountMenuItems, openAuthDialog } from '@/components/ui/AuthMenu';
+
+type Dropup = 'more' | 'account' | null;
+
+const MORE_LINKS = [
+  { key: 'nav.features', href: '/features' },
+  { key: 'nav.blog', href: '/blog' },
+  { key: 'nav.pricing', href: '/pricing' },
+];
+
+export function AppDock() {
+  const { t } = useI18n();
+  const pathname = usePathname();
+  const user = useSessionUser() ?? null;
+  const [open, setOpen] = useState<Dropup>(null);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    setOpen(null);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (rootRef.current && !rootRef.current.contains(event.target as Node)) setOpen(null);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(null);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open]);
+
+  const isActive = (href: string) =>
+    href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
+
+  const toggle = (which: Exclude<Dropup, null>) =>
+    setOpen((prev) => (prev === which ? null : which));
+
+  return (
+    <div ref={rootRef}>
+      {open && (
+        <div
+          className="fixed inset-0 z-30 bg-black/20 lg:hidden"
+          aria-hidden="true"
+          onClick={() => setOpen(null)}
+        />
+      )}
+
+      <nav
+        aria-label="Navegação mobile"
+        className="safe-bottom fixed bottom-0 left-0 right-0 z-40 bottom-dock px-3 py-2 lg:hidden"
+      >
+        <div className="max-w-[390px] mx-auto relative">
+          {open === 'more' && (
+            <div
+              role="menu"
+              aria-label={t('dock.more')}
+              className="menu-surface rounded-lg p-1.5 mb-2 shadow-lg flex flex-col gap-0.5"
+            >
+              {MORE_LINKS.map((link) => (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  role="menuitem"
+                  onClick={() => setOpen(null)}
+                  aria-current={isActive(link.href) ? 'page' : undefined}
+                  className={`px-3 py-2 rounded-sm font-label text-[12px] leading-none ${
+                    isActive(link.href) ? 'text-accent' : 'text-muted'
+                  }`}
+                >
+                  {t(link.key)}
+                </Link>
+              ))}
+            </div>
+          )}
+
+          {open === 'account' && (
+            <div
+              role="menu"
+              aria-label={t('dock.account')}
+              className="menu-surface rounded-lg p-1.5 mb-2 shadow-lg flex flex-col gap-0.5"
+            >
+              {user ? (
+                <AccountMenuItems onNavigate={() => setOpen(null)} />
+              ) : (
+                <div className="flex flex-col gap-1.5 p-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOpen(null);
+                      openAuthDialog('login');
+                    }}
+                    className="pill-track rounded-full px-3 py-2 font-label text-[12px] leading-none font-medium"
+                  >
+                    {t('auth.login')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOpen(null);
+                      openAuthDialog('register');
+                    }}
+                    className="btn-accent rounded-full px-3 py-2 font-label text-[12px] leading-none font-medium"
+                  >
+                    {t('auth.register')}
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
+          <div className="grid grid-cols-4 gap-1 text-center">
+            <Link
+              href="/"
+              aria-current={isActive('/') ? 'page' : undefined}
+              className={`flex flex-col items-center gap-0.5 ${isActive('/') ? 'text-accent' : 'text-muted'}`}
+            >
+              <Home className="text-[20px]" aria-hidden="true" />
+              <span className="font-label text-label-sm">{t('nav.home')}</span>
+            </Link>
+
+            <button
+              type="button"
+              aria-haspopup="menu"
+              aria-expanded={open === 'more'}
+              onClick={() => toggle('more')}
+              className={`flex flex-col items-center gap-0.5 ${
+                open === 'more' ? 'text-accent' : 'text-muted'
+              }`}
+            >
+              <LayoutGrid className="text-[20px]" aria-hidden="true" />
+              <span className="font-label text-label-sm flex items-center gap-0.5">
+                {t('dock.more')}
+                <ChevronUp
+                  className={`w-3 h-3 transition-transform ${open === 'more' ? 'rotate-180' : ''}`}
+                  aria-hidden="true"
+                />
+              </span>
+            </button>
+
+            <Link
+              href="/support"
+              aria-current={isActive('/support') ? 'page' : undefined}
+              className={`flex flex-col items-center gap-0.5 ${
+                isActive('/support') ? 'text-accent' : 'text-muted'
+              }`}
+            >
+              <LifeBuoy className="text-[20px]" aria-hidden="true" />
+              <span className="font-label text-label-sm">{t('nav.support')}</span>
+            </Link>
+
+            <button
+              type="button"
+              aria-haspopup="menu"
+              aria-expanded={open === 'account'}
+              onClick={() => toggle('account')}
+              className={`flex flex-col items-center gap-0.5 ${
+                open === 'account' ? 'text-accent' : 'text-muted'
+              }`}
+            >
+              <User className="text-[20px]" aria-hidden="true" />
+              <span className="font-label text-label-sm flex items-center gap-0.5">
+                {t('dock.account')}
+                <ChevronUp
+                  className={`w-3 h-3 transition-transform ${open === 'account' ? 'rotate-180' : ''}`}
+                  aria-hidden="true"
+                />
+              </span>
+            </button>
+          </div>
+        </div>
+      </nav>
+    </div>
+  );
+}

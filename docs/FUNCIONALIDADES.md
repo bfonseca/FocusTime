@@ -29,6 +29,7 @@ Repositório: `github.com/bfonseca/FocusTime`. Sandbox de experiências: `bfonse
 | Design system (3 estudos × 2 temas) | ✅ | tokens + menu de layout unificado |
 | i18n (pt/en) | ✅ | dicionários + sobreposições na BD |
 | Área de administração | ✅ | blocos, anúncios, preços, campanhas, traduções, blog, suporte |
+| Páginas públicas | ✅ | funcionalidades, blog, preços, suporte |
 | Migrations + backup da BD | ✅ | baseline versionada e dump diário no Umbrel |
 
 Legenda: ✅ feito · 🟡 parcial · ❌ não iniciado.
@@ -116,6 +117,16 @@ sessões (necessário para relatórios por período e por cliente).
 ---
 
 ## 6. Navegação e conta
+
+Menu principal (desktop): **Início · Funcionalidades · Blog · Preços · Suporte**, cada um com página
+própria. O que é do utilizador (relatórios, equipa, projetos, tarefas, templates, conta) vive só no
+dropdown da conta — não ocupa espaço na barra.
+
+Mobile: dock com quatro posições — **Início**, **Mais** (dropup com Funcionalidades, Blog, Preços),
+**Suporte** e **Conta** (dropup com as mesmas opções da conta do desktop, ou Login/Registar).
+
+Páginas públicas: `/features`, `/blog` (lista + `/blog/[slug]`), `/pricing` (lê os planos da
+administração) e `/support` (formulário que cria um pedido no separador Suporte do admin).
 
 - Cabeçalho **sticky** em desktop/tablet/mobile; o conteúdo passa por baixo e o cabeçalho ganha
   superfície (blur + borda) quando a página está rolada.
@@ -254,6 +265,8 @@ Esforço: **S** (≤1 dia), **M** (2–4 dias), **L** (semana+).
 
 ## 15. Registo de alterações
 
+- **2026-12-11** — menu principal com páginas públicas (funcionalidades, blog, preços, suporte);
+  dock mobile com dropups de "Mais" e "Conta".
 - **2026-12-11** — i18n pt/en com sobreposições na BD; área de administração (blocos, anúncios,
   preços, campanhas, traduções, blog, suporte); migrations versionadas; backup diário da base de dados.
 - **2026-12-11** — contagens simultâneas por tarefa; autocomplete no modal de associação; filtros

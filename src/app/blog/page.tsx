@@ -1,0 +1,64 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { PageShell } from '@/components/ui/PageShell';
+import { useI18n } from '@/components/providers/i18n-provider';
+
+interface Post {
+  slug: string;
+  title: string;
+  excerpt: string;
+  body: string;
+  published: boolean;
+}
+
+export default function BlogPage() {
+  const { t } = useI18n();
+  const [posts, setPosts] = useState<Post[] | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/blog', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : { posts: [] }))
+      .then((data) => {
+        if (!cancelled) setPosts(data.posts ?? []);
+      })
+      .catch(() => {
+        if (!cancelled) setPosts([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  return (
+    <PageShell>
+      <section className="flex flex-col gap-2 pt-1 max-w-2xl">
+        <h1 className="font-display text-display-lg-mobile lg:text-display-lg">{t('blog.title')}</h1>
+        <p className="font-body text-body-lg text-muted">{t('blog.lead')}</p>
+      </section>
+
+      {posts === null ? (
+        <p className="font-body text-body-sm text-muted">…</p>
+      ) : posts.length === 0 ? (
+        <p className="font-body text-body-sm text-muted">{t('blog.empty')}</p>
+      ) : (
+        <section className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {posts.map((post) => (
+            <article key={post.slug} className="surface-card rounded-lg p-4 flex flex-col gap-2">
+              <h2 className="font-title text-title-sm">{post.title}</h2>
+              <p className="font-body text-body-sm text-muted">{post.excerpt}</p>
+              <Link
+                href={`/blog/${post.slug}`}
+                className="font-label text-[11px] text-accent mt-auto"
+              >
+                {t('blog.readMore')} →
+              </Link>
+            </article>
+          ))}
+        </section>
+      )}
+    </PageShell>
+  );
+}

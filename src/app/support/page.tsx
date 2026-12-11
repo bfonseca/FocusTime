@@ -1,0 +1,119 @@
+'use client';
+
+import { useState, type FormEvent } from 'react';
+import { PageShell } from '@/components/ui/PageShell';
+import { useI18n } from '@/components/providers/i18n-provider';
+
+export default function SupportPage() {
+  const { t } = useI18n();
+  const [email, setEmail] = useState('');
+  const [subject, setSubject] = useState('');
+  const [message, setMessage] = useState('');
+  const [website, setWebsite] = useState('');
+  const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    setState('sending');
+    try {
+      const res = await fetch('/api/support', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, subject, message, website }),
+      });
+      if (!res.ok) throw new Error('failed');
+      setState('sent');
+      setEmail('');
+      setSubject('');
+      setMessage('');
+    } catch {
+      setState('error');
+    }
+  };
+
+  const faq = [
+    { q: 'support.q1', a: 'support.a1' },
+    { q: 'support.q2', a: 'support.a2' },
+    { q: 'support.q3', a: 'support.a3' },
+  ];
+
+  return (
+    <PageShell>
+      <section className="flex flex-col gap-2 pt-1 max-w-2xl">
+        <h1 className="font-display text-display-lg-mobile lg:text-display-lg">{t('support.title')}</h1>
+        <p className="font-body text-body-lg text-muted">{t('support.lead')}</p>
+      </section>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 items-start">
+        <form onSubmit={submit} className="surface-card rounded-lg p-4 flex flex-col gap-3">
+          <label className="flex flex-col gap-1">
+            <span className="font-label text-[11px] text-muted">{t('support.email')}</span>
+            <input
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="w-full p-2 rounded-md bg-transparent border border-border-subtle"
+              autoComplete="email"
+            />
+          </label>
+
+          <label className="flex flex-col gap-1">
+            <span className="font-label text-[11px] text-muted">{t('support.subject')}</span>
+            <input
+              required
+              value={subject}
+              onChange={(e) => setSubject(e.target.value)}
+              className="w-full p-2 rounded-md bg-transparent border border-border-subtle"
+            />
+          </label>
+
+          <label className="flex flex-col gap-1">
+            <span className="font-label text-[11px] text-muted">{t('support.message')}</span>
+            <textarea
+              required
+              rows={5}
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              className="w-full p-2 rounded-md bg-transparent border border-border-subtle"
+            />
+          </label>
+
+          {/* honeypot */}
+          <input
+            type="text"
+            tabIndex={-1}
+            autoComplete="off"
+            value={website}
+            onChange={(e) => setWebsite(e.target.value)}
+            className="hidden"
+            aria-hidden="true"
+          />
+
+          <button
+            type="submit"
+            disabled={state === 'sending'}
+            className="btn-accent rounded-full px-4 py-2 font-label text-[12px] disabled:opacity-60"
+          >
+            {state === 'sending' ? t('support.sending') : t('support.send')}
+          </button>
+
+          {state === 'sent' && <p className="font-body text-body-sm text-accent">{t('support.sent')}</p>}
+          {state === 'error' && <p className="font-body text-body-sm text-accent">{t('support.error')}</p>}
+        </form>
+
+        <section className="surface-card rounded-lg p-4 flex flex-col gap-3">
+          <h2 className="font-title text-title-sm">{t('support.faqTitle')}</h2>
+          <dl className="flex flex-col gap-2.5">
+            {faq.map((item) => (
+              <div key={item.q} className="flex flex-col gap-0.5">
+                <dt className="font-label text-[11px]">{t(item.q)}</dt>
+                <dd className="font-body text-body-sm text-muted">{t(item.a)}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      </div>
+    </PageShell>
+  );
+}

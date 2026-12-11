@@ -17,7 +17,14 @@ import {
   X,
 } from 'lucide-react';
 
-type AuthMode = 'login' | 'register';
+export type AuthMode = 'login' | 'register';
+
+export const AUTH_EVENT = 'ft:auth';
+
+export function openAuthDialog(mode: AuthMode = 'login') {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new CustomEvent(AUTH_EVENT, { detail: mode }));
+}
 
 const NAV_ITEMS = [
   { key: 'account.report', href: '#relatorios', icon: BarChart3 },
@@ -27,6 +34,72 @@ const NAV_ITEMS = [
   { key: 'account.templates', href: null, icon: LayoutTemplate },
   { key: 'account.account', href: null, icon: User },
 ] as const;
+
+async function logoutSession() {
+  try {
+    await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
+  } finally {
+    setSessionUser(null);
+  }
+}
+
+/** Lista de opções da conta — partilhada entre o menu de desktop e o dropup mobile. */
+export function AccountMenuItems({ onNavigate }: { onNavigate?: () => void }) {
+  const { t } = useI18n();
+  const user = useSessionUser() ?? null;
+  if (!user) return null;
+
+  return (
+    <>
+      <div className="px-3 py-2 border-b border-[color:var(--border-subtle)]">
+        <p className="font-label text-[11px] leading-tight truncate">{user.email}</p>
+        <p className="font-body text-body-sm text-muted">{user.tier ?? 'Free'}</p>
+      </div>
+
+      {NAV_ITEMS.map((item) => {
+        const Icon = item.icon;
+        if (!item.href) {
+          return (
+            <span
+              key={item.key}
+              aria-disabled="true"
+              title={t('account.soon')}
+              className="px-3 py-1.5 rounded-sm font-label text-[11px] leading-none flex items-center gap-2 text-muted opacity-50 cursor-default"
+            >
+              <Icon className="w-3.5 h-3.5" aria-hidden="true" />
+              {t(item.key)}
+            </span>
+          );
+        }
+        return (
+          <Link
+            key={item.key}
+            href={item.href}
+            role="menuitem"
+            onClick={onNavigate}
+            className="px-3 py-1.5 rounded-sm font-label text-[11px] leading-none flex items-center gap-2 hover:bg-[color:var(--bg-card-subtle)] transition-colors"
+          >
+            <Icon className="w-3.5 h-3.5 text-muted" aria-hidden="true" />
+            {t(item.key)}
+          </Link>
+        );
+      })}
+
+      <button
+        type="button"
+        role="menuitem"
+        onClick={async () => {
+          await logoutSession();
+          onNavigate?.();
+        }}
+        className="px-3 py-1.5 rounded-sm font-label text-[11px] leading-none flex items-center gap-2 text-muted hover:opacity-80 transition-opacity border-t border-[color:var(--border-subtle)] mt-0.5"
+      >
+        <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+        {t('account.logout')}
+      </button>
+    </>
+  );
+}
 
 export function AuthMenu() {
   const { t } = useI18n();
@@ -54,11 +127,16 @@ export function AuthMenu() {
 
   const handleLogout = useCallback(async () => {
     setOpen(false);
-    try {
-      await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
-    } finally {
-      setSessionUser(null);
-    }
+    await logoutSession();
+  }, []);
+
+  useEffect(() => {
+    const onOpen = (event: Event) => {
+      const detail = (event as CustomEvent<AuthMode>).detail;
+      setAuthMode(detail === 'register' ? 'register' : 'login');
+    };
+    window.addEventListener(AUTH_EVENT, onOpen);
+    return () => window.removeEventListener(AUTH_EVENT, onOpen);
   }, []);
 
   const handleAuthenticated = useCallback((nextUser: SessionUser) => {
@@ -89,49 +167,7 @@ export function AuthMenu() {
               aria-label="Menu da conta"
               className="menu-surface rounded-md p-1.5 min-w-[190px] absolute right-0 mt-1.5 z-40 shadow-lg flex flex-col gap-0.5"
             >
-              <div className="px-3 py-2 border-b border-[color:var(--border-subtle)]">
-                <p className="font-label text-[11px] leading-tight truncate">{user.email}</p>
-                <p className="font-body text-body-sm text-muted">{user.tier ?? 'Free'}</p>
-              </div>
-
-              {NAV_ITEMS.map((item) => {
-                const Icon = item.icon;
-                if (!item.href) {
-                  return (
-                    <span
-                      key={item.key}
-                      aria-disabled="true"
-                      title={t('account.soon')}
-                      className="px-3 py-1.5 rounded-sm font-label text-[11px] leading-none flex items-center gap-2 text-muted opacity-50 cursor-default"
-                    >
-                      <Icon className="w-3.5 h-3.5" aria-hidden="true" />
-                      {t(item.key)}
-                    </span>
-                  );
-                }
-                return (
-                  <Link
-                    key={item.key}
-                    href={item.href}
-                    role="menuitem"
-                    onClick={() => setOpen(false)}
-                    className="px-3 py-1.5 rounded-sm font-label text-[11px] leading-none flex items-center gap-2 hover:bg-[color:var(--bg-card-subtle)] transition-colors"
-                  >
-                    <Icon className="w-3.5 h-3.5 text-muted" aria-hidden="true" />
-                    {t(item.key)}
-                  </Link>
-                );
-              })}
-
-              <button
-                type="button"
-                role="menuitem"
-                onClick={handleLogout}
-                className="px-3 py-1.5 rounded-sm font-label text-[11px] leading-none flex items-center gap-2 text-muted hover:opacity-80 transition-opacity border-t border-[color:var(--border-subtle)] mt-0.5"
-              >
-                <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
-                {t('account.logout')}
-              </button>
+              <AccountMenuItems onNavigate={() => setOpen(false)} />
             </div>
           )}
         </div>
