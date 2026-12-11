@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState, ReactNode } from 'react';
 
 export type StudyId = 'essencial' | 'frost' | 'liquid';
 export type ThemeId = 'light' | 'dark';
@@ -18,8 +18,13 @@ export interface Theme {
 export interface ThemeContextValue {
   study: StudyId;
   theme: ThemeId;
+  motionEnabled: boolean;
+  timerRunning: boolean;
   setStudy: (study: StudyId) => void;
   setTheme: (theme: ThemeId) => void;
+  setMotionEnabled: (enabled: boolean) => void;
+  setTimerRunning: (running: boolean) => void;
+  toggleMotion: () => void;
   studies: Study[];
   themes: Theme[];
 }
@@ -50,6 +55,8 @@ export function ThemeProvider({
 }: ThemeProviderProps) {
   const [study, setStudyState] = useState<StudyId>(defaultStudy);
   const [theme, setThemeState] = useState<ThemeId>(defaultTheme);
+  const [motionEnabled, setMotionEnabledState] = useState<boolean>(true);
+  const [timerRunning, setTimerRunningState] = useState<boolean>(false);
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -57,11 +64,19 @@ export function ThemeProvider({
     try {
       const savedStudy = localStorage.getItem('tempo_studio_study') as StudyId | null;
       const savedTheme = localStorage.getItem('tempo_studio_theme') as ThemeId | null;
+      const savedMotion = localStorage.getItem('tempo_studio_motion');
       if (savedStudy && studies.some((s) => s.id === savedStudy)) {
         setStudyState(savedStudy);
       }
       if (savedTheme && themes.some((t) => t.id === savedTheme)) {
         setThemeState(savedTheme);
+      }
+      if (savedMotion === 'off') {
+        setMotionEnabledState(false);
+      } else if (savedMotion === 'on') {
+        setMotionEnabledState(true);
+      } else if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        setMotionEnabledState(false);
       }
     } catch {
       // Ignore localStorage errors
@@ -81,6 +96,14 @@ export function ThemeProvider({
     }
   }, [study, theme, mounted]);
 
+  const isAmbientAnimating = motionEnabled && timerRunning;
+
+  useEffect(() => {
+    if (!mounted) return;
+    document.body.setAttribute('data-motion', isAmbientAnimating ? 'on' : 'off');
+    document.body.classList.toggle('reduce-motion', !isAmbientAnimating);
+  }, [isAmbientAnimating, mounted]);
+
   const setStudy = (newStudy: StudyId) => {
     setStudyState(newStudy);
   };
@@ -89,14 +112,44 @@ export function ThemeProvider({
     setThemeState(newTheme);
   };
 
+  const setMotionEnabled = useCallback((enabled: boolean) => {
+    setMotionEnabledState(enabled);
+    try {
+      localStorage.setItem('tempo_studio_motion', enabled ? 'on' : 'off');
+    } catch {
+      // Ignore localStorage errors
+    }
+  }, []);
+
+  const setTimerRunning = useCallback((running: boolean) => {
+    setTimerRunningState(running);
+  }, []);
+
+  const toggleMotion = useCallback(() => {
+    setMotionEnabledState((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('tempo_studio_motion', next ? 'on' : 'off');
+      } catch {
+        // Ignore localStorage errors
+      }
+      return next;
+    });
+  }, []);
+
   if (!mounted) {
     return (
       <ThemeContext.Provider
         value={{
           study: defaultStudy,
           theme: defaultTheme,
+          motionEnabled: true,
+          timerRunning: false,
           setStudy: () => {},
           setTheme: () => {},
+          setMotionEnabled: () => {},
+          setTimerRunning: () => {},
+          toggleMotion: () => {},
           studies,
           themes,
         }}
@@ -111,8 +164,13 @@ export function ThemeProvider({
       value={{
         study,
         theme,
+        motionEnabled,
+        timerRunning,
         setStudy,
         setTheme,
+        setMotionEnabled,
+        setTimerRunning,
+        toggleMotion,
         studies,
         themes,
       }}

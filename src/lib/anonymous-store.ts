@@ -11,6 +11,7 @@ export interface AnonymousTask {
   estimatedSeconds?: number;
   accumulatedSeconds: number;
   position: number;
+  completed?: boolean;
 }
 
 export interface AnonymousTimerSession {
