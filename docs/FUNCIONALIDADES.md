@@ -131,6 +131,10 @@ administração) e `/support` (formulário que cria um pedido no separador Supor
 Além destas, a administração cria **páginas próprias** (`/<slug>`), que aparecem — ou não — no menu
 conforme a configuração de cada uma.
 
+A própria página **Funcionalidades** (`/features`) já é conteúdo gerido na administração
+(`type=page`, `key=features`): o layout fixo com os seis cartões fica apenas como fallback, para o caso
+de a página ser apagada da base de dados.
+
 - Cabeçalho **sticky** em desktop/tablet/mobile; o conteúdo passa por baixo e o cabeçalho ganha
   superfície (blur + borda) quando a página está rolada.
 - À direita: menu de layout (ícone), **Login** e **Register**. Com sessão iniciada passam a um avatar
@@ -229,8 +233,13 @@ guardada em `/uploads` num volume Docker) ou indicada por URL.
   pela ordem definida; `Sem link` deixa a página acessível apenas pelo endereço.
 - **Publicidade**: sem anúncios · só nas marcas `{{ad}}` · topo e fundo · topo, meio e fundo.
   As zonas só aparecem a anónimos e contas gratuitas.
-- **Markup do conteúdo**: `## Título`, `### Subtítulo`, `- item` (lista), `![descrição](/uploads/foto.png)`
-  e `{{ad}}` para inserir um anúncio naquele ponto do texto.
+- **Editor visual (WYSIWYG)**: barra com título, subtítulo, parágrafo, lista, inserir imagem e inserir
+  bloco de publicidade; a caixa tem 320 px de altura mínima e é redimensionável. O conteúdo continua
+  guardado em markup simples (`## Título`, `### Subtítulo`, `- item`, `![descrição](/uploads/foto.png)`,
+  `**negrito**`, `{{ad}}`), por isso é portátil e não arrasta HTML externo (colar é sempre texto simples).
+- **Galeria**: além da imagem de topo, cada página/artigo pode ter várias imagens (carregamento múltiplo
+  ou URL), mostradas em grelha no fim da página.
+- Campos lado a lado no formulário (título/entrada, estilo/menu, imagem/publicidade) para uma edição compacta.
 - O link **Ver página**/**Ver artigo** abre o resultado num separador novo.
 - O que já está ligado à UI: blocos, campanha e zonas de anúncio. Preços, blog e suporte ficam
   guardados e prontos para as páginas públicas (roadmap P1).
@@ -287,6 +296,8 @@ Esforço: **S** (≤1 dia), **M** (2–4 dias), **L** (semana+).
 
 ## 15. Registo de alterações
 
+- **2026-12-11** — editor visual de conteúdo, galeria de várias imagens, blocos de publicidade dentro do
+  texto e página Funcionalidades movida para a administração.
 - **2026-12-11** — mini CMS de páginas e blog na administração (estilos, imagens, menu, anúncios),
   carregamento de imagens, mostrador guardado no dispositivo.
 - **2026-12-11** — menu principal com páginas públicas (funcionalidades, blog, preços, suporte);

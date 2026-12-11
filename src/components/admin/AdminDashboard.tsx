@@ -3,9 +3,19 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { dictionaries } from '@/i18n/dictionaries';
 import { PAGE_ADS, PAGE_MENUS, PAGE_STYLES } from '@/lib/content-schema';
+import { RichTextEditor } from '@/components/admin/RichTextEditor';
 import { locales } from '@/i18n/config';
 
-type FieldType = 'text' | 'textarea' | 'number' | 'boolean' | 'select' | 'lines' | 'image';
+type FieldType =
+  | 'text'
+  | 'textarea'
+  | 'number'
+  | 'boolean'
+  | 'select'
+  | 'lines'
+  | 'image'
+  | 'gallery'
+  | 'richtext';
 
 interface FieldSpec {
   name: string;
@@ -14,6 +24,8 @@ interface FieldSpec {
   options?: { value: string; label: string }[];
   placeholder?: string;
   help?: string;
+  /** ocupa meia largura no formulário */
+  half?: boolean;
 }
 
 interface TypeSpec {
@@ -100,31 +112,35 @@ const TYPES: TypeSpec[] = [
     keyPlaceholder: 'sobre, contactos, guia',
     localeAware: true,
     fields: [
-      { name: 'title', label: 'Título', type: 'text' },
-      { name: 'lead', label: 'Entrada (subtítulo)', type: 'text' },
+      { name: 'title', label: 'Título', type: 'text', half: true },
+      { name: 'lead', label: 'Entrada (subtítulo)', type: 'text', half: true },
       {
         name: 'body',
         label: 'Conteúdo',
-        type: 'textarea',
-        help: '## Título · ### Subtítulo · - lista · ![descrição](/uploads/foto.png) · {{ad}} para um anúncio',
+        type: 'richtext',
+        help: 'Título, subtítulo, listas, imagens e blocos de publicidade diretamente no texto.',
       },
-      { name: 'coverImage', label: 'Imagem de topo', type: 'image' },
+      { name: 'coverImage', label: 'Imagem de topo', type: 'image', half: true },
+      { name: 'gallery', label: 'Galeria de imagens', type: 'gallery' },
       {
         name: 'style',
         label: 'Estilo da página',
         type: 'select',
+        half: true,
         options: PAGE_STYLES.map((option) => ({ value: option.value, label: option.label })),
       },
       {
         name: 'menu',
         label: 'Onde aparece o link',
         type: 'select',
+        half: true,
         options: PAGE_MENUS.map((option) => ({ value: option.value, label: option.label })),
       },
       {
         name: 'ads',
-        label: 'Publicidade nesta página',
+        label: 'Comportamento da publicidade',
         type: 'select',
+        half: true,
         options: PAGE_ADS.map((option) => ({ value: option.value, label: option.label })),
       },
     ],
@@ -146,19 +162,21 @@ const TYPES: TypeSpec[] = [
     keyPlaceholder: 'como-focar-melhor',
     localeAware: true,
     fields: [
-      { name: 'title', label: 'Título', type: 'text' },
-      { name: 'excerpt', label: 'Resumo', type: 'textarea' },
+      { name: 'title', label: 'Título', type: 'text', half: true },
+      { name: 'excerpt', label: 'Resumo', type: 'text', half: true },
       {
         name: 'body',
         label: 'Conteúdo',
-        type: 'textarea',
-        help: '## Título · ### Subtítulo · - lista · ![descrição](/uploads/foto.png) · {{ad}} para um anúncio',
+        type: 'richtext',
+        help: 'Título, subtítulo, listas, imagens e blocos de publicidade diretamente no texto.',
       },
-      { name: 'coverImage', label: 'Imagem de topo', type: 'image' },
+      { name: 'coverImage', label: 'Imagem de topo', type: 'image', half: true },
+      { name: 'gallery', label: 'Galeria de imagens', type: 'gallery' },
       {
         name: 'ads',
-        label: 'Publicidade neste artigo',
+        label: 'Comportamento da publicidade',
         type: 'select',
+        half: true,
         options: PAGE_ADS.map((option) => ({ value: option.value, label: option.label })),
       },
     ],
@@ -495,10 +513,14 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
               </label>
             )}
 
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             {spec.fields.map((field) => {
               const value = form.data[field.name];
               return (
-                <label key={field.name} className="flex flex-col gap-1">
+                <label
+                  key={field.name}
+                  className={`flex flex-col gap-1 ${field.half ? 'sm:col-span-1' : 'sm:col-span-2'}`}
+                >
                   <span className="font-label text-[11px] text-muted">{field.label}</span>
                   {field.type === 'textarea' && (
                     <textarea
@@ -575,6 +597,28 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
                       ))}
                     </select>
                   )}
+                  {field.type === 'richtext' && (
+                    <RichTextEditor
+                      value={String(value ?? '')}
+                      onChange={(markup) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          data: { ...prev.data, [field.name]: markup },
+                        }))
+                      }
+                    />
+                  )}
+                  {field.type === 'gallery' && (
+                    <GalleryField
+                      value={Array.isArray(value) ? (value as string[]) : []}
+                      onChange={(urls) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          data: { ...prev.data, [field.name]: urls },
+                        }))
+                      }
+                    />
+                  )}
                   {field.type === 'image' && (
                     <ImageField
                       value={String(value ?? '')}
@@ -603,6 +647,7 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
                 </label>
               );
             })}
+            </div>
 
             <div className="flex items-center gap-4">
               <label className="flex items-center gap-2 font-label text-[11px] text-muted">
@@ -697,6 +742,88 @@ function ImageField({ value, onChange }: { value: string; onChange: (url: string
         // eslint-disable-next-line @next/next/no-img-element
         <img src={value} alt="" className="h-24 w-auto rounded-md border border-border-subtle" />
       )}
+    </div>
+  );
+}
+
+function GalleryField({ value, onChange }: { value: string[]; onChange: (urls: string[]) => void }) {
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const uploadMany = async (files: FileList) => {
+    setUploading(true);
+    setError(null);
+    const added: string[] = [];
+    try {
+      for (const file of Array.from(files)) {
+        const body = new FormData();
+        body.append('file', file);
+        const res = await fetch('/api/admin/upload', { method: 'POST', body });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.url) throw new Error(data.error ?? 'Falhou o envio');
+        added.push(data.url);
+      }
+      onChange([...value, ...added]);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Falhou o envio');
+      if (added.length > 0) onChange([...value, ...added]);
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const remove = (url: string) => onChange(value.filter((item) => item !== url));
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap gap-2">
+        {value.map((url) => (
+          <div key={url} className="relative">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={url}
+              alt=""
+              className="h-20 w-28 object-cover rounded-md border border-border-subtle"
+            />
+            <button
+              type="button"
+              onClick={() => remove(url)}
+              aria-label="Remover imagem"
+              className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-black/70 text-white text-[11px] leading-none"
+            >
+              ×
+            </button>
+          </div>
+        ))}
+
+        <label className="h-20 w-28 rounded-md border border-dashed border-border-subtle flex flex-col items-center justify-center font-label text-[10px] text-muted cursor-pointer">
+          {uploading ? 'a enviar…' : '+ imagens'}
+          <input
+            type="file"
+            accept="image/png,image/jpeg,image/webp,image/avif,image/gif"
+            multiple
+            className="hidden"
+            onChange={(event) => {
+              if (event.target.files?.length) void uploadMany(event.target.files);
+              event.target.value = '';
+            }}
+          />
+        </label>
+      </div>
+      <input
+        placeholder="ou cola um URL e prime Enter"
+        className="w-full p-2 rounded-md bg-transparent border border-border-subtle font-label text-[11px]"
+        onKeyDown={(event) => {
+          if (event.key !== 'Enter') return;
+          event.preventDefault();
+          const input = event.currentTarget;
+          const url = input.value.trim();
+          if (!url) return;
+          onChange([...value, url]);
+          input.value = '';
+        }}
+      />
+      {error && <span className="font-label text-[10px] text-accent">{error}</span>}
     </div>
   );
 }

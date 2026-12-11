@@ -26,6 +26,16 @@ type Block =
   | { kind: 'ad' };
 
 const IMAGE_RE = /^!\[(.*?)\]\((.*?)\)$/;
+
+/** Negrito simples com **texto** dentro dos parágrafos e listas. */
+function inlineNodes(text: string, keyPrefix: string): ReactNode[] {
+  return text.split(/(\*\*[^*]+\*\*)/g).filter(Boolean).map((part, index) => {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      return <strong key={`${keyPrefix}-${index}`}>{part.slice(2, -2)}</strong>;
+    }
+    return <span key={`${keyPrefix}-${index}`}>{part}</span>;
+  });
+}
 const AD_RE = /^\{\{\s*ad\s*\}\}$/;
 
 /** Mini-markup do editor: ## / ###, listas com "- ", imagens ![alt](url), {{ad}}. */
@@ -112,22 +122,22 @@ export function ContentBody({ body, showAds, adSlot, adsMode = 'none', className
     switch (block.kind) {
       case 'h2':
         nodes.push(
-          <h2 key={`h2-${index}`} className="font-title text-title-md mt-2">
-            {block.text}
+          <h2 key={`h2-${index}`} className="font-title text-headline-md mt-2">
+            {inlineNodes(block.text, `h2-${index}`)}
           </h2>
         );
         break;
       case 'h3':
         nodes.push(
-          <h3 key={`h3-${index}`} className="font-title text-title-sm mt-1">
-            {block.text}
+          <h3 key={`h3-${index}`} className="font-title text-title-lg mt-1">
+            {inlineNodes(block.text, `h3-${index}`)}
           </h3>
         );
         break;
       case 'p':
         nodes.push(
           <p key={`p-${index}`} className="font-body text-body-md leading-relaxed">
-            {block.text}
+            {inlineNodes(block.text, `p-${index}`)}
           </p>
         );
         break;
@@ -139,7 +149,7 @@ export function ContentBody({ body, showAds, adSlot, adsMode = 'none', className
                 <span aria-hidden="true" className="text-accent">
                   ·
                 </span>
-                <span>{item}</span>
+                <span>{inlineNodes(item, `li-${index}-${itemIndex}`)}</span>
               </li>
             ))}
           </ul>

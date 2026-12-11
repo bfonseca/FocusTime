@@ -72,6 +72,21 @@ export function PageView({ page }: { page: PageConfig }) {
         />
       </article>
 
+      {page.gallery.length > 0 && (
+        <section className={`grid grid-cols-2 md:grid-cols-3 gap-2 ${WIDTH[page.style]}`}>
+          {page.gallery.map((src) => (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              key={src}
+              src={src}
+              alt=""
+              loading="lazy"
+              className="w-full h-40 object-cover rounded-lg border border-border-subtle"
+            />
+          ))}
+        </section>
+      )}
+
       {page.menu === 'none' && (
         <Link href="/" className="font-label text-[11px] text-muted">
           ← focustime

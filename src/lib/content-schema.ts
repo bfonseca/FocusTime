@@ -104,6 +104,7 @@ export interface PageConfig {
   lead: string;
   body: string;
   coverImage: string;
+  gallery: string[];
   style: PageStyle;
   menu: PageMenu;
   ads: PageAds;
@@ -150,6 +151,7 @@ export function normalizePage(item: {
     lead: String(data.lead ?? ''),
     body: String(data.body ?? ''),
     coverImage: String(data.coverImage ?? ''),
+    gallery: Array.isArray(data.gallery) ? (data.gallery as unknown[]).map(String).filter(Boolean) : [],
     style,
     menu,
     ads,
