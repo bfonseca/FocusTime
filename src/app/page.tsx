@@ -9,6 +9,7 @@ import { AdSenseBanner } from '@/components/ui/AdSenseBanner';
 import { LayoutMenu } from '@/components/ui/LayoutMenu';
 import { AuthMenu } from '@/components/ui/AuthMenu';
 import { InstallPrompt } from '@/components/ui/InstallPrompt';
+import { ElasticScroll } from '@/components/ui/ElasticScroll';
 import { useAnonymousStore, useAnonymousTasks } from '@/lib/anonymous-store';
 import { formatDuration } from '@/lib/utils';
 
@@ -18,6 +19,7 @@ export default function HomePage() {
   const { addTask, updateTask, deleteTask, startTimer, updateTimer, discardTimer, setCurrentTimer } = useAnonymousStore();
 
   const [mounted, setMounted] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const [dateLabel, setDateLabel] = useState('');
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
@@ -35,11 +37,18 @@ export default function HomePage() {
       })
     );
 
+    const handleScroll = () => setScrolled(window.scrollY > 8);
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+
     const handleFullscreenChange = () => {
       setIsFullscreen(Boolean(document.fullscreenElement));
     };
     document.addEventListener('fullscreenchange', handleFullscreenChange);
-    return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      document.removeEventListener('fullscreenchange', handleFullscreenChange);
+    };
   }, []);
 
   const handleToggleFullscreen = async () => {
@@ -145,7 +154,7 @@ export default function HomePage() {
   };
 
   return (
-    <div className="min-h-screen relative flex flex-col" data-study={study} data-theme={theme}>
+    <div id="app-shell" className="min-h-screen relative flex flex-col" data-study={study} data-theme={theme}>
       {/* Dynamic Ambient Background */}
       <div className="ambient-bg" aria-hidden="true">
         <div className="ambient-blob ambient-blob-1" />
@@ -157,7 +166,7 @@ export default function HomePage() {
       <div className="relative z-10 max-w-[1280px] mx-auto px-4 md:px-6 lg:px-8 py-4 lg:py-6 pb-28 lg:pb-6 flex flex-col justify-between gap-4 lg:gap-6 w-full">
 
         {/* Top Navigation Bar */}
-        <header className="safe-top relative z-30 surface-nav rounded-full px-4 lg:px-6 py-3 flex items-center justify-between gap-4">
+        <header className={`safe-top sticky top-0 z-30 surface-nav${scrolled ? ' is-stuck' : ''} rounded-full px-4 lg:px-6 py-3 flex items-center justify-between gap-4`}>
           <Link href="#foco" className="font-headline text-[21px] leading-none tracking-tight whitespace-nowrap">
             <span className="font-bold">focus</span>
             <span className="font-normal">time</span>
@@ -222,9 +231,10 @@ export default function HomePage() {
             )}
 
             <div
+              data-elastic={isFullscreen ? '' : undefined}
               className={
                 isFullscreen
-                  ? 'relative z-10 flex flex-1 flex-col justify-center gap-6 md:gap-10 p-5 md:p-10 overflow-y-auto overflow-x-hidden w-full max-w-[900px] mx-auto'
+                  ? 'relative z-10 flex flex-1 flex-col justify-center gap-6 md:gap-8 p-5 md:p-10 overflow-y-auto overflow-x-hidden w-full max-w-[1100px] mx-auto'
                   : 'contents'
               }
             >
@@ -389,6 +399,8 @@ export default function HomePage() {
           </aside>
         </main>
       </div>
+
+      <ElasticScroll />
 
       {!isFullscreen && <InstallPrompt />}
 

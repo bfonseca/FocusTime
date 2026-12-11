@@ -705,6 +705,11 @@
     margin-top: var(--safe-area-top);
   }
 
+  /* o cabeçalho é sticky: tem de parar abaixo da barra de estado */
+  header.safe-top {
+    top: var(--safe-area-top);
+  }
+
   .safe-bottom {
     padding-bottom: calc(0.5rem + var(--safe-area-bottom));
   }
@@ -713,6 +718,10 @@
 /* Fallback iOS: navigator.standalone não dispara a media query */
 body.pwa-standalone .safe-top {
   margin-top: var(--safe-area-top);
+}
+
+body.pwa-standalone header.safe-top {
+  top: var(--safe-area-top);
 }
 
 body.pwa-standalone .safe-bottom {
@@ -745,16 +754,41 @@ body.pwa-standalone {
   z-index: 0;
 }
 
-/* Em ecrã inteiro o mostrador aproveita a área disponível.
-   Em mobile o mostrador já ocupa a largura útil, por isso só escala em ecrãs largos. */
-@media (min-width: 768px) {
-  .focus-fullscreen .timer-display-fs {
-    transform: scale(1.35);
-  }
+
+/* ============================================================
+   SCROLL ELÁSTICO (rubber band estilo iOS)
+============================================================ */
+html {
+  /* evita o glow/pull-to-refresh nativo: o efeito é nosso */
+  overscroll-behavior-y: none;
 }
 
-@media (min-width: 1100px) {
-  .focus-fullscreen .timer-display-fs {
-    transform: scale(1.55);
-  }
+[data-elastic] {
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.elastic-release {
+  transition: transform 460ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* O mostrador não recebe cliques: evita que a área escalada em
+   fullscreen cubra os controlos que estão por cima. */
+.timer-display {
+  pointer-events: none;
+}
+
+/* Cabeçalho sticky: no topo é transparente como no design; ao rolar
+   ganha superfície para o conteúdo poder passar por baixo sem se misturar. */
+.surface-nav.is-stuck {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-card);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+}
+
+[data-study="frost"] .surface-nav.is-stuck,
+[data-study="liquid"] .surface-nav.is-stuck {
+  background-color: color-mix(in srgb, var(--bg-card) 90%, transparent);
 }

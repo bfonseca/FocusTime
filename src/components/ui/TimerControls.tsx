@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { useState, useEffect, useLayoutEffect, useCallback, useRef, useMemo } from 'react';
 import {
   Play,
   Pause,
@@ -267,6 +267,39 @@ export function TimerControls({
     [tasks]
   );
 
+  const displayAreaRef = useRef<HTMLDivElement | null>(null);
+  const displayContentRef = useRef<HTMLDivElement | null>(null);
+  const [fitScale, setFitScale] = useState(1);
+
+  useLayoutEffect(() => {
+    if (!isFullscreen) {
+      setFitScale(1);
+      return;
+    }
+    const compute = () => {
+      const area = displayAreaRef.current;
+      const content = displayContentRef.current;
+      if (!area || !content) return;
+      const availableW = area.clientWidth - 20;
+      const availableH = area.clientHeight - 20;
+      // scrollWidth/Height apanham o que transborda (ex.: cartões do flip)
+      const naturalW = Math.max(content.offsetWidth, content.scrollWidth) || 1;
+      const naturalH = Math.max(content.offsetHeight, content.scrollHeight) || 1;
+      if (availableW <= 0 || availableH <= 0) return;
+      const next = Math.min(availableW / naturalW, availableH / naturalH);
+      setFitScale(Math.max(0.5, Math.min(next, 4)));
+    };
+    compute();
+    const observer = new ResizeObserver(compute);
+    if (displayAreaRef.current) observer.observe(displayAreaRef.current);
+    if (displayContentRef.current) observer.observe(displayContentRef.current);
+    window.addEventListener('resize', compute);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', compute);
+    };
+  }, [isFullscreen, watchface]);
+
   const visibleTasks = useMemo(
     () => (projectFilter ? tasks.filter((t) => t.projectName === projectFilter) : tasks),
     [tasks, projectFilter]
@@ -313,7 +346,9 @@ export function TimerControls({
           Sair
         </button>
       )}
-      {/* Top Row: Mode Tabs (left), Watchface Dropdown (center), Quick Utility Buttons (right) */}
+      {/* Top Row: Mode Tabs (left), Watchface Dropdown (center), Quick Utility Buttons (right)
+          Em ecrã inteiro desaparece para dar o máximo de área ao mostrador */}
+      {!isFullscreen && (
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
         <div className="pill-track rounded-full p-0.5 inline-flex items-center gap-0.5 justify-self-start" role="tablist" aria-label="Modo do temporizador">
           <button
@@ -421,23 +456,36 @@ export function TimerControls({
         </div>
       </div>
 
+      )}
+
       {/* Timer Display */}
-      <div className="flex flex-col items-center gap-4">
-        <div className={`timer-display w-full min-h-[132px] sm:min-h-[220px] flex items-center justify-center transition-transform duration-300 ${isFullscreen ? 'timer-display-fs' : ''}`}>
-          {watchface === 'digital' && (
-            <DigitalWatchface seconds={seconds} isRunning={isRunning} />
-          )}
-          {watchface === 'analog' && (
-            <AnalogWatchface seconds={seconds} totalSeconds={POMODORO_SECONDS} mode={mode} />
-          )}
-          {watchface === 'flip' && <FlipWatchface seconds={seconds} />}
-          {watchface === 'orbital' && (
-            <OrbitalWatchface
-              seconds={seconds}
-              totalSeconds={POMODORO_SECONDS}
-              mode={mode}
-            />
-          )}
+      <div className={`flex flex-col items-center gap-4 ${isFullscreen ? 'flex-1 w-full' : ''}`}>
+        <div
+          ref={displayAreaRef}
+          className={`timer-display w-full flex items-center justify-center ${
+            isFullscreen ? 'flex-1 min-h-[132px]' : 'min-h-[132px] sm:min-h-[220px]'
+          }`}
+        >
+          <div
+            ref={displayContentRef}
+            className={isFullscreen ? 'inline-flex items-center justify-center' : 'contents'}
+            style={isFullscreen ? { transform: `scale(${fitScale})` } : undefined}
+          >
+            {watchface === 'digital' && (
+              <DigitalWatchface seconds={seconds} isRunning={isRunning} />
+            )}
+            {watchface === 'analog' && (
+              <AnalogWatchface seconds={seconds} totalSeconds={POMODORO_SECONDS} mode={mode} />
+            )}
+            {watchface === 'flip' && <FlipWatchface seconds={seconds} />}
+            {watchface === 'orbital' && (
+              <OrbitalWatchface
+                seconds={seconds}
+                totalSeconds={POMODORO_SECONDS}
+                mode={mode}
+              />
+            )}
+          </div>
         </div>
 
         {/* Current Task Display */}
