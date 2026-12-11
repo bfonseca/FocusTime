@@ -1,8 +1,19 @@
 'use client';
 
-import { useState, useEffect, FormEvent } from 'react';
+import { useState, useEffect, useMemo, FormEvent } from 'react';
 import Link from 'next/link';
-import { Timer, CheckCircle, FolderKanban, Users, BarChart3, Check, Trash2 } from 'lucide-react';
+import {
+  Timer,
+  CheckCircle,
+  FolderKanban,
+  Users,
+  BarChart3,
+  Check,
+  Trash2,
+  Play,
+  Square,
+  ChevronDown,
+} from 'lucide-react';
 import { useThemeProvider } from '@/components/providers/theme-provider';
 import { TimerControls, TimerTaskItem } from '@/components/ui/TimerControls';
 import { AdSenseBanner } from '@/components/ui/AdSenseBanner';
@@ -10,6 +21,8 @@ import { LayoutMenu } from '@/components/ui/LayoutMenu';
 import { AuthMenu } from '@/components/ui/AuthMenu';
 import { InstallPrompt } from '@/components/ui/InstallPrompt';
 import { ElasticScroll } from '@/components/ui/ElasticScroll';
+import { timerBus, type TimerBusState } from '@/lib/timer-bus';
+import { useIsPaidUser } from '@/lib/use-session';
 import { useAnonymousStore, useAnonymousTasks } from '@/lib/anonymous-store';
 import { formatDuration } from '@/lib/utils';
 
@@ -26,6 +39,11 @@ export default function HomePage() {
   const [showAddForm, setShowAddForm] = useState(false);
   const [newTaskTitle, setNewTaskTitle] = useState('');
   const [newTaskProject, setNewTaskProject] = useState('');
+  const [planProjectFilter, setPlanProjectFilter] = useState<string | null>(null);
+  const [planClientFilter, setPlanClientFilter] = useState<string | null>(null);
+  const [openPlanFilter, setOpenPlanFilter] = useState<'project' | 'client' | null>(null);
+  const [timerState, setTimerState] = useState<TimerBusState>(() => timerBus.getSnapshot());
+  const { isPaid } = useIsPaidUser();
 
   useEffect(() => {
     setMounted(true);
@@ -37,6 +55,8 @@ export default function HomePage() {
       })
     );
 
+    const unsubscribeTimer = timerBus.subscribe(setTimerState);
+
     const handleScroll = () => setScrolled(window.scrollY > 8);
     handleScroll();
     window.addEventListener('scroll', handleScroll, { passive: true });
@@ -46,6 +66,7 @@ export default function HomePage() {
     };
     document.addEventListener('fullscreenchange', handleFullscreenChange);
     return () => {
+      unsubscribeTimer();
       window.removeEventListener('scroll', handleScroll);
       document.removeEventListener('fullscreenchange', handleFullscreenChange);
     };
@@ -76,7 +97,59 @@ export default function HomePage() {
     }
   };
 
+  useEffect(() => {
+    if (!openPlanFilter) return;
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target && !target.closest('[data-plan-filter]')) setOpenPlanFilter(null);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpenPlanFilter(null);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [openPlanFilter]);
+
   const tasks: TimerTaskItem[] = mounted ? anonTasks : [];
+
+  const planProjects = useMemo(
+    () =>
+      Array.from(new Set(tasks.map((t) => t.projectName).filter(Boolean))).sort((a, b) =>
+        a.localeCompare(b)
+      ),
+    [tasks]
+  );
+
+  const planClients = useMemo(
+    () =>
+      Array.from(
+        new Set(tasks.map((t) => t.clientName).filter((c): c is string => Boolean(c)))
+      ).sort((a, b) => a.localeCompare(b)),
+    [tasks]
+  );
+
+  const planTasks = useMemo(
+    () =>
+      tasks.filter(
+        (t) =>
+          (!planProjectFilter || t.projectName === planProjectFilter) &&
+          (!planClientFilter || (t.clientName ?? '') === planClientFilter)
+      ),
+    [tasks, planProjectFilter, planClientFilter]
+  );
+
+  const handleRowTimer = (task: TimerTaskItem) => {
+    const isThisTask = timerState.taskId === task.id && timerState.hasActiveSession;
+    if (isThisTask) {
+      timerBus.requestStop();
+    } else {
+      timerBus.requestStart(task.id);
+    }
+  };
 
   const handleCreateTask = async (name: string, projectName: string): Promise<string> => {
     return addTask({
@@ -211,7 +284,7 @@ export default function HomePage() {
         </section>
 
         {/* Main Workspace — 12 cols desktop, stacked below lg */}
-        <main className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-stretch flex-1">
+        <main className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-start flex-1">
           {/* Left 8 Columns: Focus Timer Card */}
           <section
             id="timer-card"
@@ -249,12 +322,15 @@ export default function HomePage() {
               />
 
               {/* Card Bottom Row: Google AdSense Banner (escondido em ecrã inteiro) */}
-              {!isFullscreen && <AdSenseBanner />}
+              {!isFullscreen && !isPaid && <AdSenseBanner />}
             </div>
           </section>
 
           {/* Right 4 Columns: Daily Task Plan */}
-          <aside id="plan-panel" className="lg:col-span-4 surface-panel rounded-lg p-4 md:p-6 flex flex-col gap-4 animate-slide-up">
+          <aside
+            id="plan-panel"
+            className="lg:col-span-4 surface-panel rounded-lg p-4 md:p-6 flex flex-col gap-4 animate-slide-up self-start w-full"
+          >
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-headline text-headline-md">O teu plano de hoje</h2>
               <button
@@ -309,15 +385,67 @@ export default function HomePage() {
               </form>
             )}
 
+            {/* Filtros por projeto e cliente */}
+            {tasks.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2">
+                <PlanFilter
+                  label="Projeto"
+                  value={planProjectFilter}
+                  options={planProjects}
+                  emptyLabel="Todos"
+                  open={openPlanFilter === 'project'}
+                  onToggle={() =>
+                    setOpenPlanFilter((prev) => (prev === 'project' ? null : 'project'))
+                  }
+                  onSelect={(next) => {
+                    setPlanProjectFilter(next);
+                    setOpenPlanFilter(null);
+                  }}
+                />
+                {planClients.length > 0 && (
+                  <PlanFilter
+                    label="Cliente"
+                    value={planClientFilter}
+                    options={planClients}
+                    emptyLabel="Todos"
+                    open={openPlanFilter === 'client'}
+                    onToggle={() =>
+                      setOpenPlanFilter((prev) => (prev === 'client' ? null : 'client'))
+                    }
+                    onSelect={(next) => {
+                      setPlanClientFilter(next);
+                      setOpenPlanFilter(null);
+                    }}
+                  />
+                )}
+              </div>
+            )}
+
+            {/* Zona publicitária do plano (contas gratuitas) */}
+            {!isPaid && <AdSenseBanner variant="sidebar" />}
+
             {/* Task Items */}
-            <div id="task-list" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 gap-2">
-              {tasks.length === 0 ? (
+            <div id="task-list" className="grid grid-cols-1 gap-1.5">
+              {planTasks.length === 0 ? (
                 <p className="font-body text-body-sm text-muted py-6 text-center">
-                  Adiciona a tua primeira tarefa para começar a focar.
+                  {tasks.length === 0
+                    ? 'Adiciona a tua primeira tarefa para começar a focar.'
+                    : 'Nenhuma tarefa corresponde a este filtro.'}
                 </p>
               ) : (
-                tasks.map((task) => {
+                planTasks.map((task) => {
                   const isSelected = selectedTaskId === task.id;
+                  const isThisRunning = timerState.taskId === task.id && timerState.hasActiveSession;
+                  const subtitle = task.clientName
+                    ? `${task.clientName} · ${task.projectName}`
+                    : task.projectName;
+                  const timeLabel =
+                    task.accumulatedSeconds > 0
+                      ? formatDuration(task.accumulatedSeconds)
+                      : task.estimatedSeconds
+                      ? `${Math.floor(task.estimatedSeconds / 60)} min`
+                      : '—';
+
                   return (
                     <div
                       key={task.id}
@@ -326,6 +454,8 @@ export default function HomePage() {
                       data-task-item
                       data-title={task.name}
                       data-project={task.projectName}
+                      data-client={task.clientName ?? ''}
+                      aria-pressed={isSelected}
                       onClick={() => setSelectedTaskId(isSelected ? null : task.id)}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter' || e.key === ' ') {
@@ -333,64 +463,74 @@ export default function HomePage() {
                           setSelectedTaskId(isSelected ? null : task.id);
                         }
                       }}
-                      className={`task-card rounded-md p-4 cursor-pointer transition-opacity ${
-                        isSelected || task.accumulatedSeconds > 0
-                          ? 'surface-card'
-                          : 'hover:opacity-85'
+                      className={`task-card rounded-md pl-2 pr-2.5 py-2 flex items-center gap-2.5 cursor-pointer transition-opacity ${
+                        isSelected || isThisRunning ? 'surface-card' : 'hover:opacity-85'
                       }`}
                     >
-                      <div className="flex items-center justify-between gap-2 mb-1">
-                        <span
-                          className={`font-label text-label-sm ${
-                            isSelected || task.accumulatedSeconds > 0
-                              ? 'text-accent'
-                              : 'text-muted'
-                          }`}
-                        >
-                          {String(task.position + 1).padStart(2, '0')}
-                        </span>
-                        <div className="flex items-center gap-2">
-                          <span className="font-body text-body-sm text-muted">
-                            {task.accumulatedSeconds > 0
-                              ? formatDuration(task.accumulatedSeconds)
-                              : task.estimatedSeconds
-                              ? `${Math.floor(task.estimatedSeconds / 60)} min`
-                              : 'Sem estimativa'}
-                          </span>
-                          <button
-                            type="button"
-                            aria-label="Concluir tarefa"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleToggleTaskCompleted(task.id);
-                            }}
-                            className={`p-1 rounded-full transition-colors ${
-                              task.completed ? 'btn-accent' : 'text-muted hover:opacity-80'
-                            }`}
-                          >
-                            <Check className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            aria-label="Remover tarefa"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleDeleteTask(task.id);
-                            }}
-                            className="p-1 text-muted hover:opacity-80"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </div>
-                      <h3
-                        className={`font-title text-title-sm ${
-                          task.completed ? 'line-through opacity-60' : ''
+                      <button
+                        type="button"
+                        aria-label={
+                          isThisRunning
+                            ? `Parar contagem de ${task.name}`
+                            : `Iniciar contagem de ${task.name}`
+                        }
+                        title={isThisRunning ? 'Parar contagem' : 'Iniciar contagem'}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleRowTimer(task);
+                        }}
+                        className={`w-8 h-8 rounded-full shrink-0 inline-flex items-center justify-center transition-colors ${
+                          isThisRunning ? 'btn-accent' : 'pill-track hover:opacity-85'
                         }`}
                       >
-                        {task.name}
-                      </h3>
-                      <p className="font-body text-body-sm text-muted">{task.projectName}</p>
+                        {isThisRunning ? (
+                          <Square className="w-3 h-3" aria-hidden="true" />
+                        ) : (
+                          <Play className="w-3 h-3" aria-hidden="true" />
+                        )}
+                      </button>
+
+                      <span className="font-label text-[11px] leading-none tabular-nums text-muted w-11 shrink-0">
+                        {timeLabel}
+                      </span>
+
+                      <div className="min-w-0 flex-1">
+                        <h3
+                          className={`font-title text-title-sm leading-tight truncate ${
+                            task.completed ? 'line-through opacity-60' : ''
+                          }`}
+                        >
+                          {task.name}
+                        </h3>
+                        <p className="font-body text-[12px] leading-tight text-muted truncate">
+                          {subtitle}
+                        </p>
+                      </div>
+
+                      <button
+                        type="button"
+                        aria-label="Concluir tarefa"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleToggleTaskCompleted(task.id);
+                        }}
+                        className={`p-1 rounded-full shrink-0 transition-colors ${
+                          task.completed ? 'btn-accent' : 'text-muted hover:opacity-80'
+                        }`}
+                      >
+                        <Check className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Remover tarefa"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleDeleteTask(task.id);
+                        }}
+                        className="p-1 text-muted hover:opacity-80 shrink-0"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
                     </div>
                   );
                 })
@@ -430,6 +570,72 @@ export default function HomePage() {
           </Link>
         </div>
       </nav>
+      )}
+    </div>
+  );
+}
+
+function PlanFilter({
+  label,
+  value,
+  options,
+  emptyLabel,
+  open,
+  onToggle,
+  onSelect,
+}: {
+  label: string;
+  value: string | null;
+  options: string[];
+  emptyLabel: string;
+  open: boolean;
+  onToggle: () => void;
+  onSelect: (value: string | null) => void;
+}) {
+  return (
+    <div data-plan-filter className="relative">
+      <button
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={`Filtrar por ${label.toLowerCase()}`}
+        onClick={onToggle}
+        className="pill-track rounded-full px-3 py-1.5 inline-flex items-center gap-1.5 font-label text-[11px] leading-none font-medium hover:opacity-85 transition-opacity max-w-[190px]"
+      >
+        <span className="text-muted">{label}</span>
+        <span className="truncate">{value ?? emptyLabel}</span>
+        <ChevronDown
+          className={`w-3.5 h-3.5 text-muted transition-transform duration-150 ${
+            open ? 'rotate-180' : ''
+          }`}
+        />
+      </button>
+
+      {open && (
+        <div
+          role="listbox"
+          aria-label={label}
+          className="menu-surface rounded-md p-1 min-w-[180px] absolute left-0 mt-1.5 z-30 shadow-lg flex flex-col gap-0.5 max-h-64 overflow-y-auto"
+        >
+          {[null, ...options].map((option) => {
+            const isSelected = value === option;
+            return (
+              <button
+                key={option ?? '__all'}
+                type="button"
+                role="option"
+                aria-selected={isSelected}
+                onClick={() => onSelect(option)}
+                className={`w-full text-left px-3 py-1.5 rounded-sm font-label text-[11px] leading-none font-medium flex items-center justify-between gap-2 transition-colors ${
+                  isSelected ? 'btn-accent' : 'text-muted hover:opacity-85'
+                }`}
+              >
+                <span className="truncate">{option ?? emptyLabel}</span>
+                {isSelected && <Check className="w-3 h-3 shrink-0" />}
+              </button>
+            );
+          })}
+        </div>
       )}
     </div>
   );

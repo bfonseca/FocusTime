@@ -15,6 +15,7 @@ import {
   Gauge,
 } from 'lucide-react';
 import { useAnonymousStore } from '@/lib/anonymous-store';
+import { timerBus } from '@/lib/timer-bus';
 import { useThemeProvider } from '@/components/providers/theme-provider';
 import {
   WATCHFACES,
@@ -29,6 +30,7 @@ export interface TimerTaskItem {
   id: string;
   name: string;
   projectName: string;
+  clientName?: string;
   accumulatedSeconds: number;
   estimatedSeconds?: number;
   completed?: boolean;
@@ -95,6 +97,11 @@ export function TimerControls({
   const [newTaskName, setNewTaskName] = useState('');
   const [newTaskProject, setNewTaskProject] = useState('');
   const startedAtRef = useRef<string | null>(null);
+
+  // Estado do cronómetro publicado para o plano lateral (botões play/stop por tarefa)
+  useEffect(() => {
+    timerBus.publish({ taskId: selectedTaskId, isRunning, hasActiveSession });
+  }, [selectedTaskId, isRunning, hasActiveSession]);
 
   useEffect(() => {
     if (!openMenu) return;
@@ -238,6 +245,44 @@ export function TimerControls({
     setShowTaskModal(false);
     finishSession('discarded', getElapsedSeconds(), null);
   };
+
+  const startForTask = async (taskId: string) => {
+    if (hasActiveSession) {
+      await finishSession('completed', getElapsedSeconds(), selectedTaskId);
+    }
+    setSelectedTaskId(taskId);
+    onTaskSelect?.(taskId);
+    setSeconds(mode === 'pomodoro' ? POMODORO_SECONDS : 0);
+    startedAtRef.current = new Date().toISOString();
+    setHasActiveSession(true);
+    setIsRunning(true);
+  };
+
+  const busHandlersRef = useRef<{
+    startForTask: (taskId: string) => Promise<void> | void;
+    stop: () => void;
+  }>({ startForTask, stop: () => {} });
+  busHandlersRef.current.startForTask = startForTask;
+  busHandlersRef.current.stop = () => {
+    if (!hasActiveSession) return;
+    setIsRunning(false);
+    if (selectedTaskId) {
+      finishSession('completed', getElapsedSeconds(), selectedTaskId);
+    } else {
+      setShowTaskModal(true);
+    }
+  };
+
+  useEffect(() => {
+    const offStart = timerBus.onStart((taskId) => {
+      void busHandlersRef.current.startForTask(taskId);
+    });
+    const offStop = timerBus.onStop(() => busHandlersRef.current.stop());
+    return () => {
+      offStart();
+      offStop();
+    };
+  }, []);
 
   const handleAssignTask = async (taskId: string) => {
     setSelectedTaskId(taskId);

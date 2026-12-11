@@ -11,12 +11,24 @@ declare global {
 interface AdSenseBannerProps {
   clientId?: string;
   slotId?: string;
+  /** horizontal = faixa no cartão do timer; sidebar = retângulo no plano lateral */
+  variant?: 'horizontal' | 'sidebar';
+  className?: string;
 }
 
 export function AdSenseBanner({
   clientId = process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID,
-  slotId = process.env.NEXT_PUBLIC_ADSENSE_SLOT_BANNER,
+  slotId,
+  variant = 'horizontal',
+  className = '',
 }: AdSenseBannerProps) {
+  const resolvedSlot =
+    slotId ??
+    (variant === 'sidebar'
+      ? process.env.NEXT_PUBLIC_ADSENSE_SLOT_SIDEBAR ?? process.env.NEXT_PUBLIC_ADSENSE_SLOT_BANNER
+      : process.env.NEXT_PUBLIC_ADSENSE_SLOT_BANNER);
+  slotId = resolvedSlot;
+
   const [mounted, setMounted] = useState(false);
   const pushedRef = useRef(false);
   const isConfigured = Boolean(clientId && slotId);
@@ -49,9 +61,42 @@ export function AdSenseBanner({
     }
   }, [clientId, isConfigured, mounted]);
 
+  if (variant === 'sidebar') {
+    return (
+      <div
+        className={`rounded-md pill-track p-2.5 ${className}`}
+        aria-label="Espaço publicitário"
+      >
+        {mounted && isConfigured ? (
+          <div className="w-full min-h-[250px] flex items-center justify-center overflow-hidden rounded-sm">
+            <ins
+              className="adsbygoogle block w-full"
+              data-ad-client={clientId}
+              data-ad-slot={slotId}
+              data-ad-format="rectangle"
+              data-full-width-responsive="true"
+            />
+          </div>
+        ) : (
+          <div className="w-full min-h-[120px] md:min-h-[250px] rounded-sm border border-dashed border-[color:var(--border-subtle)] flex flex-col items-center justify-center gap-1.5 text-center px-3 py-6">
+            <span className="font-label text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded border border-[color:var(--border-subtle)] text-muted">
+              Ad
+            </span>
+            <span className="font-body text-body-sm text-muted">
+              Espaço publicitário
+            </span>
+            <span className="font-label text-[10px] text-muted opacity-70">
+              Sem anúncios em contas pagas
+            </span>
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div
-      className="pt-4 border-t border-border-subtle mt-6"
+      className={`pt-4 border-t border-border-subtle mt-6 ${className}`}
       aria-label="Espaço publicitário"
     >
       {mounted && isConfigured ? (

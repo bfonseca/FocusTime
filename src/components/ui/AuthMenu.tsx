@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, FormEvent } from 'react';
 import Link from 'next/link';
+import { useSessionUser, setSessionUser, type SessionUser } from '@/lib/use-session';
 import {
   BarChart3,
   CheckCircle,
@@ -13,13 +14,6 @@ import {
   Users,
   X,
 } from 'lucide-react';
-
-interface SessionUser {
-  id: string;
-  email: string;
-  name?: string | null;
-  tier?: string | null;
-}
 
 type AuthMode = 'login' | 'register';
 
@@ -33,25 +27,11 @@ const NAV_ITEMS = [
 ] as const;
 
 export function AuthMenu() {
-  const [user, setUser] = useState<SessionUser | null>(null);
+  const sessionUser = useSessionUser();
+  const user = sessionUser ?? null;
   const [open, setOpen] = useState(false);
   const [authMode, setAuthMode] = useState<AuthMode | null>(null);
   const rootRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    fetch('/api/auth/me', { credentials: 'include' })
-      .then((res) => (res.ok ? res.json() : { user: null }))
-      .then((data) => {
-        if (!cancelled) setUser(data.user ?? null);
-      })
-      .catch(() => {
-        if (!cancelled) setUser(null);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -74,12 +54,12 @@ export function AuthMenu() {
     try {
       await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
     } finally {
-      setUser(null);
+      setSessionUser(null);
     }
   }, []);
 
   const handleAuthenticated = useCallback((nextUser: SessionUser) => {
-    setUser(nextUser);
+    setSessionUser(nextUser);
     setAuthMode(null);
   }, []);
 
