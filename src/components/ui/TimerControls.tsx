@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useLayoutEffect, useCallback, useRef, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Play,
   Pause,
@@ -757,15 +758,16 @@ export function TimerControls({
       </div>
 
       {/* Task Assignment Modal */}
-      {showTaskModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+      {showTaskModal && mounted && createPortal(
+        <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
           <div className="surface-card rounded-lg p-6 w-full max-w-md animate-fade-in">
             <h2 className="font-headline text-headline-md mb-4">
               Associar tempo a uma tarefa
             </h2>
 
             <p className="font-body text-body-md text-muted mb-6">
-              O temporizador parou sem tarefa associada. Seleciona uma existente ou cria uma nova.
+              O temporizador parou sem tarefa associada. Escreve o nome — sugerimos as tuas tarefas —
+              ou cria uma nova.
             </p>
 
             {/* Nome: sugere tarefas existentes enquanto escreve */}
@@ -818,7 +820,8 @@ export function TimerControls({
               </div>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

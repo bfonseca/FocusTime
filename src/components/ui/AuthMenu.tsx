@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState, FormEvent } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { useSessionUser, setSessionUser, type SessionUser } from '@/lib/use-session';
 import {
@@ -179,6 +180,11 @@ function AuthDialog({
   const [name, setName] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -214,12 +220,14 @@ function AuthDialog({
     }
   };
 
-  return (
+  if (!mounted) return null;
+
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="auth-title"
-      className="fixed inset-0 z-[60] flex items-center justify-center px-4"
+      className="fixed inset-0 z-[80] flex items-center justify-center px-4"
     >
       <button
         type="button"
@@ -331,6 +339,7 @@ function AuthDialog({
           Continuar sem conta
         </button>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
