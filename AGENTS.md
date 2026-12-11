@@ -3,6 +3,9 @@
 > Este é o **app de produção** da FocusTime. Next.js 15 App Router + Prisma/Postgres + Tailwind v4
 > + zustand, servido em Docker no Umbrel (`192.168.1.106`) em `https://focustime.ileve.com.pt`.
 >
+> O estado atual das funcionalidades e as regras de produto estão em **`docs/FUNCIONALIDADES.md`** —
+> lê esse ficheiro primeiro e mantém-no atualizado quando mudares comportamento.
+>
 > O sandbox de experiments é `bfonseca/FocusTimeLAB` (AI Studio). As features de lá chegam aqui por
 > **port manual** — nunca por `cherry-pick`. Ver `docs/aistudio-ports.md`.
 

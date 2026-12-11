@@ -1,0 +1,98 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { create } from 'zustand';
+
+/**
+ * Contagens por tarefa, independentes e simultâneas.
+ * Cada tarefa pode ter a sua contagem a correr ao mesmo tempo que outras —
+ * o mostrador principal espelha a contagem da tarefa selecionada.
+ */
+export interface TaskTimer {
+  taskId: string;
+  /** ISO do início do troço atual */
+  startedAt: string;
+  /** Segundos acumulados de troços anteriores */
+  accumulatedSeconds: number;
+  isRunning: boolean;
+}
+
+interface TaskTimersStore {
+  timers: Record<string, TaskTimer>;
+  start: (taskId: string) => void;
+  pause: (taskId: string) => void;
+  resume: (taskId: string) => void;
+  clear: (taskId: string) => void;
+}
+
+const secondsSince = (iso: string, now: number) =>
+  Math.max(0, Math.floor((now - new Date(iso).getTime()) / 1000));
+
+export const useTaskTimers = create<TaskTimersStore>((set, get) => ({
+  timers: {},
+
+  start: (taskId) => {
+    const existing = get().timers[taskId];
+    if (existing?.isRunning) return;
+    set((state) => ({
+      timers: {
+        ...state.timers,
+        [taskId]: {
+          taskId,
+          startedAt: new Date().toISOString(),
+          accumulatedSeconds: existing?.accumulatedSeconds ?? 0,
+          isRunning: true,
+        },
+      },
+    }));
+  },
+
+  pause: (taskId) => {
+    const timer = get().timers[taskId];
+    if (!timer || !timer.isRunning) return;
+    set((state) => ({
+      timers: {
+        ...state.timers,
+        [taskId]: {
+          ...timer,
+          accumulatedSeconds: timer.accumulatedSeconds + secondsSince(timer.startedAt, Date.now()),
+          isRunning: false,
+        },
+      },
+    }));
+  },
+
+  resume: (taskId) => {
+    const timer = get().timers[taskId];
+    if (!timer || timer.isRunning) return;
+    set((state) => ({
+      timers: {
+        ...state.timers,
+        [taskId]: { ...timer, startedAt: new Date().toISOString(), isRunning: true },
+      },
+    }));
+  },
+
+  clear: (taskId) => {
+    set((state) => {
+      const next = { ...state.timers };
+      delete next[taskId];
+      return { timers: next };
+    });
+  },
+}));
+
+/** Segundos decorridos de uma contagem de tarefa. */
+export function taskTimerElapsed(timer: TaskTimer, now: number) {
+  return timer.accumulatedSeconds + (timer.isRunning ? secondsSince(timer.startedAt, now) : 0);
+}
+
+/** Relógio que faz re-render a cada segundo (para os contadores ao vivo). */
+export function useNow(intervalMs = 1000) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), intervalMs);
+    return () => window.clearInterval(id);
+  }, [intervalMs]);
+  return now;
+}

@@ -15,7 +15,7 @@ import {
   Gauge,
 } from 'lucide-react';
 import { useAnonymousStore } from '@/lib/anonymous-store';
-import { timerBus } from '@/lib/timer-bus';
+import { useTaskTimers, taskTimerElapsed, useNow } from '@/lib/task-timers';
 import { useThemeProvider } from '@/components/providers/theme-provider';
 import {
   WATCHFACES,
@@ -53,6 +53,8 @@ interface TimerControlsProps {
   }) => Promise<void> | void;
   isFullscreen?: boolean;
   onToggleFullscreen?: () => void;
+  /** Fecha uma contagem de tarefa (o pai grava a sessão) */
+  onTaskTimerStop?: (taskId: string, startedAt: string, durationSeconds: number) => void;
 }
 
 const POMODORO_SECONDS = 25 * 60;
@@ -65,6 +67,7 @@ export function TimerControls({
   onSessionComplete,
   isFullscreen = false,
   onToggleFullscreen,
+  onTaskTimerStop,
 }: TimerControlsProps) {
   const { setTimerRunning } = useThemeProvider();
   const { tasks: anonTasks } = useAnonymousStore();
@@ -86,10 +89,6 @@ export function TimerControls({
   const [isRunning, setIsRunning] = useState(false);
 
   useEffect(() => {
-    setTimerRunning(isRunning);
-  }, [isRunning, setTimerRunning]);
-
-  useEffect(() => {
     return () => setTimerRunning(false);
   }, [setTimerRunning]);
   const [showTaskModal, setShowTaskModal] = useState(false);
@@ -97,11 +96,23 @@ export function TimerControls({
   const [newTaskName, setNewTaskName] = useState('');
   const [newTaskProject, setNewTaskProject] = useState('');
   const startedAtRef = useRef<string | null>(null);
+  const taskTimers = useTaskTimers((state) => state.timers);
+  const now = useNow();
+  const selectedTaskTimer = selectedTaskId ? taskTimers[selectedTaskId] : undefined;
+  const anyTaskTimerRunning = Object.values(taskTimers).some((timer) => timer.isRunning);
+  const showingTaskTimer = Boolean(selectedTaskTimer) && !hasActiveSession;
+  const displayIsRunning = showingTaskTimer ? Boolean(selectedTaskTimer?.isRunning) : isRunning;
+  const displaySeconds = showingTaskTimer
+    ? selectedTaskTimer
+      ? taskTimerElapsed(selectedTaskTimer, now)
+      : seconds
+    : seconds;
+  const sessionActive = hasActiveSession || Boolean(selectedTaskTimer);
 
-  // Estado do cronómetro publicado para o plano lateral (botões play/stop por tarefa)
   useEffect(() => {
-    timerBus.publish({ taskId: selectedTaskId, isRunning, hasActiveSession });
-  }, [selectedTaskId, isRunning, hasActiveSession]);
+    setTimerRunning(isRunning || anyTaskTimerRunning);
+  }, [isRunning, anyTaskTimerRunning, setTimerRunning]);
+
 
   useEffect(() => {
     if (!openMenu) return;
@@ -246,43 +257,19 @@ export function TimerControls({
     finishSession('discarded', getElapsedSeconds(), null);
   };
 
-  const startForTask = async (taskId: string) => {
-    if (hasActiveSession) {
-      await finishSession('completed', getElapsedSeconds(), selectedTaskId);
-    }
+  const startTaskTimer = (taskId: string) => {
+    useTaskTimers.getState().start(taskId);
     setSelectedTaskId(taskId);
     onTaskSelect?.(taskId);
-    setSeconds(mode === 'pomodoro' ? POMODORO_SECONDS : 0);
-    startedAtRef.current = new Date().toISOString();
-    setHasActiveSession(true);
-    setIsRunning(true);
   };
 
-  const busHandlersRef = useRef<{
-    startForTask: (taskId: string) => Promise<void> | void;
-    stop: () => void;
-  }>({ startForTask, stop: () => {} });
-  busHandlersRef.current.startForTask = startForTask;
-  busHandlersRef.current.stop = () => {
-    if (!hasActiveSession) return;
-    setIsRunning(false);
-    if (selectedTaskId) {
-      finishSession('completed', getElapsedSeconds(), selectedTaskId);
-    } else {
-      setShowTaskModal(true);
-    }
+  const stopTaskTimer = (taskId: string) => {
+    const timer = useTaskTimers.getState().timers[taskId];
+    if (!timer) return;
+    const elapsed = taskTimerElapsed(timer, Date.now());
+    useTaskTimers.getState().clear(taskId);
+    onTaskTimerStop?.(taskId, timer.startedAt, elapsed);
   };
-
-  useEffect(() => {
-    const offStart = timerBus.onStart((taskId) => {
-      void busHandlersRef.current.startForTask(taskId);
-    });
-    const offStop = timerBus.onStop(() => busHandlersRef.current.stop());
-    return () => {
-      offStart();
-      offStop();
-    };
-  }, []);
 
   const handleAssignTask = async (taskId: string) => {
     setSelectedTaskId(taskId);
@@ -293,6 +280,13 @@ export function TimerControls({
 
   const handleCreateAndAssign = async () => {
     if (!newTaskName.trim()) return;
+    const match = tasks.find(
+      (task) => task.name.trim().toLowerCase() === newTaskName.trim().toLowerCase()
+    );
+    if (match) {
+      await handleAssignTask(match.id);
+      return;
+    }
     const projectName = newTaskProject.trim() || 'Pessoal';
     const taskId = await onCreateTask?.(newTaskName.trim(), projectName);
     if (taskId) {
@@ -303,6 +297,11 @@ export function TimerControls({
   };
 
   const activeTask = selectedTaskId ? tasks.find((t) => t.id === selectedTaskId) : undefined;
+
+  const projectOptions = useMemo(
+    () => Array.from(new Set(tasks.map((task) => task.projectName).filter(Boolean))).sort((a, b) => a.localeCompare(b)),
+    [tasks]
+  );
 
   const projects = useMemo(
     () =>
@@ -517,15 +516,19 @@ export function TimerControls({
             style={isFullscreen ? { transform: `scale(${fitScale})` } : undefined}
           >
             {watchface === 'digital' && (
-              <DigitalWatchface seconds={seconds} isRunning={isRunning} />
+              <DigitalWatchface seconds={displaySeconds} isRunning={displayIsRunning} />
             )}
             {watchface === 'analog' && (
-              <AnalogWatchface seconds={seconds} totalSeconds={POMODORO_SECONDS} mode={mode} />
+              <AnalogWatchface
+                seconds={displaySeconds}
+                totalSeconds={POMODORO_SECONDS}
+                mode={mode}
+              />
             )}
-            {watchface === 'flip' && <FlipWatchface seconds={seconds} />}
+            {watchface === 'flip' && <FlipWatchface seconds={displaySeconds} />}
             {watchface === 'orbital' && (
               <OrbitalWatchface
-                seconds={seconds}
+                seconds={displaySeconds}
                 totalSeconds={POMODORO_SECONDS}
                 mode={mode}
               />
@@ -543,20 +546,32 @@ export function TimerControls({
 
         {/* Controls */}
         <div className="flex items-center gap-3">
-          {isRunning ? (
+          {displayIsRunning ? (
             <button
               type="button"
               aria-label="Pausar"
-              onClick={handlePause}
+              onClick={() => {
+                if (showingTaskTimer && selectedTaskId) {
+                  useTaskTimers.getState().pause(selectedTaskId);
+                } else {
+                  handlePause();
+                }
+              }}
               className="pill-track px-6 py-3 rounded-full font-label text-label-lg transition-opacity hover:opacity-80"
             >
               <Pause className="w-5 h-5" />
             </button>
-          ) : hasActiveSession ? (
+          ) : showingTaskTimer || hasActiveSession ? (
             <button
               type="button"
               aria-label="Retomar"
-              onClick={handleResume}
+              onClick={() => {
+                if (showingTaskTimer && selectedTaskId) {
+                  useTaskTimers.getState().resume(selectedTaskId);
+                } else {
+                  handleResume();
+                }
+              }}
               className="btn-accent px-6 py-3 rounded-full font-label text-label-lg transition-opacity hover:opacity-90"
             >
               <Play className="w-5 h-5" />
@@ -565,14 +580,20 @@ export function TimerControls({
             <button
               type="button"
               aria-label="Iniciar"
-              onClick={startNewTimer}
+              onClick={() => {
+                if (selectedTaskId) {
+                  startTaskTimer(selectedTaskId);
+                } else {
+                  startNewTimer();
+                }
+              }}
               className="btn-accent px-6 py-3 rounded-full font-label text-label-lg transition-opacity hover:opacity-90"
             >
               <Play className="w-5 h-5" />
             </button>
           )}
 
-          {hasActiveSession && (
+          {sessionActive && (
             <button
               type="button"
               aria-label="Parar e guardar"
@@ -583,7 +604,7 @@ export function TimerControls({
             </button>
           )}
 
-          {hasActiveSession && (
+          {hasActiveSession && !showingTaskTimer && (
             <button
               type="button"
               aria-label="Descartar"
@@ -747,59 +768,36 @@ export function TimerControls({
               O temporizador parou sem tarefa associada. Seleciona uma existente ou cria uma nova.
             </p>
 
-            {/* Existing Tasks */}
-            {tasks.length > 0 && (
-              <div className="space-y-2 mb-6">
-                <h3 className="font-label text-label-sm uppercase text-muted mb-2">
-                  Tarefas existentes
-                </h3>
-                <div className="max-h-48 overflow-y-auto space-y-2">
-                  {tasks.map((task) => (
-                    <button
-                      key={task.id}
-                      type="button"
-                      onClick={() => handleAssignTask(task.id)}
-                      className="w-full task-card rounded-md p-3 text-left"
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="font-title text-title-sm">{task.name}</span>
-                        <Check className="w-4 h-4 text-accent hidden peer-checked:block" />
-                      </div>
-                      <p className="font-body text-body-sm text-muted">{task.projectName}</p>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Create New Task */}
+            {/* Nome: sugere tarefas existentes enquanto escreve */}
             <div className="space-y-3">
-              <h3 className="font-label text-label-sm uppercase text-muted">
-                Ou criar nova tarefa
-              </h3>
+              <ComboField
+                id="assign-task-name"
+                label="Nome da tarefa"
+                value={newTaskName}
+                onChange={setNewTaskName}
+                placeholder="Ex: Desenhar a página inicial"
+                autoFocus
+                options={tasks.map((task) => ({
+                  id: task.id,
+                  label: task.name,
+                  hint: task.clientName
+                    ? `${task.clientName} · ${task.projectName}`
+                    : task.projectName,
+                }))}
+                onPick={(taskId) => handleAssignTask(taskId)}
+                emptyHint="Tarefa nova"
+              />
 
-              <div>
-                <label className="font-label text-label-sm">Nome da tarefa</label>
-                <input
-                  type="text"
-                  value={newTaskName}
-                  onChange={(e) => setNewTaskName(e.target.value)}
-                  placeholder="Ex: Desenhar a página inicial"
-                  className="w-full mt-1 p-2 rounded-md bg-transparent border border-border-subtle focus:ring-2 focus:ring-accent"
-                  autoFocus
-                />
-              </div>
-
-              <div>
-                <label className="font-label text-label-sm">Projeto</label>
-                <input
-                  type="text"
-                  value={newTaskProject}
-                  onChange={(e) => setNewTaskProject(e.target.value)}
-                  placeholder="Ex: Website · Acme"
-                  className="w-full mt-1 p-2 rounded-md bg-transparent border border-border-subtle focus:ring-2 focus:ring-accent"
-                />
-              </div>
+              <ComboField
+                id="assign-task-project"
+                label="Projeto"
+                value={newTaskProject}
+                onChange={setNewTaskProject}
+                placeholder="Ex: Website · Acme"
+                options={projectOptions.map((project) => ({ id: project, label: project }))}
+                onPick={(_, label) => setNewTaskProject(label)}
+                emptyHint="Projeto novo"
+              />
 
               <div className="flex gap-2 pt-2">
                 <button
@@ -821,6 +819,135 @@ export function TimerControls({
             </div>
           </div>
         </div>
+      )}
+    </div>
+  );
+}
+interface ComboOption {
+  id: string;
+  label: string;
+  hint?: string;
+}
+
+function ComboField({
+  id,
+  label,
+  value,
+  onChange,
+  options,
+  placeholder,
+  onPick,
+  autoFocus = false,
+  emptyHint,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  options: ComboOption[];
+  placeholder?: string;
+  onPick: (id: string, label: string) => void;
+  autoFocus?: boolean;
+  emptyHint?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(0);
+
+  const filtered = useMemo(() => {
+    const query = value.trim().toLowerCase();
+    const list = query
+      ? options.filter(
+          (option) =>
+            option.label.toLowerCase().includes(query) ||
+            (option.hint ?? '').toLowerCase().includes(query)
+        )
+      : options;
+    return list.slice(0, 8);
+  }, [options, value]);
+
+  const listId = `${id}-listbox`;
+  const showList = open && filtered.length > 0;
+
+  const pick = (option: ComboOption) => {
+    onPick(option.id, option.label);
+    setOpen(false);
+  };
+
+  return (
+    <div className="relative">
+      <label htmlFor={id} className="font-label text-label-sm">
+        {label}
+      </label>
+      <input
+        id={id}
+        role="combobox"
+        aria-expanded={showList}
+        aria-controls={listId}
+        aria-autocomplete="list"
+        aria-activedescendant={showList ? `${id}-option-${activeIndex}` : undefined}
+        value={value}
+        onChange={(event) => {
+          onChange(event.target.value);
+          setOpen(true);
+          setActiveIndex(0);
+        }}
+        onFocus={() => setOpen(true)}
+        onBlur={() => window.setTimeout(() => setOpen(false), 130)}
+        onKeyDown={(event) => {
+          if (event.key === 'ArrowDown') {
+            event.preventDefault();
+            setOpen(true);
+            setActiveIndex((index) => Math.min(index + 1, Math.max(filtered.length - 1, 0)));
+          } else if (event.key === 'ArrowUp') {
+            event.preventDefault();
+            setActiveIndex((index) => Math.max(index - 1, 0));
+          } else if (event.key === 'Enter' && showList) {
+            event.preventDefault();
+            pick(filtered[activeIndex]);
+          } else if (event.key === 'Escape') {
+            setOpen(false);
+          }
+        }}
+        placeholder={placeholder}
+        autoFocus={autoFocus}
+        autoComplete="off"
+        className="w-full mt-1 p-2 rounded-md bg-transparent border border-border-subtle focus:ring-2 focus:ring-accent"
+      />
+
+      {showList && (
+        <div
+          id={listId}
+          role="listbox"
+          aria-label={label}
+          className="menu-surface rounded-md p-1 absolute left-0 right-0 mt-1 z-20 shadow-lg max-h-52 overflow-y-auto flex flex-col gap-0.5"
+        >
+          {filtered.map((option, index) => (
+            <button
+              key={option.id}
+              id={`${id}-option-${index}`}
+              type="button"
+              role="option"
+              aria-selected={index === activeIndex}
+              onMouseDown={(event) => event.preventDefault()}
+              onMouseEnter={() => setActiveIndex(index)}
+              onClick={() => pick(option)}
+              className={`w-full text-left px-3 py-1.5 rounded-sm font-label text-[11px] leading-tight transition-colors ${
+                index === activeIndex ? 'btn-accent' : 'text-muted hover:opacity-85'
+              }`}
+            >
+              <span className="block truncate">{option.label}</span>
+              {option.hint && (
+                <span className="block text-[10px] opacity-70 truncate">{option.hint}</span>
+              )}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {open && filtered.length === 0 && value.trim() && emptyHint && (
+        <p className="mt-1 font-label text-[10px] text-muted">
+          {emptyHint}: “{value.trim()}”
+        </p>
       )}
     </div>
   );

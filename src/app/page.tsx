@@ -21,7 +21,7 @@ import { LayoutMenu } from '@/components/ui/LayoutMenu';
 import { AuthMenu } from '@/components/ui/AuthMenu';
 import { InstallPrompt } from '@/components/ui/InstallPrompt';
 import { ElasticScroll } from '@/components/ui/ElasticScroll';
-import { timerBus, type TimerBusState } from '@/lib/timer-bus';
+import { useTaskTimers, taskTimerElapsed, useNow } from '@/lib/task-timers';
 import { useIsPaidUser } from '@/lib/use-session';
 import { useAnonymousStore, useAnonymousTasks } from '@/lib/anonymous-store';
 import { formatDuration } from '@/lib/utils';
@@ -42,8 +42,9 @@ export default function HomePage() {
   const [planProjectFilter, setPlanProjectFilter] = useState<string | null>(null);
   const [planClientFilter, setPlanClientFilter] = useState<string | null>(null);
   const [openPlanFilter, setOpenPlanFilter] = useState<'project' | 'client' | null>(null);
-  const [timerState, setTimerState] = useState<TimerBusState>(() => timerBus.getSnapshot());
   const { isPaid } = useIsPaidUser();
+  const taskTimers = useTaskTimers((state) => state.timers);
+  const now = useNow();
 
   useEffect(() => {
     setMounted(true);
@@ -55,8 +56,6 @@ export default function HomePage() {
       })
     );
 
-    const unsubscribeTimer = timerBus.subscribe(setTimerState);
-
     const handleScroll = () => setScrolled(window.scrollY > 8);
     handleScroll();
     window.addEventListener('scroll', handleScroll, { passive: true });
@@ -66,7 +65,6 @@ export default function HomePage() {
     };
     document.addEventListener('fullscreenchange', handleFullscreenChange);
     return () => {
-      unsubscribeTimer();
       window.removeEventListener('scroll', handleScroll);
       document.removeEventListener('fullscreenchange', handleFullscreenChange);
     };
@@ -142,13 +140,28 @@ export default function HomePage() {
     [tasks, planProjectFilter, planClientFilter]
   );
 
+  const stopTaskTimer = (taskId: string, startedAt: string, durationSeconds: number) => {
+    useTaskTimers.getState().clear(taskId);
+    if (durationSeconds <= 0) return;
+    void handleSessionComplete({
+      type: 'stopwatch',
+      status: 'completed',
+      taskId,
+      durationSeconds,
+      pomodoroCycle: 0,
+      startedAt,
+      completedAt: new Date().toISOString(),
+    });
+  };
+
   const handleRowTimer = (task: TimerTaskItem) => {
-    const isThisTask = timerState.taskId === task.id && timerState.hasActiveSession;
-    if (isThisTask) {
-      timerBus.requestStop();
-    } else {
-      timerBus.requestStart(task.id);
+    const timer = taskTimers[task.id];
+    if (timer?.isRunning) {
+      stopTaskTimer(task.id, timer.startedAt, taskTimerElapsed(timer, Date.now()));
+      return;
     }
+    useTaskTimers.getState().start(task.id);
+    setSelectedTaskId(task.id);
   };
 
   const handleCreateTask = async (name: string, projectName: string): Promise<string> => {
@@ -319,6 +332,7 @@ export default function HomePage() {
                 onSessionComplete={handleSessionComplete}
                 isFullscreen={isFullscreen}
                 onToggleFullscreen={handleToggleFullscreen}
+                onTaskTimerStop={stopTaskTimer}
               />
 
               {/* Card Bottom Row: Google AdSense Banner (escondido em ecrã inteiro) */}
@@ -435,16 +449,18 @@ export default function HomePage() {
               ) : (
                 planTasks.map((task) => {
                   const isSelected = selectedTaskId === task.id;
-                  const isThisRunning = timerState.taskId === task.id && timerState.hasActiveSession;
+                  const taskTimer = taskTimers[task.id];
+                  const isThisRunning = Boolean(taskTimer?.isRunning);
                   const subtitle = task.clientName
                     ? `${task.clientName} · ${task.projectName}`
                     : task.projectName;
-                  const timeLabel =
-                    task.accumulatedSeconds > 0
-                      ? formatDuration(task.accumulatedSeconds)
-                      : task.estimatedSeconds
-                      ? `${Math.floor(task.estimatedSeconds / 60)} min`
-                      : '—';
+                  const timeLabel = taskTimer
+                    ? formatDuration(taskTimerElapsed(taskTimer, now))
+                    : task.accumulatedSeconds > 0
+                    ? formatDuration(task.accumulatedSeconds)
+                    : task.estimatedSeconds
+                    ? `${Math.floor(task.estimatedSeconds / 60)} min`
+                    : '—';
 
                   return (
                     <div
