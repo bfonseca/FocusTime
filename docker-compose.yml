@@ -21,6 +21,7 @@ services:
       - ADSENSE_CLIENT_ID=${ADSENSE_CLIENT_ID}
       - ADSENSE_SLOT_HEADER=${ADSENSE_SLOT_HEADER}
       - ADSENSE_SLOT_SIDEBAR=${ADSENSE_SLOT_SIDEBAR}
+      - ADMIN_EMAILS=${ADMIN_EMAILS}
     env_file:
       - .env
     depends_on:

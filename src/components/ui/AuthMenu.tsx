@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { useSessionUser, setSessionUser, type SessionUser } from '@/lib/use-session';
+import { useI18n } from '@/components/providers/i18n-provider';
 import {
   BarChart3,
   CheckCircle,
@@ -19,15 +20,16 @@ import {
 type AuthMode = 'login' | 'register';
 
 const NAV_ITEMS = [
-  { label: 'Relatório', href: '#relatorios', icon: BarChart3 },
-  { label: 'Equipa', href: '#equipa', icon: Users },
-  { label: 'Projetos', href: '#projetos', icon: FolderKanban },
-  { label: 'Tarefas', href: '#tarefas', icon: CheckCircle },
-  { label: 'Templates', href: null, icon: LayoutTemplate },
-  { label: 'Conta', href: null, icon: User },
+  { key: 'account.report', href: '#relatorios', icon: BarChart3 },
+  { key: 'account.team', href: '#equipa', icon: Users },
+  { key: 'account.projects', href: '#projetos', icon: FolderKanban },
+  { key: 'account.tasks', href: '#tarefas', icon: CheckCircle },
+  { key: 'account.templates', href: null, icon: LayoutTemplate },
+  { key: 'account.account', href: null, icon: User },
 ] as const;
 
 export function AuthMenu() {
+  const { t } = useI18n();
   const sessionUser = useSessionUser();
   const user = sessionUser ?? null;
   const [open, setOpen] = useState(false);
@@ -97,26 +99,26 @@ export function AuthMenu() {
                 if (!item.href) {
                   return (
                     <span
-                      key={item.label}
+                      key={item.key}
                       aria-disabled="true"
-                      title="Em breve"
+                      title={t('account.soon')}
                       className="px-3 py-1.5 rounded-sm font-label text-[11px] leading-none flex items-center gap-2 text-muted opacity-50 cursor-default"
                     >
                       <Icon className="w-3.5 h-3.5" aria-hidden="true" />
-                      {item.label}
+                      {t(item.key)}
                     </span>
                   );
                 }
                 return (
                   <Link
-                    key={item.label}
+                    key={item.key}
                     href={item.href}
                     role="menuitem"
                     onClick={() => setOpen(false)}
                     className="px-3 py-1.5 rounded-sm font-label text-[11px] leading-none flex items-center gap-2 hover:bg-[color:var(--bg-card-subtle)] transition-colors"
                   >
                     <Icon className="w-3.5 h-3.5 text-muted" aria-hidden="true" />
-                    {item.label}
+                    {t(item.key)}
                   </Link>
                 );
               })}
@@ -128,7 +130,7 @@ export function AuthMenu() {
                 className="px-3 py-1.5 rounded-sm font-label text-[11px] leading-none flex items-center gap-2 text-muted hover:opacity-80 transition-opacity border-t border-[color:var(--border-subtle)] mt-0.5"
               >
                 <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
-                Logout
+                {t('account.logout')}
               </button>
             </div>
           )}
@@ -140,14 +142,14 @@ export function AuthMenu() {
             onClick={() => setAuthMode('login')}
             className="pill-track rounded-full px-3 py-1.5 font-label text-[11px] leading-none font-medium hover:opacity-85 transition-opacity whitespace-nowrap"
           >
-            Login
+            {t('auth.login')}
           </button>
           <button
             type="button"
             onClick={() => setAuthMode('register')}
             className="btn-accent rounded-full px-3 py-1.5 font-label text-[11px] leading-none font-medium hover:opacity-90 transition-opacity whitespace-nowrap"
           >
-            Register
+            {t('auth.register')}
           </button>
         </div>
       )}
@@ -175,6 +177,7 @@ function AuthDialog({
   onClose: () => void;
   onAuthenticated: (user: SessionUser) => void;
 }) {
+  const { t } = useI18n();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
@@ -209,12 +212,12 @@ function AuthDialog({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data.error ?? 'Não foi possível continuar. Tenta outra vez.');
+        setError(data.error ?? t('auth.error'));
         return;
       }
       onAuthenticated(data.user ?? { id: 'me', email });
     } catch {
-      setError('Sem ligação ao servidor.');
+      setError(t('auth.offline'));
     } finally {
       setSubmitting(false);
     }
@@ -239,12 +242,10 @@ function AuthDialog({
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 id="auth-title" className="font-title text-title-lg">
-              {mode === 'login' ? 'Entrar' : 'Criar conta'}
+              {mode === 'login' ? t('auth.signIn') : t('auth.signUp')}
             </h2>
             <p className="font-body text-body-sm text-muted">
-              {mode === 'login'
-                ? 'Acede às tuas tarefas e relatórios.'
-                : 'Guarda o teu tempo e sincroniza entre dispositivos.'}
+              {mode === 'login' ? t('auth.signInDesc') : t('auth.signUpDesc')}
             </p>
           </div>
           <button
@@ -265,7 +266,7 @@ function AuthDialog({
               mode === 'login' ? 'btn-accent' : 'text-muted'
             }`}
           >
-            Login
+            {t('auth.login')}
           </button>
           <button
             type="button"
@@ -274,14 +275,14 @@ function AuthDialog({
               mode === 'register' ? 'btn-accent' : 'text-muted'
             }`}
           >
-            Register
+            {t('auth.register')}
           </button>
         </div>
 
         <form onSubmit={submit} className="flex flex-col gap-2">
           {mode === 'register' && (
             <label className="flex flex-col gap-1">
-              <span className="font-label text-[11px] text-muted">Nome</span>
+              <span className="font-label text-[11px] text-muted">{t('auth.name')}</span>
               <input
                 type="text"
                 value={name}
@@ -292,7 +293,7 @@ function AuthDialog({
             </label>
           )}
           <label className="flex flex-col gap-1">
-            <span className="font-label text-[11px] text-muted">Email</span>
+            <span className="font-label text-[11px] text-muted">{t('auth.email')}</span>
             <input
               type="email"
               required
@@ -303,7 +304,7 @@ function AuthDialog({
             />
           </label>
           <label className="flex flex-col gap-1">
-            <span className="font-label text-[11px] text-muted">Password</span>
+            <span className="font-label text-[11px] text-muted">{t('auth.password')}</span>
             <input
               type="password"
               required
@@ -327,7 +328,7 @@ function AuthDialog({
             className="btn-accent rounded-full px-4 py-2 font-label text-label-lg mt-1 inline-flex items-center justify-center gap-2 disabled:opacity-60"
           >
             <LogIn className="w-4 h-4" aria-hidden="true" />
-            {submitting ? 'A processar…' : mode === 'login' ? 'Entrar' : 'Criar conta'}
+            {submitting ? t('auth.working') : mode === 'login' ? t('auth.signIn') : t('auth.signUp')}
           </button>
         </form>
 
@@ -336,7 +337,7 @@ function AuthDialog({
           onClick={onClose}
           className="font-label text-[11px] text-muted self-center"
         >
-          Continuar sem conta
+          {t('auth.continueAnon')}
         </button>
       </div>
     </div>,

@@ -3,14 +3,17 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
     "build": "next build",
-    "start": "next start",
-    "lint": "next lint",
     "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate deploy",
+    "db:new": "prisma migrate dev --name",
     "db:push": "prisma db push",
+    "db:status": "prisma migrate status",
     "db:studio": "prisma studio",
-    "postinstall": "prisma generate"
+    "dev": "next dev",
+    "lint": "next lint",
+    "postinstall": "prisma generate",
+    "start": "next start"
   },
   "dependencies": {
     "@prisma/client": "^5.14.0",

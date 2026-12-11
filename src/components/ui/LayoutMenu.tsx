@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Check, SlidersHorizontal } from 'lucide-react';
+import { useI18n } from '@/components/providers/i18n-provider';
 import type { StudyId, ThemeId } from '@/components/providers/theme-provider';
 
 interface Option<T extends string> {
@@ -66,6 +67,7 @@ export function LayoutMenu({
   setTheme,
   setMotionEnabled,
 }: LayoutMenuProps) {
+  const { t, locale, locales, localeLabels, setLocale } = useI18n();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
 
@@ -93,7 +95,7 @@ export function LayoutMenu({
         type="button"
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-label="Opções de layout"
+        aria-label={t('layout.settings')}
         onClick={() => setOpen((prev) => !prev)}
         className="pill-track rounded-full w-9 h-9 inline-flex items-center justify-center hover:opacity-85 transition-opacity"
       >
@@ -103,42 +105,53 @@ export function LayoutMenu({
       {open && (
         <div
           role="listbox"
-          aria-label="Opções de layout"
+          aria-label={t('layout.settings')}
           className="menu-surface rounded-md p-1.5 min-w-[214px] absolute right-0 mt-1.5 z-40 shadow-lg flex flex-col gap-1.5"
         >
-          <Section title="Estudo">
+          <Section title={t('layout.study')}>
             {studies.map((s) => (
               <OptionRow
                 key={s.id}
-                label={s.label}
+                label={t(`layout.study.${s.id}`)}
                 selected={study === s.id}
                 onClick={() => setStudy(s.id)}
               />
             ))}
           </Section>
 
-          <Section title="Tema">
-            {themes.map((t) => (
+          <Section title={t('layout.theme')}>
+            {themes.map((themeOption) => (
               <OptionRow
-                key={t.id}
-                label={t.label}
-                selected={theme === t.id}
-                onClick={() => setTheme(t.id)}
+                key={themeOption.id}
+                label={t(`layout.theme.${themeOption.id}`)}
+                selected={theme === themeOption.id}
+                onClick={() => setTheme(themeOption.id)}
               />
             ))}
           </Section>
 
-          <Section title="Fundo">
+          <Section title={t('layout.motion')}>
             <OptionRow
-              label="Dinâmico"
+              label={t('layout.motion.dynamic')}
               selected={motionEnabled}
               onClick={() => setMotionEnabled(true)}
             />
             <OptionRow
-              label="Estático"
+              label={t('layout.motion.static')}
               selected={!motionEnabled}
               onClick={() => setMotionEnabled(false)}
             />
+          </Section>
+
+          <Section title={t('layout.language')}>
+            {locales.map((option) => (
+              <OptionRow
+                key={option}
+                label={localeLabels[option]}
+                selected={locale === option}
+                onClick={() => setLocale(option)}
+              />
+            ))}
           </Section>
         </div>
       )}

@@ -1,0 +1,555 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { dictionaries } from '@/i18n/dictionaries';
+import { locales } from '@/i18n/config';
+
+type FieldType = 'text' | 'textarea' | 'number' | 'boolean' | 'select' | 'lines';
+
+interface FieldSpec {
+  name: string;
+  label: string;
+  type: FieldType;
+  options?: { value: string; label: string }[];
+  placeholder?: string;
+  help?: string;
+}
+
+interface TypeSpec {
+  id: string;
+  label: string;
+  description: string;
+  keyLabel: string;
+  keyPlaceholder: string;
+  localeAware?: boolean;
+  fields: FieldSpec[];
+}
+
+const TYPES: TypeSpec[] = [
+  {
+    id: 'block',
+    label: 'Blocos da UI',
+    description: 'Liga e desliga blocos da página principal.',
+    keyLabel: 'Bloco',
+    keyPlaceholder: 'hero, plan, ads, timer…',
+    fields: [
+      { name: 'label', label: 'Nome visível', type: 'text' },
+      { name: 'description', label: 'Descrição', type: 'text' },
+    ],
+  },
+  {
+    id: 'ad',
+    label: 'Publicidade',
+    description: 'Zonas de anúncios e respetivos slots.',
+    keyLabel: 'Zona',
+    keyPlaceholder: 'banner ou sidebar',
+    fields: [
+      { name: 'clientId', label: 'AdSense client (ca-pub-…)', type: 'text' },
+      { name: 'slotId', label: 'Slot', type: 'text' },
+    ],
+  },
+  {
+    id: 'pricing',
+    label: 'Preços',
+    description: 'Planos mostrados na página de preços.',
+    keyLabel: 'Identificador',
+    keyPlaceholder: 'pessoal, equipas',
+    fields: [
+      { name: 'name', label: 'Nome do plano', type: 'text' },
+      { name: 'price', label: 'Preço (€)', type: 'number' },
+      { name: 'currency', label: 'Moeda', type: 'text', placeholder: 'EUR' },
+      {
+        name: 'interval',
+        label: 'Periodicidade',
+        type: 'select',
+        options: [
+          { value: 'month', label: 'Mensal' },
+          { value: 'year', label: 'Anual' },
+        ],
+      },
+      { name: 'tier', label: 'Tier associado', type: 'select', options: [
+        { value: 'FREE', label: 'Free' },
+        { value: 'PERSONAL', label: 'Pessoal' },
+        { value: 'TEAM', label: 'Equipas' },
+      ] },
+      { name: 'features', label: 'Vantagens (uma por linha)', type: 'lines' },
+      { name: 'highlight', label: 'Destacar plano', type: 'boolean' },
+    ],
+  },
+  {
+    id: 'campaign',
+    label: 'Campanhas',
+    description: 'Faixa promocional no topo da app.',
+    keyLabel: 'Identificador',
+    keyPlaceholder: 'black-friday',
+    fields: [
+      { name: 'title', label: 'Título', type: 'text' },
+      { name: 'message', label: 'Mensagem', type: 'textarea' },
+      { name: 'ctaLabel', label: 'Texto do botão', type: 'text' },
+      { name: 'ctaHref', label: 'Link do botão', type: 'text' },
+      { name: 'startsAt', label: 'Começa em', type: 'text', placeholder: '2026-12-01' },
+      { name: 'endsAt', label: 'Termina em', type: 'text', placeholder: '2026-12-31' },
+    ],
+  },
+  {
+    id: 'translation',
+    label: 'Traduções',
+    description: 'Sobrepõe textos da interface por idioma.',
+    keyLabel: 'Chave',
+    keyPlaceholder: 'hero.title',
+    localeAware: true,
+    fields: [{ name: 'value', label: 'Texto', type: 'textarea' }],
+  },
+  {
+    id: 'blog',
+    label: 'Blog',
+    description: 'Artigos publicados no site.',
+    keyLabel: 'Slug',
+    keyPlaceholder: 'como-focar-melhor',
+    fields: [
+      { name: 'title', label: 'Título', type: 'text' },
+      { name: 'excerpt', label: 'Resumo', type: 'textarea' },
+      { name: 'body', label: 'Conteúdo', type: 'textarea' },
+    ],
+  },
+  {
+    id: 'support',
+    label: 'Suporte',
+    description: 'Pedidos de apoio recebidos.',
+    keyLabel: 'Referência',
+    keyPlaceholder: 'ticket-0001',
+    fields: [
+      { name: 'email', label: 'Email', type: 'text' },
+      { name: 'subject', label: 'Assunto', type: 'text' },
+      { name: 'message', label: 'Mensagem', type: 'textarea' },
+      {
+        name: 'status',
+        label: 'Estado',
+        type: 'select',
+        options: [
+          { value: 'new', label: 'Novo' },
+          { value: 'open', label: 'Em curso' },
+          { value: 'closed', label: 'Fechado' },
+        ],
+      },
+    ],
+  },
+];
+
+interface ContentItem {
+  id: string;
+  type: string;
+  key: string;
+  locale: string | null;
+  data: Record<string, unknown>;
+  active: boolean;
+  sortOrder: number;
+}
+
+const translationKeys = Object.keys(dictionaries.pt);
+
+const emptyData = (spec: TypeSpec): Record<string, unknown> => {
+  const data: Record<string, unknown> = {};
+  spec.fields.forEach((field) => {
+    data[field.name] = field.type === 'boolean' ? false : field.type === 'lines' ? [] : '';
+  });
+  return data;
+};
+
+export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
+  const [typeId, setTypeId] = useState('block');
+  const [items, setItems] = useState<ContentItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [status, setStatus] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const spec = useMemo(() => TYPES.find((type) => type.id === typeId) ?? TYPES[0], [typeId]);
+
+  const [editing, setEditing] = useState<ContentItem | null>(null);
+  const [form, setForm] = useState<{ key: string; locale: string; active: boolean; sortOrder: number; data: Record<string, unknown> }>({
+    key: '',
+    locale: 'pt',
+    active: true,
+    sortOrder: 0,
+    data: {},
+  });
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await fetch('/api/admin/content', { cache: 'no-store' });
+      if (!res.ok) throw new Error(String(res.status));
+      const data = await res.json();
+      setItems(data.items ?? []);
+    } catch {
+      setError('Não foi possível carregar o conteúdo.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const startNew = useCallback(() => {
+    setEditing(null);
+    setForm({ key: '', locale: 'pt', active: true, sortOrder: 0, data: emptyData(spec) });
+    setStatus(null);
+    setError(null);
+  }, [spec]);
+
+  const startEdit = useCallback(
+    (item: ContentItem) => {
+      setEditing(item);
+      setForm({
+        key: item.key,
+        locale: item.locale ?? 'pt',
+        active: item.active,
+        sortOrder: item.sortOrder,
+        data: { ...emptyData(spec), ...(item.data ?? {}) },
+      });
+      setStatus(null);
+      setError(null);
+    },
+    [spec]
+  );
+
+  const save = useCallback(async () => {
+    setError(null);
+    setStatus(null);
+    if (!form.key.trim()) {
+      setError('O identificador é obrigatório.');
+      return;
+    }
+    const payload = {
+      type: spec.id,
+      key: form.key.trim(),
+      locale: spec.localeAware ? form.locale : null,
+      data: form.data,
+      active: form.active,
+      sortOrder: Number(form.sortOrder) || 0,
+    };
+
+    const res = editing
+      ? await fetch(`/api/admin/content/${editing.id}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        })
+      : await fetch('/api/admin/content', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+
+    if (!res.ok) {
+      setError('Não foi possível guardar.');
+      return;
+    }
+    setStatus('Guardado.');
+    await load();
+  }, [editing, form, load, spec]);
+
+  const remove = useCallback(
+    async (item: ContentItem) => {
+      if (!window.confirm(`Apagar “${item.key}”?`)) return;
+      const res = await fetch(`/api/admin/content/${item.id}`, { method: 'DELETE' });
+      if (!res.ok) {
+        setError('Não foi possível apagar.');
+        return;
+      }
+      if (editing?.id === item.id) startNew();
+      await load();
+    },
+    [editing, load, startNew]
+  );
+
+  const seedDefaults = useCallback(async () => {
+    const defaults = [
+      { type: 'block', key: 'header', data: { label: 'Cabeçalho', enabled: true } },
+      { type: 'block', key: 'hero', data: { label: 'Bloco de abertura', enabled: true } },
+      { type: 'block', key: 'timer', data: { label: 'Mostradores', enabled: true } },
+      { type: 'block', key: 'plan', data: { label: 'Plano do dia', enabled: true } },
+      { type: 'block', key: 'ads', data: { label: 'Publicidade', enabled: true } },
+      { type: 'block', key: 'installPrompt', data: { label: 'Convite a instalar', enabled: true } },
+      { type: 'block', key: 'dock', data: { label: 'Dock mobile', enabled: true } },
+      { type: 'ad', key: 'banner', data: { clientId: '', slotId: '', enabled: true } },
+      { type: 'ad', key: 'sidebar', data: { clientId: '', slotId: '', enabled: true } },
+    ];
+    for (const item of defaults) {
+      await fetch('/api/admin/content', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...item, active: true }),
+      });
+    }
+    setStatus('Predefinições criadas.');
+    await load();
+  }, [load]);
+
+  const visible = items.filter((item) => item.type === spec.id);
+
+  return (
+    <div className="min-h-screen w-full px-4 py-6 md:px-8">
+      <header className="flex flex-wrap items-center justify-between gap-3 mb-6">
+        <div>
+          <h1 className="font-display text-display-lg-mobile lg:text-display-lg">Administração</h1>
+          <p className="font-body text-body-sm text-muted">
+            Sessão de {adminEmail} · conteúdo guardado na base de dados
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <button type="button" onClick={seedDefaults} className="pill-track rounded-full px-3 py-2 font-label text-[11px]">
+            Criar predefinições
+          </button>
+          <a href="/" className="btn-accent rounded-full px-3 py-2 font-label text-[11px]">
+            Voltar à app
+          </a>
+        </div>
+      </header>
+
+      <div className="flex flex-wrap gap-1.5 mb-5">
+        {TYPES.map((type) => (
+          <button
+            key={type.id}
+            type="button"
+            onClick={() => {
+              setTypeId(type.id);
+              setEditing(null);
+              setStatus(null);
+            }}
+            className={`rounded-full px-3 py-1.5 font-label text-[11px] ${
+              type.id === typeId ? 'btn-accent' : 'pill-track text-muted'
+            }`}
+          >
+            {type.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-[1.2fr_1fr] gap-4">
+        <section className="surface-card rounded-lg p-4">
+          <div className="flex items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 className="font-headline text-headline-md">{spec.label}</h2>
+              <p className="font-body text-body-sm text-muted">{spec.description}</p>
+            </div>
+            <button type="button" onClick={startNew} className="pill-track rounded-full px-3 py-1.5 font-label text-[11px]">
+              + Novo
+            </button>
+          </div>
+
+          {loading ? (
+            <p className="font-body text-body-sm text-muted py-4">A carregar…</p>
+          ) : visible.length === 0 ? (
+            <p className="font-body text-body-sm text-muted py-4">Sem registos neste separador.</p>
+          ) : (
+            <ul className="flex flex-col gap-1.5">
+              {visible.map((item) => (
+                <li key={item.id} className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => startEdit(item)}
+                    className={`flex-1 text-left rounded-md px-3 py-2 font-label text-[11px] flex items-center justify-between gap-2 ${
+                      editing?.id === item.id ? 'btn-accent' : 'pill-track'
+                    }`}
+                  >
+                    <span className="truncate">
+                      {item.key}
+                      {item.locale ? ` · ${item.locale}` : ''}
+                    </span>
+                    <span className="opacity-70">{item.active ? 'ativo' : 'inativo'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => remove(item)}
+                    aria-label={`Apagar ${item.key}`}
+                    className="px-2 py-1 text-muted hover:opacity-80 font-label text-[11px]"
+                  >
+                    ×
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section className="surface-card rounded-lg p-4">
+          <h2 className="font-headline text-headline-md mb-3">
+            {editing ? `Editar ${editing.key}` : 'Novo registo'}
+          </h2>
+
+          <form
+            className="flex flex-col gap-3"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void save();
+            }}
+          >
+            <label className="flex flex-col gap-1">
+              <span className="font-label text-[11px] text-muted">{spec.keyLabel}</span>
+              <input
+                value={form.key}
+                onChange={(e) => setForm((prev) => ({ ...prev, key: e.target.value }))}
+                placeholder={spec.keyPlaceholder}
+                className="w-full p-2 rounded-md bg-transparent border border-border-subtle"
+                list={spec.id === 'translation' ? 'translation-keys' : undefined}
+              />
+            </label>
+            {spec.id === 'translation' && (
+              <datalist id="translation-keys">
+                {translationKeys.map((key) => (
+                  <option key={key} value={key} />
+                ))}
+              </datalist>
+            )}
+
+            {spec.localeAware && (
+              <label className="flex flex-col gap-1">
+                <span className="font-label text-[11px] text-muted">Idioma</span>
+                <select
+                  value={form.locale}
+                  onChange={(e) => setForm((prev) => ({ ...prev, locale: e.target.value }))}
+                  className="w-full p-2 rounded-md bg-transparent border border-border-subtle"
+                >
+                  {locales.map((locale) => (
+                    <option key={locale} value={locale}>
+                      {locale}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+
+            {spec.fields.map((field) => {
+              const value = form.data[field.name];
+              return (
+                <label key={field.name} className="flex flex-col gap-1">
+                  <span className="font-label text-[11px] text-muted">{field.label}</span>
+                  {field.type === 'textarea' && (
+                    <textarea
+                      rows={3}
+                      value={String(value ?? '')}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          data: { ...prev.data, [field.name]: e.target.value },
+                        }))
+                      }
+                      className="w-full p-2 rounded-md bg-transparent border border-border-subtle"
+                    />
+                  )}
+                  {field.type === 'lines' && (
+                    <textarea
+                      rows={4}
+                      value={Array.isArray(value) ? (value as string[]).join('\n') : String(value ?? '')}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          data: {
+                            ...prev.data,
+                            [field.name]: e.target.value.split('\n').map((line) => line.trim()).filter(Boolean),
+                          },
+                        }))
+                      }
+                      className="w-full p-2 rounded-md bg-transparent border border-border-subtle"
+                    />
+                  )}
+                  {field.type === 'number' && (
+                    <input
+                      type="number"
+                      step="0.01"
+                      value={Number(value ?? 0)}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          data: { ...prev.data, [field.name]: Number(e.target.value) },
+                        }))
+                      }
+                      className="w-full p-2 rounded-md bg-transparent border border-border-subtle"
+                    />
+                  )}
+                  {field.type === 'boolean' && (
+                    <input
+                      type="checkbox"
+                      checked={Boolean(value)}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          data: { ...prev.data, [field.name]: e.target.checked },
+                        }))
+                      }
+                      className="w-4 h-4"
+                    />
+                  )}
+                  {field.type === 'select' && (
+                    <select
+                      value={String(value ?? '')}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          data: { ...prev.data, [field.name]: e.target.value },
+                        }))
+                      }
+                      className="w-full p-2 rounded-md bg-transparent border border-border-subtle"
+                    >
+                      <option value="">—</option>
+                      {field.options?.map((option) => (
+                        <option key={option.value} value={option.value}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                  {field.type === 'text' && (
+                    <input
+                      value={String(value ?? '')}
+                      placeholder={field.placeholder}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          data: { ...prev.data, [field.name]: e.target.value },
+                        }))
+                      }
+                      className="w-full p-2 rounded-md bg-transparent border border-border-subtle"
+                    />
+                  )}
+                  {field.help && <span className="font-label text-[10px] text-muted">{field.help}</span>}
+                </label>
+              );
+            })}
+
+            <div className="flex items-center gap-4">
+              <label className="flex items-center gap-2 font-label text-[11px] text-muted">
+                <input
+                  type="checkbox"
+                  checked={form.active}
+                  onChange={(e) => setForm((prev) => ({ ...prev, active: e.target.checked }))}
+                  className="w-4 h-4"
+                />
+                Ativo
+              </label>
+              <label className="flex items-center gap-2 font-label text-[11px] text-muted">
+                Ordem
+                <input
+                  type="number"
+                  value={form.sortOrder}
+                  onChange={(e) => setForm((prev) => ({ ...prev, sortOrder: Number(e.target.value) }))}
+                  className="w-16 p-1 rounded-md bg-transparent border border-border-subtle"
+                />
+              </label>
+            </div>
+
+            {error && <p className="font-body text-body-sm text-accent">{error}</p>}
+            {status && <p className="font-body text-body-sm text-muted">{status}</p>}
+
+            <button type="submit" className="btn-accent rounded-full px-4 py-2 font-label text-[11px]">
+              {editing ? 'Guardar alterações' : 'Criar'}
+            </button>
+          </form>
+        </section>
+      </div>
+    </div>
+  );
+}

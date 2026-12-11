@@ -23,6 +23,8 @@ import { InstallPrompt } from '@/components/ui/InstallPrompt';
 import { ElasticScroll } from '@/components/ui/ElasticScroll';
 import { useTaskTimers, taskTimerElapsed, useNow } from '@/lib/task-timers';
 import { useIsPaidUser } from '@/lib/use-session';
+import { useI18n } from '@/components/providers/i18n-provider';
+import { useSiteConfig } from '@/components/providers/site-config-provider';
 import { useAnonymousStore, useAnonymousTasks } from '@/lib/anonymous-store';
 import { formatDuration } from '@/lib/utils';
 
@@ -43,13 +45,19 @@ export default function HomePage() {
   const [planClientFilter, setPlanClientFilter] = useState<string | null>(null);
   const [openPlanFilter, setOpenPlanFilter] = useState<'project' | 'client' | null>(null);
   const { isPaid } = useIsPaidUser();
+  const { t, locale } = useI18n();
+  const siteConfig = useSiteConfig();
+  const blocks = siteConfig.blocks;
+  const show = (id: string) => blocks[id] !== false;
+  const [campaignDismissed, setCampaignDismissed] = useState(false);
+  const campaign = campaignDismissed ? null : siteConfig.campaign;
   const taskTimers = useTaskTimers((state) => state.timers);
   const now = useNow();
 
   useEffect(() => {
     setMounted(true);
     setDateLabel(
-      new Date().toLocaleDateString('pt-PT', {
+      new Date().toLocaleDateString(locale === 'en' ? 'en-GB' : 'pt-PT', {
         weekday: 'short',
         day: 'numeric',
         month: 'short',
@@ -252,6 +260,7 @@ export default function HomePage() {
       <div className="relative z-10 max-w-[1280px] mx-auto px-4 md:px-6 lg:px-8 py-4 lg:py-6 pb-28 lg:pb-6 flex flex-col justify-between gap-4 lg:gap-6 w-full">
 
         {/* Top Navigation Bar */}
+        {show('header') && (
         <header className={`safe-top sticky top-0 z-30 surface-nav${scrolled ? ' is-stuck' : ''} rounded-full px-4 lg:px-6 py-3 flex items-center justify-between gap-4`}>
           <Link href="#foco" className="font-headline text-[21px] leading-none tracking-tight whitespace-nowrap">
             <span className="font-bold">focus</span>
@@ -259,11 +268,11 @@ export default function HomePage() {
           </Link>
 
           <nav aria-label="Navegação principal" className="hidden lg:flex items-center gap-6">
-            <Link href="#foco" className="font-label text-label-lg text-accent whitespace-nowrap">Foco</Link>
-            <Link href="#tarefas" className="font-label text-label-lg text-muted hover:opacity-80 whitespace-nowrap">Tarefas</Link>
-            <Link href="#projetos" className="font-label text-label-lg text-muted hover:opacity-80 whitespace-nowrap">Projetos</Link>
-            <Link href="#equipa" className="font-label text-label-lg text-muted hover:opacity-80 whitespace-nowrap">Equipa</Link>
-            <Link href="#relatorios" className="font-label text-label-lg text-muted hover:opacity-80 whitespace-nowrap">Relatórios</Link>
+            <Link href="#foco" className="font-label text-label-lg text-accent whitespace-nowrap">{t('nav.focus')}</Link>
+            <Link href="#tarefas" className="font-label text-label-lg text-muted hover:opacity-80 whitespace-nowrap">{t('nav.tasks')}</Link>
+            <Link href="#projetos" className="font-label text-label-lg text-muted hover:opacity-80 whitespace-nowrap">{t('nav.projects')}</Link>
+            <Link href="#equipa" className="font-label text-label-lg text-muted hover:opacity-80 whitespace-nowrap">{t('nav.team')}</Link>
+            <Link href="#relatorios" className="font-label text-label-lg text-muted hover:opacity-80 whitespace-nowrap">{t('nav.reports')}</Link>
           </nav>
 
           <div className="flex items-center gap-2.5">
@@ -280,21 +289,53 @@ export default function HomePage() {
             <AuthMenu />
           </div>
         </header>
+        )}
+
+        {campaign && (
+          <div className="surface-card rounded-lg px-4 py-3 flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              {campaign.title && (
+                <p className="font-title text-title-sm truncate">{campaign.title}</p>
+              )}
+              <p className="font-body text-body-sm text-muted">{campaign.message}</p>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              {campaign.ctaHref && campaign.ctaLabel && (
+                <a
+                  href={campaign.ctaHref}
+                  className="btn-accent rounded-full px-3 py-1.5 font-label text-[11px]"
+                >
+                  {campaign.ctaLabel}
+                </a>
+              )}
+              <button
+                type="button"
+                onClick={() => setCampaignDismissed(true)}
+                aria-label={t('campaign.dismiss')}
+                className="px-1 text-muted hover:opacity-80"
+              >
+                ×
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Page Header */}
+        {show('hero') && (
         <section className="flex items-end justify-between gap-4 pt-1">
           <div className="flex flex-col gap-1">
             <span className="font-label text-label-sm uppercase text-accent">
-              O TEU TEMPO. A TUA ATENÇÃO.
+              {t('hero.eyebrow')}
             </span>
             <h1 className="font-display text-display-lg-mobile lg:text-display-lg text-balance">
-              Uma coisa de cada vez.
+              {t('hero.title')}
             </h1>
           </div>
           <span className="hidden md:block font-body text-body-md text-muted whitespace-nowrap min-h-[20px]">
             {mounted ? dateLabel : ''}
           </span>
         </section>
+        )}
 
         {/* Main Workspace — 12 cols desktop, stacked below lg */}
         <main className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-start flex-1">
@@ -336,23 +377,32 @@ export default function HomePage() {
               />
 
               {/* Card Bottom Row: Google AdSense Banner (escondido em ecrã inteiro) */}
-              {!isFullscreen && !isPaid && <AdSenseBanner />}
+              {!isFullscreen &&
+                !isPaid &&
+                show('ads') &&
+                siteConfig.ads.banner.enabled !== false && (
+                  <AdSenseBanner
+                    clientId={siteConfig.ads.banner.clientId}
+                    slotId={siteConfig.ads.banner.slotId}
+                  />
+                )}
             </div>
           </section>
 
           {/* Right 4 Columns: Daily Task Plan */}
+          {show('plan') && (
           <aside
             id="plan-panel"
             className="lg:col-span-4 surface-panel rounded-lg p-4 md:p-6 flex flex-col gap-4 animate-slide-up self-start w-full"
           >
             <div className="flex items-center justify-between gap-2">
-              <h2 className="font-headline text-headline-md">O teu plano de hoje</h2>
+              <h2 className="font-headline text-headline-md">{t('plan.title')}</h2>
               <button
                 type="button"
                 className="font-label text-label-lg text-accent hover:opacity-80 whitespace-nowrap"
                 onClick={() => setShowAddForm((prev) => !prev)}
               >
-                + Tarefa
+                {t('plan.addTask')}
               </button>
             </div>
 
@@ -368,7 +418,7 @@ export default function HomePage() {
                   type="text"
                   value={newTaskTitle}
                   onChange={(e) => setNewTaskTitle(e.target.value)}
-                  placeholder="Nome da tarefa..."
+                  placeholder={t('plan.taskName')}
                   className="w-full bg-transparent border-0 p-0 text-body-md focus:ring-0"
                   autoFocus
                 />
@@ -376,7 +426,7 @@ export default function HomePage() {
                   type="text"
                   value={newTaskProject}
                   onChange={(e) => setNewTaskProject(e.target.value)}
-                  placeholder="Projeto (ex: Pessoal)"
+                  placeholder={t('plan.taskProject')}
                   className="w-full bg-transparent border-0 p-0 text-body-sm text-muted focus:ring-0"
                 />
                 <div className="flex items-center justify-end gap-2 pt-1">
@@ -386,14 +436,14 @@ export default function HomePage() {
                     onClick={() => setShowAddForm(false)}
                     className="font-label text-label-sm text-muted px-2 py-1"
                   >
-                    Cancelar
+                    {t('plan.cancel')}
                   </button>
                   <button
                     type="submit"
                     disabled={!newTaskTitle.trim()}
                     className="btn-accent font-label text-label-sm px-3 py-1 rounded-full"
                   >
-                    Adicionar
+                    {t('plan.save')}
                   </button>
                 </div>
               </form>
@@ -403,10 +453,10 @@ export default function HomePage() {
             {tasks.length > 0 && (
               <div className="flex flex-wrap items-center gap-2">
                 <PlanFilter
-                  label="Projeto"
+                  label={t('plan.project')}
                   value={planProjectFilter}
                   options={planProjects}
-                  emptyLabel="Todos"
+                  emptyLabel={t('plan.all')}
                   open={openPlanFilter === 'project'}
                   onToggle={() =>
                     setOpenPlanFilter((prev) => (prev === 'project' ? null : 'project'))
@@ -418,10 +468,10 @@ export default function HomePage() {
                 />
                 {planClients.length > 0 && (
                   <PlanFilter
-                    label="Cliente"
+                    label={t('plan.client')}
                     value={planClientFilter}
                     options={planClients}
-                    emptyLabel="Todos"
+                    emptyLabel={t('plan.all')}
                     open={openPlanFilter === 'client'}
                     onToggle={() =>
                       setOpenPlanFilter((prev) => (prev === 'client' ? null : 'client'))
@@ -436,15 +486,19 @@ export default function HomePage() {
             )}
 
             {/* Zona publicitária do plano (contas gratuitas) */}
-            {!isPaid && <AdSenseBanner variant="sidebar" />}
+            {!isPaid && show('ads') && siteConfig.ads.sidebar.enabled !== false && (
+              <AdSenseBanner
+                variant="sidebar"
+                clientId={siteConfig.ads.sidebar.clientId}
+                slotId={siteConfig.ads.sidebar.slotId}
+              />
+            )}
 
             {/* Task Items */}
             <div id="task-list" className="grid grid-cols-1 gap-1.5">
               {planTasks.length === 0 ? (
                 <p className="font-body text-body-sm text-muted py-6 text-center">
-                  {tasks.length === 0
-                    ? 'Adiciona a tua primeira tarefa para começar a focar.'
-                    : 'Nenhuma tarefa corresponde a este filtro.'}
+                  {tasks.length === 0 ? t('plan.empty') : t('plan.noMatch')}
                 </p>
               ) : (
                 planTasks.map((task) => {
@@ -485,12 +539,8 @@ export default function HomePage() {
                     >
                       <button
                         type="button"
-                        aria-label={
-                          isThisRunning
-                            ? `Parar contagem de ${task.name}`
-                            : `Iniciar contagem de ${task.name}`
-                        }
-                        title={isThisRunning ? 'Parar contagem' : 'Iniciar contagem'}
+                        aria-label={`${isThisRunning ? t('plan.stopTimer') : t('plan.startTimer')} — ${task.name}`}
+                        title={isThisRunning ? t('plan.stopTimer') : t('plan.startTimer')}
                         onClick={(e) => {
                           e.stopPropagation();
                           handleRowTimer(task);
@@ -525,7 +575,7 @@ export default function HomePage() {
 
                       <button
                         type="button"
-                        aria-label="Concluir tarefa"
+                        aria-label={t('plan.complete')}
                         onClick={(e) => {
                           e.stopPropagation();
                           handleToggleTaskCompleted(task.id);
@@ -538,7 +588,7 @@ export default function HomePage() {
                       </button>
                       <button
                         type="button"
-                        aria-label="Remover tarefa"
+                        aria-label={t('plan.remove')}
                         onClick={(e) => {
                           e.stopPropagation();
                           handleDeleteTask(task.id);
@@ -553,36 +603,37 @@ export default function HomePage() {
               )}
             </div>
           </aside>
+          )}
         </main>
       </div>
 
       <ElasticScroll />
 
-      {!isFullscreen && <InstallPrompt />}
+      {!isFullscreen && show('installPrompt') && <InstallPrompt />}
 
       {/* Mobile Bottom Navigation Dock */}
-      {!isFullscreen && (
+      {!isFullscreen && show('dock') && (
       <nav aria-label="Navegação mobile" className="safe-bottom fixed bottom-0 left-0 right-0 z-40 bottom-dock px-3 py-2 lg:hidden">
         <div className="max-w-[390px] mx-auto grid grid-cols-5 gap-1 text-center">
           <Link href="#foco" className="flex flex-col items-center gap-0.5 text-accent">
             <Timer className="text-[20px]" aria-hidden="true" />
-            <span className="font-label text-label-sm">Foco</span>
+            <span className="font-label text-label-sm">{t('nav.focus')}</span>
           </Link>
           <Link href="#tarefas" className="flex flex-col items-center gap-0.5 text-muted">
             <CheckCircle className="text-[20px]" aria-hidden="true" />
-            <span className="font-label text-label-sm">Tarefas</span>
+            <span className="font-label text-label-sm">{t('nav.tasks')}</span>
           </Link>
           <Link href="#projetos" className="flex flex-col items-center gap-0.5 text-muted">
             <FolderKanban className="text-[20px]" aria-hidden="true" />
-            <span className="font-label text-label-sm">Projetos</span>
+            <span className="font-label text-label-sm">{t('nav.projects')}</span>
           </Link>
           <Link href="#equipa" className="flex flex-col items-center gap-0.5 text-muted">
             <Users className="text-[20px]" aria-hidden="true" />
-            <span className="font-label text-label-sm">Equipa</span>
+            <span className="font-label text-label-sm">{t('nav.team')}</span>
           </Link>
           <Link href="#relatorios" className="flex flex-col items-center gap-0.5 text-muted">
             <BarChart3 className="text-[20px]" aria-hidden="true" />
-            <span className="font-label text-label-sm">Relatórios</span>
+            <span className="font-label text-label-sm">{t('nav.reports')}</span>
           </Link>
         </div>
       </nav>

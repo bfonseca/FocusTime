@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useAnonymousStore } from '@/lib/anonymous-store';
 import { useTaskTimers, taskTimerElapsed, useNow } from '@/lib/task-timers';
+import { useI18n } from '@/components/providers/i18n-provider';
 import { useThemeProvider } from '@/components/providers/theme-provider';
 import {
   WATCHFACES,
@@ -71,6 +72,7 @@ export function TimerControls({
   onTaskTimerStop,
 }: TimerControlsProps) {
   const { setTimerRunning } = useThemeProvider();
+  const { t } = useI18n();
   const { tasks: anonTasks } = useAnonymousStore();
   const [mounted, setMounted] = useState(false);
 
@@ -384,18 +386,18 @@ export function TimerControls({
         <button
           type="button"
           onClick={() => onToggleFullscreen?.()}
-          aria-label="Sair do ecrã inteiro"
+          aria-label={t('timer.exitFullscreen')}
           className="absolute bottom-[calc(1rem+var(--safe-area-bottom))] right-4 md:bottom-[calc(1.5rem+var(--safe-area-bottom))] md:right-6 z-30 pill-track rounded-full px-3 py-2 inline-flex items-center gap-1.5 font-label text-[11px] leading-none font-medium hover:opacity-85 transition-opacity shadow-lg"
         >
           <Minimize2 className="w-3.5 h-3.5" aria-hidden="true" />
-          Sair
+          {t('timer.exit')}
         </button>
       )}
       {/* Top Row: Mode Tabs (left), Watchface Dropdown (center), Quick Utility Buttons (right)
           Em ecrã inteiro desaparece para dar o máximo de área ao mostrador */}
       {!isFullscreen && (
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-        <div className="pill-track rounded-full p-0.5 inline-flex items-center gap-0.5 justify-self-start" role="tablist" aria-label="Modo do temporizador">
+        <div className="pill-track rounded-full p-0.5 inline-flex items-center gap-0.5 justify-self-start" role="tablist" aria-label={t('timer.stopwatch')}>
           <button
             type="button"
             role="tab"
@@ -406,7 +408,7 @@ export function TimerControls({
               mode === 'stopwatch' ? 'btn-accent' : 'text-muted hover:opacity-85'
             }`}
           >
-            Cronómetro
+            {t('timer.stopwatch')}
           </button>
           <button
             type="button"
@@ -418,7 +420,7 @@ export function TimerControls({
               mode === 'pomodoro' ? 'btn-accent' : 'text-muted hover:opacity-85'
             }`}
           >
-            Pomodoro
+            {t('timer.pomodoro')}
           </button>
         </div>
 
@@ -428,7 +430,7 @@ export function TimerControls({
             type="button"
             aria-haspopup="listbox"
             aria-expanded={openMenu === 'face'}
-            aria-label="Estilo do mostrador"
+            aria-label={t('timer.face')}
             onClick={() => setOpenMenu((prev) => (prev === 'face' ? null : 'face'))}
             className="pill-track rounded-full px-2.5 sm:px-3 py-1.5 inline-flex items-center gap-1.5 font-label text-[11px] leading-none font-medium hover:opacity-85 transition-opacity"
           >
@@ -477,8 +479,8 @@ export function TimerControls({
           <button
             type="button"
             onClick={() => setIsMuted((prev) => !prev)}
-            aria-label={isMuted ? 'Ativar som' : 'Silenciar som'}
-            title={isMuted ? 'Som desligado (clica para ativar)' : 'Som ligado (clica para silenciar)'}
+            aria-label={isMuted ? t('timer.soundOn') : t('timer.soundOff')}
+            title={isMuted ? t('timer.soundOn') : t('timer.soundOff')}
             aria-pressed={!isMuted}
             className={`p-1.5 rounded-full transition-colors ${
               !isMuted ? 'btn-accent' : 'text-muted hover:opacity-85'
@@ -489,8 +491,8 @@ export function TimerControls({
           <button
             type="button"
             onClick={() => onToggleFullscreen?.()}
-            aria-label={isFullscreen ? 'Sair de ecrã inteiro' : 'Ecrã inteiro'}
-            title={isFullscreen ? 'Sair de ecrã inteiro' : 'Ecrã inteiro'}
+            aria-label={isFullscreen ? t('timer.exitFullscreen') : t('timer.fullscreen')}
+            title={isFullscreen ? t('timer.exitFullscreen') : t('timer.fullscreen')}
             aria-pressed={isFullscreen}
             className={`p-1.5 rounded-full transition-colors ${
               isFullscreen ? 'btn-accent' : 'text-muted hover:opacity-85'
@@ -550,7 +552,7 @@ export function TimerControls({
           {displayIsRunning ? (
             <button
               type="button"
-              aria-label="Pausar"
+              aria-label={t('timer.pause')}
               onClick={() => {
                 if (showingTaskTimer && selectedTaskId) {
                   useTaskTimers.getState().pause(selectedTaskId);
@@ -565,7 +567,7 @@ export function TimerControls({
           ) : showingTaskTimer || hasActiveSession ? (
             <button
               type="button"
-              aria-label="Retomar"
+              aria-label={t('timer.resume')}
               onClick={() => {
                 if (showingTaskTimer && selectedTaskId) {
                   useTaskTimers.getState().resume(selectedTaskId);
@@ -580,7 +582,7 @@ export function TimerControls({
           ) : (
             <button
               type="button"
-              aria-label="Iniciar"
+              aria-label={t('timer.start')}
               onClick={() => {
                 if (selectedTaskId) {
                   startTaskTimer(selectedTaskId);
@@ -597,7 +599,7 @@ export function TimerControls({
           {sessionActive && (
             <button
               type="button"
-              aria-label="Parar e guardar"
+              aria-label={t('timer.stop')}
               onClick={handleStop}
               className="pill-track px-6 py-3 rounded-full font-label text-label-lg transition-opacity hover:opacity-80"
             >
@@ -608,7 +610,7 @@ export function TimerControls({
           {hasActiveSession && !showingTaskTimer && (
             <button
               type="button"
-              aria-label="Descartar"
+              aria-label={t('timer.discard')}
               onClick={handleDiscard}
               className="pill-track px-6 py-3 rounded-full font-label text-label-lg transition-opacity hover:opacity-80"
             >

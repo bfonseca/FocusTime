@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Share, SquarePlus, X, Download } from 'lucide-react';
+import { useI18n } from '@/components/providers/i18n-provider';
 
 const DISMISS_KEY = 'hideInstallPrompt';
 
@@ -40,6 +41,7 @@ function wasDismissed() {
 }
 
 export function InstallPrompt() {
+  const { t } = useI18n();
   const [visible, setVisible] = useState(false);
   const [platform, setPlatform] = useState<Platform>('other');
   const deferredPromptRef = useRef<BeforeInstallPromptEvent | null>(null);
@@ -131,17 +133,17 @@ export function InstallPrompt() {
             </span>
             <div className="min-w-0">
               <h2 id="install-title" className="font-title text-title-sm">
-                Instalar o focustime
+                {t('install.title')}
               </h2>
               <p id="install-desc" className="font-body text-body-sm text-muted">
-                Acesso rápido, ecrã inteiro e modo offline.
+                {t('install.desc')}
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={dismiss}
-            aria-label="Fechar convite de instalação"
+            aria-label={t('install.close')}
             className="p-1.5 rounded-full text-muted hover:opacity-80 shrink-0"
           >
             <X className="w-4 h-4" aria-hidden="true" />
@@ -153,19 +155,23 @@ export function InstallPrompt() {
             <p className="font-body text-body-sm flex items-center gap-2">
               <Share className="w-4 h-4 text-accent shrink-0" aria-hidden="true" />
               <span>
-                Toca em <strong className="font-label">Partilhar</strong> na barra do Safari.
+                {t('install.ios1').split('{share}')[0]}
+                <strong className="font-label">{t('install.ios1.word')}</strong>
+                {t('install.ios1').split('{share}')[1] ?? ''}
               </span>
             </p>
             <p className="font-body text-body-sm flex items-center gap-2">
               <SquarePlus className="w-4 h-4 text-accent shrink-0" aria-hidden="true" />
               <span>
-                Depois escolhe <strong className="font-label">Adicionar ao Ecrã Principal</strong>.
+                {t('install.ios2').split('{add}')[0]}
+                <strong className="font-label">{t('install.ios2.word')}</strong>
+                {t('install.ios2').split('{add}')[1] ?? ''}
               </span>
             </p>
           </div>
         ) : (
           <p className="font-body text-body-sm text-muted">
-            Instala a app para a abrires num toque, sem barra de endereço.
+            {t('install.android')}
           </p>
         )}
 
@@ -176,7 +182,7 @@ export function InstallPrompt() {
               onClick={install}
               className="btn-accent font-label text-label-lg px-4 py-2 rounded-full"
             >
-              Instalar
+              {t('install.install')}
             </button>
           )}
           <button
@@ -184,7 +190,7 @@ export function InstallPrompt() {
             onClick={dismiss}
             className="pill-track font-label text-label-lg px-4 py-2 rounded-full text-muted"
           >
-            Agora não
+            {t('install.notNow')}
           </button>
         </div>
       </div>

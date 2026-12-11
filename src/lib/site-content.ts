@@ -1,0 +1,120 @@
+import { prisma } from '@/lib/prisma';
+import {
+  DEFAULT_ADS,
+  DEFAULT_BLOCKS,
+  isCampaignLive,
+  type AdConfig,
+  type CampaignConfig,
+  type ContentType,
+  type PricingPlan,
+  type SiteConfig,
+} from '@/lib/content-schema';
+
+export type { ContentType, AdConfig, CampaignConfig, PricingPlan, SiteConfig };
+export { DEFAULT_ADS, DEFAULT_BLOCKS };
+
+/** Configuração pública do site: blocos visíveis, anúncios e campanha ativa. */
+export async function getSiteConfig(): Promise<SiteConfig> {
+  let items: { type: string; key: string; data: unknown; active: boolean; sortOrder: number }[] = [];
+  try {
+    items = await prisma.contentItem.findMany({
+      where: { type: { in: ['block', 'ad', 'campaign'] } },
+      orderBy: [{ type: 'asc' }, { sortOrder: 'asc' }],
+    });
+  } catch {
+    items = [];
+  }
+
+  const blocks: Record<string, boolean> = {};
+  const blockLabels: Record<string, string> = {};
+  DEFAULT_BLOCKS.forEach((block) => {
+    blocks[block.id] = block.enabled;
+    blockLabels[block.id] = block.label;
+  });
+  const ads: Record<string, AdConfig> = {};
+  DEFAULT_ADS.forEach((ad) => {
+    ads[ad.id] = ad;
+  });
+
+  let campaign: CampaignConfig | null = null;
+
+  for (const item of items) {
+    const data = (item.data ?? {}) as Record<string, unknown>;
+    if (item.type === 'block') {
+      blocks[item.key] = item.active && data.enabled !== false;
+      if (typeof data.label === 'string') blockLabels[item.key] = data.label;
+    } else if (item.type === 'ad') {
+      ads[item.key] = {
+        id: item.key as AdConfig['id'],
+        enabled: item.active && data.enabled !== false,
+        clientId: (data.clientId as string) || ads[item.key]?.clientId,
+        slotId: (data.slotId as string) || ads[item.key]?.slotId,
+      };
+    } else if (item.type === 'campaign' && item.active) {
+      const candidate: CampaignConfig = {
+        title: String(data.title ?? ''),
+        message: String(data.message ?? ''),
+        ctaLabel: data.ctaLabel ? String(data.ctaLabel) : undefined,
+        ctaHref: data.ctaHref ? String(data.ctaHref) : undefined,
+        startsAt: data.startsAt ? String(data.startsAt) : undefined,
+        endsAt: data.endsAt ? String(data.endsAt) : undefined,
+        enabled: true,
+      };
+      if (!campaign && candidate.message && isCampaignLive(candidate)) {
+        campaign = candidate;
+      }
+    }
+  }
+
+  return {
+    blocks,
+    blockLabels,
+    ads: {
+      banner: ads.banner ?? DEFAULT_ADS[0],
+      sidebar: ads.sidebar ?? DEFAULT_ADS[1],
+    },
+    campaign,
+  };
+}
+
+/** Traduções sobrepostas pela administração, por idioma. */
+export async function getTranslationOverrides(locale: string): Promise<Record<string, string>> {
+  try {
+    const items = await prisma.contentItem.findMany({
+      where: { type: 'translation', active: true, locale },
+    });
+    const overrides: Record<string, string> = {};
+    for (const item of items) {
+      const data = (item.data ?? {}) as Record<string, unknown>;
+      const value = typeof data.value === 'string' ? data.value : '';
+      if (value) overrides[item.key] = value;
+    }
+    return overrides;
+  } catch {
+    return {};
+  }
+}
+
+export async function getPricingPlans(): Promise<PricingPlan[]> {
+  try {
+    const items = await prisma.contentItem.findMany({
+      where: { type: 'pricing', active: true },
+      orderBy: { sortOrder: 'asc' },
+    });
+    return items.map((item) => {
+      const data = (item.data ?? {}) as Record<string, unknown>;
+      return {
+        id: item.key,
+        name: String(data.name ?? item.key),
+        price: Number(data.price ?? 0),
+        currency: String(data.currency ?? 'EUR'),
+        interval: data.interval === 'year' ? 'year' : 'month',
+        features: Array.isArray(data.features) ? (data.features as string[]) : [],
+        highlight: Boolean(data.highlight),
+        tier: data.tier ? String(data.tier) : undefined,
+      };
+    });
+  } catch {
+    return [];
+  }
+}
