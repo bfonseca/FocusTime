@@ -7,6 +7,7 @@ import { useThemeProvider } from '@/components/providers/theme-provider';
 import { TimerControls, TimerTaskItem } from '@/components/ui/TimerControls';
 import { AdSenseBanner } from '@/components/ui/AdSenseBanner';
 import { LayoutMenu } from '@/components/ui/LayoutMenu';
+import { AuthMenu } from '@/components/ui/AuthMenu';
 import { InstallPrompt } from '@/components/ui/InstallPrompt';
 import { useAnonymousStore, useAnonymousTasks } from '@/lib/anonymous-store';
 import { formatDuration } from '@/lib/utils';
@@ -181,6 +182,7 @@ export default function HomePage() {
               setTheme={setTheme}
               setMotionEnabled={setMotionEnabled}
             />
+            <AuthMenu />
           </div>
         </header>
 
@@ -206,22 +208,39 @@ export default function HomePage() {
             id="timer-card"
             className={
               isFullscreen
-                ? 'fixed inset-0 z-50 surface-card p-6 md:p-10 flex flex-col justify-between overflow-y-auto'
-                : 'relative z-20 lg:col-span-8 surface-card rounded-lg p-4 md:p-6 lg:p-8 flex flex-col justify-between min-h-[420px] lg:min-h-[520px] animate-fade-in'
+                ? 'fixed inset-0 z-50 focus-fullscreen flex flex-col overflow-hidden'
+                : 'relative z-20 lg:col-span-8 surface-card rounded-lg p-4 md:p-6 lg:p-8 flex flex-col justify-between min-h-[380px] lg:min-h-[520px] animate-fade-in'
             }
           >
-            <TimerControls
-              tasks={tasks}
-              activeTaskId={selectedTaskId}
-              onTaskSelect={setSelectedTaskId}
-              onCreateTask={handleCreateTask}
-              onSessionComplete={handleSessionComplete}
-              isFullscreen={isFullscreen}
-              onToggleFullscreen={handleToggleFullscreen}
-            />
+            {/* Em fullscreen o fundo ambiente vive dentro do próprio cartão */}
+            {isFullscreen && (
+              <div className="ambient-bg focus-ambient" aria-hidden="true">
+                <div className="ambient-blob ambient-blob-1" />
+                <div className="ambient-blob ambient-blob-2" />
+                <div className="ambient-blob ambient-blob-3" />
+              </div>
+            )}
 
-            {/* Card Bottom Row: Google AdSense Banner */}
-            <AdSenseBanner />
+            <div
+              className={
+                isFullscreen
+                  ? 'relative z-10 flex flex-1 flex-col justify-center gap-6 md:gap-10 p-5 md:p-10 overflow-y-auto overflow-x-hidden w-full max-w-[900px] mx-auto'
+                  : 'contents'
+              }
+            >
+              <TimerControls
+                tasks={tasks}
+                activeTaskId={selectedTaskId}
+                onTaskSelect={setSelectedTaskId}
+                onCreateTask={handleCreateTask}
+                onSessionComplete={handleSessionComplete}
+                isFullscreen={isFullscreen}
+                onToggleFullscreen={handleToggleFullscreen}
+              />
+
+              {/* Card Bottom Row: Google AdSense Banner (escondido em ecrã inteiro) */}
+              {!isFullscreen && <AdSenseBanner />}
+            </div>
           </section>
 
           {/* Right 4 Columns: Daily Task Plan */}
@@ -371,9 +390,10 @@ export default function HomePage() {
         </main>
       </div>
 
-      <InstallPrompt />
+      {!isFullscreen && <InstallPrompt />}
 
       {/* Mobile Bottom Navigation Dock */}
+      {!isFullscreen && (
       <nav aria-label="Navegação mobile" className="safe-bottom fixed bottom-0 left-0 right-0 z-40 bottom-dock px-3 py-2 lg:hidden">
         <div className="max-w-[390px] mx-auto grid grid-cols-5 gap-1 text-center">
           <Link href="#foco" className="flex flex-col items-center gap-0.5 text-accent">
@@ -398,6 +418,7 @@ export default function HomePage() {
           </Link>
         </div>
       </nav>
+      )}
     </div>
   );
 }

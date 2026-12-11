@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Check, ChevronDown, SlidersHorizontal } from 'lucide-react';
+import { Check, SlidersHorizontal } from 'lucide-react';
 import type { StudyId, ThemeId } from '@/components/providers/theme-provider';
 
 interface Option<T extends string> {
@@ -87,9 +87,6 @@ export function LayoutMenu({
     };
   }, [open]);
 
-  const studyLabel = studies.find((s) => s.id === study)?.label ?? study;
-  const themeLabel = themes.find((t) => t.id === theme)?.label ?? theme;
-
   return (
     <div ref={rootRef} className="relative">
       <button
@@ -98,14 +95,9 @@ export function LayoutMenu({
         aria-expanded={open}
         aria-label="Opções de layout"
         onClick={() => setOpen((prev) => !prev)}
-        className="pill-track rounded-full px-3 py-1.5 inline-flex items-center gap-1.5 font-label text-label-sm leading-none font-medium hover:opacity-85 transition-opacity whitespace-nowrap"
+        className="pill-track rounded-full w-9 h-9 inline-flex items-center justify-center hover:opacity-85 transition-opacity"
       >
-        <SlidersHorizontal className="w-3.5 h-3.5 text-muted" aria-hidden="true" />
-        <span className="hidden sm:inline">{studyLabel} · {themeLabel}</span>
-        <ChevronDown
-          className={`w-3.5 h-3.5 text-muted transition-transform duration-150 ${open ? 'rotate-180' : ''}`}
-          aria-hidden="true"
-        />
+        <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
       </button>
 
       {open && (

@@ -12,6 +12,7 @@ import {
   Maximize2,
   Minimize2,
   ChevronDown,
+  Gauge,
 } from 'lucide-react';
 import { useAnonymousStore } from '@/lib/anonymous-store';
 import { useThemeProvider } from '@/components/providers/theme-provider';
@@ -294,9 +295,26 @@ export function TimerControls({
   };
 
   return (
-    <div className="space-y-6">
+    <div
+      className={
+        isFullscreen
+          ? 'flex-1 flex flex-col justify-center gap-6'
+          : 'space-y-4 sm:space-y-6'
+      }
+    >
+      {isFullscreen && (
+        <button
+          type="button"
+          onClick={() => onToggleFullscreen?.()}
+          aria-label="Sair do ecrã inteiro"
+          className="absolute bottom-[calc(1rem+var(--safe-area-bottom))] right-4 md:bottom-[calc(1.5rem+var(--safe-area-bottom))] md:right-6 z-30 pill-track rounded-full px-3 py-2 inline-flex items-center gap-1.5 font-label text-[11px] leading-none font-medium hover:opacity-85 transition-opacity shadow-lg"
+        >
+          <Minimize2 className="w-3.5 h-3.5" aria-hidden="true" />
+          Sair
+        </button>
+      )}
       {/* Top Row: Mode Tabs (left), Watchface Dropdown (center), Quick Utility Buttons (right) */}
-      <div className="flex flex-wrap sm:grid sm:grid-cols-[1fr_auto_1fr] items-center justify-between gap-2">
+      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
         <div className="pill-track rounded-full p-0.5 inline-flex items-center gap-0.5 justify-self-start" role="tablist" aria-label="Modo do temporizador">
           <button
             type="button"
@@ -304,7 +322,7 @@ export function TimerControls({
             aria-selected={mode === 'stopwatch'}
             onClick={() => handleModeChange('stopwatch')}
             disabled={isRunning || hasActiveSession}
-            className={`px-2.5 py-1.5 rounded-full font-label text-[11px] leading-none font-medium transition-colors ${
+            className={`px-2 sm:px-2.5 py-1.5 rounded-full font-label text-[10.5px] sm:text-[11px] leading-none font-medium transition-colors ${
               mode === 'stopwatch' ? 'btn-accent' : 'text-muted hover:opacity-85'
             }`}
           >
@@ -316,7 +334,7 @@ export function TimerControls({
             aria-selected={mode === 'pomodoro'}
             onClick={() => handleModeChange('pomodoro')}
             disabled={isRunning || hasActiveSession}
-            className={`px-2.5 py-1.5 rounded-full font-label text-[11px] leading-none font-medium transition-colors ${
+            className={`px-2 sm:px-2.5 py-1.5 rounded-full font-label text-[10.5px] sm:text-[11px] leading-none font-medium transition-colors ${
               mode === 'pomodoro' ? 'btn-accent' : 'text-muted hover:opacity-85'
             }`}
           >
@@ -332,9 +350,11 @@ export function TimerControls({
             aria-expanded={openMenu === 'face'}
             aria-label="Estilo do mostrador"
             onClick={() => setOpenMenu((prev) => (prev === 'face' ? null : 'face'))}
-            className="pill-track rounded-full px-3 py-1.5 inline-flex items-center gap-1.5 font-label text-[11px] leading-none font-medium hover:opacity-85 transition-opacity"
+            className="pill-track rounded-full px-2.5 sm:px-3 py-1.5 inline-flex items-center gap-1.5 font-label text-[11px] leading-none font-medium hover:opacity-85 transition-opacity"
           >
-            <span>{WATCHFACES.find((f) => f.id === watchface)?.label ?? 'Digital'}</span>
+            <Gauge className="w-3.5 h-3.5 text-muted sm:hidden" aria-hidden="true" />
+            <span className="hidden sm:inline">{WATCHFACES.find((f) => f.id === watchface)?.label ?? 'Digital'}</span>
+            <span className="sr-only sm:hidden">{WATCHFACES.find((f) => f.id === watchface)?.label ?? 'Digital'}</span>
             <ChevronDown
               className={`w-3.5 h-3.5 text-muted transition-transform duration-150 ${
                 openMenu === 'face' ? 'rotate-180' : ''
@@ -403,7 +423,7 @@ export function TimerControls({
 
       {/* Timer Display */}
       <div className="flex flex-col items-center gap-4">
-        <div className="w-full min-h-[190px] sm:min-h-[220px] flex items-center justify-center">
+        <div className={`timer-display w-full min-h-[132px] sm:min-h-[220px] flex items-center justify-center transition-transform duration-300 ${isFullscreen ? 'timer-display-fs' : ''}`}>
           {watchface === 'digital' && (
             <DigitalWatchface seconds={seconds} isRunning={isRunning} />
           )}
