@@ -27,6 +27,9 @@ Repositório: `github.com/bfonseca/FocusTime`. Sandbox de experiências: `bfonse
 | Templates / Conta | ❌ | entradas de menu desactivadas |
 | PWA / iOS | ✅ | safe areas, install prompt, ícones |
 | Design system (3 estudos × 2 temas) | ✅ | tokens + menu de layout unificado |
+| i18n (pt/en) | ✅ | dicionários + sobreposições na BD |
+| Área de administração | ✅ | blocos, anúncios, preços, campanhas, traduções, blog, suporte |
+| Migrations + backup da BD | ✅ | baseline versionada e dump diário no Umbrel |
 
 Legenda: ✅ feito · 🟡 parcial · ❌ não iniciado.
 
@@ -168,7 +171,40 @@ sessões (necessário para relatórios por período e por cliente).
 
 ---
 
-## 11. Roadmap por prioridade
+## 11. Internacionalização
+
+- Idiomas: **pt** (por omissão) e **en**. Dicionários em `src/i18n/dictionaries.ts`.
+- O idioma escolhe-se no **menu de layout** e fica em cookie (`ft_locale`); na primeira visita
+  sugere-se inglês a quem tem o browser em inglês.
+- `useI18n()` devolve `t('chave', { vars })`; o provider (`I18nProvider`) carrega **sobreposições**
+  de `/api/i18n/[locale]` — ou seja, textos editáveis na administração **sem novo deploy**.
+- Datas e números seguem o idioma (`pt-PT` / `en-GB`).
+- Nova string: acrescentar a chave em `dictionaries.ts` (pt + en) e usar `t('...')`. Se for editável
+  por marketing, o admin já a apanha na lista de chaves.
+
+---
+
+## 12. Área de administração
+
+- URL: **`/admin`**. Acesso restrito aos emails de `ADMIN_EMAILS` (env, separados por vírgula);
+  a API `/api/admin/*` devolve 403 sem sessão válida de administrador.
+- Um único gestor de conteúdo genérico (`ContentItem`) com separadores:
+  | Separador | Para quê |
+  |---|---|
+  | Blocos da UI | ligar/desligar header, hero, mostradores, plano, anúncios, convite, dock |
+  | Publicidade | `clientId`/`slotId` por zona (banner, sidebar) e ligar/desligar |
+  | Preços | planos com preço, periodicidade, tier e vantagens |
+  | Campanhas | faixa promocional com datas de início/fim |
+  | Traduções | sobreposição de qualquer chave por idioma |
+  | Blog | artigos (slug, título, resumo, corpo) |
+  | Suporte | pedidos de apoio com estado |
+- Botão **“Criar predefinições”** cria os blocos e zonas de anúncio por omissão (idempotente).
+- O que já está ligado à UI: blocos, campanha e zonas de anúncio. Preços, blog e suporte ficam
+  guardados e prontos para as páginas públicas (roadmap P1).
+
+---
+
+## 13. Roadmap por prioridade
 
 **P0** = impede uso real ou arrisca perda de dados. **P1** = receita e produto. **P2** = polimento.
 Esforço: **S** (≤1 dia), **M** (2–4 dias), **L** (semana+).
@@ -177,9 +213,9 @@ Esforço: **S** (≤1 dia), **M** (2–4 dias), **L** (semana+).
 |---|---|---|---|---|---|
 | P0-1 | P0 | Persistir contagens e sessões de utilizadores autenticados | Hoje vivem em memória: um refresh perde tempo já contado | M | — |
 | P0-2 | P0 | Página de Relatórios (dia/semana, por projeto e tarefa) | É o que justifica pagar; hoje não existe | M | P0-1 |
-| P0-3 | P0 | Passar a `prisma migrate` com histórico versionado | `db push` em produção sem histórico é frágil | S | — |
+| P0-3 | ✅ | ~~Passar a `prisma migrate`~~ — baseline `0_init` + `1_content_item`, `db:migrate` | feito 2026-12-11 | S | — |
 | P0-4 | P0 | IDs reais de AdSense + consentimento (RGPD) | Sem IDs não há receita; sem consentimento há risco legal | S | decisão de negócio |
-| P0-5 | P0 | Backup automático da base de dados (dump diário) | Perder a BD apaga contas e registos | S | — |
+| P0-5 | ✅ | ~~Backup automático da BD~~ — cron 03:30, 14 dias, em `/home/umbrel/backups/focustime-db` | feito 2026-12-11 | S | — |
 | P1-1 | P1 | Stripe: checkout, webhooks, portal e atualização de tier | Sem isto não há planos pagos | L | preços definidos |
 | P1-2 | P1 | Limites por tier (tarefas/projetos, contagens simultâneas) | Dá razão concreta para fazer upgrade | S | P1-1 |
 | P1-3 | P1 | Páginas Projetos e Tarefas (CRUD completo) | Hoje só se mexe em tarefas no dashboard | M | — |
@@ -205,7 +241,7 @@ Esforço: **S** (≤1 dia), **M** (2–4 dias), **L** (semana+).
 
 ---
 
-## 12. Decisões em aberto (preciso de ti)
+## 14. Decisões em aberto (preciso de ti)
 
 - **Preços**: mensal/anual de Pessoal e Equipas, e que limites os separam do Free.
 - **AdSense**: `ca-pub-…` e slots (banner + sidebar) — as envs estão vazias.
@@ -216,8 +252,10 @@ Esforço: **S** (≤1 dia), **M** (2–4 dias), **L** (semana+).
 
 ---
 
-## 13. Registo de alterações
+## 15. Registo de alterações
 
+- **2026-12-11** — i18n pt/en com sobreposições na BD; área de administração (blocos, anúncios,
+  preços, campanhas, traduções, blog, suporte); migrations versionadas; backup diário da base de dados.
 - **2026-12-11** — contagens simultâneas por tarefa; autocomplete no modal de associação; filtros
   por projeto/cliente no plano; anúncios condicionados ao tier; linhas de tarefa compactas;
   cabeçalho sticky; scroll elástico; fullscreen sem menu e com mostrador escalado; safe areas iOS e
