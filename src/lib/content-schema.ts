@@ -37,6 +37,7 @@ export interface PricingPlan {
   id: string;
   name: string;
   price: number;
+  priceYear?: number;
   currency: string;
   interval: 'month' | 'year';
   features: string[];

@@ -230,28 +230,37 @@ function renderBlock(
       return (
         <div
           key={`grid-${index}`}
-          className="grid gap-2"
+          className="grid gap-3"
           style={{ gridTemplateColumns: `repeat(${block.columns}, minmax(0, 1fr))` }}
         >
           {block.images.map((image, imageIndex) => (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
+            <figure
               key={imageIndex}
-              src={image.src}
-              alt={image.alt}
-              loading="lazy"
-              className="w-full h-40 object-cover rounded-lg border border-border-subtle"
-            />
+              className="surface-card rounded-lg overflow-hidden m-0 flex flex-col"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={image.src}
+                alt={image.alt}
+                loading="lazy"
+                className="w-full h-40 object-cover"
+              />
+              {image.alt && (
+                <figcaption className="font-body text-body-sm text-muted px-3 py-2">
+                  {image.alt}
+                </figcaption>
+              )}
+            </figure>
           ))}
         </div>
       );
     case 'split':
       return (
         <div key={`split-${index}`} className="grid grid-cols-1 md:grid-cols-2 gap-3 items-start">
-          <div className="flex flex-col gap-2">
+          <div className="surface-card rounded-lg p-4 flex flex-col gap-2">
             {block.left.map((child, childIndex) => renderBlock(child, childIndex, showAds, adSlot))}
           </div>
-          <div className="flex flex-col gap-2">
+          <div className="surface-card rounded-lg p-4 flex flex-col gap-2">
             {block.right.map((child, childIndex) =>
               renderBlock(child, childIndex + 100, showAds, adSlot)
             )}

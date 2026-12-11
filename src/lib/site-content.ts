@@ -116,6 +116,7 @@ export async function getPricingPlans(): Promise<PricingPlan[]> {
         id: item.key,
         name: String(data.name ?? item.key),
         price: Number(data.price ?? 0),
+        priceYear: data.priceYear === undefined ? undefined : Number(data.priceYear),
         currency: String(data.currency ?? 'EUR'),
         interval: data.interval === 'year' ? 'year' : 'month',
         features: Array.isArray(data.features) ? (data.features as string[]) : [],

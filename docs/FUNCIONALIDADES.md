@@ -245,12 +245,15 @@ mesmo editor, com língua (pt/en), título, entrada, conteúdo, imagem de topo, 
 e política de publicidade. A imagem pode ser carregada do computador (até 4 MB, png/jpg/webp/avif/gif,
 guardada em `/uploads` num volume Docker) ou indicada por URL.
 
-- **Estilos**: normal, largo, centrado e herói (imagem grande com título sobreposto).
+- **Estilos**: normal, largo, centrado e herói (imagem grande com título sobreposto). No painel do
+  admin a lista de registos ocupa uma coluna estreita (320 px) e o editor só aparece depois de
+  escolher um item; mudar de separador limpa a seleção.
 - **Imagens no texto**: ao clicar numa imagem aparece um inspetor com largura (20–100 %), alinhamento
   (esquerda/centro/direita/cheio) e “texto ao lado” (a imagem flutua e o texto contorna).
   Guarda-se no markup como `![alt](url){align=left width=35 wrap=1}`.
-- **Blocos compostos**: `▦ grelha` (2–4 imagens lado a lado) e `▥ texto+imagem` (duas colunas), inseridos
-  pela barra do editor; ficam como marcadores e editam-se no modo markup.
+- **Blocos compostos**: `▦ grelha` (2–4 imagens) e `▥ texto+imagem` (duas colunas). Aparecem no editor
+  como pré-visualização real e abrem um painel de edição ao clicar (colunas, imagens, texto, lado da
+  imagem). No site são renderizados com os cartões do design system (`surface-card`).
 - **Menu**: `Menu principal` acrescenta o link ao cabeçalho (desktop) e ao dropup “Mais” (mobile),
   pela ordem definida; `Sem link` deixa a página acessível apenas pelo endereço.
 - **Publicidade**: sem anúncios · só nas marcas `{{ad}}` · topo e fundo · topo, meio e fundo.
@@ -268,7 +271,15 @@ guardada em `/uploads` num volume Docker) ou indicada por URL.
 
 ---
 
-## 14. Roadmap por prioridade
+## 14. Preços
+
+Cada plano tem **preço mensal** e, opcionalmente, **preço anual** (valor total cobrado uma vez por ano).
+A página `/pricing` mostra um comutador **Mensal / Anual**; no modo anual apresenta o equivalente mensal,
+o total anual e a percentagem poupada. Tudo definido em Admin → Preços.
+
+---
+
+## 15. Roadmap por prioridade
 
 **P0** = impede uso real ou arrisca perda de dados. **P1** = receita e produto. **P2** = polimento.
 Esforço: **S** (≤1 dia), **M** (2–4 dias), **L** (semana+).
@@ -305,7 +316,7 @@ Esforço: **S** (≤1 dia), **M** (2–4 dias), **L** (semana+).
 
 ---
 
-## 15. Decisões em aberto (preciso de ti)
+## 16. Decisões em aberto (preciso de ti)
 
 - **Preços**: mensal/anual de Pessoal e Equipas, e que limites os separam do Free.
 - **AdSense**: `ca-pub-…` e slots (banner + sidebar) — as envs estão vazias.
@@ -316,8 +327,10 @@ Esforço: **S** (≤1 dia), **M** (2–4 dias), **L** (semana+).
 
 ---
 
-## 16. Registo de alterações
+## 17. Registo de alterações
 
+- **2026-12-11** — blocos de grelha/texto+imagem editáveis com pré-visualização, painel de admin em duas
+  colunas com seleção explícita, correção do clique no editor e preços mensais/anuais.
 - **2026-12-11** — confirmação de conta por código de 6 dígitos, preferências de contacto em `/account`,
   respostas a tickets por email e gestão de newsletters.
 - **2026-12-11** — imagens com largura/alinhamento/texto ao lado e blocos de grelha e texto+imagem.

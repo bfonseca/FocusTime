@@ -69,7 +69,14 @@ const TYPES: TypeSpec[] = [
     keyPlaceholder: 'pessoal, equipas',
     fields: [
       { name: 'name', label: 'Nome do plano', type: 'text' },
-      { name: 'price', label: 'Preço (€)', type: 'number' },
+      { name: 'price', label: 'Preço mensal (€)', type: 'number', half: true },
+      {
+        name: 'priceYear',
+        label: 'Preço anual (€, total)',
+        type: 'number',
+        half: true,
+        help: 'Cobrado uma vez por ano. Deixa vazio para não haver opção anual.',
+      },
       { name: 'currency', label: 'Moeda', type: 'text', placeholder: 'EUR' },
       {
         name: 'interval',
@@ -251,6 +258,7 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
   const spec = useMemo(() => TYPES.find((type) => type.id === typeId) ?? TYPES[0], [typeId]);
 
   const [editing, setEditing] = useState<ContentItem | null>(null);
+  const [creating, setCreating] = useState(false);
   const [form, setForm] = useState<{ key: string; locale: string; active: boolean; sortOrder: number; data: Record<string, unknown> }>({
     key: '',
     locale: 'pt',
@@ -279,6 +287,7 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
 
   const startNew = useCallback(() => {
     setEditing(null);
+    setCreating(true);
     setForm({ key: '', locale: 'pt', active: true, sortOrder: 0, data: emptyData(spec) });
     setStatus(null);
     setError(null);
@@ -287,6 +296,7 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
   const startEdit = useCallback(
     (item: ContentItem) => {
       setEditing(item);
+      setCreating(false);
       setForm({
         key: item.key,
         locale: item.locale ?? 'pt',
@@ -402,7 +412,9 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
             onClick={() => {
               setTypeId(type.id);
               setEditing(null);
+              setCreating(false);
               setStatus(null);
+              setError(null);
             }}
             className={`rounded-full px-3 py-1.5 font-label text-[11px] ${
               type.id === typeId ? 'btn-accent' : 'pill-track text-muted'
@@ -413,8 +425,8 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
         ))}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-[1.2fr_1fr] gap-4">
-        <section className="surface-card rounded-lg p-4">
+      <div className="grid grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)] gap-4 items-start">
+        <section className="surface-card rounded-lg p-3 self-start">
           <div className="flex items-center justify-between gap-2 mb-3">
             <div>
               <h2 className="font-headline text-headline-md">{spec.label}</h2>
@@ -461,6 +473,24 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
         </section>
 
         <section className="surface-card rounded-lg p-4">
+          {!editing && !creating ? (
+            <div className="flex flex-col gap-2 py-10 items-center text-center">
+              <p className="font-headline text-headline-md">
+                {visible.length === 0 ? 'Sem registos neste separador' : 'Escolhe um registo à esquerda'}
+              </p>
+              <p className="font-body text-body-sm text-muted max-w-xs">
+                Seleciona um item para editar, ou cria um novo com “+ Novo”.
+              </p>
+              <button
+                type="button"
+                onClick={startNew}
+                className="pill-track rounded-full px-3 py-1.5 font-label text-[11px]"
+              >
+                + Novo
+              </button>
+            </div>
+          ) : (
+          <>
           <div className="flex items-center justify-between gap-2 mb-3">
             <h2 className="font-headline text-headline-md">
               {editing ? `Editar ${editing.key}` : 'Novo registo'}
@@ -532,8 +562,11 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             {spec.fields.map((field) => {
               const value = form.data[field.name];
+              // richtext/gallery/image têm controlos próprios: <label> faria o clique
+              // em qualquer ponto do campo ativar o primeiro botão interno
+              const Wrapper = field.type === 'text' || field.type === 'number' || field.type === 'select' || field.type === 'textarea' ? 'label' : 'div';
               return (
-                <label
+                <Wrapper
                   key={field.name}
                   className={`flex flex-col gap-1 ${field.half ? 'sm:col-span-1' : 'sm:col-span-2'}`}
                 >
@@ -660,7 +693,7 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
                     />
                   )}
                   {field.help && <span className="font-label text-[10px] text-muted">{field.help}</span>}
-                </label>
+                </Wrapper>
               );
             })}
             </div>
@@ -703,6 +736,8 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
               {editing ? 'Guardar alterações' : 'Criar'}
             </button>
           </form>
+          </>
+          )}
         </section>
       </div>
     </div>

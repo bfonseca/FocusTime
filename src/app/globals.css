@@ -846,3 +846,47 @@ html {
   display: table;
   clear: both;
 }
+
+/* Imagens dentro do editor: não selecionam o bloco inteiro */
+.rte img {
+  user-select: none;
+  -webkit-user-drag: none;
+  cursor: pointer;
+}
+.rte img[data-selected='1'] {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Dropdowns nativos no admin (dark/light coerentes) */
+.admin-root select,
+.admin-root option {
+  background-color: var(--bg-card);
+  color: var(--foreground);
+  color-scheme: dark;
+}
+[data-theme='light'] .admin-root select,
+[data-theme='light'] .admin-root option {
+  color-scheme: light;
+}
+
+/* Blocos compostos no editor */
+.block-card {
+  margin: 0.75rem 0;
+  padding: 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+.block-card:hover {
+  border-color: var(--accent);
+}
+.block-card-title {
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  opacity: 0.6;
+  margin-bottom: 8px;
+  font-family: var(--font-label);
+}
