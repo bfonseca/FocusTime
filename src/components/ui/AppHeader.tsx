@@ -7,6 +7,7 @@ import { useThemeProvider } from '@/components/providers/theme-provider';
 import { useI18n } from '@/components/providers/i18n-provider';
 import { LayoutMenu } from '@/components/ui/LayoutMenu';
 import { AuthMenu } from '@/components/ui/AuthMenu';
+import { useNavPages } from '@/lib/use-nav-pages';
 
 const LINKS = [
   { key: 'nav.home', href: '/' },
@@ -21,6 +22,7 @@ export function AppHeader() {
   const { study, theme, motionEnabled, setMotionEnabled, setStudy, setTheme, studies, themes } =
     useThemeProvider();
   const pathname = usePathname();
+  const navPages = useNavPages();
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
@@ -57,6 +59,18 @@ export function AppHeader() {
             }`}
           >
             {t(link.key)}
+          </Link>
+        ))}
+        {navPages.map((page) => (
+          <Link
+            key={page.slug}
+            href={`/${page.slug}`}
+            aria-current={isActive(`/${page.slug}`) ? 'page' : undefined}
+            className={`font-label text-label-lg whitespace-nowrap ${
+              isActive(`/${page.slug}`) ? 'text-accent' : 'text-muted hover:opacity-80'
+            }`}
+          >
+            {page.title}
           </Link>
         ))}
       </nav>

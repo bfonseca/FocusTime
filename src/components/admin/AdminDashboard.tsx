@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { dictionaries } from '@/i18n/dictionaries';
+import { PAGE_ADS, PAGE_MENUS, PAGE_STYLES } from '@/lib/content-schema';
 import { locales } from '@/i18n/config';
 
-type FieldType = 'text' | 'textarea' | 'number' | 'boolean' | 'select' | 'lines';
+type FieldType = 'text' | 'textarea' | 'number' | 'boolean' | 'select' | 'lines' | 'image';
 
 interface FieldSpec {
   name: string;
@@ -92,6 +93,43 @@ const TYPES: TypeSpec[] = [
     ],
   },
   {
+    id: 'page',
+    label: 'Páginas',
+    description: 'Páginas editáveis, com menu, estilos, imagens e anúncios.',
+    keyLabel: 'Endereço (slug)',
+    keyPlaceholder: 'sobre, contactos, guia',
+    localeAware: true,
+    fields: [
+      { name: 'title', label: 'Título', type: 'text' },
+      { name: 'lead', label: 'Entrada (subtítulo)', type: 'text' },
+      {
+        name: 'body',
+        label: 'Conteúdo',
+        type: 'textarea',
+        help: '## Título · ### Subtítulo · - lista · ![descrição](/uploads/foto.png) · {{ad}} para um anúncio',
+      },
+      { name: 'coverImage', label: 'Imagem de topo', type: 'image' },
+      {
+        name: 'style',
+        label: 'Estilo da página',
+        type: 'select',
+        options: PAGE_STYLES.map((option) => ({ value: option.value, label: option.label })),
+      },
+      {
+        name: 'menu',
+        label: 'Onde aparece o link',
+        type: 'select',
+        options: PAGE_MENUS.map((option) => ({ value: option.value, label: option.label })),
+      },
+      {
+        name: 'ads',
+        label: 'Publicidade nesta página',
+        type: 'select',
+        options: PAGE_ADS.map((option) => ({ value: option.value, label: option.label })),
+      },
+    ],
+  },
+  {
     id: 'translation',
     label: 'Traduções',
     description: 'Sobrepõe textos da interface por idioma.',
@@ -106,10 +144,23 @@ const TYPES: TypeSpec[] = [
     description: 'Artigos publicados no site.',
     keyLabel: 'Slug',
     keyPlaceholder: 'como-focar-melhor',
+    localeAware: true,
     fields: [
       { name: 'title', label: 'Título', type: 'text' },
       { name: 'excerpt', label: 'Resumo', type: 'textarea' },
-      { name: 'body', label: 'Conteúdo', type: 'textarea' },
+      {
+        name: 'body',
+        label: 'Conteúdo',
+        type: 'textarea',
+        help: '## Título · ### Subtítulo · - lista · ![descrição](/uploads/foto.png) · {{ad}} para um anúncio',
+      },
+      { name: 'coverImage', label: 'Imagem de topo', type: 'image' },
+      {
+        name: 'ads',
+        label: 'Publicidade neste artigo',
+        type: 'select',
+        options: PAGE_ADS.map((option) => ({ value: option.value, label: option.label })),
+      },
     ],
   },
   {
@@ -376,9 +427,31 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
         </section>
 
         <section className="surface-card rounded-lg p-4">
-          <h2 className="font-headline text-headline-md mb-3">
-            {editing ? `Editar ${editing.key}` : 'Novo registo'}
-          </h2>
+          <div className="flex items-center justify-between gap-2 mb-3">
+            <h2 className="font-headline text-headline-md">
+              {editing ? `Editar ${editing.key}` : 'Novo registo'}
+            </h2>
+            {editing && spec.id === 'page' && (
+              <a
+                href={`/${editing.key}`}
+                target="_blank"
+                rel="noreferrer"
+                className="pill-track rounded-full px-3 py-1.5 font-label text-[11px]"
+              >
+                Ver página
+              </a>
+            )}
+            {editing && spec.id === 'blog' && (
+              <a
+                href={`/blog/${editing.key}`}
+                target="_blank"
+                rel="noreferrer"
+                className="pill-track rounded-full px-3 py-1.5 font-label text-[11px]"
+              >
+                Ver artigo
+              </a>
+            )}
+          </div>
 
           <form
             className="flex flex-col gap-3"
@@ -502,6 +575,17 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
                       ))}
                     </select>
                   )}
+                  {field.type === 'image' && (
+                    <ImageField
+                      value={String(value ?? '')}
+                      onChange={(url) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          data: { ...prev.data, [field.name]: url },
+                        }))
+                      }
+                    />
+                  )}
                   {field.type === 'text' && (
                     <input
                       value={String(value ?? '')}
@@ -550,6 +634,69 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
           </form>
         </section>
       </div>
+    </div>
+  );
+}
+
+function ImageField({ value, onChange }: { value: string; onChange: (url: string) => void }) {
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const upload = async (file: File) => {
+    setUploading(true);
+    setError(null);
+    try {
+      const body = new FormData();
+      body.append('file', file);
+      const res = await fetch('/api/admin/upload', { method: 'POST', body });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.url) throw new Error(data.error ?? 'falhou');
+      onChange(data.url);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Falhou o envio');
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      <div className="flex items-center gap-2">
+        <input
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          placeholder="/uploads/imagem.png ou https://…"
+          className="w-full p-2 rounded-md bg-transparent border border-border-subtle font-label text-[11px]"
+        />
+        <label className="pill-track rounded-full px-3 py-1.5 font-label text-[11px] cursor-pointer whitespace-nowrap">
+          {uploading ? 'A enviar…' : 'Carregar'}
+          <input
+            type="file"
+            accept="image/png,image/jpeg,image/webp,image/avif,image/gif"
+            className="hidden"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (file) void upload(file);
+              event.target.value = '';
+            }}
+          />
+        </label>
+        {value && (
+          <button
+            type="button"
+            onClick={() => onChange('')}
+            className="text-muted font-label text-[11px]"
+            aria-label="Remover imagem"
+          >
+            ×
+          </button>
+        )}
+      </div>
+      {error && <span className="font-label text-[10px] text-accent">{error}</span>}
+      {value && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={value} alt="" className="h-24 w-auto rounded-md border border-border-subtle" />
+      )}
     </div>
   );
 }

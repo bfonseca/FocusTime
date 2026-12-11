@@ -83,7 +83,11 @@ export function TimerControls({
   const tasks = propTasks ?? (mounted ? anonTasks : []);
 
   const [mode, setMode] = useState<'pomodoro' | 'stopwatch'>('stopwatch');
-  const [watchface, setWatchface] = useState<WatchfaceId>('digital');
+  const [watchface, setWatchface] = useState<WatchfaceId>(() => {
+    if (typeof window === 'undefined') return 'digital';
+    const saved = window.localStorage.getItem('tempo_studio_watchface');
+    return WATCHFACES.some((face) => face.id === saved) ? (saved as WatchfaceId) : 'digital';
+  });
   const [openMenu, setOpenMenu] = useState<'face' | 'project' | 'task' | null>(null);
   const [projectFilter, setProjectFilter] = useState<string | null>(null);
   const [isMuted, setIsMuted] = useState(true);
@@ -94,6 +98,14 @@ export function TimerControls({
   useEffect(() => {
     return () => setTimerRunning(false);
   }, [setTimerRunning]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('tempo_studio_watchface', watchface);
+    } catch {
+      // localStorage indisponível (modo privado)
+    }
+  }, [watchface]);
   const [showTaskModal, setShowTaskModal] = useState(false);
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(activeTaskId ?? null);
   const [newTaskName, setNewTaskName] = useState('');

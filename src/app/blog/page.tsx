@@ -10,16 +10,16 @@ interface Post {
   title: string;
   excerpt: string;
   body: string;
-  published: boolean;
+  coverImage?: string;
 }
 
 export default function BlogPage() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [posts, setPosts] = useState<Post[] | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    fetch('/api/blog', { cache: 'no-store' })
+    fetch(`/api/blog?locale=${locale}`, { cache: 'no-store' })
       .then((res) => (res.ok ? res.json() : { posts: [] }))
       .then((data) => {
         if (!cancelled) setPosts(data.posts ?? []);
@@ -30,7 +30,7 @@ export default function BlogPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [locale]);
 
   return (
     <PageShell>
@@ -46,15 +46,21 @@ export default function BlogPage() {
       ) : (
         <section className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {posts.map((post) => (
-            <article key={post.slug} className="surface-card rounded-lg p-4 flex flex-col gap-2">
-              <h2 className="font-title text-title-sm">{post.title}</h2>
-              <p className="font-body text-body-sm text-muted">{post.excerpt}</p>
-              <Link
-                href={`/blog/${post.slug}`}
-                className="font-label text-[11px] text-accent mt-auto"
-              >
-                {t('blog.readMore')} →
-              </Link>
+            <article key={post.slug} className="surface-card rounded-lg overflow-hidden flex flex-col gap-2">
+              {post.coverImage && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={post.coverImage} alt="" className="w-full h-40 object-cover" loading="lazy" />
+              )}
+              <div className="p-4 flex flex-col gap-2 flex-1">
+                <h2 className="font-title text-title-sm">{post.title}</h2>
+                <p className="font-body text-body-sm text-muted">{post.excerpt}</p>
+                <Link
+                  href={`/blog/${post.slug}`}
+                  className="font-label text-[11px] text-accent mt-auto"
+                >
+                  {t('blog.readMore')} →
+                </Link>
+              </div>
             </article>
           ))}
         </section>

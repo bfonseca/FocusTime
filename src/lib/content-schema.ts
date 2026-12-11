@@ -89,3 +89,71 @@ export function isCampaignLive(campaign: CampaignConfig) {
   }
   return true;
 }
+
+/* ---------- Páginas editáveis (mini CMS) ---------- */
+
+export type PageStyle = 'standard' | 'wide' | 'centered' | 'hero';
+export type PageMenu = 'main' | 'none';
+export type PageAds = 'none' | 'inline' | 'top-bottom' | 'all';
+
+export interface PageConfig {
+  id: string;
+  slug: string;
+  locale: string | null;
+  title: string;
+  lead: string;
+  body: string;
+  coverImage: string;
+  style: PageStyle;
+  menu: PageMenu;
+  ads: PageAds;
+  active: boolean;
+  sortOrder: number;
+}
+
+export const PAGE_STYLES: { value: PageStyle; label: string }[] = [
+  { value: 'standard', label: 'Normal' },
+  { value: 'wide', label: 'Largo' },
+  { value: 'centered', label: 'Centrado' },
+  { value: 'hero', label: 'Herói (imagem grande)' },
+];
+
+export const PAGE_MENUS: { value: PageMenu; label: string }[] = [
+  { value: 'main', label: 'Menu principal' },
+  { value: 'none', label: 'Sem link (só URL)' },
+];
+
+export const PAGE_ADS: { value: PageAds; label: string }[] = [
+  { value: 'none', label: 'Sem anúncios' },
+  { value: 'inline', label: 'Só onde marcar {{ad}}' },
+  { value: 'top-bottom', label: 'Topo e fundo' },
+  { value: 'all', label: 'Topo, meio e fundo' },
+];
+
+export function normalizePage(item: {
+  id: string;
+  key: string;
+  locale: string | null;
+  data: unknown;
+  active: boolean;
+  sortOrder: number;
+}): PageConfig {
+  const data = (item.data ?? {}) as Record<string, unknown>;
+  const style = PAGE_STYLES.some((s) => s.value === data.style) ? (data.style as PageStyle) : 'standard';
+  const menu = PAGE_MENUS.some((m) => m.value === data.menu) ? (data.menu as PageMenu) : 'none';
+  const ads = PAGE_ADS.some((a) => a.value === data.ads) ? (data.ads as PageAds) : 'none';
+  return {
+    id: item.id,
+    slug: item.key,
+    locale: item.locale,
+    title: String(data.title ?? item.key),
+    lead: String(data.lead ?? ''),
+    body: String(data.body ?? ''),
+    coverImage: String(data.coverImage ?? ''),
+    style,
+    menu,
+    ads,
+    active: item.active,
+    sortOrder: item.sortOrder,
+  };
+}

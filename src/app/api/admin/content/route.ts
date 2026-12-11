@@ -6,7 +6,16 @@ import { requireAdmin } from '@/lib/admin';
 
 export const dynamic = 'force-dynamic';
 
-const TYPES = ['block', 'ad', 'pricing', 'campaign', 'translation', 'blog', 'support'] as const;
+const TYPES = [
+  'block',
+  'ad',
+  'pricing',
+  'campaign',
+  'translation',
+  'blog',
+  'support',
+  'page',
+] as const;
 
 const createSchema = z.object({
   type: z.enum(TYPES),

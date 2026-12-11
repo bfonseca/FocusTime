@@ -3,14 +3,23 @@ import {
   DEFAULT_ADS,
   DEFAULT_BLOCKS,
   isCampaignLive,
+  normalizePage,
   type AdConfig,
   type CampaignConfig,
   type ContentType,
+  type PageConfig,
   type PricingPlan,
   type SiteConfig,
 } from '@/lib/content-schema';
 
-export type { ContentType, AdConfig, CampaignConfig, PricingPlan, SiteConfig };
+export type {
+  ContentType,
+  AdConfig,
+  CampaignConfig,
+  PageConfig,
+  PricingPlan,
+  SiteConfig,
+};
 export { DEFAULT_ADS, DEFAULT_BLOCKS };
 
 /** Configuração pública do site: blocos visíveis, anúncios e campanha ativa. */
@@ -117,4 +126,51 @@ export async function getPricingPlans(): Promise<PricingPlan[]> {
   } catch {
     return [];
   }
+}
+
+/** Páginas editáveis publicadas, na língua pedida (com fallback para a outra). */
+export async function getPages(locale: string): Promise<PageConfig[]> {
+  try {
+    const items = await prisma.contentItem.findMany({
+      where: { type: 'page', active: true },
+      orderBy: [{ sortOrder: 'asc' }, { key: 'asc' }],
+    });
+    const bySlug = new Map<string, (typeof items)[number]>();
+    // preferir o idioma pedido; guardar a outra variante como fallback
+    for (const item of items) {
+      const current = bySlug.get(item.key);
+      if (!current) {
+        bySlug.set(item.key, item);
+        continue;
+      }
+      const preferred = (i: typeof item) => (i.locale ?? '') === locale;
+      if (preferred(item) && !preferred(current)) bySlug.set(item.key, item);
+    }
+    return Array.from(bySlug.values())
+      .map(normalizePage)
+      .sort((a, b) => a.sortOrder - b.sortOrder || a.slug.localeCompare(b.slug));
+  } catch {
+    return [];
+  }
+}
+
+export async function getPage(slug: string, locale: string): Promise<PageConfig | null> {
+  try {
+    const items = await prisma.contentItem.findMany({
+      where: { type: 'page', key: slug, active: true },
+    });
+    if (items.length === 0) return null;
+    const exact = items.find((item) => (item.locale ?? '') === locale);
+    return normalizePage(exact ?? items[0]);
+  } catch {
+    return null;
+  }
+}
+
+/** Entradas de menu (páginas com menu=main), ordenadas. */
+export async function getNavPages(locale: string): Promise<{ slug: string; title: string }[]> {
+  const pages = await getPages(locale);
+  return pages
+    .filter((page) => page.menu === 'main')
+    .map((page) => ({ slug: page.slug, title: page.title }));
 }

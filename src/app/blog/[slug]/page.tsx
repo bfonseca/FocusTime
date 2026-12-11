@@ -4,26 +4,37 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { PageShell } from '@/components/ui/PageShell';
+import { ContentBody } from '@/components/content/ContentBody';
 import { useI18n } from '@/components/providers/i18n-provider';
+import { useSiteConfig } from '@/components/providers/site-config-provider';
+import { useIsPaidUser } from '@/lib/use-session';
 
 interface Post {
   slug: string;
   title: string;
   excerpt: string;
   body: string;
+  coverImage: string;
+  ads: 'none' | 'inline' | 'top-bottom' | 'all';
 }
 
 export default function BlogPostPage() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const params = useParams<{ slug: string }>();
   const slug = params?.slug;
+  const siteConfig = useSiteConfig();
+  const { isPaid } = useIsPaidUser();
   const [post, setPost] = useState<Post | null>(null);
   const [missing, setMissing] = useState(false);
 
   useEffect(() => {
     if (!slug) return;
     let cancelled = false;
-    fetch(`/api/blog?slug=${encodeURIComponent(String(slug))}`, { cache: 'no-store' })
+    setPost(null);
+    setMissing(false);
+    fetch(`/api/blog?slug=${encodeURIComponent(String(slug))}&locale=${locale}`, {
+      cache: 'no-store',
+    })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (cancelled) return;
@@ -36,7 +47,10 @@ export default function BlogPostPage() {
     return () => {
       cancelled = true;
     };
-  }, [slug]);
+  }, [slug, locale]);
+
+  const showAds =
+    !isPaid && siteConfig.blocks.ads !== false && siteConfig.ads.banner.enabled !== false;
 
   return (
     <PageShell>
@@ -49,21 +63,29 @@ export default function BlogPostPage() {
       ) : !post ? (
         <p className="font-body text-body-sm text-muted">…</p>
       ) : (
-        <article className="flex flex-col gap-3 max-w-2xl">
+        <article className="flex flex-col gap-3 max-w-3xl">
           <h1 className="font-display text-display-lg-mobile lg:text-display-lg text-balance">
             {post.title}
           </h1>
           {post.excerpt && <p className="font-body text-body-lg text-muted">{post.excerpt}</p>}
-          <div className="flex flex-col gap-3">
-            {post.body
-              .split(/\n{2,}/)
-              .filter(Boolean)
-              .map((paragraph, index) => (
-                <p key={index} className="font-body text-body-md leading-relaxed">
-                  {paragraph}
-                </p>
-              ))}
-          </div>
+          {post.coverImage && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={post.coverImage}
+              alt=""
+              className="w-full rounded-lg border border-border-subtle"
+              loading="eager"
+            />
+          )}
+          <ContentBody
+            body={post.body}
+            showAds={showAds}
+            adsMode={post.ads ?? 'none'}
+            adSlot={{
+              clientId: siteConfig.ads.banner.clientId,
+              slotId: siteConfig.ads.banner.slotId,
+            }}
+          />
         </article>
       )}
     </PageShell>

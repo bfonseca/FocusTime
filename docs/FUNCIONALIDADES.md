@@ -128,6 +128,9 @@ Mobile: dock com quatro posições — **Início**, **Mais** (dropup com Funcion
 Páginas públicas: `/features`, `/blog` (lista + `/blog/[slug]`), `/pricing` (lê os planos da
 administração) e `/support` (formulário que cria um pedido no separador Suporte do admin).
 
+Além destas, a administração cria **páginas próprias** (`/<slug>`), que aparecem — ou não — no menu
+conforme a configuração de cada uma.
+
 - Cabeçalho **sticky** em desktop/tablet/mobile; o conteúdo passa por baixo e o cabeçalho ganha
   superfície (blur + borda) quando a página está rolada.
 - À direita: menu de layout (ícone), **Login** e **Register**. Com sessão iniciada passam a um avatar
@@ -190,6 +193,9 @@ administração) e `/support` (formulário que cria um pedido no separador Supor
 - `useI18n()` devolve `t('chave', { vars })`; o provider (`I18nProvider`) carrega **sobreposições**
   de `/api/i18n/[locale]` — ou seja, textos editáveis na administração **sem novo deploy**.
 - Datas e números seguem o idioma (`pt-PT` / `en-GB`).
+- Preferências de visualização (estudo, tema, movimento e **mostrador**) ficam em `localStorage`,
+  com ou sem conta: `tempo_studio_study`, `tempo_studio_theme`, `tempo_studio_motion`,
+  `tempo_studio_watchface`.
 - Nova string: acrescentar a chave em `dictionaries.ts` (pt + en) e usar `t('...')`. Se for editável
   por marketing, o admin já a apanha na lista de chaves.
 
@@ -210,6 +216,22 @@ administração) e `/support` (formulário que cria um pedido no separador Supor
   | Blog | artigos (slug, título, resumo, corpo) |
   | Suporte | pedidos de apoio com estado |
 - Botão **“Criar predefinições”** cria os blocos e zonas de anúncio por omissão (idempotente).
+
+### Páginas e blog (mini CMS)
+
+O separador **Páginas** cria páginas em `/<slug>`; o **Blog** alimenta `/blog`. Ambos partilham o
+mesmo editor, com língua (pt/en), título, entrada, conteúdo, imagem de topo, estilo, posição no menu
+e política de publicidade. A imagem pode ser carregada do computador (até 4 MB, png/jpg/webp/avif/gif,
+guardada em `/uploads` num volume Docker) ou indicada por URL.
+
+- **Estilos**: normal, largo, centrado e herói (imagem grande com título sobreposto).
+- **Menu**: `Menu principal` acrescenta o link ao cabeçalho (desktop) e ao dropup “Mais” (mobile),
+  pela ordem definida; `Sem link` deixa a página acessível apenas pelo endereço.
+- **Publicidade**: sem anúncios · só nas marcas `{{ad}}` · topo e fundo · topo, meio e fundo.
+  As zonas só aparecem a anónimos e contas gratuitas.
+- **Markup do conteúdo**: `## Título`, `### Subtítulo`, `- item` (lista), `![descrição](/uploads/foto.png)`
+  e `{{ad}}` para inserir um anúncio naquele ponto do texto.
+- O link **Ver página**/**Ver artigo** abre o resultado num separador novo.
 - O que já está ligado à UI: blocos, campanha e zonas de anúncio. Preços, blog e suporte ficam
   guardados e prontos para as páginas públicas (roadmap P1).
 
@@ -265,6 +287,8 @@ Esforço: **S** (≤1 dia), **M** (2–4 dias), **L** (semana+).
 
 ## 15. Registo de alterações
 
+- **2026-12-11** — mini CMS de páginas e blog na administração (estilos, imagens, menu, anúncios),
+  carregamento de imagens, mostrador guardado no dispositivo.
 - **2026-12-11** — menu principal com páginas públicas (funcionalidades, blog, preços, suporte);
   dock mobile com dropups de "Mais" e "Conta".
 - **2026-12-11** — i18n pt/en com sobreposições na BD; área de administração (blocos, anúncios,

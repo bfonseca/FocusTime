@@ -7,6 +7,7 @@ import { ChevronUp, Home, LayoutGrid, LifeBuoy, User } from 'lucide-react';
 import { useI18n } from '@/components/providers/i18n-provider';
 import { useSessionUser } from '@/lib/use-session';
 import { AccountMenuItems, openAuthDialog } from '@/components/ui/AuthMenu';
+import { useNavPages } from '@/lib/use-nav-pages';
 
 type Dropup = 'more' | 'account' | null;
 
@@ -20,6 +21,7 @@ export function AppDock() {
   const { t } = useI18n();
   const pathname = usePathname();
   const user = useSessionUser() ?? null;
+  const navPages = useNavPages();
   const [open, setOpen] = useState<Dropup>(null);
   const rootRef = useRef<HTMLDivElement | null>(null);
 
@@ -70,6 +72,19 @@ export function AppDock() {
               aria-label={t('dock.more')}
               className="menu-surface rounded-lg p-1.5 mb-2 shadow-lg flex flex-col gap-0.5"
             >
+              {navPages.map((page) => (
+                <Link
+                  key={page.slug}
+                  href={`/${page.slug}`}
+                  role="menuitem"
+                  onClick={() => setOpen(null)}
+                  className={`px-3 py-2 rounded-sm font-label text-[12px] leading-none ${
+                    isActive(`/${page.slug}`) ? 'text-accent' : 'text-muted'
+                  }`}
+                >
+                  {page.title}
+                </Link>
+              ))}
               {MORE_LINKS.map((link) => (
                 <Link
                   key={link.href}
