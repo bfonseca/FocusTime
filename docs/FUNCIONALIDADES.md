@@ -316,7 +316,19 @@ Esforço: **S** (≤1 dia), **M** (2–4 dias), **L** (semana+).
 
 ---
 
-## 16. Decisões em aberto (preciso de ti)
+## 16. Sincronização de dados (limitação conhecida)
+
+Os dados de tempo criados no telemóvel **não aparecem no computador** (e vice-versa) quando:
+- O utilizador está autenticado em ambos os dispositivos
+- Os dados foram criados como anónimos (sem login) num dispositivo
+
+**Causa**: Os dados anónimos são armazenados por *device fingerprint* (um por dispositivo/browser). Ao fazer login, a migração move os dados desse fingerprint para a conta do utilizador. Mas o outro dispositivo tem um fingerprint diferente, e a sua store anónima está vazia.
+
+**Solução prevista**: Criar um store unificado de tarefas que, para utilizadores autenticados, busque/guarde dados nas tabelas `Task`/`TimerSession` ligadas ao `userId`, em vez da store anónima.
+
+---
+
+## 17. Decisões em aberto (preciso de ti)
 
 - **Preços**: mensal/anual de Pessoal e Equipas, e que limites os separam do Free.
 - **AdSense**: `ca-pub-…` e slots (banner + sidebar) — as envs estão vazias.
@@ -331,6 +343,7 @@ Esforço: **S** (≤1 dia), **M** (2–4 dias), **L** (semana+).
 
 - **2026-12-11** — blocos de grelha/texto+imagem editáveis com pré-visualização, painel de admin em duas
   colunas com seleção explícita, correção do clique no editor e preços mensais/anuais.
+- **2026-12-11** — cronómetro/stopwatch: correção do intervalo (não travava), botão Parar mostra modal de associação de tarefa, fingerprint enviado no login/registo/verificação para migração de dados anónimos
 - **2026-12-11** — confirmação de conta por código de 6 dígitos, preferências de contacto em `/account`,
   respostas a tickets por email e gestão de newsletters.
 - **2026-12-11** — imagens com largura/alinhamento/texto ao lado e blocos de grelha e texto+imagem.
