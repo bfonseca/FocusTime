@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo, FormEvent } from 'react';
+import { useState, useEffect, useMemo, useCallback, FormEvent } from 'react';
 import Link from 'next/link';
 import { Check, Trash2, Play, Square, ChevronDown } from 'lucide-react';
 import { useThemeProvider } from '@/components/providers/theme-provider';
@@ -178,7 +178,7 @@ export default function HomePage() {
     setShowAddForm(false);
   };
 
-  const handleSessionComplete = async (session: {
+  const handleSessionComplete = useCallback(async (session: {
     type: 'pomodoro' | 'stopwatch';
     status: 'completed' | 'discarded';
     taskId?: string;
@@ -215,7 +215,7 @@ export default function HomePage() {
     } else {
       discardTimer(sessionId);
     }
-  };
+  }, [addTask, updateTask, updateTimer, discardTimer, setCurrentTimer, anonTasks]);
 
   const handleDeleteTask = async (taskId: string) => {
     if (selectedTaskId === taskId) {

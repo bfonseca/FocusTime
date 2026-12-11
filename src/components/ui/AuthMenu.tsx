@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { useSessionUser, setSessionUser, type SessionUser } from '@/lib/use-session';
+import { getDeviceFingerprint } from '@/lib/anonymous-store';
 import { useI18n } from '@/components/providers/i18n-provider';
 import {
   BarChart3,
@@ -248,7 +249,9 @@ function AuthDialog({
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
         body: JSON.stringify(
-          mode === 'login' ? { email, password } : { email, password, name: name || undefined }
+          mode === 'login' 
+            ? { email, password, fingerprint: getDeviceFingerprint() } 
+            : { email, password, name: name || undefined, fingerprint: getDeviceFingerprint() }
         ),
       });
       const data = await res.json().catch(() => ({}));

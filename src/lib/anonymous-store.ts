@@ -62,7 +62,7 @@ const FINGERPRINT_KEY = 'tempo_fingerprint';
 const ANONYMOUS_STORAGE_KEY = 'tempo_anonymous_data';
 
 // Generate or get device fingerprint
-function getDeviceFingerprint(): string {
+export function getDeviceFingerprint(): string {
   if (typeof window === 'undefined') return '';
   let fp = localStorage.getItem(FINGERPRINT_KEY);
   if (!fp) {

@@ -79,6 +79,7 @@ function splitHMS(totalSeconds: number) {
 }
 
 export function DigitalWatchface({ seconds, isRunning }: { seconds: number; isRunning: boolean }) {
+  console.log('[DigitalWatchface] render, seconds:', seconds, 'isRunning:', isRunning);
   const { hrStr, minStr, secStr } = splitHMS(seconds);
   const digitClass = 'w-9 h-16 sm:w-12 sm:h-24 md:w-14 md:h-28';
 

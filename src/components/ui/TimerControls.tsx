@@ -772,7 +772,7 @@ export function TimerControls({
       </div>
 
       {/* Task Assignment Modal */}
-      {showTaskModal && mounted && createPortal(
+      {showTaskModal && mounted && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
           <div className="surface-card rounded-lg p-6 w-full max-w-md animate-fade-in">
             <h2 className="font-headline text-headline-md mb-4">
@@ -834,8 +834,7 @@ export function TimerControls({
               </div>
             </div>
           </div>
-        </div>,
-        document.body
+        </div>
       )}
     </div>
   );
