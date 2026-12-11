@@ -3,24 +3,24 @@ import './globals.css';
 import { Providers } from '@/components/providers';
 
 export const metadata: Metadata = {
-  title: 'tempo / studio — Uma coisa de cada vez',
+  title: 'focustime — Uma coisa de cada vez',
   description: 'Gestão de tempo focada. Pomodoro, cronómetro, tarefas e relatórios.',
   keywords: ['pomodoro', 'timer', 'produtividade', 'gestão de tempo', 'foco'],
-  authors: [{ name: 'tempo / studio' }],
-  creator: 'tempo / studio',
-  publisher: 'tempo / studio',
+  authors: [{ name: 'focustime' }],
+  creator: 'focustime',
+  publisher: 'focustime',
   robots: 'index, follow',
   openGraph: {
     type: 'website',
     locale: 'pt_PT',
     url: 'https://focustime.ileve.com.pt',
-    title: 'tempo / studio — Uma coisa de cada vez',
+    title: 'focustime — Uma coisa de cada vez',
     description: 'Gestão de tempo focada. Pomodoro, cronómetro, tarefas e relatórios.',
-    siteName: 'tempo / studio',
+    siteName: 'focustime',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'tempo / studio',
+    title: 'focustime',
     description: 'Gestão de tempo focada. Pomodoro, cronómetro, tarefas e relatórios.',
   },
   icons: {
@@ -29,12 +29,20 @@ export const metadata: Metadata = {
     apple: '/apple-touch-icon.png',
   },
   manifest: '/manifest.json',
+  appleWebApp: {
+    capable: true,
+    title: 'focustime',
+    // black-translucent: o conteúdo estende-se sob a barra de estado.
+    // A compensação é feita em CSS com --safe-area-top.
+    statusBarStyle: 'black-translucent',
+  },
+  formatDetection: { telephone: false },
 };
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#F4F4F6' },
-    { media: '(prefers-color-scheme: dark)', color: '#121214' },
+    { media: '(prefers-color-scheme: light)', color: '#F5F5F5' },
+    { media: '(prefers-color-scheme: dark)', color: '#141414' },
   ],
   width: 'device-width',
   initialScale: 1,

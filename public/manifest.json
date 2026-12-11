@@ -1,12 +1,15 @@
 {
-  "name": "tempo / studio",
-  "short_name": "tempo",
-  "description": "Gestão de tempo focada. Pomodoro, cronómetro, tarefas e relatórios.",
+  "name": "focustime",
+  "short_name": "focustime",
+  "description": "Gestão de tempo focada: cronómetro, pomodoro, tarefas e relatórios.",
+  "id": "/",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#121214",
+  "orientation": "any",
+  "lang": "pt-PT",
+  "background_color": "#141414",
   "theme_color": "#F4A273",
-  "orientation": "portrait-primary",
   "icons": [
     {
       "src": "/icon-192.png",

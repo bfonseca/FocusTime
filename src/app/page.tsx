@@ -7,6 +7,7 @@ import { useThemeProvider } from '@/components/providers/theme-provider';
 import { TimerControls, TimerTaskItem } from '@/components/ui/TimerControls';
 import { AdSenseBanner } from '@/components/ui/AdSenseBanner';
 import { LayoutMenu } from '@/components/ui/LayoutMenu';
+import { InstallPrompt } from '@/components/ui/InstallPrompt';
 import { useAnonymousStore, useAnonymousTasks } from '@/lib/anonymous-store';
 import { formatDuration } from '@/lib/utils';
 
@@ -155,7 +156,7 @@ export default function HomePage() {
       <div className="relative z-10 max-w-[1280px] mx-auto px-4 md:px-6 lg:px-8 py-4 lg:py-6 pb-28 lg:pb-6 flex flex-col justify-between gap-4 lg:gap-6 w-full">
 
         {/* Top Navigation Bar */}
-        <header className="relative z-30 surface-nav rounded-full px-4 lg:px-6 py-3 flex items-center justify-between gap-4">
+        <header className="safe-top relative z-30 surface-nav rounded-full px-4 lg:px-6 py-3 flex items-center justify-between gap-4">
           <Link href="#foco" className="font-headline text-[21px] leading-none tracking-tight whitespace-nowrap">
             <span className="font-bold">focus</span>
             <span className="font-normal">time</span>
@@ -370,8 +371,10 @@ export default function HomePage() {
         </main>
       </div>
 
+      <InstallPrompt />
+
       {/* Mobile Bottom Navigation Dock */}
-      <nav aria-label="Navegação mobile" className="fixed bottom-0 left-0 right-0 z-40 bottom-dock px-3 py-2 lg:hidden">
+      <nav aria-label="Navegação mobile" className="safe-bottom fixed bottom-0 left-0 right-0 z-40 bottom-dock px-3 py-2 lg:hidden">
         <div className="max-w-[390px] mx-auto grid grid-cols-5 gap-1 text-center">
           <Link href="#foco" className="flex flex-col items-center gap-0.5 text-accent">
             <Timer className="text-[20px]" aria-hidden="true" />

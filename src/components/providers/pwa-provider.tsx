@@ -4,6 +4,23 @@ import { useEffect } from 'react';
 
 export function PWAProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
+    // iOS PWA: a media query (display-mode: standalone) não é fiável em todas as
+    // versões do WebKit, por isso marcamos o body também via navigator.standalone.
+    const isStandalone = () =>
+      window.matchMedia('(display-mode: standalone)').matches ||
+      window.matchMedia('(display-mode: fullscreen)').matches ||
+      (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
+
+    const syncStandaloneClass = () => {
+      const standalone = isStandalone();
+      document.body.classList.toggle('pwa-standalone', standalone);
+      document.body.dataset.displayMode = standalone ? 'standalone' : 'browser';
+    };
+
+    syncStandaloneClass();
+    const displayModeQuery = window.matchMedia('(display-mode: standalone)');
+    displayModeQuery.addEventListener?.('change', syncStandaloneClass);
+
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('/sw.js').then(
         (registration) => {
