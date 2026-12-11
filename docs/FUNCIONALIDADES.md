@@ -1,11 +1,34 @@
-# focustime — funcionalidades e decisões
+# focustime — funcionalidades, regras e roadmap
 
-Documento vivo. Regista o que está construído, as regras de produto acordadas e o que falta.
-Última revisão: 2026-12-11.
+Documento único de referência do produto: **o que está construído**, **as regras que decidimos** e
+**o que falta, por prioridade**. Se o comportamento mudar, muda-se aqui primeiro.
 
 Produção: `https://focustime.ileve.com.pt` (Umbrel `192.168.1.106`, Docker).
 Repositório: `github.com/bfonseca/FocusTime`. Sandbox de experiências: `bfonseca/FocusTimeLAB`
 (as features chegam aqui por port manual, ver `docs/aistudio-ports.md`).
+
+Última revisão: 2026-12-11.
+
+---
+
+## 0. Estado num relance
+
+| Área | Estado | Nota |
+|---|---|---|
+| Cronómetro + pomodoro | ✅ | contagens simultâneas por tarefa |
+| Mostradores (4) | ✅ | Digital, Flip, Analógico, Orbital; por defeito Digital/cronómetro |
+| Tarefas + plano do dia | ✅ | linhas compactas, play/stop, filtros por projeto/cliente |
+| Sessões de tempo | 🟡 | modelo definido e usado; ainda em memória no anonimato |
+| Autenticação | ✅ | email/password + JWT em cookie |
+| Anúncios + gating por tier | 🟡 | lógica pronta; faltam IDs reais do AdSense |
+| Stripe / planos pagos | ❌ | envs previstas, sem checkout |
+| Relatórios | ❌ | página inexistente |
+| Equipas / clientes | ❌ | `clientName` é texto livre nas tarefas |
+| Templates / Conta | ❌ | entradas de menu desactivadas |
+| PWA / iOS | ✅ | safe areas, install prompt, ícones |
+| Design system (3 estudos × 2 temas) | ✅ | tokens + menu de layout unificado |
+
+Legenda: ✅ feito · 🟡 parcial · ❌ não iniciado.
 
 ---
 
@@ -145,12 +168,57 @@ sessões (necessário para relatórios por período e por cliente).
 
 ---
 
-## 11. Em falta / próximos passos
+## 11. Roadmap por prioridade
 
-- Páginas de **Relatórios**, **Equipa**, **Projetos**, **Templates** e **Conta** (os links do menu
-  apontam para âncoras ou estão desactivados).
-- **Stripe**: checkout, webhooks e atualização de tier.
-- Persistência das contagens em curso para utilizadores autenticados (hoje vivem em memória, como os
-  registos anónimos).
-- Sincronização multi-dispositivo e modo offline real (o service worker só faz cache básica).
-- Valores/hora a entrar nos relatórios e exportação (CSV/PDF).
+**P0** = impede uso real ou arrisca perda de dados. **P1** = receita e produto. **P2** = polimento.
+Esforço: **S** (≤1 dia), **M** (2–4 dias), **L** (semana+).
+
+| ID | P | Item | Porquê | Esf. | Depende de |
+|---|---|---|---|---|---|
+| P0-1 | P0 | Persistir contagens e sessões de utilizadores autenticados | Hoje vivem em memória: um refresh perde tempo já contado | M | — |
+| P0-2 | P0 | Página de Relatórios (dia/semana, por projeto e tarefa) | É o que justifica pagar; hoje não existe | M | P0-1 |
+| P0-3 | P0 | Passar a `prisma migrate` com histórico versionado | `db push` em produção sem histórico é frágil | S | — |
+| P0-4 | P0 | IDs reais de AdSense + consentimento (RGPD) | Sem IDs não há receita; sem consentimento há risco legal | S | decisão de negócio |
+| P0-5 | P0 | Backup automático da base de dados (dump diário) | Perder a BD apaga contas e registos | S | — |
+| P1-1 | P1 | Stripe: checkout, webhooks, portal e atualização de tier | Sem isto não há planos pagos | L | preços definidos |
+| P1-2 | P1 | Limites por tier (tarefas/projetos, contagens simultâneas) | Dá razão concreta para fazer upgrade | S | P1-1 |
+| P1-3 | P1 | Páginas Projetos e Tarefas (CRUD completo) | Hoje só se mexe em tarefas no dashboard | M | — |
+| P1-4 | P1 | Página Conta (perfil, password, apagar conta) | Autonomia do utilizador e direito ao apagamento (RGPD) | S | — |
+| P1-5 | P1 | Templates de tarefas/projetos | Acelera equipas que repetem o mesmo trabalho | M | P1-3 |
+| P1-6 | P1 | Clientes como entidade (não texto livre) | Já filtramos por cliente; tem de ser relacional | M | P1-3 |
+| P1-7 | P1 | Equipas: convites, papéis e partilha | É o pilar do plano Equipas | L | P1-6 |
+| P1-8 | P1 | Valores/hora nos relatórios e totais | Pedido explicitamente ao introduzir `hourlyRate` | S | P0-2 |
+| P2-1 | P2 | Exportação CSV/PDF e faturas | Fecha o ciclo para freelancers | M | P1-8 |
+| P2-2 | P2 | Offline real (cache de dados + fila de sincronização) | A PWA hoje só cacheia o shell | L | P0-1 |
+| P2-3 | P2 | Multi-dispositivo em tempo real | “Comecei no telemóvel, acabo no portátil” | L | P0-1 |
+| P2-4 | P2 | i18n pt/en | Expansão além de Portugal | M | — |
+| P2-5 | P2 | Lembretes/notificações e integração com calendário | Retenção | M | — |
+| P2-6 | P2 | Auditoria de acessibilidade (teclado, leitores de ecrã) | Qualidade e alcance | S | — |
+| P2-7 | P2 | Testes e2e (Playwright) dos fluxos críticos | Evitar regressões que hoje se apanham a olho | M | — |
+
+### Sequência sugerida
+
+1. **Fechar o núcleo** — P0-3 → P0-5 → P0-1 → P0-2. O produto passa a poder ser usado sem medo.
+2. **Receita** — P0-4 → P1-1 → P1-2. Anúncios reais e planos pagos a funcionar.
+3. **Produto para equipas** — P1-3 → P1-6 → P1-7 → P1-8. Clientes, equipas e dinheiro nos relatórios.
+4. **Escala e polimento** — P2-*.
+
+---
+
+## 12. Decisões em aberto (preciso de ti)
+
+- **Preços**: mensal/anual de Pessoal e Equipas, e que limites os separam do Free.
+- **AdSense**: `ca-pub-…` e slots (banner + sidebar) — as envs estão vazias.
+- **Stripe**: chaves e que produtos/preços criar.
+- **Email transacional**: que provedor para recuperação de password e convites de equipa.
+- **Contagens simultâneas**: ficam em todos os tiers ou passam a ser vantagem dos pagos?
+- **Dados anónimos**: ao registar, migrar as contagens em curso ou começar limpo?
+
+---
+
+## 13. Registo de alterações
+
+- **2026-12-11** — contagens simultâneas por tarefa; autocomplete no modal de associação; filtros
+  por projeto/cliente no plano; anúncios condicionados ao tier; linhas de tarefa compactas;
+  cabeçalho sticky; scroll elástico; fullscreen sem menu e com mostrador escalado; safe areas iOS e
+  convite a instalar; login/registo com menu de conta; schema da base de dados aplicado em produção.
