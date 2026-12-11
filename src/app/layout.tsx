@@ -37,6 +37,10 @@ export const metadata: Metadata = {
     statusBarStyle: 'black-translucent',
   },
   formatDetection: { telephone: false },
+  other: {
+    // Safari < 17 ainda só reconhece a variante legada para abrir em standalone
+    'apple-mobile-web-app-capable': 'yes',
+  },
 };
 
 export const viewport: Viewport = {
