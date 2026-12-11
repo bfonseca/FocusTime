@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import {
   Play,
   Pause,
@@ -75,7 +75,8 @@ export function TimerControls({
 
   const [mode, setMode] = useState<'pomodoro' | 'stopwatch'>('stopwatch');
   const [watchface, setWatchface] = useState<WatchfaceId>('digital');
-  const [watchfaceMenuOpen, setWatchfaceMenuOpen] = useState(false);
+  const [openMenu, setOpenMenu] = useState<'face' | 'project' | 'task' | null>(null);
+  const [projectFilter, setProjectFilter] = useState<string | null>(null);
   const [isMuted, setIsMuted] = useState(true);
   const [seconds, setSeconds] = useState(0);
   const [hasActiveSession, setHasActiveSession] = useState(false);
@@ -93,17 +94,17 @@ export function TimerControls({
   const [newTaskName, setNewTaskName] = useState('');
   const [newTaskProject, setNewTaskProject] = useState('');
   const startedAtRef = useRef<string | null>(null);
-  const dropdownRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    if (!watchfaceMenuOpen) return;
+    if (!openMenu) return;
     const handlePointerDown = (e: PointerEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
-        setWatchfaceMenuOpen(false);
+      const target = e.target as HTMLElement | null;
+      if (target && !target.closest('[data-menu-root]')) {
+        setOpenMenu(null);
       }
     };
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setWatchfaceMenuOpen(false);
+      if (e.key === 'Escape') setOpenMenu(null);
     };
     document.addEventListener('pointerdown', handlePointerDown);
     document.addEventListener('keydown', handleKeyDown);
@@ -111,7 +112,7 @@ export function TimerControls({
       document.removeEventListener('pointerdown', handlePointerDown);
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [watchfaceMenuOpen]);
+  }, [openMenu]);
 
   const playChime = useCallback(() => {
     if (isMuted || typeof window === 'undefined') return;
@@ -257,6 +258,41 @@ export function TimerControls({
 
   const activeTask = selectedTaskId ? tasks.find((t) => t.id === selectedTaskId) : undefined;
 
+  const projects = useMemo(
+    () =>
+      Array.from(new Set(tasks.map((t) => t.projectName).filter(Boolean))).sort((a, b) =>
+        a.localeCompare(b)
+      ),
+    [tasks]
+  );
+
+  const visibleTasks = useMemo(
+    () => (projectFilter ? tasks.filter((t) => t.projectName === projectFilter) : tasks),
+    [tasks, projectFilter]
+  );
+
+  const handleProjectPick = (project: string | null) => {
+    setProjectFilter(project);
+    if (selectedTaskId) {
+      const current = tasks.find((t) => t.id === selectedTaskId);
+      if (project && current && current.projectName !== project) {
+        setSelectedTaskId(null);
+        onTaskSelect?.(null);
+      }
+    }
+    setOpenMenu(null);
+  };
+
+  const handleTaskPick = (taskId: string | null) => {
+    setSelectedTaskId(taskId);
+    onTaskSelect?.(taskId);
+    if (taskId) {
+      const picked = tasks.find((t) => t.id === taskId);
+      if (picked) setProjectFilter(picked.projectName);
+    }
+    setOpenMenu(null);
+  };
+
   return (
     <div className="space-y-6">
       {/* Top Row: Mode Tabs (left), Watchface Dropdown (center), Quick Utility Buttons (right) */}
@@ -289,28 +325,28 @@ export function TimerControls({
         </div>
 
         {/* Centered Watchface Dropdown */}
-        <div ref={dropdownRef} className="relative justify-self-center">
+        <div data-menu-root className="relative justify-self-center">
           <button
             type="button"
             aria-haspopup="listbox"
-            aria-expanded={watchfaceMenuOpen}
+            aria-expanded={openMenu === 'face'}
             aria-label="Estilo do mostrador"
-            onClick={() => setWatchfaceMenuOpen((prev) => !prev)}
+            onClick={() => setOpenMenu((prev) => (prev === 'face' ? null : 'face'))}
             className="pill-track rounded-full px-3 py-1.5 inline-flex items-center gap-1.5 font-label text-[11px] leading-none font-medium hover:opacity-85 transition-opacity"
           >
             <span>{WATCHFACES.find((f) => f.id === watchface)?.label ?? 'Digital'}</span>
             <ChevronDown
               className={`w-3.5 h-3.5 text-muted transition-transform duration-150 ${
-                watchfaceMenuOpen ? 'rotate-180' : ''
+                openMenu === 'face' ? 'rotate-180' : ''
               }`}
             />
           </button>
 
-          {watchfaceMenuOpen && (
+          {openMenu === 'face' && (
             <div
               role="listbox"
               aria-label="Selecionar mostrador"
-              className="surface-card rounded-md p-1 min-w-[144px] absolute left-1/2 -translate-x-1/2 mt-1.5 z-30 shadow-lg flex flex-col gap-0.5"
+              className="menu-surface rounded-md p-1 min-w-[144px] absolute left-1/2 -translate-x-1/2 mt-1.5 z-30 shadow-lg flex flex-col gap-0.5"
             >
               {WATCHFACES.map((face) => {
                 const isSelected = watchface === face.id;
@@ -322,7 +358,7 @@ export function TimerControls({
                     aria-selected={isSelected}
                     onClick={() => {
                       setWatchface(face.id);
-                      setWatchfaceMenuOpen(false);
+                      setOpenMenu(null);
                     }}
                     className={`w-full text-left px-3 py-1.5 rounded-sm font-label text-[11px] leading-none font-medium flex items-center justify-between gap-2 transition-colors ${
                       isSelected ? 'btn-accent' : 'text-muted hover:opacity-85'
@@ -446,26 +482,142 @@ export function TimerControls({
           )}
         </div>
 
-        {/* Quick Task Selector (when no task assigned and timer running) */}
-        {!selectedTaskId && hasActiveSession && tasks.length > 0 && (
-          <div className="pill-track rounded-full px-4 py-2 flex items-center gap-2">
-            <span className="font-body text-body-sm text-muted">Sem tarefa associada</span>
-            <select
-              value={selectedTaskId || ''}
-              onChange={(e) => {
-                const nextId = e.target.value || null;
-                setSelectedTaskId(nextId);
-                onTaskSelect?.(nextId);
-              }}
-              className="bg-transparent border-0 text-body-sm focus:ring-0"
-            >
-              <option value="">Selecionar tarefa...</option>
-              {tasks.map((task) => (
-                <option key={task.id} value={task.id}>
-                  {task.name} — {task.projectName}
-                </option>
-              ))}
-            </select>
+        {/* Projeto + Tarefa (mesmo padrão visual do seletor de mostrador) */}
+        {tasks.length > 0 && (
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            {/* Projeto */}
+            <div data-menu-root className="relative">
+              <button
+                type="button"
+                aria-haspopup="listbox"
+                aria-expanded={openMenu === 'project'}
+                aria-label="Filtrar tarefas por projeto"
+                onClick={() => setOpenMenu((prev) => (prev === 'project' ? null : 'project'))}
+                className="pill-track rounded-full px-3 py-1.5 inline-flex items-center gap-1.5 font-label text-[11px] leading-none font-medium hover:opacity-85 transition-opacity max-w-[230px]"
+              >
+                <span className="text-muted">Projeto</span>
+                <span className="truncate">{projectFilter ?? 'Todos'}</span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 text-muted shrink-0 transition-transform duration-150 ${
+                    openMenu === 'project' ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
+
+              {openMenu === 'project' && (
+                <div
+                  role="listbox"
+                  aria-label="Selecionar projeto"
+                  className="menu-surface rounded-md p-1 min-w-[190px] max-h-64 overflow-y-auto absolute left-1/2 -translate-x-1/2 mt-1.5 z-30 shadow-lg flex flex-col gap-0.5"
+                >
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={projectFilter === null}
+                    onClick={() => handleProjectPick(null)}
+                    className={`w-full text-left px-3 py-1.5 rounded-sm font-label text-[11px] leading-none font-medium flex items-center justify-between gap-2 transition-colors ${
+                      projectFilter === null ? 'btn-accent' : 'text-muted hover:opacity-85'
+                    }`}
+                  >
+                    <span>Todos os projetos</span>
+                    {projectFilter === null && <Check className="w-3 h-3" />}
+                  </button>
+                  {projects.map((project) => {
+                    const isSelected = projectFilter === project;
+                    return (
+                      <button
+                        key={project}
+                        type="button"
+                        role="option"
+                        aria-selected={isSelected}
+                        onClick={() => handleProjectPick(project)}
+                        className={`w-full text-left px-3 py-1.5 rounded-sm font-label text-[11px] leading-none font-medium flex items-center justify-between gap-2 transition-colors ${
+                          isSelected ? 'btn-accent' : 'text-muted hover:opacity-85'
+                        }`}
+                      >
+                        <span className="truncate">{project}</span>
+                        {isSelected && <Check className="w-3 h-3" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Tarefa */}
+            <div data-menu-root className="relative">
+              <button
+                type="button"
+                aria-haspopup="listbox"
+                aria-expanded={openMenu === 'task'}
+                aria-label="Selecionar tarefa"
+                onClick={() => setOpenMenu((prev) => (prev === 'task' ? null : 'task'))}
+                className="pill-track rounded-full px-3 py-1.5 inline-flex items-center gap-1.5 font-label text-[11px] leading-none font-medium hover:opacity-85 transition-opacity max-w-[230px]"
+              >
+                <span className="text-muted">Tarefa</span>
+                <span className="truncate">{activeTask?.name ?? 'Nenhuma'}</span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 text-muted shrink-0 transition-transform duration-150 ${
+                    openMenu === 'task' ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
+
+              {openMenu === 'task' && (
+                <div
+                  role="listbox"
+                  aria-label="Selecionar tarefa"
+                  className="menu-surface rounded-md p-1 min-w-[210px] max-h-64 overflow-y-auto absolute left-1/2 -translate-x-1/2 mt-1.5 z-30 shadow-lg flex flex-col gap-0.5"
+                >
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={!selectedTaskId}
+                    onClick={() => handleTaskPick(null)}
+                    className={`w-full text-left px-3 py-1.5 rounded-sm font-label text-[11px] leading-none font-medium flex items-center justify-between gap-2 transition-colors ${
+                      !selectedTaskId ? 'btn-accent' : 'text-muted hover:opacity-85'
+                    }`}
+                  >
+                    <span>Sem tarefa</span>
+                    {!selectedTaskId && <Check className="w-3 h-3" />}
+                  </button>
+
+                  {visibleTasks.length === 0 ? (
+                    <span className="px-3 py-2 font-body text-body-sm text-muted">
+                      Sem tarefas neste projeto.
+                    </span>
+                  ) : (
+                    visibleTasks.map((task) => {
+                      const isSelected = selectedTaskId === task.id;
+                      return (
+                        <button
+                          key={task.id}
+                          type="button"
+                          role="option"
+                          aria-selected={isSelected}
+                          onClick={() => handleTaskPick(task.id)}
+                          className={`w-full text-left px-3 py-1.5 rounded-sm font-label text-[11px] leading-none font-medium flex items-center justify-between gap-2 transition-colors ${
+                            isSelected ? 'btn-accent' : 'text-muted hover:opacity-85'
+                          }`}
+                        >
+                          <span className="flex flex-col gap-0.5 min-w-0">
+                            <span className={`truncate ${task.completed ? 'line-through opacity-70' : ''}`}>
+                              {task.name}
+                            </span>
+                            {!projectFilter && (
+                              <span className="font-body text-[10px] opacity-70 truncate">
+                                {task.projectName}
+                              </span>
+                            )}
+                          </span>
+                          {isSelected && <Check className="w-3 h-3 shrink-0" />}
+                        </button>
+                      );
+                    })
+                  )}
+                </div>
+              )}
+            </div>
           </div>
         )}
       </div>

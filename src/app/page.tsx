@@ -2,15 +2,16 @@
 
 import { useState, useEffect, FormEvent } from 'react';
 import Link from 'next/link';
-import { Timer, CheckCircle, FolderKanban, Users, BarChart3, Sparkles, Pause, Check, Trash2 } from 'lucide-react';
+import { Timer, CheckCircle, FolderKanban, Users, BarChart3, Check, Trash2 } from 'lucide-react';
 import { useThemeProvider } from '@/components/providers/theme-provider';
 import { TimerControls, TimerTaskItem } from '@/components/ui/TimerControls';
 import { AdSenseBanner } from '@/components/ui/AdSenseBanner';
+import { LayoutMenu } from '@/components/ui/LayoutMenu';
 import { useAnonymousStore, useAnonymousTasks } from '@/lib/anonymous-store';
 import { formatDuration } from '@/lib/utils';
 
 export default function HomePage() {
-  const { study, theme, motionEnabled, toggleMotion, setStudy, setTheme, studies, themes } = useThemeProvider();
+  const { study, theme, motionEnabled, setMotionEnabled, setStudy, setTheme, studies, themes } = useThemeProvider();
   const anonTasks = useAnonymousTasks();
   const { addTask, updateTask, deleteTask, startTimer, updateTimer, discardTimer, setCurrentTimer } = useAnonymousStore();
 
@@ -154,8 +155,8 @@ export default function HomePage() {
       <div className="relative z-10 max-w-[1280px] mx-auto px-4 md:px-6 lg:px-8 py-4 lg:py-6 pb-28 lg:pb-6 flex flex-col justify-between gap-4 lg:gap-6 w-full">
 
         {/* Top Navigation Bar */}
-        <header className="surface-nav rounded-full px-4 lg:px-6 py-3 flex items-center justify-between gap-4">
-          <Link href="#foco" className="font-headline text-title-lg tracking-tight whitespace-nowrap">
+        <header className="relative z-30 surface-nav rounded-full px-4 lg:px-6 py-3 flex items-center justify-between gap-4">
+          <Link href="#foco" className="font-headline text-[21px] leading-none tracking-tight whitespace-nowrap">
             <span className="font-bold">focus</span>
             <span className="font-normal">time</span>
           </Link>
@@ -169,35 +170,16 @@ export default function HomePage() {
           </nav>
 
           <div className="flex items-center gap-2.5">
-            {/* Study Switcher */}
-            <div role="group" aria-label="Estudo visual" className="hidden md:flex pill-track rounded-full p-1 items-center gap-0.5">
-              {studies.map((s) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  data-study-btn={s.id}
-                  className={`px-3 py-1 rounded-full font-label text-label-sm transition-colors ${study === s.id ? 'btn-accent' : 'text-muted'}`}
-                  onClick={() => setStudy(s.id)}
-                >
-                  {s.label}
-                </button>
-              ))}
-            </div>
-
-            {/* Light / Dark Toggle */}
-            <div role="group" aria-label="Tema" className="pill-track rounded-full p-1 flex items-center gap-0.5">
-              {themes.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  data-theme-btn={t.id}
-                  className={`px-3 py-1 rounded-full font-label text-label-sm transition-colors ${theme === t.id ? 'btn-accent' : 'text-muted'}`}
-                  onClick={() => setTheme(t.id)}
-                >
-                  {t.label}
-                </button>
-              ))}
-            </div>
+            <LayoutMenu
+              study={study}
+              theme={theme}
+              motionEnabled={motionEnabled}
+              studies={studies}
+              themes={themes}
+              setStudy={setStudy}
+              setTheme={setTheme}
+              setMotionEnabled={setMotionEnabled}
+            />
           </div>
         </header>
 
@@ -224,7 +206,7 @@ export default function HomePage() {
             className={
               isFullscreen
                 ? 'fixed inset-0 z-50 surface-card p-6 md:p-10 flex flex-col justify-between overflow-y-auto'
-                : 'lg:col-span-8 surface-card rounded-lg p-4 md:p-6 lg:p-8 flex flex-col justify-between min-h-[420px] lg:min-h-[520px] animate-fade-in'
+                : 'relative z-20 lg:col-span-8 surface-card rounded-lg p-4 md:p-6 lg:p-8 flex flex-col justify-between min-h-[420px] lg:min-h-[520px] animate-fade-in'
             }
           >
             <TimerControls
@@ -387,26 +369,6 @@ export default function HomePage() {
           </aside>
         </main>
       </div>
-
-      {/* Bottom-Right Background Motion Toggle */}
-      <button
-        type="button"
-        onClick={toggleMotion}
-        aria-label={motionEnabled ? 'Desativar animação de fundo' : 'Ativar animação de fundo'}
-        title={
-          motionEnabled
-            ? 'Animação de fundo ativa ao iniciar contador (clica para desativar)'
-            : 'Animação de fundo desativada (clica para ativar)'
-        }
-        aria-pressed={motionEnabled}
-        className="fixed bottom-16 right-4 lg:bottom-5 lg:right-5 z-30 pill-track rounded-full p-2.5 text-muted hover:opacity-85 transition-opacity shadow-sm"
-      >
-        {motionEnabled ? (
-          <Sparkles className="w-4 h-4 text-accent" />
-        ) : (
-          <Pause className="w-4 h-4" />
-        )}
-      </button>
 
       {/* Mobile Bottom Navigation Dock */}
       <nav aria-label="Navegação mobile" className="fixed bottom-0 left-0 right-0 z-40 bottom-dock px-3 py-2 lg:hidden">

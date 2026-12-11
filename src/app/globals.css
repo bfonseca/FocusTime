@@ -370,6 +370,15 @@
     box-shadow: var(--specular);
   }
 
+  .menu-surface {
+    background-color: var(--bg-canvas);
+    background-image: linear-gradient(var(--bg-card), var(--bg-card));
+    border: 1px solid var(--border-card);
+    box-shadow: var(--card-shadow), var(--specular);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+  }
+
   .surface-panel {
     background: var(--panel-bg);
     border: 1px solid var(--panel-border);
