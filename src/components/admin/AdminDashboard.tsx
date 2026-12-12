@@ -26,6 +26,12 @@ interface FieldSpec {
   help?: string;
   /** ocupa meia largura no formulário */
   half?: boolean;
+  /** para number: valor mínimo (ex.: -1 para ilimitado) */
+  min?: number;
+  /** step para number */
+  step?: number;
+  /** largura da coluna: 1-6 (padrão: 1 = 1/6, 2 = 2/6, etc.) */
+  colSpan?: number;
 }
 
 interface TypeSpec {
@@ -68,43 +74,42 @@ const TYPES: TypeSpec[] = [
     keyLabel: 'Identificador',
     keyPlaceholder: 'pessoal, equipas',
     fields: [
-      { name: 'name', label: 'Nome do plano', type: 'text' },
-      { name: 'price', label: 'Preço mensal (€)', type: 'number', half: true },
-      {
-        name: 'priceYear',
-        label: 'Preço anual (€, total)',
-        type: 'number',
-        half: true,
-        help: 'Cobrado uma vez por ano. Deixa vazio para não haver opção anual.',
-      },
-      { name: 'currency', label: 'Moeda', type: 'text', placeholder: 'EUR' },
-      {
-        name: 'interval',
-        label: 'Periodicidade',
-        type: 'select',
-        options: [
-          { value: 'month', label: 'Mensal' },
-          { value: 'year', label: 'Anual' },
-        ],
-      },
-      { name: 'tier', label: 'Tier associado', type: 'select', options: [
+      /* --- Identificação --- */
+      { name: 'name', label: 'Nome do plano', type: 'text', colSpan: 3 },
+      { name: 'tier', label: 'Tier associado', type: 'select', colSpan: 3, options: [
         { value: 'FREE', label: 'Free' },
         { value: 'PERSONAL', label: 'Pessoal' },
         { value: 'PERSONAL_PLUS', label: 'Pessoal+' },
         { value: 'TEAM', label: 'Equipas' },
         { value: 'TEAM_PLUS', label: 'Equipas+' },
       ] },
-      { name: 'features', label: 'Vantagens (uma por linha)', type: 'lines' },
-      { name: 'highlight', label: 'Destacar plano', type: 'boolean' },
-      { name: 'limits.tasks', label: 'Tarefas (-1 = ilimitado)', type: 'number', half: true },
-      { name: 'limits.projects', label: 'Projetos (-1 = ilimitado)', type: 'number', half: true },
-      { name: 'limits.clients', label: 'Clientes (-1 = ilimitado)', type: 'number', half: true },
-      { name: 'limits.teamMembers', label: 'Membros equipa (0 = sem equipa, -1 = ilimitado)', type: 'number', half: true },
-      { name: 'limits.reports', label: 'Relatórios', type: 'boolean', half: true },
-      { name: 'limits.templates', label: 'Templates', type: 'boolean', half: true },
-      { name: 'limits.exportData', label: 'Exportação CSV/PDF', type: 'boolean', half: true },
-      { name: 'limits.invoicing', label: 'Faturação por cliente', type: 'boolean', half: true },
-      { name: 'limits.ads', label: 'Mostrar anúncios', type: 'boolean', half: true },
+      { name: 'highlight', label: 'Destacar', type: 'boolean', colSpan: 2 },
+      { name: 'currency', label: 'Moeda', type: 'text', placeholder: 'EUR', colSpan: 2 },
+      { name: 'interval', label: 'Periodicidade', type: 'select', colSpan: 2, options: [
+        { value: 'month', label: 'Mensal' },
+        { value: 'year', label: 'Anual' },
+      ] },
+
+      /* --- Preços --- */
+      { name: 'price', label: 'Preço mensal (€)', type: 'number', step: 0.01, colSpan: 3 },
+      { name: 'priceYear', label: 'Preço anual (€, total)', type: 'number', step: 0.01, colSpan: 3, help: 'Cobrado uma vez por ano. Deixa vazio para não haver opção anual.' },
+
+      /* --- Limites de uso --- */
+      { name: 'limits.tasks', label: 'Tarefas', type: 'number', min: -1, colSpan: 2, help: '-1 = ilimitado' },
+      { name: 'limits.projects', label: 'Projetos', type: 'number', min: -1, colSpan: 2, help: '-1 = ilimitado' },
+      { name: 'limits.clients', label: 'Clientes', type: 'number', min: -1, colSpan: 2, help: '-1 = ilimitado' },
+      { name: 'limits.teamMembers', label: 'Membros equipa', type: 'number', min: -1, colSpan: 2, help: '0 = sem equipa, -1 = ilimitado' },
+
+      /* --- Funcionalidades --- */
+      { name: 'limits.reports', label: 'Relatórios', type: 'boolean', colSpan: 2 },
+      { name: 'limits.customReports', label: 'Relatórios personalizáveis', type: 'boolean', colSpan: 2 },
+      { name: 'limits.templates', label: 'Templates', type: 'boolean', colSpan: 2 },
+      { name: 'limits.exportData', label: 'Exportação CSV/PDF', type: 'boolean', colSpan: 2 },
+      { name: 'limits.invoicing', label: 'Faturação por cliente', type: 'boolean', colSpan: 2 },
+      { name: 'limits.ads', label: 'Mostrar anúncios', type: 'boolean', colSpan: 2 },
+
+      /* --- Vantagens (marketing) --- */
+      { name: 'features', label: 'Vantagens (uma por linha)', type: 'lines', colSpan: 6 },
     ],
   },
   {
@@ -570,16 +575,17 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
               </label>
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
             {spec.fields.map((field) => {
               const value = form.data[field.name];
               // richtext/gallery/image têm controlos próprios: <label> faria o clique
               // em qualquer ponto do campo ativar o primeiro botão interno
               const Wrapper = field.type === 'text' || field.type === 'number' || field.type === 'select' || field.type === 'textarea' ? 'label' : 'div';
+              const span = field.colSpan ?? (field.half ? 3 : 6);
               return (
                 <Wrapper
                   key={field.name}
-                  className={`flex flex-col gap-1 ${field.half ? 'sm:col-span-1' : 'sm:col-span-2'}`}
+                  className={`flex flex-col gap-1 lg:col-span-${span}`}
                 >
                   <span className="font-label text-[11px] text-muted">{field.label}</span>
                   {field.type === 'textarea' && (
@@ -614,7 +620,8 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
                   {field.type === 'number' && (
                     <input
                       type="number"
-                      step="0.01"
+                      step={field.step ?? 0.01}
+                      min={field.min ?? 0}
                       value={Number(value ?? 0)}
                       onChange={(e) =>
                         setForm((prev) => ({

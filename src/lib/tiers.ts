@@ -16,6 +16,7 @@ export interface TierLimits {
   /** 0 = sem equipa */
   teamMembers: number;
   reports: boolean;
+  customReports: boolean;
   templates: boolean;
   /** exportação CSV/PDF dos relatórios */
   exportData: boolean;
@@ -32,6 +33,7 @@ export const TIER_LIMITS: Record<TierId, TierLimits> = {
     clients: 1,
     teamMembers: 0,
     reports: false,
+    customReports: false,
     templates: false,
     exportData: false,
     invoicing: false,
@@ -43,6 +45,7 @@ export const TIER_LIMITS: Record<TierId, TierLimits> = {
     clients: -1,
     teamMembers: 0,
     reports: true,
+    customReports: false,
     templates: true,
     exportData: false,
     invoicing: false,
@@ -54,6 +57,7 @@ export const TIER_LIMITS: Record<TierId, TierLimits> = {
     clients: -1,
     teamMembers: 0,
     reports: true,
+    customReports: true,
     templates: true,
     exportData: true,
     invoicing: true,
@@ -65,6 +69,7 @@ export const TIER_LIMITS: Record<TierId, TierLimits> = {
     clients: -1,
     teamMembers: 5,
     reports: true,
+    customReports: true,
     templates: true,
     exportData: false,
     invoicing: false,
@@ -76,6 +81,7 @@ export const TIER_LIMITS: Record<TierId, TierLimits> = {
     clients: -1,
     teamMembers: -1,
     reports: true,
+    customReports: true,
     templates: true,
     exportData: true,
     invoicing: true,

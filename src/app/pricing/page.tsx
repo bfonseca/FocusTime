@@ -21,6 +21,7 @@ interface Plan {
     clients?: number;
     teamMembers?: number;
     reports?: boolean;
+    customReports?: boolean;
     templates?: boolean;
     exportData?: boolean;
     invoicing?: boolean;
@@ -57,7 +58,7 @@ export default function PricingPage() {
       interval: 'month',
       features: [t('pricing.f1'), t('pricing.f2'), t('pricing.f3')],
       tier: 'FREE',
-      limits: { tasks: 3, projects: 1, clients: 1, teamMembers: 0, reports: false, templates: false, exportData: false, invoicing: false, ads: true },
+      limits: { tasks: 3, projects: 1, clients: 1, teamMembers: 0, reports: false, customReports: false, templates: false, exportData: false, invoicing: false, ads: true },
     },
     {
       id: 'pessoal',
@@ -68,7 +69,7 @@ export default function PricingPage() {
       interval: 'month',
       features: [t('pricing.f1'), t('pricing.f2'), t('pricing.f3'), t('pricing.f4')],
       tier: 'PERSONAL',
-      limits: { tasks: -1, projects: -1, clients: -1, teamMembers: 0, reports: true, templates: true, exportData: false, invoicing: false, ads: false },
+      limits: { tasks: -1, projects: -1, clients: -1, teamMembers: 0, reports: true, customReports: false, templates: true, exportData: false, invoicing: false, ads: false },
     },
     {
       id: 'pessoal-plus',
@@ -80,7 +81,7 @@ export default function PricingPage() {
       features: [t('pricing.f1'), t('pricing.f2'), t('pricing.f4'), t('pricing.f5')],
       highlight: true,
       tier: 'PERSONAL_PLUS',
-      limits: { tasks: -1, projects: -1, clients: -1, teamMembers: 0, reports: true, templates: true, exportData: true, invoicing: true, ads: false },
+      limits: { tasks: -1, projects: -1, clients: -1, teamMembers: 0, reports: true, customReports: true, templates: true, exportData: true, invoicing: true, ads: false },
     },
     {
       id: 'equipas',
@@ -91,7 +92,7 @@ export default function PricingPage() {
       interval: 'month',
       features: [t('pricing.f1'), t('pricing.f2'), t('pricing.f6')],
       tier: 'TEAM',
-      limits: { tasks: -1, projects: -1, clients: -1, teamMembers: 5, reports: true, templates: true, exportData: false, invoicing: false, ads: false },
+      limits: { tasks: -1, projects: -1, clients: -1, teamMembers: 5, reports: true, customReports: true, templates: true, exportData: false, invoicing: false, ads: false },
     },
     {
       id: 'equipas-plus',
@@ -102,7 +103,7 @@ export default function PricingPage() {
       interval: 'month',
       features: [t('pricing.f1'), t('pricing.f2'), t('pricing.f6'), t('pricing.f5')],
       tier: 'TEAM_PLUS',
-      limits: { tasks: -1, projects: -1, clients: -1, teamMembers: -1, reports: true, templates: true, exportData: true, invoicing: true, ads: false },
+      limits: { tasks: -1, projects: -1, clients: -1, teamMembers: -1, reports: true, customReports: true, templates: true, exportData: true, invoicing: true, ads: false },
     },
   ];
 
@@ -213,6 +214,7 @@ export default function PricingPage() {
                       <li>{plan.limits.teamMembers === -1 ? '∞' : plan.limits.teamMembers === 0 ? '—' : plan.limits.teamMembers} membros</li>
                     )}
                     <li>{plan.limits.reports ? '✓' : '✗'} Relatórios</li>
+                    <li>{plan.limits.customReports ? '✓' : '✗'} Relatórios personalizáveis</li>
                     <li>{plan.limits.templates ? '✓' : '✗'} Templates</li>
                     <li>{plan.limits.exportData ? '✓' : '✗'} Exportação</li>
                     <li>{plan.limits.invoicing ? '✓' : '✗'} Faturação</li>
