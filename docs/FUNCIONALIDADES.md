@@ -49,7 +49,12 @@ Legenda: ✅ feito · 🟡 parcial · ❌ não iniciado.
 | Equipas | sim | **não** | + até 5 membros e relatórios de equipa |
 | Equipas+ | sim | **não** | + membros ilimitados e permissões |
 
-Limites (`src/lib/tiers.ts`, fonte única — os mesmos valores no servidor e na UI):
+Limites (fonte única em `src/lib/tiers.ts`; editáveis no **Admin → Preços** sem rebuild):
+
+- O servidor continua a usar `tierLimits()` de `tiers.ts` (fallback se a BD falhar).
+- O Admin → Preços guarda os limites na BD (`ContentItem` type `pricing`, campo `limits`).
+- `/api/tiers/limits?tier=X` devolve os limites da BD (ou fallback).
+- O cliente usa `fetchTierLimits(tier)` com cache 30s; `invalidateTierLimitsCache()` após importação.
 
 | Limite | Grátis | Pessoal | Pessoal+ | Equipas | Equipas+ |
 |---|---|---|---|---|---|
@@ -61,6 +66,8 @@ Limites (`src/lib/tiers.ts`, fonte única — os mesmos valores no servidor e na
 | Templates | ❌ | ✅ | ✅ | ✅ | ✅ |
 | Exportação | ❌ | ❌ | ✅ | ❌ | ✅ |
 | Faturação | ❌ | ❌ | ✅ | ❌ | ✅ |
+
+*(Valores por omissão em `tiers.ts`; podem ser alterados no Admin → Preços e entram em vigor automático.)
 
 Regra de anúncios: **as zonas publicitárias só desaparecem para contas com tier pago**
 (qualquer tier diferente de `FREE`). Anónimo e `FREE` vêem anúncios; em fullscreen o anúncio
