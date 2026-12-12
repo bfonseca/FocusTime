@@ -196,6 +196,9 @@ export function AuthMenu() {
         const result = await res.json();
         useAnonymousStore.getState().clearLocal();
         window.dispatchEvent(new Event('focustime:data-changed'));
+        // Invalida cache de limites (o plano pode ter mudado ou ficado acima do limite)
+        const { invalidateTierLimitsCache } = await import('@/lib/tiers');
+        invalidateTierLimitsCache(result?.migrated?.tier);
         if (result?.overLimit) {
           setImportError(
             t('auth.importOverLimit', { tier: result.overLimit.tier ?? 'FREE' })

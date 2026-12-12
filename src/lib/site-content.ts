@@ -122,6 +122,7 @@ export async function getPricingPlans(): Promise<PricingPlan[]> {
         features: Array.isArray(data.features) ? (data.features as string[]) : [],
         highlight: Boolean(data.highlight),
         tier: data.tier ? String(data.tier) : undefined,
+        limits: data.limits as PricingPlan['limits'] | undefined,
       };
     });
   } catch {

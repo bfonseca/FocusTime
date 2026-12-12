@@ -43,6 +43,18 @@ export interface PricingPlan {
   features: string[];
   highlight?: boolean;
   tier?: string;
+  /** Limites do plano (opcional; se faltar usa fallback de `tiers.ts`). */
+  limits?: {
+    tasks?: number;
+    projects?: number;
+    clients?: number;
+    teamMembers?: number;
+    reports?: boolean;
+    templates?: boolean;
+    exportData?: boolean;
+    invoicing?: boolean;
+    ads?: boolean;
+  };
 }
 
 export interface SiteConfig {

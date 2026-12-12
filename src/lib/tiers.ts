@@ -1,6 +1,10 @@
 /**
- * Fonte única de verdade dos planos.
- * Os valores de `User.tier` são os nomes do enum Prisma (`UserTier`).
+ * Limites por plano — fonte única de verdade para o **lado do servidor**
+ * (rotas API, middleware, jobs). Para o lado do cliente usa `fetchTierLimits()`
+ * que lê do Admin → Preços com cache e fallback para estes valores.
+ *
+ * Se alterares aqui, faz rebuild + deploy. Se alterares no Admin (Preços),
+ * entra em vigor automáticamente (até 30s de cache no cliente).
  */
 export type TierId = 'FREE' | 'PERSONAL' | 'PERSONAL_PLUS' | 'TEAM' | 'TEAM_PLUS';
 
@@ -89,6 +93,7 @@ export function normalizeTier(tier?: string | null): TierId {
   return (TIER_ORDER as string[]).includes(value) ? (value as TierId) : 'FREE';
 }
 
+/** Limites síncronos (fallback / server-side). */
 export function tierLimits(tier?: string | null): TierLimits {
   return TIER_LIMITS[normalizeTier(tier)];
 }
@@ -130,4 +135,45 @@ export function checkOverLimit(tier: string | null | undefined, counts: UsageCou
     limits: { tasks: limits.tasks, projects: limits.projects, clients: limits.clients },
     exceeded,
   };
+}
+
+/* ------------------------------------------------------------------ */
+/*                         Cliente (browser)                            */
+/* ------------------------------------------------------------------ */
+
+let _tierLimitsCache: Map<string, { limits: TierLimits; expires: number }> = new Map();
+const CACHE_TTL = 30_000; // 30s
+
+/** Limites assíncronos: lê de `/api/tiers/limits?tier=X` com cache curto.
+ *  Usa o fallback síncrono se a rede falhar. */
+export async function fetchTierLimits(tier?: string | null): Promise<TierLimits> {
+  const id = normalizeTier(tier);
+  const now = Date.now();
+
+  // Cache hit
+  const cached = _tierLimitsCache.get(id);
+  if (cached && cached.expires > now) return cached.limits;
+
+  try {
+    const res = await fetch(`/api/tiers/limits?tier=${id}`, { cache: 'no-store' });
+    if (res.ok) {
+      const data = await res.json();
+      const limits = data?.limits ?? TIER_LIMITS[id];
+      _tierLimitsCache.set(id, { limits, expires: now + CACHE_TTL });
+      return limits;
+    }
+  } catch {
+    // silencioso: usa fallback
+  }
+
+  // Fallback
+  const fallback = TIER_LIMITS[id];
+  _tierLimitsCache.set(id, { limits: fallback, expires: now + CACHE_TTL });
+  return fallback;
+}
+
+/** Invalida o cache (útil após importação ou mudança de plano). */
+export function invalidateTierLimitsCache(tier?: string | null) {
+  const id = normalizeTier(tier);
+  _tierLimitsCache.delete(id);
 }
