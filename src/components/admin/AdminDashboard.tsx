@@ -308,6 +308,26 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
 
   const spec = useMemo(() => TYPES.find((type) => type.id === typeId) ?? TYPES[0], [typeId]);
 
+  const formGridClassName = `grid grid-cols-1 sm:grid-cols-2 gap-2.5 spec-${spec.id} DEBUG-GRID ${
+    spec.id === 'blog' || spec.id === 'page' ? 'lg:grid-cols-4'
+    : spec.id === 'pricing' ? 'lg:grid-cols-6'
+    : 'lg:grid-cols-6'
+  }`;
+
+  const getSpan = (field: FieldSpec): number => {
+    if (field.colSpan !== undefined) return field.colSpan;
+    if (spec.id === 'pricing') return field.half ? 3 : 6;
+    if (spec.id === 'blog' || spec.id === 'page') {
+      if (['richtext', 'gallery', 'image'].includes(field.type)) return 4;
+      if (field.type === 'textarea') return 4;
+      if (['select', 'number'].includes(field.type)) return 2;
+      if (field.type === 'text') return 2;
+      if (field.type === 'boolean') return 1;
+      return 2;
+    }
+    return field.half ? 3 : 6;
+  };
+
   const [editing, setEditing] = useState<ContentItem | null>(null);
   const [creating, setCreating] = useState(false);
   const [form, setForm] = useState<{ key: string; locale: string; active: boolean; sortOrder: number; data: Record<string, unknown> }>({
@@ -610,13 +630,11 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
               </label>
             )}
 
-            <div className={getGridClass(spec.id)}>
+            <div className={formGridClassName}>
             {spec.fields.map((field) => {
               const value = form.data[field.name];
-              // richtext/gallery/image têm controlos próprios: <label> faria o clique
-              // em qualquer ponto do campo ativar o primeiro botão interno
               const Wrapper = field.type === 'text' || field.type === 'number' || field.type === 'select' || field.type === 'textarea' ? 'label' : 'div';
-              const span = getColSpan(spec.id, field);
+              const span = getSpan(field);
               return (
                 <Wrapper
                   key={field.name}
