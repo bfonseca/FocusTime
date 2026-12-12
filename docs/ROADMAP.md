@@ -26,9 +26,9 @@ Esforço: **S** (≤1 dia) · **M** (2–4 dias) · **L** (semana+).
 | P2-1 | P2 | Exportação CSV/PDF e faturas | Fecha o ciclo para freelancers (Pessoal+) | M | ❌ |
 | P2-2 | P2 | Offline real (cache de dados + fila de sincronização) | A PWA hoje só cacheia o shell | L | ❌ |
 | P2-3 | P2 | Multi-dispositivo em tempo real | “Comecei no telemóvel, acabo no portátil” | L | ❌ |
-| P2-4 | P2 | i18n pt/en | Expansão além de Portugal | M | ✅ |
+| P2-4 | P2 | i18n pt/en | Expansão além de Portugal | M | ✅ (dicionários + sobreposições na BD) |
 | P2-5 | P2 | Lembretes e integração com calendário | Retenção | M | ❌ |
-| P2-6 | P2 | Auditoria de acessibilidade (teclado, leitores de ecrã) | Qualidade e alcance | S | 🟡 |
+| P2-6 | P2 | Auditoria de acessibilidade (teclado, leitores de ecrã) | Qualidade e alcance; nunca auditado | S | ❌ |
 | P2-7 | P2 | Testes e2e (Playwright) dos fluxos críticos | Evitar regressões apanhadas a olho | M | ❌ |
 | P2-8 | P2 | Permissões por função (Equipas+) | Diferenciar o topo da escada | M | ❌ |
 

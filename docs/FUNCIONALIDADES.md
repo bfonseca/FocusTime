@@ -162,7 +162,8 @@ de a página ser apagada da base de dados.
   com menu: Relatório, Equipa, Projetos, Tarefas, Templates, Conta, Logout.
   Templates e Conta estão desactivados (“em breve”) até existirem as páginas.
 - Autenticação por email/password contra `/api/auth/{login,register,logout,me}` (JWT em cookie).
-  O registo/login faz migração de dados anónimos por fingerprint quando aplicável.
+  O registo/login já não migra nada sozinho: se existirem registos no dispositivo, o utilizador
+  decide na modal (§16).
 - Dock inferior em mobile (<1024px) com Foco, Tarefas, Projetos, Equipa, Relatórios.
 
 ---
@@ -376,7 +377,7 @@ automaticamente (o cliente atualiza as contagens em `GET /api/account/usage` ap�
 - **2026-12-12** — registos passam a viver na base de dados (tarefas, projetos e sessões);
   modal de importação ao entrar na conta; contagem única por utilizador; botão Stop do mostrador
   corrigido
-- **2026-12-11** — cronómetro/stopwatch: correção do intervalo (não travava), botão Parar mostra modal de associação de tarefa, fingerprint enviado no login/registo/verificação para migração de dados anónimos
+- **2026-12-11** — cronómetro/stopwatch: correção do intervalo (que travava) e botão Parar a abrir o modal de associação de tarefa. *(Substituído a 2026-12-12: a migração deixou de ser automática por fingerprint.)*
 - **2026-12-11** — confirmação de conta por código de 6 dígitos, preferências de contacto em `/account`,
   respostas a tickets por email e gestão de newsletters.
 - **2026-12-11** — imagens com largura/alinhamento/texto ao lado e blocos de grelha e texto+imagem.
