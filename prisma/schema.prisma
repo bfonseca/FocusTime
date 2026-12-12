@@ -13,7 +13,9 @@ datasource db {
 enum UserTier {
   FREE
   PERSONAL
+  PERSONAL_PLUS
   TEAM
+  TEAM_PLUS
 }
 
 enum SubscriptionStatus {

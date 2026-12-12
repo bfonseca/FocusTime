@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSession, requireAuth } from '@/lib/auth';
+import { tierLimits } from '@/lib/tiers';
 import { z } from 'zod';
 
 const clientSchema = z.object({
@@ -44,13 +45,7 @@ export async function POST(request: NextRequest) {
       select: { tier: true },
     });
 
-    const TIER_LIMITS = {
-      FREE: 1,
-      PERSONAL: -1,
-      TEAM: -1,
-    };
-
-    const limit = TIER_LIMITS[user?.tier as keyof typeof TIER_LIMITS] || 1;
+    const limit = tierLimits(user?.tier).clients;
     if (limit !== -1) {
       const clientCount = await prisma.client.count({
         where: { userId: session.userId },

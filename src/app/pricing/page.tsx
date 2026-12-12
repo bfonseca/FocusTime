@@ -50,23 +50,43 @@ export default function PricingPage() {
     {
       id: 'pessoal',
       name: 'Pessoal',
-      price: 4.99,
-      priceYear: 49.9,
+      price: 2.9,
+      priceYear: 30,
       currency: 'EUR',
       interval: 'month',
-      features: [t('pricing.f1'), t('pricing.f2'), t('pricing.f3'), t('pricing.f4'), t('pricing.f5')],
-      highlight: true,
+      features: [t('pricing.f1'), t('pricing.f2'), t('pricing.f3'), t('pricing.f4')],
       tier: 'PERSONAL',
+    },
+    {
+      id: 'pessoal-plus',
+      name: 'Pessoal+',
+      price: 5.9,
+      priceYear: 59,
+      currency: 'EUR',
+      interval: 'month',
+      features: [t('pricing.f1'), t('pricing.f2'), t('pricing.f4'), t('pricing.f5')],
+      highlight: true,
+      tier: 'PERSONAL_PLUS',
     },
     {
       id: 'equipas',
       name: 'Equipas',
-      price: 12.99,
-      priceYear: 129.9,
+      price: 9.9,
+      priceYear: 100,
       currency: 'EUR',
       interval: 'month',
-      features: [t('pricing.f1'), t('pricing.f2'), t('pricing.f4'), t('pricing.f5'), t('pricing.f6')],
+      features: [t('pricing.f1'), t('pricing.f2'), t('pricing.f6')],
       tier: 'TEAM',
+    },
+    {
+      id: 'equipas-plus',
+      name: 'Equipas+',
+      price: 14.9,
+      priceYear: 149,
+      currency: 'EUR',
+      interval: 'month',
+      features: [t('pricing.f1'), t('pricing.f2'), t('pricing.f6'), t('pricing.f5')],
+      tier: 'TEAM_PLUS',
     },
   ];
 
@@ -100,7 +120,7 @@ export default function PricingPage() {
         </div>
       )}
 
-      <section className="grid grid-cols-1 md:grid-cols-3 gap-3 items-start">
+      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 items-start">
         {list.map((plan) => {
           const annual = billing === 'year' && (plan.priceYear ?? 0) > 0;
           const monthlyEquivalent = annual && plan.priceYear ? plan.priceYear / 12 : plan.price;

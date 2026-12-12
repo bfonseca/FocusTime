@@ -1,6 +1,7 @@
 'use client';
 
 import { create } from 'zustand';
+import type { OverLimitInfo } from '@/lib/tiers';
 
 /**
  * Tarefas do utilizador autenticado, guardadas na base de dados.
@@ -31,6 +32,8 @@ interface WorkspaceState {
   loading: boolean;
   loadedFor: string | null;
   error: string | null;
+  tier: string;
+  overLimit: OverLimitInfo | null;
   load: (userId?: string | null) => Promise<void>;
   clear: () => void;
   setError: (message: string | null) => void;
@@ -52,6 +55,21 @@ interface WorkspaceState {
   }) => Promise<void>;
 }
 
+/** Recarrega contagens + limites (após criar/apagar) para atualizar o bloqueio. */
+async function refreshUsage(set: (partial: Partial<WorkspaceState>) => void) {
+  try {
+    const res = await fetch('/api/account/usage', { credentials: 'include' });
+    if (!res.ok) return;
+    const usage = await res.json();
+    set({
+      tier: (usage.tier as string) ?? 'FREE',
+      overLimit: (usage.overLimit as OverLimitInfo | null) ?? null,
+    });
+  } catch {
+    // silencioso: o próximo load corrige
+  }
+}
+
 async function readError(res: Response, fallback: string) {
   try {
     const data = await res.json();
@@ -66,10 +84,13 @@ export const useWorkspaceStore = create<WorkspaceState>()((set, get) => ({
   loading: false,
   loadedFor: null,
   error: null,
+  tier: 'FREE',
+  overLimit: null,
 
   setError: (message) => set({ error: message }),
 
-  clear: () => set({ tasks: [], loadedFor: null, loading: false, error: null }),
+  clear: () =>
+    set({ tasks: [], loadedFor: null, loading: false, error: null, overLimit: null }),
 
   load: async (userId) => {
     set({ loading: true });
@@ -84,6 +105,8 @@ export const useWorkspaceStore = create<WorkspaceState>()((set, get) => ({
         tasks: (data.tasks as WorkspaceTask[]) ?? [],
         loading: false,
         loadedFor: userId ?? null,
+        tier: (data.tier as string) ?? 'FREE',
+        overLimit: (data.overLimit as OverLimitInfo | null) ?? null,
       });
     } catch (error) {
       console.error('Workspace load error:', error);
@@ -107,6 +130,7 @@ export const useWorkspaceStore = create<WorkspaceState>()((set, get) => ({
       const data = await res.json();
       const task = data.task as WorkspaceTask;
       set((state) => ({ tasks: [...state.tasks, task] }));
+      await refreshUsage(set);
       return task;
     } catch (error) {
       console.error('Workspace create error:', error);
@@ -160,7 +184,9 @@ export const useWorkspaceStore = create<WorkspaceState>()((set, get) => ({
       if (!res.ok) {
         set((state) => ({ tasks: [...state.tasks, current] }));
         set({ error: await readError(res, 'Não foi possível remover a tarefa.') });
+        return;
       }
+      await refreshUsage(set);
     } catch (error) {
       console.error('Workspace delete error:', error);
       set((state) => ({ tasks: [...state.tasks, current] }));

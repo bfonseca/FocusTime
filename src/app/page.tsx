@@ -28,6 +28,8 @@ export default function HomePage() {
   const workspaceTasks = useWorkspaceStore((state) => state.tasks);
   const loadWorkspace = useWorkspaceStore((state) => state.load);
   const workspaceError = useWorkspaceStore((state) => state.error);
+  const overLimit = useWorkspaceStore((state) => state.overLimit);
+  const blocked = isAuthenticated && Boolean(overLimit);
 
   const [mounted, setMounted] = useState(false);
   const [dateLabel, setDateLabel] = useState('');
@@ -245,11 +247,12 @@ export default function HomePage() {
 
   const startTaskTimer = useCallback(
     (taskId: string) => {
+      if (blocked) return;
       stopOtherTaskTimers(taskId);
       useTaskTimers.getState().start(taskId);
       setSelectedTaskId(taskId);
     },
-    [stopOtherTaskTimers]
+    [stopOtherTaskTimers, blocked]
   );
 
   const stopTaskTimer = useCallback(
@@ -420,17 +423,40 @@ export default function HomePage() {
                   : 'contents'
               }
             >
-              <TimerControls
-                tasks={tasks}
-                activeTaskId={selectedTaskId}
-                onTaskSelect={setSelectedTaskId}
-                onCreateTask={handleCreateTask}
-                onSessionComplete={handleSessionComplete}
-                isFullscreen={isFullscreen}
-                onToggleFullscreen={handleToggleFullscreen}
-                onTaskTimerStop={stopTaskTimer}
-                onStartTaskTimer={startTaskTimer}
-              />
+              {blocked && overLimit ? (
+                <div className="flex flex-col items-start gap-3 py-6">
+                  <h2 className="font-headline text-headline-md">{t('limit.title')}</h2>
+                  <p className="font-body text-body-md text-muted max-w-lg">
+                    {t('limit.body', { tier: overLimit.tier })}
+                  </p>
+                  <ul className="font-label text-[11px] text-muted flex flex-col gap-1">
+                    {overLimit.exceeded.map((key) => (
+                      <li key={key}>
+                        {t(`limit.${key}`)}: {overLimit.counts[key]} / {overLimit.limits[key]}
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="font-label text-[11px] text-muted">{t('limit.deleteHint')}</p>
+                  <Link
+                    href="/pricing"
+                    className="btn-accent rounded-full px-4 py-2 font-label text-label-sm"
+                  >
+                    {t('limit.plans')}
+                  </Link>
+                </div>
+              ) : (
+                <TimerControls
+                  tasks={tasks}
+                  activeTaskId={selectedTaskId}
+                  onTaskSelect={setSelectedTaskId}
+                  onCreateTask={handleCreateTask}
+                  onSessionComplete={handleSessionComplete}
+                  isFullscreen={isFullscreen}
+                  onToggleFullscreen={handleToggleFullscreen}
+                  onTaskTimerStop={stopTaskTimer}
+                  onStartTaskTimer={startTaskTimer}
+                />
+              )}
 
               {/* Card Bottom Row: Google AdSense Banner (escondido em ecrã inteiro) */}
               {!isFullscreen &&

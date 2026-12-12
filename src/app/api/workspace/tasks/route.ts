@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSession } from '@/lib/auth';
+import { tierLimits } from '@/lib/tiers';
 import { z } from 'zod';
 
 const createTaskSchema = z.object({
@@ -9,12 +10,6 @@ const createTaskSchema = z.object({
   clientName: z.string().max(120).optional().nullable(),
   estimatedSeconds: z.number().int().positive().optional().nullable(),
 });
-
-const TIER_LIMITS: Record<string, { tasks: number; projects: number; clients: number }> = {
-  FREE: { tasks: 3, projects: 1, clients: 1 },
-  PERSONAL: { tasks: -1, projects: -1, clients: -1 },
-  TEAM: { tasks: -1, projects: -1, clients: -1 },
-};
 
 // POST /api/workspace/tasks
 // Cria uma tarefa a partir dos nomes usados na UI (nome, projeto, cliente),
@@ -38,7 +33,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Utilizador não encontrado' }, { status: 404 });
     }
 
-    const limits = TIER_LIMITS[user.tier] ?? TIER_LIMITS.FREE;
+    const limits = tierLimits(user.tier);
 
     if (limits.tasks !== -1) {
       const taskCount = await prisma.task.count({ where: { userId } });

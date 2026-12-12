@@ -41,62 +41,14 @@ export function generateDeviceFingerprint(): string {
   return btoa(fingerprint).slice(0, 32);
 }
 
-export const TIER_LIMITS = {
-  free: {
-    tasks: 3,
-    projects: 1,
-    clients: 1,
-    concurrentTimers: 1,
-    reports: false,
-    templates: false,
-  },
-  personal: {
-    tasks: -1, // unlimited
-    projects: -1,
-    clients: -1,
-    concurrentTimers: 5,
-    reports: true,
-    templates: true,
-  },
-  team: {
-    tasks: -1,
-    projects: -1,
-    clients: -1,
-    concurrentTimers: 5,
-    reports: true,
-    templates: true,
-  },
-} as const;
-
-export type Tier = keyof typeof TIER_LIMITS;
-
-export function getTierLimits(tier: Tier) {
-  return TIER_LIMITS[tier];
-}
-
-export function canCreateTask(tier: Tier, currentCount: number): boolean {
-  const limit = TIER_LIMITS[tier].tasks;
-  return limit === -1 || currentCount < limit;
-}
-
-export function canCreateProject(tier: Tier, currentCount: number): boolean {
-  const limit = TIER_LIMITS[tier].projects;
-  return limit === -1 || currentCount < limit;
-}
-
-export function canCreateClient(tier: Tier, currentCount: number): boolean {
-  const limit = TIER_LIMITS[tier].clients;
-  return limit === -1 || currentCount < limit;
-}
-
-export function getMaxConcurrentTimers(tier: Tier): number {
-  return TIER_LIMITS[tier].concurrentTimers;
-}
-
-export function hasReports(tier: Tier): boolean {
-  return TIER_LIMITS[tier].reports;
-}
-
-export function hasTemplates(tier: Tier): boolean {
-  return TIER_LIMITS[tier].templates;
-}
+// Planos e limites vivem em `@/lib/tiers` (fonte única de verdade).
+export {
+  TIER_LIMITS,
+  TIER_ORDER,
+  tierLimits,
+  normalizeTier,
+  isPaidTier,
+  hasTeam,
+  checkOverLimit,
+} from '@/lib/tiers';
+export type { TierId, TierLimits, UsageCounts, OverLimitInfo } from '@/lib/tiers';

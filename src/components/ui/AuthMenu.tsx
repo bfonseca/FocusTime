@@ -109,7 +109,11 @@ export function AuthMenu() {
   const [open, setOpen] = useState(false);
   const [authMode, setAuthMode] = useState<AuthMode | null>(null);
   const rootRef = useRef<HTMLDivElement | null>(null);
-  const [importPrompt, setImportPrompt] = useState<{ tasks: number; sessions: number } | null>(null);
+  const [importPrompt, setImportPrompt] = useState<{
+    local: { tasks: number; sessions: number };
+    server: { tasks: number; sessions: number };
+    tier: string;
+  } | null>(null);
   const [importBusy, setImportBusy] = useState(false);
   const [importError, setImportError] = useState<string | null>(null);
   const [mounted, setMounted] = useState(false);
@@ -148,38 +152,66 @@ export function AuthMenu() {
     return () => window.removeEventListener(AUTH_EVENT, onOpen);
   }, []);
 
-  const handleAuthenticated = useCallback((nextUser: SessionUser) => {
-    setSessionUser(nextUser);
-    setAuthMode(null);
-    // Pergunta se quer importar os registos feitos sem conta
-    if (hasLocalAnonymousData()) {
-      setImportPrompt(localAnonymousCounts());
-    }
-  }, []);
+  const handleAuthenticated = useCallback(
+    async (nextUser: SessionUser) => {
+      setSessionUser(nextUser);
+      setAuthMode(null);
 
-  const confirmImport = useCallback(async () => {
-    setImportBusy(true);
-    setImportError(null);
-    try {
-      const res = await fetch('/api/anonymous/migrate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ data: getLocalAnonymousData() }),
-      });
-      if (!res.ok) {
-        setImportError(t('auth.importError'));
-        return;
+      // Só pergunta se existirem registos de tempo locais (tarefas sem tempo não contam).
+      if (!hasLocalAnonymousData()) return;
+
+      const local = localAnonymousCounts();
+      let server = { tasks: 0, sessions: 0 };
+      let tier = 'FREE';
+      try {
+        const res = await fetch('/api/account/usage', { credentials: 'include' });
+        if (res.ok) {
+          const usage = await res.json();
+          server = { tasks: usage.counts?.tasks ?? 0, sessions: usage.sessions ?? 0 };
+          tier = usage.tier ?? 'FREE';
+        }
+      } catch {
+        // sem contexto do servidor mostramos só a importação simples
       }
-      useAnonymousStore.getState().clearLocal();
-      setImportPrompt(null);
-      window.dispatchEvent(new Event('focustime:data-changed'));
-    } catch {
-      setImportError(t('auth.importError'));
-    } finally {
-      setImportBusy(false);
-    }
-  }, [t]);
+      setImportPrompt({ local, server, tier });
+    },
+    []
+  );
+
+  const confirmImport = useCallback(
+    async (mode: 'merge' | 'new') => {
+      setImportBusy(true);
+      setImportError(null);
+      try {
+        const res = await fetch('/api/anonymous/migrate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({ data: getLocalAnonymousData(), mode }),
+        });
+        if (!res.ok) {
+          setImportError(t('auth.importError'));
+          return;
+        }
+        const result = await res.json();
+        useAnonymousStore.getState().clearLocal();
+        window.dispatchEvent(new Event('focustime:data-changed'));
+        if (result?.overLimit) {
+          setImportError(
+            t('auth.importOverLimit', { tier: result.overLimit.tier ?? 'FREE' })
+          );
+          setImportPrompt(null);
+          return;
+        }
+        setImportPrompt(null);
+      } catch {
+        setImportError(t('auth.importError'));
+      } finally {
+        setImportBusy(false);
+      }
+    },
+    [t]
+  );
 
   const skipImport = useCallback(() => {
     // Mantém os registos no dispositivo; o utilizador pode importá-los mais tarde.
@@ -256,27 +288,64 @@ export function AuthMenu() {
             </h2>
             <p className="font-body text-body-sm text-muted">
               {t('auth.importBody', {
-                tasks: importPrompt.tasks,
-                sessions: importPrompt.sessions,
+                tasks: importPrompt.local.tasks,
+                sessions: importPrompt.local.sessions,
               })}
             </p>
+
+            {(importPrompt.server.tasks > 0 || importPrompt.server.sessions > 0) && (
+              <>
+                <p className="font-label text-[11px] text-accent">
+                  {t('auth.importServerInfo', {
+                    tasks: importPrompt.server.tasks,
+                    sessions: importPrompt.server.sessions,
+                  })}
+                </p>
+                <p className="font-body text-body-sm text-muted">
+                  {t('auth.importConflict')}
+                </p>
+              </>
+            )}
+
             {importError && (
               <p className="font-label text-[11px] text-accent">{importError}</p>
             )}
+
             <div className="flex flex-col gap-2 pt-1">
-              <button
-                type="button"
-                onClick={confirmImport}
-                disabled={importBusy}
-                className="btn-accent rounded-full px-4 py-2 font-label text-label-sm disabled:opacity-60"
-              >
-                {importBusy ? t('auth.importWorking') : t('auth.importSave')}
-              </button>
+              {importPrompt.server.tasks > 0 || importPrompt.server.sessions > 0 ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => confirmImport('merge')}
+                    disabled={importBusy}
+                    className="btn-accent rounded-full px-4 py-2 font-label text-label-sm disabled:opacity-60"
+                  >
+                    {importBusy ? t('auth.importWorking') : t('auth.importMerge')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => confirmImport('new')}
+                    disabled={importBusy}
+                    className="pill-track rounded-full px-4 py-2 font-label text-label-sm disabled:opacity-60"
+                  >
+                    {t('auth.importNew')}
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => confirmImport('merge')}
+                  disabled={importBusy}
+                  className="btn-accent rounded-full px-4 py-2 font-label text-label-sm disabled:opacity-60"
+                >
+                  {importBusy ? t('auth.importWorking') : t('auth.importSave')}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={skipImport}
                 disabled={importBusy}
-                className="pill-track rounded-full px-4 py-2 font-label text-label-sm disabled:opacity-60"
+                className="rounded-full px-4 py-2 font-label text-label-sm text-muted disabled:opacity-60"
               >
                 {t('auth.importLater')}
               </button>

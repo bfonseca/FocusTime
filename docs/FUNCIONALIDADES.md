@@ -18,12 +18,12 @@ Repositório: `github.com/bfonseca/FocusTime`. Sandbox de experiências: `bfonse
 | Cronómetro + pomodoro | ✅ | uma contagem por utilizador (a nova pára a anterior) |
 | Mostradores (4) | ✅ | Digital, Flip, Analógico, Orbital; por defeito Digital/cronómetro |
 | Tarefas + plano do dia | ✅ | linhas compactas, play/stop, filtros por projeto/cliente |
-| Sessões de tempo | 🟡 | modelo definido e usado; ainda em memória no anonimato |
+| Sessões de tempo | ✅ | `TimerSession` na BD para contas; local (localStorage) no anonimato |
 | Autenticação | ✅ | email/password + JWT em cookie |
 | Anúncios + gating por tier | 🟡 | lógica pronta; faltam IDs reais do AdSense |
-| Stripe / planos pagos | ❌ | envs previstas, sem checkout |
+| Stripe / planos pagos | 🟡 | 5 planos definidos e editáveis; falta o checkout |
 | Relatórios | ❌ | página inexistente |
-| Equipas / clientes | ❌ | `clientName` é texto livre nas tarefas |
+| Clientes / equipas | 🟡 | clientes e projetos na BD; equipas sem UI |
 | Templates / Conta | ❌ | entradas de menu desactivadas |
 | PWA / iOS | ✅ | safe areas, install prompt, ícones |
 | Design system (3 estudos × 2 temas) | ✅ | tokens + menu de layout unificado |
@@ -31,6 +31,8 @@ Repositório: `github.com/bfonseca/FocusTime`. Sandbox de experiências: `bfonse
 | Área de administração | ✅ | blocos, anúncios, preços, campanhas, traduções, blog, suporte |
 | Páginas públicas | ✅ | funcionalidades, blog, preços, suporte |
 | Migrations + backup da BD | ✅ | baseline versionada e dump diário no Umbrel |
+| Importação de dados locais | ✅ | modal ao entrar: adicionar aos existentes ou criar novos |
+| Limites de plano | ✅ | verificação no servidor + bloqueio do cronómetro acima do limite |
 
 Legenda: ✅ feito · 🟡 parcial · ❌ não iniciado.
 
@@ -40,17 +42,36 @@ Legenda: ✅ feito · 🟡 parcial · ❌ não iniciado.
 
 | Nível | Registo | Publicidade | Notas |
 |---|---|---|---|
-| Anónimo | não | sim | Experimenta tudo, mas os registos vivem só na sessão (refresh apaga) |
-| Free | sim | sim | Dados guardados na conta |
-| Pessoal (pago) | sim | **não** | Stripe |
-| Equipas (pago) | sim | **não** | Vários utilizadores, clientes, relatórios |
+| Anónimo | não | sim | Experimenta tudo; os registos vivem no dispositivo (localStorage) e só entram na conta se o utilizador aceitar |
+| Grátis | sim | sim | 3 tarefas, 1 projeto, 1 cliente |
+| Pessoal | sim | **não** | Tarefas/projetos/clientes ilimitados, relatórios, templates |
+| Pessoal+ | sim | **não** | + exportação e faturação por cliente |
+| Equipas | sim | **não** | + até 5 membros e relatórios de equipa |
+| Equipas+ | sim | **não** | + membros ilimitados e permissões |
 
-Regra de anúncios: **as zonas publicitárias só desaparecem para contas registadas com tier pago**
-(`PERSONAL` ou `TEAM`). Tudo o resto — anónimo e `FREE` — vê anúncios.
-Excepção atual: em modo fullscreen o anúncio do cartão é escondido (modo de foco imersivo).
+Limites (`src/lib/tiers.ts`, fonte única — os mesmos valores no servidor e na UI):
 
-Tiers no schema (`UserTier`): `FREE`, `PERSONAL`, `TEAM`.
-Stripe está previsto nas envs mas a integração de checkout ainda não foi feita.
+| Limite | Grátis | Pessoal | Pessoal+ | Equipas | Equipas+ |
+|---|---|---|---|---|---|
+| Tarefas | 3 | ∞ | ∞ | ∞ | ∞ |
+| Projetos | 1 | ∞ | ∞ | ∞ | ∞ |
+| Clientes | 1 | ∞ | ∞ | ∞ | ∞ |
+| Membros | — | — | — | 5 | ∞ |
+| Relatórios | ❌ | ✅ | ✅ | ✅ | ✅ |
+| Templates | ❌ | ✅ | ✅ | ✅ | ✅ |
+| Exportação | ❌ | ❌ | ✅ | ❌ | ✅ |
+| Faturação | ❌ | ❌ | ✅ | ❌ | ✅ |
+
+Regra de anúncios: **as zonas publicitárias só desaparecem para contas com tier pago**
+(qualquer tier diferente de `FREE`). Anónimo e `FREE` vêem anúncios; em fullscreen o anúncio
+do cartão é escondido (modo de foco imersivo).
+
+Tiers no schema (`UserTier`): `FREE`, `PERSONAL`, `PERSONAL_PLUS`, `TEAM`, `TEAM_PLUS`
+(migração `5_tiers_plus`). Stripe está previsto nas envs mas o checkout ainda não foi feito.
+
+**Acima do limite:** se a conta ficar com mais tarefas/projetos/clientes do que o plano permite
+(por exemplo depois de importar), o cronómetro fica bloqueado com um aviso — apagar os excedentes
+ou mudar de plano liberta logo o acesso.
 
 ---
 
@@ -277,42 +298,26 @@ Cada plano tem **preço mensal** e, opcionalmente, **preço anual** (valor total
 A página `/pricing` mostra um comutador **Mensal / Anual**; no modo anual apresenta o equivalente mensal,
 o total anual e a percentagem poupada. Tudo definido em Admin → Preços.
 
+Cinco cartões (`sm:2 · lg:3 · xl:5`), valores atuais:
+
+| Plano | Mensal | Anual | Destaque |
+|---|---|---|---|
+| Grátis | 0 € | — | — |
+| Pessoal | 2,90 € | 30 € | — |
+| Pessoal+ | 5,90 € | 59 € | recomendado |
+| Equipas | 9,90 € | 100 € | — |
+| Equipas+ | 14,90 € | 149 € | — |
+
+As funcionalidades ainda não implementadas estão marcadas *(em breve)* no cartão — ver
+[`ROADMAP.md`](./ROADMAP.md).
+
 ---
 
-## 15. Roadmap por prioridade
+## 15. Roadmap
 
-**P0** = impede uso real ou arrisca perda de dados. **P1** = receita e produto. **P2** = polimento.
-Esforço: **S** (≤1 dia), **M** (2–4 dias), **L** (semana+).
-
-| ID | P | Item | Porquê | Esf. | Depende de |
-|---|---|---|---|---|---|
-| P0-1 | P0 | Persistir contagens e sessões de utilizadores autenticados | Hoje vivem em memória: um refresh perde tempo já contado | M | — |
-| P0-2 | P0 | Página de Relatórios (dia/semana, por projeto e tarefa) | É o que justifica pagar; hoje não existe | M | P0-1 |
-| P0-3 | ✅ | ~~Passar a `prisma migrate`~~ — baseline `0_init` + `1_content_item`, `db:migrate` | feito 2026-12-11 | S | — |
-| P0-4 | P0 | IDs reais de AdSense + consentimento (RGPD) | Sem IDs não há receita; sem consentimento há risco legal | S | decisão de negócio |
-| P0-5 | ✅ | ~~Backup automático da BD~~ — cron 03:30, 14 dias, em `/home/umbrel/backups/focustime-db` | feito 2026-12-11 | S | — |
-| P1-1 | P1 | Stripe: checkout, webhooks, portal e atualização de tier | Sem isto não há planos pagos | L | preços definidos |
-| P1-2 | P1 | Limites por tier (tarefas/projetos/clientes) | Dá razão concreta para fazer upgrade | S | P1-1 |
-| P1-3 | P1 | Páginas Projetos e Tarefas (CRUD completo) | Hoje só se mexe em tarefas no dashboard | M | — |
-| P1-4 | P1 | Página Conta (perfil, password, apagar conta) | Autonomia do utilizador e direito ao apagamento (RGPD) | S | — |
-| P1-5 | P1 | Templates de tarefas/projetos | Acelera equipas que repetem o mesmo trabalho | M | P1-3 |
-| P1-6 | P1 | Clientes como entidade (não texto livre) | Já filtramos por cliente; tem de ser relacional | M | P1-3 |
-| P1-7 | P1 | Equipas: convites, papéis e partilha | É o pilar do plano Equipas | L | P1-6 |
-| P1-8 | P1 | Valores/hora nos relatórios e totais | Pedido explicitamente ao introduzir `hourlyRate` | S | P0-2 |
-| P2-1 | P2 | Exportação CSV/PDF e faturas | Fecha o ciclo para freelancers | M | P1-8 |
-| P2-2 | P2 | Offline real (cache de dados + fila de sincronização) | A PWA hoje só cacheia o shell | L | P0-1 |
-| P2-3 | P2 | Multi-dispositivo em tempo real | “Comecei no telemóvel, acabo no portátil” | L | P0-1 |
-| P2-4 | P2 | i18n pt/en | Expansão além de Portugal | M | — |
-| P2-5 | P2 | Lembretes/notificações e integração com calendário | Retenção | M | — |
-| P2-6 | P2 | Auditoria de acessibilidade (teclado, leitores de ecrã) | Qualidade e alcance | S | — |
-| P2-7 | P2 | Testes e2e (Playwright) dos fluxos críticos | Evitar regressões que hoje se apanham a olho | M | — |
-
-### Sequência sugerida
-
-1. **Fechar o núcleo** — P0-3 → P0-5 → P0-1 → P0-2. O produto passa a poder ser usado sem medo.
-2. **Receita** — P0-4 → P1-1 → P1-2. Anúncios reais e planos pagos a funcionar.
-3. **Produto para equipas** — P1-3 → P1-6 → P1-7 → P1-8. Clientes, equipas e dinheiro nos relatórios.
-4. **Escala e polimento** — P2-*.
+O roadmap por prioridade (P0/P1/P2), com estado, esforço e dependências, vive em
+[`ROADMAP.md`](./ROADMAP.md). Resumo: registos na BD, limites por tier, migrações e backup
+estão feitos; faltam relatórios, Stripe, páginas de gestão e equipas.
 
 ---
 
@@ -327,18 +332,31 @@ Consequência: as tarefas e o tempo criados no telemóvel aparecem no computador
 porque ambos leem `GET /api/workspace`.
 
 **Sem sessão** os dados ficam no dispositivo (`localStorage`, chave `tempo_anonymous_data_v2`)
-e **nunca** vão para o servidor. Ao entrar na conta aparece a modal
-**“Guardar os teus registos?”** com a contagem de tarefas e registos locais:
-- **Guardar na conta** → `POST /api/anonymous/migrate` com os dados locais, que são criados na
-  conta (projetos/clientes reaproveitados por nome, respeitando os limites do tier) e apagados do
-  dispositivo;
-- **Agora não** → os dados continuam no dispositivo (nada se perde) e a app passa a mostrar os da conta.
+e **nunca** vão para o servidor.
+
+Ao entrar na conta, e **só se houver registos de tempo** (tarefas sem tempo não contam), aparece a
+modal **“Guardar os teus registos?”**:
+
+1. A app consulta `GET /api/account/usage` para saber o que já existe na conta.
+2. Se a conta **já tem** tarefas ou registos, a modal avisa e pergunta como resolver:
+   - **Adicionar aos existentes** (`mode: 'merge'`) — reutiliza projeto e cliente por nome; se já
+     existir uma tarefa com o mesmo nome no mesmo projeto, **soma** o tempo e associa os registos;
+   - **Criar novos** (`mode: 'new'`) — cria tarefas novas mesmo com nome igual (projetos e clientes
+     continuam a ser reaproveitados para não fragmentar a organização).
+3. Se a conta estava vazia, o botão é simplesmente **Guardar na conta**.
+4. Em qualquer dos casos há **Agora não**: os dados ficam no dispositivo e a app mostra os da conta.
+
+A importação **não aplica os limites do plano**. Se o resultado ficar acima do limite
+(ex.: 5 tarefas num plano de 3), os dados entram na mesma e a conta fica **bloqueada**: o cartão do
+cronómetro é substituído por um aviso com os excedentes (`tarefas: 5 / 3`), ligação a `/pricing` e a
+indicação de que as tarefas se apagam no plano do dia. Apagar até ficar dentro do limite desbloqueia
+automaticamente (o cliente atualiza as contagens em `GET /api/account/usage` após cada remoção).
 
 ---
 
 ## 17. Decisões em aberto (preciso de ti)
 
-- **Preços**: mensal/anual de Pessoal e Equipas, e que limites os separam do Free.
+- ~~**Preços**~~: definidos — 5 planos (ver §14), editáveis em Admin → Preços.
 - **AdSense**: `ca-pub-…` e slots (banner + sidebar) — as envs estão vazias.
 - **Stripe**: chaves e que produtos/preços criar.
 - **Email transacional**: que provedor para recuperação de password e convites de equipa.
@@ -347,6 +365,11 @@ e **nunca** vão para o servidor. Ao entrar na conta aparece a modal
 ---
 
 ## 18. Registo de alterações
+
+- **2026-12-12 (2)** — planos Pessoal+ e Equipas+ (enum, migração `5_tiers_plus`, preços e cartões);
+  limites de plano numa fonte única (`src/lib/tiers.ts`); modal de importação só com registos,
+  com escolha *adicionar aos existentes* / *criar novos*; importação acima do limite entra mas
+  bloqueia o cronómetro até regularizar.
 
 - **2026-12-11** — blocos de grelha/texto+imagem editáveis com pré-visualização, painel de admin em duas
   colunas com seleção explícita, correção do clique no editor e preços mensais/anuais.

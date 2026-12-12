@@ -266,10 +266,14 @@ export const useAnonymousStore = create<AnonymousStore>()(
   )
 );
 
-/** Há registos locais por importar? */
+/** Há registos de tempo locais? (tarefas sem tempo não contam) */
 export function hasLocalAnonymousData() {
   const state = useAnonymousStore.getState();
-  return state.tasks.length > 0 || state.timerSessions.length > 0;
+  const recorded = state.timerSessions.some(
+    (s) => s.status !== 'discarded' && s.durationSeconds > 0
+  );
+  const tasksWithTime = state.tasks.some((t) => (t.accumulatedSeconds ?? 0) > 0);
+  return recorded || tasksWithTime;
 }
 
 /** Fotografia dos dados locais para enviar na importação. */
