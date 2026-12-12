@@ -308,11 +308,12 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
 
   const spec = useMemo(() => TYPES.find((type) => type.id === typeId) ?? TYPES[0], [typeId]);
 
-  const formGridClassName = `grid grid-cols-1 sm:grid-cols-2 gap-2.5 spec-${spec.id} DEBUG-GRID ${
-    spec.id === 'blog' || spec.id === 'page' ? 'lg:grid-cols-4'
-    : spec.id === 'pricing' ? 'lg:grid-cols-6'
-    : 'lg:grid-cols-6'
-  }`;
+  const formGridClassName = useMemo(() => {
+    const base = `grid grid-cols-1 sm:grid-cols-2 gap-2.5 spec-${spec.id} DEBUG-GRID`;
+    if (spec.id === 'blog' || spec.id === 'page') return base + ' lg:grid-cols-4';
+    if (spec.id === 'pricing') return base + ' lg:grid-cols-6';
+    return base + ' lg:grid-cols-6';
+  }, [spec.id]);
 
   const getSpan = (field: FieldSpec): number => {
     if (field.colSpan !== undefined) return field.colSpan;
