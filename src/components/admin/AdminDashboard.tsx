@@ -264,6 +264,41 @@ const emptyData = (spec: TypeSpec): Record<string, unknown> => {
   return data;
 };
 
+/** Classes de grid por tipo de conteúdo. */
+function getGridClass(typeId: string): string {
+  if (typeId === 'pricing') return 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5';
+  // blog, page: campos simples em 4 colunas; richtext/gallery/imagem em largura total
+  if (typeId === 'blog' || typeId === 'page') return 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5';
+  // fallback (blocos, ads, campanhas, etc.)
+  return 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5';
+}
+
+/** Col-span por tipo de conteúdo e campo. */
+function getColSpan(typeId: string, field: FieldSpec): number {
+  if (field.colSpan !== undefined) return field.colSpan;
+
+  // pricing: usa half (3) ou full (6) como antes
+  if (typeId === 'pricing') return field.half ? 3 : 6;
+
+  // blog / page
+  if (typeId === 'blog' || typeId === 'page') {
+    // campos "grandes" ocupam tudo
+    if (['richtext', 'gallery', 'image'].includes(field.type)) return 4;
+    // textarea (excerpt) também largo
+    if (field.type === 'textarea') return 4;
+    // selects e números: 2 colunas (metade em lg:4)
+    if (['select', 'number'].includes(field.type)) return 2;
+    // texto curto (title, slug, lead): 2 colunas
+    if (field.type === 'text') return 2;
+    // boolean: 1 coluna
+    if (field.type === 'boolean') return 1;
+    return 2;
+  }
+
+  // fallback
+  return field.half ? 3 : 6;
+}
+
 export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
   const [typeId, setTypeId] = useState('block');
   const [items, setItems] = useState<ContentItem[]>([]);
@@ -575,13 +610,13 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
               </label>
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
+            <div className={getGridClass(spec.id)}>
             {spec.fields.map((field) => {
               const value = form.data[field.name];
               // richtext/gallery/image têm controlos próprios: <label> faria o clique
               // em qualquer ponto do campo ativar o primeiro botão interno
               const Wrapper = field.type === 'text' || field.type === 'number' || field.type === 'select' || field.type === 'textarea' ? 'label' : 'div';
-              const span = field.colSpan ?? (field.half ? 3 : 6);
+              const span = getColSpan(spec.id, field);
               return (
                 <Wrapper
                   key={field.name}
