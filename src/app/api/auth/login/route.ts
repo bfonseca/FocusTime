@@ -53,27 +53,8 @@ export async function POST(request: NextRequest) {
 
     await setAuthCookie(token);
 
-    // Trigger anonymous migration if fingerprint provided
-    let migrated = { tasks: 0, sessions: 0 };
-    if (fingerprint) {
-      try {
-        const migrationResponse = await fetch(
-          new URL('/api/anonymous/migrate', request.url),
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Cookie: request.headers.get('cookie') || '' },
-            body: JSON.stringify({ fingerprint }),
-          }
-        );
-        if (migrationResponse.ok) {
-          const migrationResult = await migrationResponse.json();
-          migrated = migrationResult.migrated || { tasks: 0, sessions: 0 };
-        }
-      } catch (migrationError) {
-        console.error('Migration failed:', migrationError);
-        // Don't fail login if migration fails
-      }
-    }
+    // A importação dos dados locais é decidida pelo utilizador no cliente
+    // (modal "guardar registos?"), por isso não migramos aqui.
 
     return NextResponse.json({
       user: {
@@ -83,7 +64,7 @@ export async function POST(request: NextRequest) {
         avatarUrl: user.avatarUrl,
         tier: user.tier,
       },
-      migrated,
+      migrated: { tasks: 0, sessions: 0 },
     });
   } catch (error) {
     if (error instanceof z.ZodError) {

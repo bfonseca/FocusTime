@@ -47,25 +47,7 @@ export async function POST(request: NextRequest) {
   const token = await createToken({ userId: user.id, email: user.email, tier: user.tier });
   await setAuthCookie(token);
 
-  let migrated = { tasks: 0, sessions: 0 };
-  if (parsed.data.fingerprint) {
-    try {
-      const migrationResponse = await fetch(new URL('/api/anonymous/migrate', request.url), {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Cookie: request.headers.get('cookie') || '',
-        },
-        body: JSON.stringify({ fingerprint: parsed.data.fingerprint }),
-      });
-      if (migrationResponse.ok) {
-        const migrationResult = await migrationResponse.json();
-        migrated = migrationResult.migrated || { tasks: 0, sessions: 0 };
-      }
-    } catch (error) {
-      console.error('Migration failed:', error);
-    }
-  }
+  // A importação de dados locais é pedida ao utilizador no cliente.
 
   return NextResponse.json({
     user: {
@@ -75,6 +57,6 @@ export async function POST(request: NextRequest) {
       avatarUrl: user.avatarUrl,
       tier: user.tier,
     },
-    migrated,
+    migrated: { tasks: 0, sessions: 0 },
   });
 }

@@ -151,6 +151,7 @@ model Task {
   description        String?
   estimatedSeconds   Int?
   accumulatedSeconds Int      @default(0)
+  completed          Boolean  @default(false)
   position           Int      @default(0)
   hourlyRate         Int? // valor/hora em cêntimos (opcional; se null usa do projeto)
   projectId          String

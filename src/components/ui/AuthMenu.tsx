@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { useSessionUser, setSessionUser, type SessionUser } from '@/lib/use-session';
-import { getDeviceFingerprint } from '@/lib/anonymous-store';
+import { getDeviceFingerprint, useAnonymousStore, hasLocalAnonymousData, getLocalAnonymousData, localAnonymousCounts } from '@/lib/anonymous-store';
 import { useI18n } from '@/components/providers/i18n-provider';
 import {
   BarChart3,
@@ -109,6 +109,14 @@ export function AuthMenu() {
   const [open, setOpen] = useState(false);
   const [authMode, setAuthMode] = useState<AuthMode | null>(null);
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const [importPrompt, setImportPrompt] = useState<{ tasks: number; sessions: number } | null>(null);
+  const [importBusy, setImportBusy] = useState(false);
+  const [importError, setImportError] = useState<string | null>(null);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -143,6 +151,40 @@ export function AuthMenu() {
   const handleAuthenticated = useCallback((nextUser: SessionUser) => {
     setSessionUser(nextUser);
     setAuthMode(null);
+    // Pergunta se quer importar os registos feitos sem conta
+    if (hasLocalAnonymousData()) {
+      setImportPrompt(localAnonymousCounts());
+    }
+  }, []);
+
+  const confirmImport = useCallback(async () => {
+    setImportBusy(true);
+    setImportError(null);
+    try {
+      const res = await fetch('/api/anonymous/migrate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ data: getLocalAnonymousData() }),
+      });
+      if (!res.ok) {
+        setImportError(t('auth.importError'));
+        return;
+      }
+      useAnonymousStore.getState().clearLocal();
+      setImportPrompt(null);
+      window.dispatchEvent(new Event('focustime:data-changed'));
+    } catch {
+      setImportError(t('auth.importError'));
+    } finally {
+      setImportBusy(false);
+    }
+  }, [t]);
+
+  const skipImport = useCallback(() => {
+    // Mantém os registos no dispositivo; o utilizador pode importá-los mais tarde.
+    setImportPrompt(null);
+    setImportError(null);
   }, []);
 
   const initial = (user?.name?.trim()?.[0] ?? user?.email?.[0] ?? '?').toUpperCase();
@@ -198,6 +240,50 @@ export function AuthMenu() {
           onClose={() => setAuthMode(null)}
           onAuthenticated={handleAuthenticated}
         />
+      )}
+
+      {importPrompt && mounted && createPortal(
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="import-title"
+          className="fixed inset-0 z-[85] flex items-center justify-center px-4"
+        >
+          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" aria-hidden="true" />
+          <div className="menu-surface rounded-lg p-5 w-full max-w-sm relative z-10 flex flex-col gap-3">
+            <h2 id="import-title" className="font-title text-title-lg">
+              {t('auth.importTitle')}
+            </h2>
+            <p className="font-body text-body-sm text-muted">
+              {t('auth.importBody', {
+                tasks: importPrompt.tasks,
+                sessions: importPrompt.sessions,
+              })}
+            </p>
+            {importError && (
+              <p className="font-label text-[11px] text-accent">{importError}</p>
+            )}
+            <div className="flex flex-col gap-2 pt-1">
+              <button
+                type="button"
+                onClick={confirmImport}
+                disabled={importBusy}
+                className="btn-accent rounded-full px-4 py-2 font-label text-label-sm disabled:opacity-60"
+              >
+                {importBusy ? t('auth.importWorking') : t('auth.importSave')}
+              </button>
+              <button
+                type="button"
+                onClick={skipImport}
+                disabled={importBusy}
+                className="pill-track rounded-full px-4 py-2 font-label text-label-sm disabled:opacity-60"
+              >
+                {t('auth.importLater')}
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body
       )}
     </div>
   );

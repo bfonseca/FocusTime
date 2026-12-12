@@ -1,156 +1,159 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { getSession, requireAuth } from '@/lib/auth';
+import { getSession } from '@/lib/auth';
 
+interface AnonTaskPayload {
+  id: string;
+  name: string;
+  projectName: string;
+  clientName?: string;
+  estimatedSeconds?: number;
+  accumulatedSeconds: number;
+  position: number;
+  completed?: boolean;
+}
+
+interface AnonTimerPayload {
+  id: string;
+  type: 'stopwatch' | 'pomodoro';
+  status: 'running' | 'paused' | 'completed' | 'discarded';
+  taskId?: string;
+  projectId?: string;
+  startedAt: string;
+  pausedAt?: string;
+  completedAt?: string;
+  durationSeconds: number;
+  pomodoroCycle: number;
+}
+
+interface AnonData {
+  tasks: AnonTaskPayload[];
+  timerSessions: AnonTimerPayload[];
+  currentTimerId?: string;
+}
+
+const TIER_LIMITS: Record<string, { tasks: number; projects: number; clients: number }> = {
+  FREE: { tasks: 3, projects: 1, clients: 1 },
+  PERSONAL: { tasks: -1, projects: -1, clients: -1 },
+  TEAM: { tasks: -1, projects: -1, clients: -1 },
+};
+
+// POST /api/anonymous/migrate
+// Importa dados locais (tarefas + registos) para a conta autenticada.
+// O corpo pode trazer `data` (preferido) ou apenas `fingerprint`
+// (compatibilidade com o fluxo antigo).
 export async function POST(request: NextRequest) {
   try {
-    const session = await requireAuth();
+    const session = await getSession();
+    if (!session) {
+      return NextResponse.json({ error: 'Não autenticado' }, { status: 401 });
+    }
     const userId = session.userId;
 
-    // Get the user's device fingerprint from the request
     const body = await request.json().catch(() => ({}));
-    const fingerprint = body.fingerprint;
+    let anonData: AnonData | null = body?.data ?? null;
 
-    if (!fingerprint) {
-      return NextResponse.json({ error: 'Fingerprint required' }, { status: 400 });
+    let anonSessionId: string | null = null;
+
+    if (!anonData) {
+      const fingerprint: string | undefined = body?.fingerprint;
+      if (!fingerprint) {
+        return NextResponse.json({ error: 'Dados ou fingerprint obrigatórios' }, { status: 400 });
+      }
+      const anonSession = await prisma.anonymousSession.findUnique({
+        where: { deviceFingerprint: fingerprint },
+      });
+      if (!anonSession) {
+        return NextResponse.json({ migrated: { tasks: 0, sessions: 0 } });
+      }
+      anonData = anonSession.data as unknown as AnonData;
+      anonSessionId = anonSession.id;
     }
 
-    // Find anonymous session for this fingerprint
-    const anonSession = await prisma.anonymousSession.findUnique({
-      where: { deviceFingerprint: fingerprint },
-    });
-
-    if (!anonSession || !anonSession.data) {
+    if (!anonData || (!anonData.tasks?.length && !anonData.timerSessions?.length)) {
       return NextResponse.json({ migrated: { tasks: 0, sessions: 0 } });
     }
 
-    const anonData = anonSession.data as {
-      tasks: Array<{
-        id: string;
-        name: string;
-        projectName: string;
-        clientName?: string;
-        estimatedSeconds?: number;
-        accumulatedSeconds: number;
-        position: number;
-      }>;
-      timerSessions: Array<{
-        id: string;
-        type: 'stopwatch' | 'pomodoro';
-        status: 'running' | 'paused' | 'completed' | 'discarded';
-        taskId?: string;
-        projectId?: string;
-        startedAt: string;
-        pausedAt?: string;
-        completedAt?: string;
-        durationSeconds: number;
-        pomodoroCycle: number;
-        pomodoroConfig?: {
-          work: number;
-          shortBreak: number;
-          longBreak: number;
-          longBreakInterval: number;
-        };
-      }>;
-      currentTimerId?: string;
-    };
-
-    // Check tier limits
     const user = await prisma.user.findUnique({
       where: { id: userId },
       select: { tier: true },
     });
-
     if (!user) {
-      return NextResponse.json({ error: 'User not found' }, { status: 404 });
+      return NextResponse.json({ error: 'Utilizador não encontrado' }, { status: 404 });
     }
 
-    const TIER_LIMITS = {
-      FREE: { tasks: 3, projects: 1, clients: 1 },
-      PERSONAL: { tasks: -1, projects: -1, clients: -1 },
-      TEAM: { tasks: -1, projects: -1, clients: -1 },
-    };
+    const limits = TIER_LIMITS[user.tier] ?? TIER_LIMITS.FREE;
 
-    const limits = TIER_LIMITS[user.tier as keyof typeof TIER_LIMITS] || TIER_LIMITS.FREE;
+    let existingTasks = await prisma.task.count({ where: { userId } });
+    let existingProjects = await prisma.project.count({ where: { userId } });
+    let existingClients = await prisma.client.count({ where: { userId } });
 
-    // Count existing user data
-    let existingTasks = 0;
-    let existingProjects = 0;
-    let existingClients = 0;
-    
-    const counts = await Promise.all([
-      prisma.task.count({ where: { userId } }),
-      prisma.project.count({ where: { userId } }),
-      prisma.client.count({ where: { userId } }),
-    ]);
-    existingTasks = counts[0];
-    existingProjects = counts[1];
-    existingClients = counts[2];
-
-    // Migrate in transaction
     const result = await prisma.$transaction(async (tx) => {
-      const projectMap = new Map<string, string>(); // anon project name -> real project id
-      const clientMap = new Map<string, string>(); // anon client name -> real client id
-      const taskMap = new Map<string, string>(); // anon task id -> real task id
+      const projectMap = new Map<string, string>();
+      const clientMap = new Map<string, string>();
+      const taskMap = new Map<string, string>();
       let migratedTasks = 0;
       let migratedSessions = 0;
 
-      // 1. Migrate clients first
-      for (const anonTask of anonData.tasks) {
-        if (anonTask.clientName && !clientMap.has(anonTask.clientName)) {
-          if (existingClients < limits.clients || limits.clients === -1) {
-            const client = await tx.client.create({
-              data: {
-                name: anonTask.clientName,
-                color: '#6366f1',
-                userId,
-              },
-            });
-            clientMap.set(anonTask.clientName, client.id);
-            existingClients++;
-          }
+      const tasks = anonData!.tasks ?? [];
+      const sessions = anonData!.timerSessions ?? [];
+
+      // 1. Clientes
+      for (const anonTask of tasks) {
+        const clientName = anonTask.clientName?.trim();
+        if (!clientName || clientMap.has(clientName)) continue;
+        const existing = await tx.client.findFirst({ where: { userId, name: clientName } });
+        if (existing) {
+          clientMap.set(clientName, existing.id);
+          continue;
         }
+        if (limits.clients !== -1 && existingClients >= limits.clients) continue;
+        const client = await tx.client.create({
+          data: { name: clientName, color: '#6366f1', userId },
+        });
+        clientMap.set(clientName, client.id);
+        existingClients++;
       }
 
-      // 2. Migrate projects
-      for (const anonTask of anonData.tasks) {
-        const projectKey = anonTask.projectName;
-        if (!projectMap.has(projectKey)) {
-          if (existingProjects < limits.projects || limits.projects === -1) {
-            let clientId: string | undefined;
-            if (anonTask.clientName) {
-              clientId = clientMap.get(anonTask.clientName);
-            }
+      // 2. Projetos
+      for (const anonTask of tasks) {
+        const projectName = anonTask.projectName?.trim() || 'Pessoal';
+        if (projectMap.has(projectName)) continue;
 
-            const project = await tx.project.create({
-              data: {
-                name: anonTask.projectName,
-                color: '#6366f1',
-                userId,
-                clientId,
-                pomodoroConfig: { work: 25, shortBreak: 5, longBreak: 15, longBreakInterval: 4 },
-              },
-            });
-            projectMap.set(projectKey, project.id);
-            existingProjects++;
-          }
+        const existing = await tx.project.findFirst({ where: { userId, name: projectName } });
+        if (existing) {
+          projectMap.set(projectName, existing.id);
+          continue;
         }
+        if (limits.projects !== -1 && existingProjects >= limits.projects) continue;
+
+        const clientId = anonTask.clientName ? clientMap.get(anonTask.clientName.trim()) : undefined;
+        const project = await tx.project.create({
+          data: {
+            name: projectName,
+            color: '#6366f1',
+            userId,
+            clientId,
+            pomodoroConfig: { work: 25, shortBreak: 5, longBreak: 15, longBreakInterval: 4 },
+          },
+        });
+        projectMap.set(projectName, project.id);
+        existingProjects++;
       }
 
-      // 3. Migrate tasks
-      for (const anonTask of anonData.tasks) {
-        if (existingTasks >= limits.tasks && limits.tasks !== -1) break;
-
-        const projectId = projectMap.get(anonTask.projectName);
-        if (!projectId) continue; // Project couldn't be created due to limits
+      // 3. Tarefas
+      for (const anonTask of tasks) {
+        if (limits.tasks !== -1 && existingTasks >= limits.tasks) break;
+        const projectId = projectMap.get(anonTask.projectName?.trim() || 'Pessoal');
+        if (!projectId) continue;
 
         const task = await tx.task.create({
           data: {
             name: anonTask.name,
-            description: '',
-            estimatedSeconds: anonTask.estimatedSeconds,
-            accumulatedSeconds: anonTask.accumulatedSeconds,
-            position: anonTask.position,
+            estimatedSeconds: anonTask.estimatedSeconds ?? null,
+            accumulatedSeconds: anonTask.accumulatedSeconds ?? 0,
+            completed: Boolean(anonTask.completed),
+            position: anonTask.position ?? 0,
             projectId,
             userId,
           },
@@ -160,59 +163,51 @@ export async function POST(request: NextRequest) {
         existingTasks++;
       }
 
-      // 4. Migrate timer sessions
-      // Build a map of anon projectId -> projectName from tasks
-      const anonProjectIdToName = new Map<string, string>();
-      for (const anonTask of anonData.tasks) {
-        // We don't have projectId on tasks, but we can use the task's projectName
-        // For timer sessions, they reference projectId which might be the same as task's project
-        // Since we don't have a direct mapping, we'll try to find the project by looking at tasks
-      }
-
-      for (const anonSession of anonData.timerSessions) {
+      // 4. Registos de tempo
+      for (const anonSession of sessions) {
         if (anonSession.status === 'discarded') continue;
-
         const taskId = anonSession.taskId ? taskMap.get(anonSession.taskId) : null;
-        
-        // Find project from task if taskId exists
-        let finalProjectId: string | null = null;
-        if (taskId) {
-          const task = await tx.task.findUnique({ where: { id: taskId }, select: { projectId: true } });
-          finalProjectId = task?.projectId || null;
-        } else if (anonSession.projectId) {
-          // Try to find a project that was created from this anon projectId
-          // Since we don't have a direct mapping, we'll look for a project with matching name
-          // This is a fallback - ideally the timer session would reference a task
-        }
+        if (!taskId) continue;
 
-        if (!finalProjectId) continue;
+        const projectId = await tx.task.findUnique({
+          where: { id: taskId },
+          select: { projectId: true },
+        });
+        if (!projectId) continue;
+
+        const duration = Math.max(0, anonSession.durationSeconds ?? 0);
 
         await tx.timerSession.create({
           data: {
-            type: anonSession.type.toUpperCase() as 'STOPWATCH' | 'POMODORO',
-            status: anonSession.status.toUpperCase() as 'RUNNING' | 'PAUSED' | 'COMPLETED' | 'DISCARDED',
-            durationSeconds: anonSession.durationSeconds,
-            pomodoroCycle: anonSession.pomodoroCycle,
+            type: anonSession.type === 'pomodoro' ? 'POMODORO' : 'STOPWATCH',
+            status: anonSession.status === 'running' || anonSession.status === 'paused'
+              ? 'COMPLETED'
+              : 'COMPLETED',
+            durationSeconds: duration,
+            pomodoroCycle: anonSession.pomodoroCycle ?? 0,
             startedAt: new Date(anonSession.startedAt),
             pausedAt: anonSession.pausedAt ? new Date(anonSession.pausedAt) : null,
-            completedAt: anonSession.completedAt ? new Date(anonSession.completedAt) : null,
-            taskId: taskId || undefined,
-            projectId: finalProjectId || undefined,
+            completedAt: anonSession.completedAt ? new Date(anonSession.completedAt) : new Date(),
+            taskId,
+            projectId: projectId.projectId,
             userId,
           },
         });
         migratedSessions++;
       }
 
-      // 5. Delete anonymous session after successful migration
-      await tx.anonymousSession.delete({ where: { id: anonSession.id } });
+      if (anonSessionId) {
+        await tx.anonymousSession.delete({ where: { id: anonSessionId } });
+      }
 
       return { migratedTasks, migratedSessions };
     });
 
-    return NextResponse.json({ migrated: result });
+    return NextResponse.json({
+      migrated: { tasks: result.migratedTasks, sessions: result.migratedSessions },
+    });
   } catch (error) {
     console.error('Anonymous migration error:', error);
-    return NextResponse.json({ error: 'Migration failed' }, { status: 500 });
+    return NextResponse.json({ error: 'Migração falhou' }, { status: 500 });
   }
 }

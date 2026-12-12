@@ -57,6 +57,8 @@ interface TimerControlsProps {
   onToggleFullscreen?: () => void;
   /** Fecha uma contagem de tarefa (o pai grava a sessão) */
   onTaskTimerStop?: (taskId: string, startedAt: string, durationSeconds: number) => void;
+  /** Inicia a contagem de uma tarefa (o pai garante que só há uma a correr) */
+  onStartTaskTimer?: (taskId: string) => void;
 }
 
 const POMODORO_SECONDS = 25 * 60;
@@ -70,6 +72,7 @@ export function TimerControls({
   isFullscreen = false,
   onToggleFullscreen,
   onTaskTimerStop,
+  onStartTaskTimer,
 }: TimerControlsProps) {
   const { setTimerRunning } = useThemeProvider();
   const { t } = useI18n();
@@ -258,6 +261,12 @@ export function TimerControls({
   };
 
   const handleStop = () => {
+    // Contagem de tarefa (iniciada na lista/seletor): pára e grava o tempo.
+    // Antes isto não fazia nada porque só olhava para hasActiveSession.
+    if (showingTaskTimer && selectedTaskId) {
+      stopTaskTimer(selectedTaskId);
+      return;
+    }
     if (!hasActiveSession) return;
     setIsRunning(false);
     if (selectedTaskId) {
@@ -273,7 +282,11 @@ export function TimerControls({
   };
 
   const startTaskTimer = (taskId: string) => {
-    useTaskTimers.getState().start(taskId);
+    if (onStartTaskTimer) {
+      onStartTaskTimer(taskId);
+    } else {
+      useTaskTimers.getState().start(taskId);
+    }
     setSelectedTaskId(taskId);
     onTaskSelect?.(taskId);
   };
@@ -283,7 +296,11 @@ export function TimerControls({
     if (!timer) return;
     const elapsed = taskTimerElapsed(timer, Date.now());
     useTaskTimers.getState().clear(taskId);
-    onTaskTimerStop?.(taskId, timer.startedAt, elapsed);
+    onTaskTimerStop?.(
+      taskId,
+      new Date(Date.now() - elapsed * 1000).toISOString(),
+      elapsed
+    );
   };
 
   const handleAssignTask = async (taskId: string) => {
@@ -598,6 +615,12 @@ export function TimerControls({
               onClick={() => {
                 if (selectedTaskId) {
                   startTaskTimer(selectedTaskId);
+                } else if (anyTaskTimerRunning) {
+                  // Já existe uma contagem a correr: o mostrador espelha-a
+                  const runningId = Object.keys(taskTimers).find(
+                    (id) => taskTimers[id]?.isRunning
+                  );
+                  if (runningId) startTaskTimer(runningId);
                 } else {
                   startNewTimer();
                 }

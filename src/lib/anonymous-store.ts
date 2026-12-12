@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { persist, createJSONStorage } from 'zustand/middleware';
 import { generateDeviceFingerprint } from '@/lib/utils';
 
 // Types
@@ -79,9 +80,11 @@ const defaultState: AnonymousData = {
   lastSyncedAt: new Date().toISOString(),
 };
 
-// Store em memória: os registos anónimos vivem apenas nesta sessão da página.
-// Ao fazer refresh desaparecem — experimentar a app sem registo é temporário.
-export const useAnonymousStore = create<AnonymousStore>()((set, get) => ({
+// Store local: os registos sem sessão ficam guardados neste dispositivo até o
+// utilizador decidir importá-los para a conta (ou apagá-los).
+export const useAnonymousStore = create<AnonymousStore>()(
+  persist(
+    (set, get) => ({
     ...defaultState,
     
     // Tasks
@@ -246,13 +249,44 @@ export const useAnonymousStore = create<AnonymousStore>()((set, get) => ({
       set(defaultState);
       if (typeof window !== 'undefined') {
         localStorage.removeItem(ANONYMOUS_STORAGE_KEY);
+        localStorage.removeItem('tempo_anonymous_data_v2');
       }
     },
-}));
+    }),
+    {
+      name: 'tempo_anonymous_data_v2',
+      storage: createJSONStorage(() => localStorage),
+      partialize: (state) => ({
+        tasks: state.tasks,
+        timerSessions: state.timerSessions,
+        currentTimerId: state.currentTimerId,
+        lastSyncedAt: state.lastSyncedAt,
+      }),
+    }
+  )
+);
 
-// Limpeza única dos dados que a versão anterior deixou em localStorage
-if (typeof window !== 'undefined') {
-  localStorage.removeItem(ANONYMOUS_STORAGE_KEY);
+/** Há registos locais por importar? */
+export function hasLocalAnonymousData() {
+  const state = useAnonymousStore.getState();
+  return state.tasks.length > 0 || state.timerSessions.length > 0;
+}
+
+/** Fotografia dos dados locais para enviar na importação. */
+export function getLocalAnonymousData() {
+  const state = useAnonymousStore.getState();
+  return {
+    tasks: state.tasks,
+    timerSessions: state.timerSessions,
+    currentTimerId: state.currentTimerId,
+  };
+}
+
+/** Contagem para mostrar na modal de importação. */
+export function localAnonymousCounts() {
+  const state = useAnonymousStore.getState();
+  const recorded = state.timerSessions.filter((s) => s.status !== 'discarded').length;
+  return { tasks: state.tasks.length, sessions: recorded };
 }
 
 // Hook for current running timer

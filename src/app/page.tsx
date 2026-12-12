@@ -12,16 +12,22 @@ import { AuthMenu } from '@/components/ui/AuthMenu';
 import { InstallPrompt } from '@/components/ui/InstallPrompt';
 import { ElasticScroll } from '@/components/ui/ElasticScroll';
 import { useTaskTimers, taskTimerElapsed, useNow } from '@/lib/task-timers';
-import { useIsPaidUser } from '@/lib/use-session';
+import { useIsPaidUser, useSessionUser } from '@/lib/use-session';
 import { useI18n } from '@/components/providers/i18n-provider';
 import { useSiteConfig } from '@/components/providers/site-config-provider';
 import { useAnonymousStore, useAnonymousTasks } from '@/lib/anonymous-store';
+import { useWorkspaceStore } from '@/lib/workspace';
 import { formatDuration } from '@/lib/utils';
 
 export default function HomePage() {
   const { study, theme, motionEnabled, setMotionEnabled, setStudy, setTheme, studies, themes } = useThemeProvider();
+  const sessionUser = useSessionUser();
+  const isAuthenticated = Boolean(sessionUser);
   const anonTasks = useAnonymousTasks();
   const { addTask, updateTask, deleteTask, startTimer, updateTimer, discardTimer, setCurrentTimer } = useAnonymousStore();
+  const workspaceTasks = useWorkspaceStore((state) => state.tasks);
+  const loadWorkspace = useWorkspaceStore((state) => state.load);
+  const workspaceError = useWorkspaceStore((state) => state.error);
 
   const [mounted, setMounted] = useState(false);
   const [dateLabel, setDateLabel] = useState('');
@@ -104,7 +110,29 @@ export default function HomePage() {
     };
   }, [openPlanFilter]);
 
-  const tasks: TimerTaskItem[] = mounted ? anonTasks : [];
+  const tasks: TimerTaskItem[] = useMemo(() => {
+    if (!mounted) return [];
+    const source = isAuthenticated ? workspaceTasks : anonTasks;
+    return source.map((task) => ({
+      ...task,
+      clientName: task.clientName ?? undefined,
+      estimatedSeconds: task.estimatedSeconds ?? undefined,
+    }));
+  }, [mounted, isAuthenticated, workspaceTasks, anonTasks]);
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      useWorkspaceStore.getState().clear();
+      return;
+    }
+    void loadWorkspace(sessionUser?.id ?? null);
+
+    const onDataChanged = () => {
+      void loadWorkspace(sessionUser?.id ?? null);
+    };
+    window.addEventListener('focustime:data-changed', onDataChanged);
+    return () => window.removeEventListener('focustime:data-changed', onDataChanged);
+  }, [isAuthenticated, sessionUser?.id, loadWorkspace]);
 
   const planProjects = useMemo(
     () =>
@@ -132,19 +160,114 @@ export default function HomePage() {
     [tasks, planProjectFilter, planClientFilter]
   );
 
-  const stopTaskTimer = (taskId: string, startedAt: string, durationSeconds: number) => {
-    useTaskTimers.getState().clear(taskId);
-    if (durationSeconds <= 0) return;
-    void handleSessionComplete({
-      type: 'stopwatch',
-      status: 'completed',
-      taskId,
-      durationSeconds,
-      pomodoroCycle: 0,
-      startedAt,
-      completedAt: new Date().toISOString(),
-    });
-  };
+  const handleSessionComplete = useCallback(
+    async (session: {
+      type: 'pomodoro' | 'stopwatch';
+      status: 'completed' | 'discarded';
+      taskId?: string;
+      durationSeconds: number;
+      pomodoroCycle: number;
+      startedAt: string;
+      completedAt?: string;
+    }) => {
+      // Utilizador com sessão: grava o troço na base de dados.
+      if (isAuthenticated) {
+        if (session.status === 'discarded' || !session.taskId) return;
+        if (session.durationSeconds <= 0) return;
+        await useWorkspaceStore.getState().recordSession({
+          taskId: session.taskId,
+          type: session.type,
+          startedAt: session.startedAt,
+          completedAt: session.completedAt,
+          durationSeconds: session.durationSeconds,
+          pomodoroCycle: session.pomodoroCycle,
+        });
+        return;
+      }
+
+      // Visitante: mantém tudo no dispositivo até decidir importar.
+      const sessionId = startTimer({
+        type: session.type,
+        status: 'running',
+        startedAt: session.startedAt,
+        durationSeconds: session.durationSeconds,
+        pomodoroCycle: session.pomodoroCycle,
+        taskId: session.taskId,
+      });
+
+      if (session.status === 'completed') {
+        updateTimer(sessionId, {
+          status: 'completed',
+          completedAt: session.completedAt || new Date().toISOString(),
+          durationSeconds: session.durationSeconds,
+          taskId: session.taskId,
+        });
+        if (session.taskId) {
+          const existing = anonTasks.find((t) => t.id === session.taskId);
+          if (existing) {
+            updateTask(session.taskId, {
+              accumulatedSeconds: existing.accumulatedSeconds + session.durationSeconds,
+            });
+          }
+        }
+        setCurrentTimer(undefined);
+      } else {
+        discardTimer(sessionId);
+      }
+    },
+    [isAuthenticated, updateTask, updateTimer, discardTimer, setCurrentTimer, anonTasks, startTimer]
+  );
+
+  /** Só pode haver uma contagem a correr: fecha as restantes e grava o tempo. */
+  const stopOtherTaskTimers = useCallback(
+    (exceptTaskId?: string) => {
+      const running = useTaskTimers.getState().timers;
+      for (const [taskId, timer] of Object.entries(running)) {
+        if (taskId === exceptTaskId) continue;
+        const elapsed = taskTimerElapsed(timer, Date.now());
+        useTaskTimers.getState().clear(taskId);
+        if (elapsed > 0) {
+          void handleSessionComplete({
+            type: 'stopwatch',
+            status: 'completed',
+            taskId,
+            durationSeconds: elapsed,
+            pomodoroCycle: 0,
+            // Início estimado a partir do tempo decorrido (inclui troços pausados)
+            startedAt: new Date(Date.now() - elapsed * 1000).toISOString(),
+            completedAt: new Date().toISOString(),
+          });
+        }
+      }
+    },
+    [handleSessionComplete]
+  );
+
+  const startTaskTimer = useCallback(
+    (taskId: string) => {
+      stopOtherTaskTimers(taskId);
+      useTaskTimers.getState().start(taskId);
+      setSelectedTaskId(taskId);
+    },
+    [stopOtherTaskTimers]
+  );
+
+  const stopTaskTimer = useCallback(
+    (taskId: string, startedAt: string, durationSeconds: number) => {
+      useTaskTimers.getState().clear(taskId);
+      if (durationSeconds <= 0) return;
+      void handleSessionComplete({
+        type: 'stopwatch',
+        status: 'completed',
+        taskId,
+        durationSeconds,
+        pomodoroCycle: 0,
+        startedAt,
+        completedAt: new Date().toISOString(),
+      });
+    },
+    [handleSessionComplete]
+  );
 
   const handleRowTimer = (task: TimerTaskItem) => {
     const timer = taskTimers[task.id];
@@ -152,11 +275,18 @@ export default function HomePage() {
       stopTaskTimer(task.id, timer.startedAt, taskTimerElapsed(timer, Date.now()));
       return;
     }
-    useTaskTimers.getState().start(task.id);
-    setSelectedTaskId(task.id);
+    startTaskTimer(task.id);
   };
 
   const handleCreateTask = async (name: string, projectName: string): Promise<string> => {
+    if (isAuthenticated) {
+      const created = await useWorkspaceStore.getState().createTask({
+        name,
+        projectName,
+        estimatedSeconds: 25 * 60,
+      });
+      return created?.id ?? '';
+    }
     return addTask({
       name,
       projectName,
@@ -172,63 +302,33 @@ export default function HomePage() {
       newTaskTitle.trim(),
       newTaskProject.trim() || 'Pessoal'
     );
-    setSelectedTaskId(taskId);
+    if (taskId) setSelectedTaskId(taskId);
     setNewTaskTitle('');
     setNewTaskProject('');
     setShowAddForm(false);
   };
 
-  const handleSessionComplete = useCallback(async (session: {
-    type: 'pomodoro' | 'stopwatch';
-    status: 'completed' | 'discarded';
-    taskId?: string;
-    durationSeconds: number;
-    pomodoroCycle: number;
-    startedAt: string;
-    completedAt?: string;
-  }) => {
-    const sessionId = startTimer({
-      type: session.type,
-      status: 'running',
-      startedAt: session.startedAt,
-      durationSeconds: session.durationSeconds,
-      pomodoroCycle: session.pomodoroCycle,
-      taskId: session.taskId,
-    });
-
-    if (session.status === 'completed') {
-      updateTimer(sessionId, {
-        status: 'completed',
-        completedAt: session.completedAt || new Date().toISOString(),
-        durationSeconds: session.durationSeconds,
-        taskId: session.taskId,
-      });
-      if (session.taskId) {
-        const existing = anonTasks.find((t) => t.id === session.taskId);
-        if (existing) {
-          updateTask(session.taskId, {
-            accumulatedSeconds: existing.accumulatedSeconds + session.durationSeconds,
-          });
-        }
-      }
-      setCurrentTimer(undefined);
-    } else {
-      discardTimer(sessionId);
-    }
-  }, [addTask, updateTask, updateTimer, discardTimer, setCurrentTimer, anonTasks]);
-
   const handleDeleteTask = async (taskId: string) => {
     if (selectedTaskId === taskId) {
       setSelectedTaskId(null);
+    }
+    useTaskTimers.getState().clear(taskId);
+    if (isAuthenticated) {
+      await useWorkspaceStore.getState().deleteTask(taskId);
+      return;
     }
     deleteTask(taskId);
   };
 
   const handleToggleTaskCompleted = async (taskId: string) => {
-    const task = tasks.find(t => t.id === taskId);
-    if (task) {
-      updateTask(taskId, { completed: !task.completed });
+    const task = tasks.find((t) => t.id === taskId);
+    if (!task) return;
+    const next = !task.completed;
+    if (isAuthenticated) {
+      await useWorkspaceStore.getState().updateTask(taskId, { completed: next });
+      return;
     }
+    updateTask(taskId, { completed: next });
   };
 
   return (
@@ -329,6 +429,7 @@ export default function HomePage() {
                 isFullscreen={isFullscreen}
                 onToggleFullscreen={handleToggleFullscreen}
                 onTaskTimerStop={stopTaskTimer}
+                onStartTaskTimer={startTaskTimer}
               />
 
               {/* Card Bottom Row: Google AdSense Banner (escondido em ecrã inteiro) */}
@@ -447,6 +548,11 @@ export default function HomePage() {
                 clientId={siteConfig.ads.sidebar.clientId}
                 slotId={siteConfig.ads.sidebar.slotId}
               />
+            )}
+
+            {/* Aviso de erro do plano/limites */}
+            {workspaceError && (
+              <p className="font-body text-body-sm text-accent py-1">{workspaceError}</p>
             )}
 
             {/* Task Items */}

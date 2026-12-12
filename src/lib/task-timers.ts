@@ -4,9 +4,9 @@ import { useEffect, useState } from 'react';
 import { create } from 'zustand';
 
 /**
- * Contagens por tarefa, independentes e simultâneas.
- * Cada tarefa pode ter a sua contagem a correr ao mesmo tempo que outras —
- * o mostrador principal espelha a contagem da tarefa selecionada.
+ * Contagem por tarefa. Só pode haver **uma** a correr por utilizador: quem
+ * arranca outra é responsável por fechar a anterior (ver `stopOtherTaskTimers`
+ * em `app/page.tsx`). O mostrador principal espelha a tarefa selecionada.
  */
 export interface TaskTimer {
   taskId: string;

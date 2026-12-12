@@ -15,7 +15,7 @@ Repositório: `github.com/bfonseca/FocusTime`. Sandbox de experiências: `bfonse
 
 | Área | Estado | Nota |
 |---|---|---|
-| Cronómetro + pomodoro | ✅ | contagens simultâneas por tarefa |
+| Cronómetro + pomodoro | ✅ | uma contagem por utilizador (a nova pára a anterior) |
 | Mostradores (4) | ✅ | Digital, Flip, Analógico, Orbital; por defeito Digital/cronómetro |
 | Tarefas + plano do dia | ✅ | linhas compactas, play/stop, filtros por projeto/cliente |
 | Sessões de tempo | 🟡 | modelo definido e usado; ainda em memória no anonimato |
@@ -63,9 +63,9 @@ Stripe está previsto nas envs mas a integração de checkout ainda não foi fei
   escreve, mostra nome + cliente/projeto) e o projeto com a mesma sugestão. Escolher uma tarefa da
   lista associa o tempo a essa tarefa; escrever um nome novo cria-a. Se o nome escrito corresponder
   a uma tarefa existente, reutiliza-a em vez de duplicar.
-- **Várias contagens em simultâneo:** cada tarefa pode ter a sua contagem a correr ao mesmo tempo
-  (`src/lib/task-timers.ts`). O mostrador principal espelha a contagem da **tarefa selecionada**.
-  A seleção da tarefa é que liga o mostrador a ela.
+- **Uma contagem por utilizador:** iniciar a contagem da tarefa B **pára imediatamente** a da
+  tarefa A (o tempo de A é gravado antes de parar). O mostrador principal espelha a contagem da
+  **tarefa selecionada**; o botão ⏹ do mostrador pára e grava essa contagem.
 - Mostradores: **Digital** (7 segmentos, por defeito em cronómetro), **Flip Clock**, **Analógico**,
   **Orbital**. Todas as cores vêm dos tokens do tema — nunca cores fixas.
 - Fullscreen: esconde o menu do topo, esconde anúncio e dock, escala o mostrador para ocupar a área
@@ -84,8 +84,8 @@ Painel lateral “O teu plano de hoje”:
 
 - Linha compacta (≈50px): botão **play/stop**, total de tempo, **duas linhas** (nome; cliente · projeto),
   concluir e apagar.
-- Play/stop na linha arranca/termina a contagem dessa tarefa, independente das outras; a tarefa passa
-  a ser a selecionada e o mostrador principal assume-a.
+- Play/stop na linha arranca/termina a contagem dessa tarefa; arrancar outra **fecha a anterior**;
+  a tarefa passa a ser a selecionada e o mostrador principal assume-a.
 - **Filtros** no topo do painel: por **projeto** e por **cliente** (o de cliente só aparece quando há
   clientes, ou seja, em contas de equipa/empresa).
 - Zona publicitária entre o cabeçalho do plano e a lista (escondida em contas pagas).
@@ -292,7 +292,7 @@ Esforço: **S** (≤1 dia), **M** (2–4 dias), **L** (semana+).
 | P0-4 | P0 | IDs reais de AdSense + consentimento (RGPD) | Sem IDs não há receita; sem consentimento há risco legal | S | decisão de negócio |
 | P0-5 | ✅ | ~~Backup automático da BD~~ — cron 03:30, 14 dias, em `/home/umbrel/backups/focustime-db` | feito 2026-12-11 | S | — |
 | P1-1 | P1 | Stripe: checkout, webhooks, portal e atualização de tier | Sem isto não há planos pagos | L | preços definidos |
-| P1-2 | P1 | Limites por tier (tarefas/projetos, contagens simultâneas) | Dá razão concreta para fazer upgrade | S | P1-1 |
+| P1-2 | P1 | Limites por tier (tarefas/projetos/clientes) | Dá razão concreta para fazer upgrade | S | P1-1 |
 | P1-3 | P1 | Páginas Projetos e Tarefas (CRUD completo) | Hoje só se mexe em tarefas no dashboard | M | — |
 | P1-4 | P1 | Página Conta (perfil, password, apagar conta) | Autonomia do utilizador e direito ao apagamento (RGPD) | S | — |
 | P1-5 | P1 | Templates de tarefas/projetos | Acelera equipas que repetem o mesmo trabalho | M | P1-3 |
@@ -316,15 +316,23 @@ Esforço: **S** (≤1 dia), **M** (2–4 dias), **L** (semana+).
 
 ---
 
-## 16. Sincronização de dados (limitação conhecida)
+## 16. Dados e sincronização
 
-Os dados de tempo criados no telemóvel **não aparecem no computador** (e vice-versa) quando:
-- O utilizador está autenticado em ambos os dispositivos
-- Os dados foram criados como anónimos (sem login) num dispositivo
+**Com sessão iniciada** tudo vive na base de dados:
+- `Task` (nome, estimativa, acumulado, concluída, posição) e `Project`/`Client` criados a pedido;
+- cada troço de tempo fechado gera uma `TimerSession` `COMPLETED` e incrementa
+  `Task.accumulatedSeconds` na mesma transação (`POST /api/timer-sessions/record`).
 
-**Causa**: Os dados anónimos são armazenados por *device fingerprint* (um por dispositivo/browser). Ao fazer login, a migração move os dados desse fingerprint para a conta do utilizador. Mas o outro dispositivo tem um fingerprint diferente, e a sua store anónima está vazia.
+Consequência: as tarefas e o tempo criados no telemóvel aparecem no computador (e vice-versa),
+porque ambos leem `GET /api/workspace`.
 
-**Solução prevista**: Criar um store unificado de tarefas que, para utilizadores autenticados, busque/guarde dados nas tabelas `Task`/`TimerSession` ligadas ao `userId`, em vez da store anónima.
+**Sem sessão** os dados ficam no dispositivo (`localStorage`, chave `tempo_anonymous_data_v2`)
+e **nunca** vão para o servidor. Ao entrar na conta aparece a modal
+**“Guardar os teus registos?”** com a contagem de tarefas e registos locais:
+- **Guardar na conta** → `POST /api/anonymous/migrate` com os dados locais, que são criados na
+  conta (projetos/clientes reaproveitados por nome, respeitando os limites do tier) e apagados do
+  dispositivo;
+- **Agora não** → os dados continuam no dispositivo (nada se perde) e a app passa a mostrar os da conta.
 
 ---
 
@@ -334,15 +342,17 @@ Os dados de tempo criados no telemóvel **não aparecem no computador** (e vice-
 - **AdSense**: `ca-pub-…` e slots (banner + sidebar) — as envs estão vazias.
 - **Stripe**: chaves e que produtos/preços criar.
 - **Email transacional**: que provedor para recuperação de password e convites de equipa.
-- **Contagens simultâneas**: ficam em todos os tiers ou passam a ser vantagem dos pagos?
-- **Dados anónimos**: ao registar, migrar as contagens em curso ou começar limpo?
+- ~~**Contagens simultâneas**~~: decidido — não existem; uma contagem por utilizador.
 
 ---
 
-## 17. Registo de alterações
+## 18. Registo de alterações
 
 - **2026-12-11** — blocos de grelha/texto+imagem editáveis com pré-visualização, painel de admin em duas
   colunas com seleção explícita, correção do clique no editor e preços mensais/anuais.
+- **2026-12-12** — registos passam a viver na base de dados (tarefas, projetos e sessões);
+  modal de importação ao entrar na conta; contagem única por utilizador; botão Stop do mostrador
+  corrigido
 - **2026-12-11** — cronómetro/stopwatch: correção do intervalo (não travava), botão Parar mostra modal de associação de tarefa, fingerprint enviado no login/registo/verificação para migração de dados anónimos
 - **2026-12-11** — confirmação de conta por código de 6 dígitos, preferências de contacto em `/account`,
   respostas a tickets por email e gestão de newsletters.

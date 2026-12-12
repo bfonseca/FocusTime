@@ -8,6 +8,7 @@ const updateTaskSchema = z.object({
   description: z.string().optional(),
   estimatedSeconds: z.number().int().positive().optional().nullable(),
   accumulatedSeconds: z.number().int().min(0).optional(),
+  completed: z.boolean().optional(),
   position: z.number().int().optional(),
   projectId: z.string().optional(),
 });
