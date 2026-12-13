@@ -210,12 +210,12 @@ function buildNode(node: MarkupNode, schema: Schema): ProseMirrorNode | null {
   const nodeType = schema.nodes[node.type]
   if (!nodeType) return null
 
-  if (node.type === 'paragraph' && node.text) {
-    return schema.text(node.text)
+  if (node.type === 'paragraph') {
+    return nodeType.create(node.attrs || null, node.text ? schema.text(node.text) : null)
   }
 
-  if (node.type === 'heading' && node.text) {
-    return nodeType.create(node.attrs, schema.text(node.text))
+  if (node.type === 'heading') {
+    return nodeType.create(node.attrs || null, node.text ? schema.text(node.text) : null)
   }
 
   if (node.type === 'bulletList' && node.content) {

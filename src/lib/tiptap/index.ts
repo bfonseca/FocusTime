@@ -100,17 +100,6 @@ export { proseMirrorToMarkup } from './proseMirrorToMarkup'
 export type { ParseOptions } from './markupToProseMirror'
 export type { SerializeOptions } from './proseMirrorToMarkup'
 
-// Convenience functions for round-trip conversion
-import { markupToProseMirror } from './markupToProseMirror'
-import { proseMirrorToMarkup } from './proseMirrorToMarkup'
-
-export function markupToHtml(markup: string): string {
-  const doc = markupToProseMirror(markup)
-  return proseMirrorToMarkup(doc)
-}
-
-export function htmlToMarkup(html: string): string {
-  // Simple pass-through for HTML that's already in our markup format
-  // The actual conversion happens in the editor via proseMirrorToMarkup
-  return html
-}
+// Pipeline usado pelo editor: markup ⇄ JSON do Tiptap
+export { markupToJson, normalizeEditorContent, looksLikeHtml, inlineToTextNodes } from './markupToJson'
+export { jsonToMarkup, safeJsonToMarkup } from './jsonToMarkup'

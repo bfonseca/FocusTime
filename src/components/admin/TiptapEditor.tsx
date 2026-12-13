@@ -1,10 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { JSONContent } from '@tiptap/core';
 import { TiptapProvider } from '@/lib/tiptap/provider';
-import { extensions } from '@/lib/tiptap';
-import { markupToHtml, htmlToMarkup } from '@/lib/tiptap';
-import { BubbleMenuProps, FloatingMenuProps } from '@/lib/tiptap/toolbar';
+import { safeJsonToMarkup } from '@/lib/tiptap/jsonToMarkup';
+import type { BubbleMenuProps, FloatingMenuProps } from '@/lib/tiptap/toolbar';
 
 interface TiptapEditorProps {
   value: string;
@@ -17,6 +17,7 @@ interface TiptapEditorProps {
 /**
  * Tiptap Editor — substitui RichTextEditor.tsx
  * Mantém compatibilidade com markup existente (##, ###, -, ![](url){attrs}, {{ad}}, :::grid, :::split)
+ * e aceita conteúdo legado em HTML (migra para markup ao editar).
  */
 export function TiptapEditor({
   value,
@@ -25,22 +26,21 @@ export function TiptapEditor({
   readOnly = false,
   className = '',
 }: TiptapEditorProps) {
+  // Última versão do markup que ESTE editor emitiu (para distinguir mudanças externas).
   const lastEmittedRef = useRef(value ?? '');
-  const [html, setHtml] = useState('');
+  const [resetToken, setResetToken] = useState(0);
 
-  // Sync HTML quando value muda externamente
   useEffect(() => {
-    if (value !== lastEmittedRef.current) {
-      const newHtml = markupToHtml(value ?? '');
-      if (newHtml !== html) {
-        setHtml(newHtml);
-      }
+    const next = value ?? '';
+    if (next !== lastEmittedRef.current) {
+      lastEmittedRef.current = next;
+      setResetToken((token) => token + 1);
     }
-  }, [value, html]);
+  }, [value]);
 
-  const handleChange = useCallback(
-    (newHtml: string) => {
-      const markup = htmlToMarkup(newHtml);
+  const handleJsonChange = useCallback(
+    (json: JSONContent) => {
+      const markup = safeJsonToMarkup(json);
       lastEmittedRef.current = markup;
       onChange(markup);
     },
@@ -50,8 +50,12 @@ export function TiptapEditor({
   // Toolbar callbacks
   const handleAddLink = useCallback((editor: BubbleMenuProps['editor']) => {
     if (!editor) return;
-    const url = prompt('Enter URL:');
-    if (url) {
+    const url = window.prompt('URL do link:');
+    if (!url) return;
+    const previous = editor.getAttributes('link').href as string | undefined;
+    if (previous) {
+      editor.chain().focus().extendMarkRange('link').setLink({ href: url }).run();
+    } else {
       editor.chain().focus().setLink({ href: url }).run();
     }
   }, []);
@@ -64,22 +68,19 @@ export function TiptapEditor({
     input.onchange = async () => {
       const file = input.files?.[0];
       if (!file) return;
-      
+
       const formData = new FormData();
       formData.append('file', file);
-      
+
       try {
-        const response = await fetch('/api/admin/upload', {
-          method: 'POST',
-          body: formData,
-        });
+        const response = await fetch('/api/admin/upload', { method: 'POST', body: formData });
         const data = await response.json();
-        if (data.url) {
+        if (data?.url) {
           editor.chain().focus().setImageBlock({ src: data.url, alt: file.name }).run();
         }
       } catch (error) {
         console.error('Upload failed:', error);
-        alert('Failed to upload image');
+        window.alert('Falha ao carregar a imagem');
       }
     };
     input.click();
@@ -87,8 +88,8 @@ export function TiptapEditor({
 
   const handleAddGrid = useCallback((editor: FloatingMenuProps['editor']) => {
     if (!editor) return;
-    const columns = prompt('Number of columns (2-4):', '2');
-    const cols = parseInt(columns || '2', 10);
+    const columns = window.prompt('Número de colunas (2-4):', '3');
+    const cols = parseInt(columns || '3', 10);
     if (cols >= 2 && cols <= 4) {
       editor.chain().focus().setGridBlock({ columns: cols, images: [] }).run();
     }
@@ -97,7 +98,7 @@ export function TiptapEditor({
   const handleAddSplit = useCallback((editor: FloatingMenuProps['editor']) => {
     if (!editor) return;
     editor.chain().focus().setSplitBlock({
-      leftContent: 'Text content',
+      leftContent: 'Escreve aqui o texto que acompanha a imagem.',
       rightContent: '',
       leftType: 'text',
       rightType: 'image',
@@ -106,7 +107,7 @@ export function TiptapEditor({
 
   const handleAddAd = useCallback((editor: FloatingMenuProps['editor']) => {
     if (!editor) return;
-    const adId = prompt('Ad unit ID (optional):', '');
+    const adId = window.prompt('ID do bloco de anúncio (opcional):', '');
     editor.chain().focus().setAdBlock({ adId: adId || undefined }).run();
   }, []);
 
@@ -122,11 +123,15 @@ export function TiptapEditor({
 
   return (
     <TiptapProvider
-      content={html || markupToHtml(value ?? '')}
-      onChange={handleChange}
+      content={value ?? ''}
+      resetToken={resetToken}
+      onChange={handleJsonChange}
       editable={!readOnly}
       placeholder={placeholder}
-      className={clsx('rte min-h-[320px] max-h-[560px] overflow-y-auto resize-y rounded-b-md border border-border-subtle p-3 font-body text-body-md leading-relaxed bg-transparent focus:outline-none focus:ring-1 focus:ring-[color:var(--accent)]', className)}
+      className={clsx(
+        'rte min-h-[320px] max-h-[560px] overflow-y-auto resize-y rounded-b-md border border-border-subtle p-3 font-body text-body-md leading-relaxed bg-transparent focus:outline-none focus:ring-1 focus:ring-[color:var(--accent)]',
+        className
+      )}
       onAddLink={handleAddLink}
       onUploadImage={handleUploadImage}
       onAddGrid={handleAddGrid}
