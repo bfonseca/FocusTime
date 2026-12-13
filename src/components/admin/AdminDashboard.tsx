@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { dictionaries } from '@/i18n/dictionaries';
 import { PAGE_ADS, PAGE_MENUS, PAGE_STYLES } from '@/lib/content-schema';
-import { RichTextEditor } from '@/components/admin/RichTextEditor';
+import { TiptapEditor } from '@/components/admin/TiptapEditor';
 import { locales } from '@/i18n/config';
 
 type FieldType =
@@ -684,9 +684,9 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
                     </select>
                   )}
                   {field.type === 'richtext' && (
-                    <RichTextEditor
+                    <TiptapEditor
                       value={String(value ?? '')}
-                      onChange={(markup) =>
+                      onChange={(markup: string) =>
                         setForm((prev) => ({
                           ...prev,
                           data: { ...prev.data, [field.name]: markup },
