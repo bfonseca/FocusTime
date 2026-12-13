@@ -59,10 +59,11 @@ export async function setAuthCookie(token: string) {
   const cookieStore = await cookies();
   cookieStore.set('auth_token', token, {
     httpOnly: true,
-    secure: false, // Disable secure to test if reverse proxy SSL termination is the issue
-    sameSite: 'lax',
+    secure: true, // Must be true for SameSite=none
+    sameSite: 'none', // Allow cross-site requests
     maxAge: 60 * 60 * 24 * 7, // 7 days
     path: '/',
+    domain: 'focustime.ileve.com.pt', // Explicit domain
   });
 }
 
