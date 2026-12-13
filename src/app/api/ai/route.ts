@@ -61,6 +61,7 @@ export async function POST(req: NextRequest) {
       model,
       stream: true,
       temperature: 0.7,
+      max_tokens: Number(process.env.AI_MAX_TOKENS || 2048),
       messages: [
         { role: 'system', content: system },
         { role: 'user', content: user },
