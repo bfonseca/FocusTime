@@ -291,6 +291,15 @@ guardada em `/uploads` num volume Docker) ou indicada por URL.
   bloco de publicidade; a caixa tem 320 px de altura mínima e é redimensionável. O conteúdo continua
   guardado em markup simples (`## Título`, `### Subtítulo`, `- item`, `![descrição](/uploads/foto.png)`,
   `**negrito**`, `{{ad}}`), por isso é portátil e não arrasta HTML externo (colar é sempre texto simples).
+
+**Migração para Tiptap (em curso — P0-6):**
+- Substituir `RichTextEditor.tsx` (contentEditable + execCommand deprecated) por editor baseado em **Tiptap/ProseMirror**.
+- Nodes customizados: `ImageBlock` (align, width, wrap), `GridBlock` (:::grid), `SplitBlock` (:::split), `AdBlock` ({{ad}}).
+- Parser/serializer round-trip compatível com markup atual (##, ###, -, ![](url){attrs}, {{ad}}, :::grid, :::split).
+- Toolbar: `BubbleMenu` (seleção de texto) + `FloatingMenu` (bloco vazio), design tokens Essencial/Frost/Liquid.
+- Upload via `/api/admin/upload` existente.
+- Opcional (P2-9): botão "Continuar com IA" via NIM Nemotron 3 Ultra.
+
 - **Galeria**: além da imagem de topo, cada página/artigo pode ter várias imagens (carregamento múltiplo
   ou URL), mostradas em grelha no fim da página.
 - Campos lado a lado no formulário (título/entrada, estilo/menu, imagem/publicidade) para uma edição compacta.

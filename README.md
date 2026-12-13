@@ -11,6 +11,7 @@ Gestão de tempo focada. Pomodoro, cronómetro, tarefas e relatórios.
 - **Auth**: JWT (jose) + HttpOnly cookies
 - **Payments**: Stripe
 - **Charts**: Recharts
+- **Editor**: Tiptap (ProseMirror) — *em migração do RichTextEditor custom*
 - **UI**: Radix UI + Lucide React
 - **Fonts**: Afacad Flux, Instrument Sans, Spline Sans Mono
 
@@ -89,6 +90,7 @@ de plano.
 
 - [`docs/FUNCIONALIDADES.md`](docs/FUNCIONALIDADES.md) — o que existe, como funciona e decisões.
 - [`docs/ROADMAP.md`](docs/ROADMAP.md) — prioridades, estado e o que falta.
+- [`docs/tiptap-editor.md`](docs/tiptap-editor.md) — detalhes da migração Tiptap.
 
 ## Development
 

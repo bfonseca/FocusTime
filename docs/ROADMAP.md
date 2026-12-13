@@ -46,3 +46,15 @@ Estão escritas nos preços com a marca *(em breve)* — não vender sem as entr
 - **Pessoal+ / Equipas+** — exportação CSV/PDF, faturação por cliente, histórico sem limite.
 - **Equipas** — convites, membros e relatórios de equipa.
 - **Equipas+** — permissões por função e membros ilimitados.
+
+---
+
+## Tiptap Editor (substitui RichTextEditor)
+
+| ID | P | Item | Porquê | Esf. | Estado |
+|---|---|---|---|---|---|
+| P0-6 | P0 | Editor Tiptap: core + nodes customizados (Image, Grid, Split, Ad) | `execCommand` deprecated; editor atual frágil | M | 🟡 Em progresso |
+| P1-9 | P1 | Toolbar Design System (BubbleMenu + FloatingMenu) | UX consistente com Essencial/Frost/Liquid | M | ❌ |
+| P1-10 | P1 | Upload via /api/admin/upload integrado no Tiptap | Reutilizar endpoint existente | S | ❌ |
+| P2-9 | P2 | AI \"Continuar com IA\" (NIM Nemotron 3 Ultra) | Diferenciação; produtividade | M | ❌ |
+| P2-10 | P2 | Testes E2E + migração round-trip markup | Qualidade; evitar regressões | M | ❌ |
