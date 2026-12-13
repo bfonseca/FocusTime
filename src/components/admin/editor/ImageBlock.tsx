@@ -2,7 +2,7 @@
 
 import { Node, mergeAttributes } from '@tiptap/core';
 import { ReactNodeViewRenderer, NodeViewWrapper } from '@tiptap/react';
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { Trash2, AlignLeft, AlignCenter, AlignRight, ArrowUp, ArrowDown } from 'lucide-react';
 
 export interface ImageBlockOptions {
@@ -10,6 +10,7 @@ export interface ImageBlockOptions {
 }
 
 type Align = 'left' | 'center' | 'right';
+type Wrap = 'none' | 'left' | 'right';
 
 declare module '@tiptap/core' {
   interface Commands<ReturnType> {
@@ -64,6 +65,30 @@ export const ImageBlock = Node.create<ImageBlockOptions>({
         parseHTML: (element) => (element.getAttribute('data-align') as Align) || 'center',
         renderHTML: (attributes) => ({ 'data-align': attributes.align }),
       },
+      wrap: {
+        default: 'none' as Wrap,
+        parseHTML: (element) => {
+          const raw = element.getAttribute('data-wrap') as Wrap | null;
+          if (raw === 'left' || raw === 'right' || raw === 'none') return raw;
+          const style = element.getAttribute('style') || '';
+          if (/float:\s*left/i.test(style)) return 'left';
+          if (/float:\s*right/i.test(style)) return 'right';
+          return 'none';
+        },
+        renderHTML: (attributes) => ({ 'data-wrap': attributes.wrap }),
+      },
+      margin: {
+        default: 12,
+        parseHTML: (element) => {
+          const raw = element.getAttribute('data-margin');
+          if (raw) {
+            const n = parseInt(raw, 10);
+            if (Number.isFinite(n)) return Math.max(0, Math.min(64, n));
+          }
+          return 12;
+        },
+        renderHTML: (attributes) => ({ 'data-margin': attributes.margin }),
+      },
     };
   },
 
@@ -76,15 +101,30 @@ export const ImageBlock = Node.create<ImageBlockOptions>({
     const alt = (HTMLAttributes.alt as string) ?? '';
     const width = Number(HTMLAttributes['data-width'] ?? 100);
     const align = (HTMLAttributes['data-align'] as Align) ?? 'center';
-    const marginLeft = align === 'right' ? 'auto' : align === 'center' ? 'auto' : '0';
-    const marginRight = align === 'left' ? 'auto' : align === 'center' ? 'auto' : '0';
+    const wrap = (HTMLAttributes['data-wrap'] as Wrap) ?? 'none';
+    const margin = Number(HTMLAttributes['data-margin'] ?? 12);
+
+    let style = `width:${width}%;`;
+    if (wrap === 'left') {
+      style += `float:left;margin:0 ${margin}px ${margin}px 0;`;
+    } else if (wrap === 'right') {
+      style += `float:right;margin:0 0 ${margin}px ${margin}px;`;
+    } else {
+      style += 'clear:both;';
+      if (align === 'left') style += `margin:${margin}px auto ${margin}px 0;`;
+      else if (align === 'right') style += `margin:${margin}px 0 ${margin}px auto;`;
+      else style += `margin:${margin}px auto;`;
+    }
+
     return [
       'figure',
       mergeAttributes(this.options.HTMLAttributes, {
         'data-type': 'image-block',
         'data-width': width,
         'data-align': align,
-        style: `width:${width}%;margin-left:${marginLeft};margin-right:${marginRight};`,
+        'data-wrap': wrap,
+        'data-margin': margin,
+        style,
       }),
       ['img', { src, alt, style: 'width:100%;height:auto;display:block;' }],
     ];
@@ -105,13 +145,29 @@ export const ImageBlock = Node.create<ImageBlockOptions>({
 });
 
 function ImageNodeView({ node, updateAttributes, deleteNode, selected, editor, getPos }: any) {
-  const { src, alt, width, align } = node.attrs as {
+  const { src, alt, width, align, wrap, margin } = node.attrs as {
     src: string;
     alt?: string;
     width: number;
     align: Align;
+    wrap: Wrap;
+    margin: number;
   };
   const [hover, setHover] = useState(false);
+
+  const style: CSSProperties = { width: `${width}%` };
+  if (wrap === 'left') {
+    style.float = 'left';
+    style.margin = `0 ${margin}px ${margin}px 0`;
+  } else if (wrap === 'right') {
+    style.float = 'right';
+    style.margin = `0 0 ${margin}px ${margin}px`;
+  } else {
+    style.clear = 'both';
+    if (align === 'left') style.margin = `${margin}px auto ${margin}px 0`;
+    else if (align === 'right') style.margin = `${margin}px 0 ${margin}px auto`;
+    else style.margin = `${margin}px auto`;
+  }
 
   const move = (direction: 'up' | 'down') => {
     const pos = typeof getPos === 'function' ? getPos() : undefined;
@@ -176,12 +232,14 @@ function ImageNodeView({ node, updateAttributes, deleteNode, selected, editor, g
   return (
     <NodeViewWrapper
       as="figure"
-      className={`fe-image align-${align}${selected ? ' is-selected' : ''}`}
-      style={{ width: `${width}%` }}
+      className={`fe-image align-${align} wrap-${wrap}${selected ? ' is-selected' : ''}`}
+      style={style}
       contentEditable={false}
       data-type="image-block"
       data-width={width}
       data-align={align}
+      data-wrap={wrap}
+      data-margin={margin}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
     >
@@ -233,6 +291,28 @@ function ImageNodeView({ node, updateAttributes, deleteNode, selected, editor, g
             >
               <AlignRight size={14} />
             </button>
+            <select
+              title="Contorno de texto"
+              value={wrap}
+              onChange={(e) => updateAttributes({ wrap: e.target.value as Wrap })}
+              className="fe-image-select"
+            >
+              <option value="none">Sem contorno</option>
+              <option value="left">Imagem à esquerda</option>
+              <option value="right">Imagem à direita</option>
+            </select>
+            <select
+              title="Margem à volta da imagem"
+              value={margin}
+              onChange={(e) => updateAttributes({ margin: Number(e.target.value) })}
+              className="fe-image-select"
+            >
+              {[0, 8, 16, 24, 32].map((m) => (
+                <option key={m} value={m}>
+                  Margem {m}px
+                </option>
+              ))}
+            </select>
             <button type="button" title="Eliminar" onClick={() => deleteNode()}>
               <Trash2 size={14} />
             </button>

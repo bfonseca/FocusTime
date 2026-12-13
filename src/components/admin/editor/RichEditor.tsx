@@ -142,7 +142,17 @@ export function RichEditor({ value, onChange, placeholder = 'Escreve o conteúdo
         <EditorContent editor={editor} />
 
         {editor && (
-          <BubbleMenu editor={editor} options={{ placement: 'top', offset: 8 }} className="fe-bubble">
+          <BubbleMenu
+            editor={editor}
+            shouldShow={({ editor: ed, state }) => {
+              const { from, to, empty } = state.selection;
+              if (empty || from === to) return false;
+              // Imagens/nós não têm texto para a IA — só mostrar em seleção de texto.
+              return state.doc.textBetween(from, to, '\n').trim().length > 0 && ed.isEditable;
+            }}
+            options={{ placement: 'top', offset: 8 }}
+            className="fe-bubble"
+          >
             <button type="button" onClick={() => startAI('improve')}>
               <Sparkles size={13} /> Melhorar
             </button>
