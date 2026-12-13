@@ -57,13 +57,15 @@ export async function requireTier(allowedTiers: string[]): Promise<JWTPayload> {
 
 export async function setAuthCookie(token: string) {
   const cookieStore = await cookies();
+  const domain = process.env.COOKIE_DOMAIN || 'focustime.ileve.com.pt';
+  const isSecure = process.env.NODE_ENV === 'production';
   cookieStore.set('auth_token', token, {
     httpOnly: true,
-    secure: true, // Must be true for SameSite=none
-    sameSite: 'none', // Allow cross-site requests
-    maxAge: 60 * 60 * 24 * 7, // 7 days
+    secure: isSecure,
+    sameSite: isSecure ? 'none' : 'lax',
+    maxAge: 60 * 60 * 24 * 7,
     path: '/',
-    domain: 'focustime.ileve.com.pt', // Explicit domain
+    ...(isSecure ? { domain } : {}),
   });
 }
 
