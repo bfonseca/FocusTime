@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { buildMessages, type AICommand } from '@/lib/ai/prompts';
+import { requireAdmin } from '@/lib/admin';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,6 +12,9 @@ export const dynamic = 'force-dynamic';
  *   AI_API_KEY    (opcional) chave do provider
  */
 export async function POST(req: NextRequest) {
+  const { response } = await requireAdmin();
+  if (response) return response;
+
   const baseURL = (process.env.AI_BASE_URL || '').replace(/\/+$/, '');
   const apiKey = process.env.AI_API_KEY || '';
   const model = process.env.AI_MODEL || '';
@@ -44,12 +48,15 @@ export async function POST(req: NextRequest) {
 
   const { system, user } = buildMessages(command, text, prompt);
 
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 25000);
   const upstream = await fetch(`${baseURL}/chat/completions`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {}),
     },
+    signal: controller.signal,
     body: JSON.stringify({
       model,
       stream: true,
@@ -60,9 +67,13 @@ export async function POST(req: NextRequest) {
       ],
     }),
   }).catch(() => null);
+  clearTimeout(timer);
 
   if (!upstream || !upstream.ok || !upstream.body) {
-    return jsonError('Falha ao contactar o serviço de IA. Verifica a configuração do provider.', 502);
+    return jsonError(
+      'A IA não respondeu a tempo. O modelo local pode estar lento — configura um provider mais rápido (NIM/OpenAI) via AI_BASE_URL/AI_MODEL/AI_API_KEY.',
+      504,
+    );
   }
 
   const encoder = new TextEncoder();
