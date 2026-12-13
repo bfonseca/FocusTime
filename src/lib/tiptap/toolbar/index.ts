@@ -17,3 +17,6 @@ export type { BubbleMenuProps } from './BubbleMenu'
 
 export { FloatingMenu, useFloatingMenu } from './FloatingMenu'
 export type { FloatingMenuProps } from './FloatingMenu'
+
+export { StaticToolbar } from './StaticToolbar'
+export type { StaticToolbarProps } from './StaticToolbar'
