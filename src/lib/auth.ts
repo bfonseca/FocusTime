@@ -60,10 +60,9 @@ export async function setAuthCookie(token: string) {
   cookieStore.set('auth_token', token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
+    sameSite: 'none', // Allow cross-site requests
     maxAge: 60 * 60 * 24 * 7, // 7 days
     path: '/',
-    // domain: process.env.COOKIE_DOMAIN || undefined, // Let browser default to current host
   });
 }
 
