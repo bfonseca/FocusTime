@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { AdSenseBanner } from '@/components/ui/AdSenseBanner';
+import { AdUnit } from '@/components/ads/AdUnit';
 
 export interface AdSlotConfig {
   clientId?: string;
@@ -111,9 +111,24 @@ export function ContentBody({ body, showAds, adSlot, adsMode = 'none', className
   }, [adSlots, body]);
 
   const ad = (key: string) => (
-    <div key={key} className="my-2">
-      <AdSenseBanner clientId={adSlot?.clientId} slotId={adSlot?.slotId} />
-    </div>
+    <AdUnit
+      key={key}
+      ratio="21:9"
+      className="my-2"
+      slot={
+        adSlot?.clientId && adSlot?.slotId
+          ? {
+              key: 'page',
+              label: 'Banner',
+              clientId: adSlot.clientId,
+              slotId: adSlot.slotId,
+              format: 'auto',
+              placement: 'main',
+              ratio: '21:9',
+            }
+          : null
+      }
+    />
   );
 
   const wrapperClass = `content-body ${className ?? ''}`;

@@ -31,6 +31,8 @@ export async function getAdSlots(): Promise<import('@/lib/content-schema').AdSlo
       clientId: ad.clientId,
       slotId: ad.slotId,
       format: 'auto',
+      placement: (ad.id === 'banner' ? 'main' : 'sidebar') as 'main' | 'sidebar',
+      ratio: (ad.id === 'banner' ? '21:9' : '16:9') as '21:9' | '16:9',
     })).filter((slot) => Boolean(slot.slotId));
 
   try {
@@ -48,6 +50,12 @@ export async function getAdSlots(): Promise<import('@/lib/content-schema').AdSlo
           clientId: (data.clientId as string) || undefined,
           slotId: (data.slotId as string) || undefined,
           format: (data.format as string) || 'auto',
+          placement: (['main', 'sidebar', 'feed'].includes(String(data.placement))
+            ? data.placement
+            : 'main') as 'main' | 'sidebar' | 'feed',
+          ratio: (['21:9', '16:9', '1:1'].includes(String(data.ratio))
+            ? data.ratio
+            : '21:9') as '21:9' | '16:9' | '1:1',
         };
       })
       .filter((slot) => Boolean(slot.slotId));

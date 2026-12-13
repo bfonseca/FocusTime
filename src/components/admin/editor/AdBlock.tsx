@@ -14,6 +14,7 @@ declare module '@tiptap/core' {
         label?: string;
         layout?: AdLayout;
         width?: number;
+        ratio?: string;
       }) => ReturnType;
     };
   }
@@ -51,6 +52,11 @@ export const AdBlock = Node.create({
         },
         renderHTML: (attributes) => ({ 'data-width': attributes.width }),
       },
+      ratio: {
+        default: '21:9',
+        parseHTML: (element) => element.getAttribute('data-ratio') || '21:9',
+        renderHTML: (attributes) => ({ 'data-ratio': attributes.ratio }),
+      },
     };
   },
 
@@ -61,10 +67,12 @@ export const AdBlock = Node.create({
   renderHTML({ HTMLAttributes }) {
     const layout = (HTMLAttributes['data-layout'] as AdLayout) || 'full';
     const width = Number(HTMLAttributes['data-width'] ?? 40);
+    const ratio = String(HTMLAttributes['data-ratio'] || '21:9').replace(':', '/');
     let style: string;
     if (layout === 'left') style = `float:left;width:${width}%;margin:0 16px 16px 0;`;
     else if (layout === 'right') style = `float:right;width:${width}%;margin:0 0 16px 16px;`;
     else style = 'clear:both;width:100%;margin:16px 0;';
+    style += `aspect-ratio:${ratio};`;
 
     return [
       'div',
@@ -88,11 +96,12 @@ export const AdBlock = Node.create({
 });
 
 function AdNodeView({ node, updateAttributes, deleteNode, selected }: any) {
-  const { slot, label, layout, width } = node.attrs as {
+  const { slot, label, layout, width, ratio } = node.attrs as {
     slot: string;
     label: string;
     layout: AdLayout;
     width: number;
+    ratio: string;
   };
 
   const style: React.CSSProperties =
@@ -101,6 +110,7 @@ function AdNodeView({ node, updateAttributes, deleteNode, selected }: any) {
       : layout === 'right'
         ? { float: 'right', width: `${width}%`, margin: '0 0 16px 16px' }
         : { clear: 'both', width: '100%', margin: '16px 0' };
+  style.aspectRatio = String(ratio || '21:9').replace(':', ' / ');
 
   const nextWidth = width >= 50 ? 30 : width + 10;
 

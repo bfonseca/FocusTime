@@ -1,11 +1,13 @@
 'use client';
 
-import { useState, useEffect, useMemo, useCallback, FormEvent } from 'react';
+import { useState, useEffect, useMemo, useCallback, Fragment, FormEvent } from 'react';
 import Link from 'next/link';
 import { Check, Trash2, Play, Square, ChevronDown } from 'lucide-react';
 import { useThemeProvider } from '@/components/providers/theme-provider';
 import { TimerControls, TimerTaskItem } from '@/components/ui/TimerControls';
-import { AdSenseBanner } from '@/components/ui/AdSenseBanner';
+import { AdUnit } from '@/components/ads/AdUnit';
+import { useAdSlots, findSlot } from '@/lib/use-ad-slots';
+import type { AdSlotConfig } from '@/lib/content-schema';
 import { AppHeader } from '@/components/ui/AppHeader';
 import { AppDock } from '@/components/ui/AppDock';
 import { AuthMenu } from '@/components/ui/AuthMenu';
@@ -44,6 +46,34 @@ export default function HomePage() {
   const { isPaid } = useIsPaidUser();
   const { t, locale } = useI18n();
   const siteConfig = useSiteConfig();
+  const adSlots = useAdSlots();
+  const bannerFallback: AdSlotConfig | null =
+    siteConfig.ads.banner.clientId && siteConfig.ads.banner.slotId
+      ? {
+          key: 'banner',
+          label: 'Banner',
+          clientId: siteConfig.ads.banner.clientId,
+          slotId: siteConfig.ads.banner.slotId,
+          format: 'auto',
+          placement: 'main',
+          ratio: '21:9',
+        }
+      : null;
+  const sidebarFallback: AdSlotConfig | null =
+    siteConfig.ads.sidebar.clientId && siteConfig.ads.sidebar.slotId
+      ? {
+          key: 'sidebar',
+          label: 'Sidebar',
+          clientId: siteConfig.ads.sidebar.clientId,
+          slotId: siteConfig.ads.sidebar.slotId,
+          format: 'auto',
+          placement: 'sidebar',
+          ratio: '16:9',
+        }
+      : null;
+  const mainSlot = findSlot(adSlots, 'main') ?? bannerFallback;
+  const sidebarSlot = findSlot(adSlots, 'sidebar') ?? sidebarFallback;
+  const feedSlot = findSlot(adSlots, 'feed');
   const blocks = siteConfig.blocks;
   const show = (id: string) => blocks[id] !== false;
   const [campaignDismissed, setCampaignDismissed] = useState(false);
@@ -396,14 +426,14 @@ export default function HomePage() {
         )}
 
         {/* Main Workspace — 12 cols desktop, stacked below lg */}
-        <main className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-start flex-1">
+        <main className="grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-6 items-start flex-1">
           {/* Left 8 Columns: Focus Timer Card */}
           <section
             id="timer-card"
             className={
               isFullscreen
                 ? 'fixed inset-0 z-50 focus-fullscreen flex flex-col overflow-hidden'
-                : 'relative z-20 lg:col-span-8 surface-card rounded-lg p-4 md:p-6 lg:p-8 flex flex-col justify-between min-h-[380px] lg:min-h-[520px] animate-fade-in'
+                : 'relative z-20 md:col-span-8 surface-card rounded-lg p-4 md:p-6 lg:p-8 flex flex-col justify-between min-h-[380px] lg:min-h-[520px] animate-fade-in'
             }
           >
             {/* Em fullscreen o fundo ambiente vive dentro do próprio cartão */}
@@ -459,15 +489,9 @@ export default function HomePage() {
               )}
 
               {/* Card Bottom Row: Google AdSense Banner (escondido em ecrã inteiro) */}
-              {!isFullscreen &&
-                !isPaid &&
-                show('ads') &&
-                siteConfig.ads.banner.enabled !== false && (
-                  <AdSenseBanner
-                    clientId={siteConfig.ads.banner.clientId}
-                    slotId={siteConfig.ads.banner.slotId}
-                  />
-                )}
+              {!isFullscreen && !isPaid && show('ads') && (
+                <AdUnit slot={mainSlot} ratio="21:9" />
+              )}
             </div>
           </section>
 
@@ -475,7 +499,7 @@ export default function HomePage() {
           {show('plan') && (
           <aside
             id="plan-panel"
-            className="lg:col-span-4 surface-panel rounded-lg p-4 md:p-6 flex flex-col gap-4 animate-slide-up self-start w-full"
+            className="md:col-span-4 surface-panel rounded-lg p-4 md:p-6 flex flex-col gap-4 animate-slide-up self-start w-full"
           >
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-headline text-headline-md">{t('plan.title')}</h2>
@@ -568,12 +592,8 @@ export default function HomePage() {
             )}
 
             {/* Zona publicitária do plano (contas gratuitas) */}
-            {!isPaid && show('ads') && siteConfig.ads.sidebar.enabled !== false && (
-              <AdSenseBanner
-                variant="sidebar"
-                clientId={siteConfig.ads.sidebar.clientId}
-                slotId={siteConfig.ads.sidebar.slotId}
-              />
+            {!isPaid && show('ads') && (
+              <AdUnit slot={sidebarSlot} ratio="16:9" />
             )}
 
             {/* Aviso de erro do plano/limites */}
@@ -588,7 +608,7 @@ export default function HomePage() {
                   {tasks.length === 0 ? t('plan.empty') : t('plan.noMatch')}
                 </p>
               ) : (
-                planTasks.map((task) => {
+                planTasks.map((task, index) => {
                   const isSelected = selectedTaskId === task.id;
                   const taskTimer = taskTimers[task.id];
                   const isThisRunning = Boolean(taskTimer?.isRunning);
@@ -604,6 +624,10 @@ export default function HomePage() {
                     : '—';
 
                   return (
+                    <Fragment key={task.id}>
+                      {index > 0 && index % 3 === 0 && index <= 6 && feedSlot && (
+                        <AdUnit slot={feedSlot} ratio="21:9" className="my-1" />
+                      )}
                     <div
                       key={task.id}
                       role="button"
@@ -685,6 +709,7 @@ export default function HomePage() {
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
+                    </Fragment>
                   );
                 })
               )}

@@ -77,6 +77,26 @@ const TYPES: TypeSpec[] = [
           { value: 'vertical', label: 'Vertical' },
         ],
       },
+      {
+        name: 'placement',
+        label: 'Posição',
+        type: 'select',
+        options: [
+          { value: 'main', label: 'Conteúdo principal' },
+          { value: 'sidebar', label: 'Coluna lateral' },
+          { value: 'feed', label: 'Lista (a cada 3)' },
+        ],
+      },
+      {
+        name: 'ratio',
+        label: 'Proporção',
+        type: 'select',
+        options: [
+          { value: '21:9', label: '21:9 (grande)' },
+          { value: '16:9', label: '16:9 (lateral)' },
+          { value: '1:1', label: '1:1 (quadrado)' },
+        ],
+      },
     ],
   },
   {

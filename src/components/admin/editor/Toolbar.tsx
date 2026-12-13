@@ -91,7 +91,7 @@ function uploadImage(editor: Editor) {
 
 export function Toolbar({ editor, onAIContinue }: { editor: Editor | null; onAIContinue: () => void }) {
   useEditorTick(editor);
-  const [adSlots, setAdSlots] = useState<{ key: string; label: string }[]>([]);
+  const [adSlots, setAdSlots] = useState<{ key: string; label: string; ratio?: string }[]>([]);
   const [adOpen, setAdOpen] = useState(false);
 
   useEffect(() => {
@@ -99,7 +99,7 @@ export function Toolbar({ editor, onAIContinue }: { editor: Editor | null; onAIC
     fetch('/api/ad-slots')
       .then((r) => r.json())
       .then((data) => {
-        if (alive) setAdSlots((data?.slots ?? []) as { key: string; label: string }[]);
+        if (alive) setAdSlots((data?.slots ?? []) as { key: string; label: string; ratio?: string }[]);
       })
       .catch(() => {});
     return () => {
@@ -195,7 +195,7 @@ export function Toolbar({ editor, onAIContinue }: { editor: Editor | null; onAIC
                   editor
                     .chain()
                     .focus()
-                    .setAdBlock({ slot: slot.key, label: slot.label, layout: 'full' })
+                    .setAdBlock({ slot: slot.key, label: slot.label, layout: 'full', ratio: slot.ratio || '21:9' })
                     .run();
                   setAdOpen(false);
                 }}

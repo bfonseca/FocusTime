@@ -30,6 +30,10 @@ export interface AdSlotConfig {
   clientId?: string;
   slotId?: string;
   format?: string;
+  /** Onde o slot é usado: conteúdo principal, coluna lateral ou lista (feed). */
+  placement?: 'main' | 'sidebar' | 'feed';
+  /** Proporção reservada para o anúncio (evita layout shift). */
+  ratio?: '21:9' | '16:9' | '1:1';
 }
 
 export interface CampaignConfig {
