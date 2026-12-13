@@ -52,7 +52,7 @@ export function TiptapProvider({
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
 
-  const [showBubbleMenu, setShowBubbleMenu] = useState(false);
+  const [forceShowBubbleMenu, setForceShowBubbleMenu] = useState(false);
   const bubbleMenuTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const editorRef = useRef<any>(null);
 
@@ -70,13 +70,13 @@ export function TiptapProvider({
         if (!editable) return;
         event.preventDefault();
         event.stopPropagation();
-        
+    
         if (bubbleMenuTimeoutRef.current) {
           clearTimeout(bubbleMenuTimeoutRef.current);
         }
-        
+    
         bubbleMenuTimeoutRef.current = setTimeout(() => {
-          setShowBubbleMenu(true);
+          setForceShowBubbleMenu(true);
         }, 500);
       },
       // Prevent middle-click paste
@@ -164,21 +164,21 @@ export function TiptapProvider({
   // Hide bubble menu on click outside or scroll
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (showBubbleMenu && !event.composedPath().some(el => 
-        (el as HTMLElement)?.classList?.contains?.('tiptap-bubble-menu') || 
+      if (forceShowBubbleMenu && !event.composedPath().some(el =>
+        (el as HTMLElement)?.classList?.contains?.('tiptap-bubble-menu') ||
         (el as HTMLElement)?.classList?.contains?.('ProseMirror')
       )) {
-        setShowBubbleMenu(false);
+        setForceShowBubbleMenu(false);
       }
     };
-    
+
     const handleScroll = () => {
-      setShowBubbleMenu(false);
+      setForceShowBubbleMenu(false);
     };
 
     document.addEventListener('mousedown', handleClickOutside);
     document.addEventListener('scroll', handleScroll, { passive: true });
-    
+
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
       document.removeEventListener('scroll', handleScroll);
@@ -186,7 +186,7 @@ export function TiptapProvider({
         clearTimeout(bubbleMenuTimeoutRef.current);
       }
     };
-  }, [showBubbleMenu]);
+  }, [forceShowBubbleMenu]);
 
   return (
     <div className="tiptap-editor flex flex-col">
@@ -202,19 +202,20 @@ export function TiptapProvider({
         onAddTable={onAddTable}
         className="border-b border-border-subtle bg-surface-card/50"
       />
-      
+
       <div className="flex-1 relative">
         <EditorContent editor={editor} />
-        
+
         {/* Bubble menu - appears on right-click with delay */}
-        {showBubbleMenu && editor && (
-          <BubbleMenu 
-            editor={editor} 
-            onAddLink={onAddLink} 
-            onUploadImage={onUploadImage} 
+        {forceShowBubbleMenu && editor && (
+          <BubbleMenu
+            editor={editor}
+            onAddLink={onAddLink}
+            onUploadImage={onUploadImage}
+            forceShow={true}
           />
         )}
-        
+
         {/* Floating menu - appears on empty line */}
         {editor && (
           <FloatingMenu
