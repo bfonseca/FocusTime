@@ -265,6 +265,14 @@ Se houver bloqueios:
 
 ---
 
+## Estabilidade (correções aplicadas)
+
+- **Pipeline de conteúdo**: o editor trabalha com **JSON nativo do Tiptap** — `markupToJson.ts` (markup → JSON) e `jsonToMarkup.ts` (JSON → markup). Não se constrói um documento com schema paralelo: era isso que provocava `RangeError: Invalid content for node doc` (parágrafos convertidos em text nodes soltos no `doc`).
+- **Provider**: `content` aceita markup, HTML legado ou JSON; `resetToken` substitui o conteúdo quando se troca de registo (sem emitir `onChange`); toolbars montadas sempre.
+- **NodeViews**: ImageBlock, GridBlock, SplitBlock e AdBlock usam obrigatoriamente `NodeViewWrapper` do Tiptap (caso contrário: "Please use the NodeViewWrapper component for your node view"). As toolbars internas só aparecem com o nó selecionado.
+- **Conteúdo legado em HTML** (gravado por versões anteriores) é detetado (`looksLikeHtml`) e convertido para markup na primeira gravação.
+- Round-trip validado com o conteúdo real que falhava (headings, listas, imagem com attrs, `{{ad}}`, `:::grid`, `:::split`).
+
 ## Referências
 
 - [Tiptap Docs](https://tiptap.dev/docs)
