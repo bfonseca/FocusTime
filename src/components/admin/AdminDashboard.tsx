@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { dictionaries } from '@/i18n/dictionaries';
 import { PAGE_ADS, PAGE_MENUS, PAGE_STYLES } from '@/lib/content-schema';
-import { TiptapEditor } from '@/components/admin/TiptapEditor';
 import { locales } from '@/i18n/config';
 
 type FieldType =
@@ -12,10 +11,7 @@ type FieldType =
   | 'number'
   | 'boolean'
   | 'select'
-  | 'lines'
-  | 'image'
-  | 'gallery'
-  | 'richtext';
+  | 'lines';
 
 interface FieldSpec {
   name: string;
@@ -30,6 +26,8 @@ interface FieldSpec {
   min?: number;
   /** step para number */
   step?: number;
+  /** altura (linhas) para textarea */
+  rows?: number;
   /** largura da coluna: 1-6 (padrão: 1 = 1/6, 2 = 2/6, etc.) */
   colSpan?: number;
 }
@@ -156,11 +154,10 @@ const TYPES: TypeSpec[] = [
       {
         name: 'body',
         label: 'Conteúdo',
-        type: 'richtext',
-        help: 'Título, subtítulo, listas, imagens e blocos de publicidade diretamente no texto.',
+        type: 'textarea',
+        rows: 10,
+        help: 'Texto simples. Uma linha em branco separa parágrafos.',
       },
-      { name: 'coverImage', label: 'Imagem de topo', type: 'image', half: true },
-      { name: 'gallery', label: 'Galeria de imagens', type: 'gallery' },
       {
         name: 'style',
         label: 'Estilo da página',
@@ -206,11 +203,10 @@ const TYPES: TypeSpec[] = [
       {
         name: 'body',
         label: 'Conteúdo',
-        type: 'richtext',
-        help: 'Título, subtítulo, listas, imagens e blocos de publicidade diretamente no texto.',
+        type: 'textarea',
+        rows: 10,
+        help: 'Texto simples. Uma linha em branco separa parágrafos.',
       },
-      { name: 'coverImage', label: 'Imagem de topo', type: 'image', half: true },
-      { name: 'gallery', label: 'Galeria de imagens', type: 'gallery' },
       {
         name: 'ads',
         label: 'Comportamento da publicidade',
@@ -284,7 +280,6 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
     if (field.colSpan !== undefined) return field.colSpan;
     if (spec.id === 'pricing') return field.half ? 3 : 6;
     if (spec.id === 'blog' || spec.id === 'page') {
-      if (['richtext', 'gallery', 'image'].includes(field.type)) return 4;
       if (field.type === 'textarea') return 4;
       if (['select', 'number'].includes(field.type)) return 2;
       if (field.type === 'text') return 2;
@@ -609,7 +604,7 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
                   <span className="font-label text-[11px] text-muted">{field.label}</span>
                   {field.type === 'textarea' && (
                     <textarea
-                      rows={3}
+                      rows={field.rows ?? 3}
                       value={String(value ?? '')}
                       onChange={(e) =>
                         setForm((prev) => ({
@@ -683,39 +678,6 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
                       ))}
                     </select>
                   )}
-                  {field.type === 'richtext' && (
-                    <TiptapEditor
-                      value={String(value ?? '')}
-                      onChange={(markup: string) =>
-                        setForm((prev) => ({
-                          ...prev,
-                          data: { ...prev.data, [field.name]: markup },
-                        }))
-                      }
-                    />
-                  )}
-                  {field.type === 'gallery' && (
-                    <GalleryField
-                      value={Array.isArray(value) ? (value as string[]) : []}
-                      onChange={(urls) =>
-                        setForm((prev) => ({
-                          ...prev,
-                          data: { ...prev.data, [field.name]: urls },
-                        }))
-                      }
-                    />
-                  )}
-                  {field.type === 'image' && (
-                    <ImageField
-                      value={String(value ?? '')}
-                      onChange={(url) =>
-                        setForm((prev) => ({
-                          ...prev,
-                          data: { ...prev.data, [field.name]: url },
-                        }))
-                      }
-                    />
-                  )}
                   {field.type === 'text' && (
                     <input
                       value={String(value ?? '')}
@@ -777,151 +739,6 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
           )}
         </section>
       </div>
-    </div>
-  );
-}
-
-function ImageField({ value, onChange }: { value: string; onChange: (url: string) => void }) {
-  const [uploading, setUploading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const upload = async (file: File) => {
-    setUploading(true);
-    setError(null);
-    try {
-      const body = new FormData();
-      body.append('file', file);
-      const res = await fetch('/api/admin/upload', { method: 'POST', body });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.url) throw new Error(data.error ?? 'falhou');
-      onChange(data.url);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Falhou o envio');
-    } finally {
-      setUploading(false);
-    }
-  };
-
-  return (
-    <div className="flex flex-col gap-1.5">
-      <div className="flex items-center gap-2">
-        <input
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-          placeholder="/uploads/imagem.png ou https://…"
-          className="w-full p-2 rounded-md bg-transparent border border-border-subtle font-label text-[11px]"
-        />
-        <label className="pill-track rounded-full px-3 py-1.5 font-label text-[11px] cursor-pointer whitespace-nowrap">
-          {uploading ? 'A enviar…' : 'Carregar'}
-          <input
-            type="file"
-            accept="image/png,image/jpeg,image/webp,image/avif,image/gif"
-            className="hidden"
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              if (file) void upload(file);
-              event.target.value = '';
-            }}
-          />
-        </label>
-        {value && (
-          <button
-            type="button"
-            onClick={() => onChange('')}
-            className="text-muted font-label text-[11px]"
-            aria-label="Remover imagem"
-          >
-            ×
-          </button>
-        )}
-      </div>
-      {error && <span className="font-label text-[10px] text-accent">{error}</span>}
-      {value && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={value} alt="" className="h-24 w-auto rounded-md border border-border-subtle" />
-      )}
-    </div>
-  );
-}
-
-function GalleryField({ value, onChange }: { value: string[]; onChange: (urls: string[]) => void }) {
-  const [uploading, setUploading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const uploadMany = async (files: FileList) => {
-    setUploading(true);
-    setError(null);
-    const added: string[] = [];
-    try {
-      for (const file of Array.from(files)) {
-        const body = new FormData();
-        body.append('file', file);
-        const res = await fetch('/api/admin/upload', { method: 'POST', body });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || !data.url) throw new Error(data.error ?? 'Falhou o envio');
-        added.push(data.url);
-      }
-      onChange([...value, ...added]);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Falhou o envio');
-      if (added.length > 0) onChange([...value, ...added]);
-    } finally {
-      setUploading(false);
-    }
-  };
-
-  const remove = (url: string) => onChange(value.filter((item) => item !== url));
-
-  return (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap gap-2">
-        {value.map((url) => (
-          <div key={url} className="relative">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={url}
-              alt=""
-              className="h-20 w-28 object-cover rounded-md border border-border-subtle"
-            />
-            <button
-              type="button"
-              onClick={() => remove(url)}
-              aria-label="Remover imagem"
-              className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-black/70 text-white text-[11px] leading-none"
-            >
-              ×
-            </button>
-          </div>
-        ))}
-
-        <label className="h-20 w-28 rounded-md border border-dashed border-border-subtle flex flex-col items-center justify-center font-label text-[10px] text-muted cursor-pointer">
-          {uploading ? 'a enviar…' : '+ imagens'}
-          <input
-            type="file"
-            accept="image/png,image/jpeg,image/webp,image/avif,image/gif"
-            multiple
-            className="hidden"
-            onChange={(event) => {
-              if (event.target.files?.length) void uploadMany(event.target.files);
-              event.target.value = '';
-            }}
-          />
-        </label>
-      </div>
-      <input
-        placeholder="ou cola um URL e prime Enter"
-        className="w-full p-2 rounded-md bg-transparent border border-border-subtle font-label text-[11px]"
-        onKeyDown={(event) => {
-          if (event.key !== 'Enter') return;
-          event.preventDefault();
-          const input = event.currentTarget;
-          const url = input.value.trim();
-          if (!url) return;
-          onChange([...value, url]);
-          input.value = '';
-        }}
-      />
-      {error && <span className="font-label text-[10px] text-accent">{error}</span>}
     </div>
   );
 }

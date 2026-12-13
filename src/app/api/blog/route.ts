@@ -12,8 +12,6 @@ function shape(item: { key: string; locale: string | null; data: unknown; active
     title: String(data.title ?? item.key),
     excerpt: String(data.excerpt ?? ''),
     body: String(data.body ?? ''),
-    coverImage: String(data.coverImage ?? ''),
-    gallery: Array.isArray(data.gallery) ? (data.gallery as unknown[]).map(String).filter(Boolean) : [],
     ads: String(data.ads ?? 'none'),
     published: item.active,
     order: item.sortOrder,

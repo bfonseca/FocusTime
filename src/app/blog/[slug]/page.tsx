@@ -14,9 +14,7 @@ interface Post {
   title: string;
   excerpt: string;
   body: string;
-  coverImage: string;
-  gallery?: string[];
-  ads: 'none' | 'inline' | 'top-bottom' | 'all';
+  ads: 'none' | 'top-bottom' | 'all';
 }
 
 export default function BlogPostPage() {
@@ -69,29 +67,6 @@ export default function BlogPostPage() {
             {post.title}
           </h1>
           {post.excerpt && <p className="font-body text-body-lg text-muted">{post.excerpt}</p>}
-          {post.coverImage && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={post.coverImage}
-              alt=""
-              className="w-full rounded-lg border border-border-subtle"
-              loading="eager"
-            />
-          )}
-          {post.gallery && post.gallery.length > 0 && (
-            <section className="grid grid-cols-2 md:grid-cols-3 gap-2">
-              {post.gallery.map((src) => (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  key={src}
-                  src={src}
-                  alt=""
-                  loading="lazy"
-                  className="w-full h-40 object-cover rounded-lg border border-border-subtle"
-                />
-              ))}
-            </section>
-          )}
 
           <ContentBody
             body={post.body}

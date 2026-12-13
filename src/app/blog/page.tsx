@@ -10,7 +10,6 @@ interface Post {
   title: string;
   excerpt: string;
   body: string;
-  coverImage?: string;
 }
 
 export default function BlogPage() {
@@ -47,10 +46,6 @@ export default function BlogPage() {
         <section className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {posts.map((post) => (
             <article key={post.slug} className="surface-card rounded-lg overflow-hidden flex flex-col gap-2">
-              {post.coverImage && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={post.coverImage} alt="" className="w-full h-40 object-cover" loading="lazy" />
-              )}
               <div className="p-4 flex flex-col gap-2 flex-1">
                 <h2 className="font-title text-title-sm">{post.title}</h2>
                 <p className="font-body text-body-sm text-muted">{post.excerpt}</p>

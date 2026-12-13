@@ -107,7 +107,7 @@ export function isCampaignLive(campaign: CampaignConfig) {
 
 export type PageStyle = 'standard' | 'wide' | 'centered' | 'hero';
 export type PageMenu = 'main' | 'none';
-export type PageAds = 'none' | 'inline' | 'top-bottom' | 'all';
+export type PageAds = 'none' | 'top-bottom' | 'all';
 
 export interface PageConfig {
   id: string;
@@ -116,8 +116,6 @@ export interface PageConfig {
   title: string;
   lead: string;
   body: string;
-  coverImage: string;
-  gallery: string[];
   style: PageStyle;
   menu: PageMenu;
   ads: PageAds;
@@ -139,7 +137,6 @@ export const PAGE_MENUS: { value: PageMenu; label: string }[] = [
 
 export const PAGE_ADS: { value: PageAds; label: string }[] = [
   { value: 'none', label: 'Sem anúncios' },
-  { value: 'inline', label: 'Só onde marcar {{ad}}' },
   { value: 'top-bottom', label: 'Topo e fundo' },
   { value: 'all', label: 'Topo, meio e fundo' },
 ];
@@ -163,8 +160,6 @@ export function normalizePage(item: {
     title: String(data.title ?? item.key),
     lead: String(data.lead ?? ''),
     body: String(data.body ?? ''),
-    coverImage: String(data.coverImage ?? ''),
-    gallery: Array.isArray(data.gallery) ? (data.gallery as unknown[]).map(String).filter(Boolean) : [],
     style,
     menu,
     ads,
