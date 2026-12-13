@@ -63,7 +63,7 @@ export async function setAuthCookie(token: string) {
     sameSite: 'lax',
     maxAge: 60 * 60 * 24 * 7, // 7 days
     path: '/',
-    domain: process.env.COOKIE_DOMAIN || undefined,
+    // domain: process.env.COOKIE_DOMAIN || undefined, // Let browser default to current host
   });
 }
 
