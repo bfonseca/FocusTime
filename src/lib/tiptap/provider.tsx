@@ -73,6 +73,66 @@ export function TiptapProvider({
           event.stopPropagation();
         }
       }) as any,
+      // Handle drag and drop for images and contextmenu
+      handleDOMEvents: {
+        contextmenu: (view: any, event: MouseEvent) => {
+          if (!editable) return false;
+          event.preventDefault();
+          event.stopPropagation();
+          console.log('[TiptapProvider] handleDOMEvents contextmenu fired, setting 500ms timeout');
+          
+          if (bubbleMenuTimeoutRef.current) {
+            clearTimeout(bubbleMenuTimeoutRef.current);
+          }
+          
+          bubbleMenuTimeoutRef.current = setTimeout(() => {
+            console.log('[TiptapProvider] timeout fired, setting forceShowBubbleMenu=true');
+            setForceShowBubbleMenu(true);
+          }, 500);
+          return true;
+        },
+        dragstart: (view: any, event: DragEvent) => {
+          const target = event.target as HTMLElement;
+          if (target.tagName === 'IMG' || target.closest('[data-type="image-block"]')) {
+            event.dataTransfer?.setData('text/plain', 'tiptap-image-drag');
+            (event.target as HTMLElement).classList.add('dragging');
+          }
+        },
+        dragend: (view: any, event: DragEvent) => {
+          document.querySelectorAll('.dragging').forEach(el => el.classList.remove('dragging'));
+        },
+        dragover: (view: any, event: DragEvent) => {
+          const target = event.target as HTMLElement;
+          if (target.closest('.grid-block__grid, .image-block')) {
+            event.preventDefault();
+            event.dataTransfer!.dropEffect = 'move';
+          }
+        },
+        drop: (view: any, event: DragEvent) => {
+          event.preventDefault();
+          const target = event.target as HTMLElement;
+          
+          if (event.dataTransfer?.files?.length) {
+            const file = event.dataTransfer.files[0];
+            if (file.type.startsWith('image/')) {
+              const formData = new FormData();
+              formData.append('file', file);
+              fetch('/api/admin/upload', { method: 'POST', body: formData })
+                .then(r => r.json())
+                .then(data => {
+                  if (data.url) {
+                    view.dispatch(view.state.tr.replaceSelectionWith(
+                      view.state.schema.nodes.imageBlock?.create({
+                        src: data.url,
+                        alt: file.name,
+                      }) || view.state.schema.nodes.image?.create({ src: data.url, alt: file.name })
+                    ));
+                  }
+                });
+            }
+          }
+        }
+      },
     } as any,
     onUpdate: ({ editor }) => {
       onChangeRef.current(editor.getJSON());
