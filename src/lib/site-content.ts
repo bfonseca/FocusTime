@@ -24,11 +24,21 @@ export { DEFAULT_ADS, DEFAULT_BLOCKS };
 
 /** Slots de anúncio configurados (ContentItem type 'ad'), para o editor e o render. */
 export async function getAdSlots(): Promise<import('@/lib/content-schema').AdSlotConfig[]> {
+  const defaults = (): import('@/lib/content-schema').AdSlotConfig[] =>
+    DEFAULT_ADS.map((ad) => ({
+      key: ad.id,
+      label: ad.id === 'banner' ? 'Banner' : 'Sidebar',
+      clientId: ad.clientId,
+      slotId: ad.slotId,
+      format: 'auto',
+    })).filter((slot) => Boolean(slot.slotId));
+
   try {
     const items = await prisma.contentItem.findMany({
       where: { type: 'ad', active: true },
       orderBy: { sortOrder: 'asc' },
     });
+    if (items.length === 0) return defaults();
     return items
       .map((item) => {
         const data = (item.data ?? {}) as Record<string, unknown>;
@@ -42,13 +52,7 @@ export async function getAdSlots(): Promise<import('@/lib/content-schema').AdSlo
       })
       .filter((slot) => Boolean(slot.slotId));
   } catch {
-    return DEFAULT_ADS.map((ad) => ({
-      key: ad.id,
-      label: ad.id === 'banner' ? 'Banner' : 'Sidebar',
-      clientId: ad.clientId,
-      slotId: ad.slotId,
-      format: 'auto',
-    }));
+    return defaults();
   }
 }
 
