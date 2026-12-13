@@ -63,8 +63,20 @@ const TYPES: TypeSpec[] = [
     keyLabel: 'Zona',
     keyPlaceholder: 'banner ou sidebar',
     fields: [
+      { name: 'label', label: 'Nome no editor', type: 'text' },
       { name: 'clientId', label: 'AdSense client (ca-pub-…)', type: 'text' },
       { name: 'slotId', label: 'Slot', type: 'text' },
+      {
+        name: 'format',
+        label: 'Formato',
+        type: 'select',
+        options: [
+          { value: 'auto', label: 'Automático' },
+          { value: 'horizontal', label: 'Horizontal' },
+          { value: 'rectangle', label: 'Retângulo' },
+          { value: 'vertical', label: 'Vertical' },
+        ],
+      },
     ],
   },
   {

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useReducer } from 'react';
+import { useEffect, useReducer, useState } from 'react';
 import type { Editor } from '@tiptap/react';
 import {
   Undo2,
@@ -23,6 +23,7 @@ import {
   AlignCenter,
   AlignRight,
   Sparkles,
+  Megaphone,
 } from 'lucide-react';
 
 function useEditorTick(editor: Editor | null) {
@@ -90,6 +91,22 @@ function uploadImage(editor: Editor) {
 
 export function Toolbar({ editor, onAIContinue }: { editor: Editor | null; onAIContinue: () => void }) {
   useEditorTick(editor);
+  const [adSlots, setAdSlots] = useState<{ key: string; label: string }[]>([]);
+  const [adOpen, setAdOpen] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    fetch('/api/ad-slots')
+      .then((r) => r.json())
+      .then((data) => {
+        if (alive) setAdSlots((data?.slots ?? []) as { key: string; label: string }[]);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+
   if (!editor) return null;
   const chain = () => editor.chain().focus();
 
@@ -163,6 +180,32 @@ export function Toolbar({ editor, onAIContinue }: { editor: Editor | null; onAIC
       <Btn title="Inserir imagem" onClick={() => uploadImage(editor)}>
         <ImageIcon size={15} />
       </Btn>
+      <div className="fe-menu-wrap">
+        <Btn title="Inserir anúncio" onClick={() => setAdOpen((v) => !v)}>
+          <Megaphone size={15} />
+        </Btn>
+        {adOpen && (
+          <div className="fe-menu">
+            {adSlots.length === 0 && <span className="fe-menu-empty">Sem slots configurados</span>}
+            {adSlots.map((slot) => (
+              <button
+                key={slot.key}
+                type="button"
+                onClick={() => {
+                  editor
+                    .chain()
+                    .focus()
+                    .setAdBlock({ slot: slot.key, label: slot.label, layout: 'full' })
+                    .run();
+                  setAdOpen(false);
+                }}
+              >
+                {slot.label}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
       <Btn title="Linha horizontal" onClick={() => chain().setHorizontalRule().run()}>
         <Minus size={15} />
       </Btn>

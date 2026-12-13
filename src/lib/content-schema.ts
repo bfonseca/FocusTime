@@ -23,6 +23,15 @@ export interface AdConfig {
   enabled: boolean;
 }
 
+/** Slot de anúncio configurável na BD (ContentItem type 'ad'). */
+export interface AdSlotConfig {
+  key: string;
+  label: string;
+  clientId?: string;
+  slotId?: string;
+  format?: string;
+}
+
 export interface CampaignConfig {
   title: string;
   message: string;

@@ -22,6 +22,36 @@ export type {
 };
 export { DEFAULT_ADS, DEFAULT_BLOCKS };
 
+/** Slots de anúncio configurados (ContentItem type 'ad'), para o editor e o render. */
+export async function getAdSlots(): Promise<import('@/lib/content-schema').AdSlotConfig[]> {
+  try {
+    const items = await prisma.contentItem.findMany({
+      where: { type: 'ad', active: true },
+      orderBy: { sortOrder: 'asc' },
+    });
+    return items
+      .map((item) => {
+        const data = (item.data ?? {}) as Record<string, unknown>;
+        return {
+          key: item.key,
+          label: String(data.label ?? item.key),
+          clientId: (data.clientId as string) || undefined,
+          slotId: (data.slotId as string) || undefined,
+          format: (data.format as string) || 'auto',
+        };
+      })
+      .filter((slot) => Boolean(slot.slotId));
+  } catch {
+    return DEFAULT_ADS.map((ad) => ({
+      key: ad.id,
+      label: ad.id === 'banner' ? 'Banner' : 'Sidebar',
+      clientId: ad.clientId,
+      slotId: ad.slotId,
+      format: 'auto',
+    }));
+  }
+}
+
 /** Configuração pública do site: blocos visíveis, anúncios e campanha ativa. */
 export async function getSiteConfig(): Promise<SiteConfig> {
   let items: { type: string; key: string; data: unknown; active: boolean; sortOrder: number }[] = [];

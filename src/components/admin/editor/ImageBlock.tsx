@@ -14,6 +14,7 @@ import {
   ArrowRightToLine,
   Square,
   SquareDashed,
+  RectangleHorizontal,
 } from 'lucide-react';
 
 export interface ImageBlockOptions {
@@ -100,6 +101,30 @@ export const ImageBlock = Node.create<ImageBlockOptions>({
         },
         renderHTML: (attributes) => ({ 'data-margin': attributes.margin }),
       },
+      hero: {
+        default: false,
+        parseHTML: (element) => {
+          if (element.getAttribute('data-hero') === '1') return true;
+          return /aspect-ratio\s*:\s*21\s*\/\s*9/i.test(element.getAttribute('style') || '');
+        },
+        renderHTML: (attributes) => ({ 'data-hero': attributes.hero ? '1' : '0' }),
+      },
+      focalX: {
+        default: 50,
+        parseHTML: (element) => {
+          const n = Number(element.getAttribute('data-focal-x'));
+          return Number.isFinite(n) ? Math.max(0, Math.min(100, n)) : 50;
+        },
+        renderHTML: (attributes) => ({ 'data-focal-x': attributes.focalX }),
+      },
+      focalY: {
+        default: 50,
+        parseHTML: (element) => {
+          const n = Number(element.getAttribute('data-focal-y'));
+          return Number.isFinite(n) ? Math.max(0, Math.min(100, n)) : 50;
+        },
+        renderHTML: (attributes) => ({ 'data-focal-y': attributes.focalY }),
+      },
     };
   },
 
@@ -114,17 +139,28 @@ export const ImageBlock = Node.create<ImageBlockOptions>({
     const align = (HTMLAttributes['data-align'] as Align) ?? 'center';
     const wrap = (HTMLAttributes['data-wrap'] as Wrap) ?? 'none';
     const margin = Number(HTMLAttributes['data-margin'] ?? 8);
+    const hero = Boolean(HTMLAttributes['data-hero']);
+    const focalX = Number(HTMLAttributes['data-focal-x'] ?? 50);
+    const focalY = Number(HTMLAttributes['data-focal-y'] ?? 50);
 
-    let style = `width:${width}%;`;
-    if (wrap === 'left') {
-      style += `float:left;margin:0 ${margin}px ${margin}px 0;`;
-    } else if (wrap === 'right') {
-      style += `float:right;margin:0 0 ${margin}px ${margin}px;`;
+    let style: string;
+    let imgStyle: string;
+    if (hero) {
+      style = `width:100%;clear:both;margin:${margin}px 0;aspect-ratio:21/9;overflow:hidden;`;
+      imgStyle = `width:100%;height:100%;object-fit:cover;object-position:${focalX}% ${focalY}%;display:block;`;
     } else {
-      style += 'clear:both;';
-      if (align === 'left') style += `margin:${margin}px auto ${margin}px 0;`;
-      else if (align === 'right') style += `margin:${margin}px 0 ${margin}px auto;`;
-      else style += `margin:${margin}px auto;`;
+      style = `width:${width}%;`;
+      if (wrap === 'left') {
+        style += `float:left;margin:0 ${margin}px ${margin}px 0;`;
+      } else if (wrap === 'right') {
+        style += `float:right;margin:0 0 ${margin}px ${margin}px;`;
+      } else {
+        style += 'clear:both;';
+        if (align === 'left') style += `margin:${margin}px auto ${margin}px 0;`;
+        else if (align === 'right') style += `margin:${margin}px 0 ${margin}px auto;`;
+        else style += `margin:${margin}px auto;`;
+      }
+      imgStyle = 'width:100%;height:auto;display:block;';
     }
 
     return [
@@ -135,9 +171,12 @@ export const ImageBlock = Node.create<ImageBlockOptions>({
         'data-align': align,
         'data-wrap': wrap,
         'data-margin': margin,
+        'data-hero': hero ? '1' : '0',
+        'data-focal-x': focalX,
+        'data-focal-y': focalY,
         style,
       }),
-      ['img', { src, alt, style: 'width:100%;height:auto;display:block;' }],
+      ['img', { src, alt, style: imgStyle }],
     ];
   },
 
@@ -156,29 +195,82 @@ export const ImageBlock = Node.create<ImageBlockOptions>({
 });
 
 function ImageNodeView({ node, updateAttributes, deleteNode, selected, editor, getPos }: any) {
-  const { src, alt, width, align, wrap, margin } = node.attrs as {
+  const { src, alt, width, align, wrap, margin, hero, focalX, focalY } = node.attrs as {
     src: string;
     alt?: string;
     width: number;
     align: Align;
     wrap: Wrap;
     margin: number;
+    hero: boolean;
+    focalX: number;
+    focalY: number;
   };
   const [hover, setHover] = useState(false);
 
-  const style: CSSProperties = { width: `${width}%` };
-  if (wrap === 'left') {
-    style.float = 'left';
-    style.margin = `0 ${margin}px ${margin}px 0`;
-  } else if (wrap === 'right') {
-    style.float = 'right';
-    style.margin = `0 0 ${margin}px ${margin}px`;
-  } else {
-    style.clear = 'both';
-    if (align === 'left') style.margin = `${margin}px auto ${margin}px 0`;
-    else if (align === 'right') style.margin = `${margin}px 0 ${margin}px auto`;
-    else style.margin = `${margin}px auto`;
+  const style: CSSProperties = hero
+    ? {
+        width: '100%',
+        clear: 'both',
+        margin: `${margin}px 0`,
+        aspectRatio: '21 / 9',
+        overflow: 'hidden',
+      }
+    : { width: `${width}%` };
+
+  if (!hero) {
+    if (wrap === 'left') {
+      style.float = 'left';
+      style.margin = `0 ${margin}px ${margin}px 0`;
+    } else if (wrap === 'right') {
+      style.float = 'right';
+      style.margin = `0 0 ${margin}px ${margin}px`;
+    } else {
+      style.clear = 'both';
+      if (align === 'left') style.margin = `${margin}px auto ${margin}px 0`;
+      else if (align === 'right') style.margin = `${margin}px 0 ${margin}px auto`;
+      else style.margin = `${margin}px auto`;
+    }
   }
+
+  const imgStyle: CSSProperties = hero
+    ? {
+        width: '100%',
+        height: '100%',
+        objectFit: 'cover',
+        objectPosition: `${focalX}% ${focalY}%`,
+        display: 'block',
+      }
+    : { width: '100%', height: 'auto', display: 'block' };
+
+  const startPan = (event: React.MouseEvent) => {
+    if (!hero) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const fig = (event.currentTarget as HTMLElement).closest('figure') as HTMLElement | null;
+    const rect = fig?.getBoundingClientRect();
+    if (!rect) return;
+    const sx = event.clientX;
+    const sy = event.clientY;
+    const fx0 = focalX;
+    const fy0 = focalY;
+    const onMove = (ev: MouseEvent) => {
+      const dx = ((ev.clientX - sx) / rect.width) * 100;
+      const dy = ((ev.clientY - sy) / rect.height) * 100;
+      updateAttributes({
+        focalX: Math.max(0, Math.min(100, Math.round(fx0 - dx))),
+        focalY: Math.max(0, Math.min(100, Math.round(fy0 - dy))),
+      });
+    };
+    const onUp = () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+      document.body.style.cursor = '';
+    };
+    document.body.style.cursor = 'grabbing';
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+  };
 
   const move = (direction: 'up' | 'down') => {
     const pos = typeof getPos === 'function' ? getPos() : undefined;
@@ -243,7 +335,7 @@ function ImageNodeView({ node, updateAttributes, deleteNode, selected, editor, g
   return (
     <NodeViewWrapper
       as="figure"
-      className={`fe-image align-${align} wrap-${wrap}${selected ? ' is-selected' : ''}`}
+      className={`fe-image align-${align} wrap-${wrap}${hero ? ' hero' : ''}${selected ? ' is-selected' : ''}`}
       style={style}
       contentEditable={false}
       data-type="image-block"
@@ -255,30 +347,52 @@ function ImageNodeView({ node, updateAttributes, deleteNode, selected, editor, g
       onMouseLeave={() => setHover(false)}
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={src} alt={alt ?? ''} draggable />
+      <img
+        src={src}
+        alt={alt ?? ''}
+        draggable={!hero}
+        style={imgStyle}
+        onMouseDown={hero ? startPan : undefined}
+      />
 
       {active && (
         <>
-          <button
-            type="button"
-            className="fe-handle fe-handle-w"
-            aria-label="Redimensionar"
-            onMouseDown={startResize('w')}
-          />
-          <button
-            type="button"
-            className="fe-handle fe-handle-e"
-            aria-label="Redimensionar"
-            onMouseDown={startResize('e')}
-          />
+          {!hero && (
+            <>
+              <button
+                type="button"
+                className="fe-handle fe-handle-w"
+                aria-label="Redimensionar"
+                onMouseDown={startResize('w')}
+              />
+              <button
+                type="button"
+                className="fe-handle fe-handle-e"
+                aria-label="Redimensionar"
+                onMouseDown={startResize('e')}
+              />
+            </>
+          )}
           <div className="fe-image-bar" onMouseDown={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              className={hero ? 'on' : ''}
+              title={hero ? 'Hero 21:9 ativo — arrasta a imagem para ajustar o ponto focal' : 'Ativar hero 21:9'}
+              onClick={() =>
+                updateAttributes(
+                  hero ? { hero: false } : { hero: true, wrap: 'none', width: 100 },
+                )
+              }
+            >
+              <RectangleHorizontal size={14} />
+            </button>
             <button type="button" title="Mover para cima" onClick={() => move('up')}>
               <ArrowUp size={14} />
             </button>
             <button type="button" title="Mover para baixo" onClick={() => move('down')}>
               <ArrowDown size={14} />
             </button>
-            {wrap === 'none' && (
+            {!hero && wrap === 'none' && (
               <>
                 <button
                   type="button"
@@ -306,38 +420,42 @@ function ImageNodeView({ node, updateAttributes, deleteNode, selected, editor, g
                 </button>
               </>
             )}
-            <button
-              type="button"
-              className={wrap === 'left' ? 'on' : ''}
-              title="Imagem à esquerda (texto contorna à direita)"
-              onClick={() => updateAttributes({ wrap: wrap === 'left' ? 'none' : 'left' })}
-            >
-              <ArrowLeftToLine size={14} />
-            </button>
-            <button
-              type="button"
-              className={wrap === 'none' ? 'on' : ''}
-              title="Sem contorno (imagem em bloco)"
-              onClick={() => updateAttributes({ wrap: 'none' })}
-            >
-              <Square size={14} />
-            </button>
-            <button
-              type="button"
-              className={wrap === 'right' ? 'on' : ''}
-              title="Imagem à direita (texto contorna à esquerda)"
-              onClick={() => updateAttributes({ wrap: wrap === 'right' ? 'none' : 'right' })}
-            >
-              <ArrowRightToLine size={14} />
-            </button>
-            <button
-              type="button"
-              className={margin > 0 ? 'on' : ''}
-              title={margin > 0 ? 'Margem 8px ativa' : 'Sem margem'}
-              onClick={() => updateAttributes({ margin: margin > 0 ? 0 : 8 })}
-            >
-              <SquareDashed size={14} />
-            </button>
+            {!hero && (
+              <>
+                <button
+                  type="button"
+                  className={wrap === 'left' ? 'on' : ''}
+                  title="Imagem à esquerda (texto contorna à direita)"
+                  onClick={() => updateAttributes({ wrap: wrap === 'left' ? 'none' : 'left' })}
+                >
+                  <ArrowLeftToLine size={14} />
+                </button>
+                <button
+                  type="button"
+                  className={wrap === 'none' ? 'on' : ''}
+                  title="Sem contorno (imagem em bloco)"
+                  onClick={() => updateAttributes({ wrap: 'none' })}
+                >
+                  <Square size={14} />
+                </button>
+                <button
+                  type="button"
+                  className={wrap === 'right' ? 'on' : ''}
+                  title="Imagem à direita (texto contorna à esquerda)"
+                  onClick={() => updateAttributes({ wrap: wrap === 'right' ? 'none' : 'right' })}
+                >
+                  <ArrowRightToLine size={14} />
+                </button>
+                <button
+                  type="button"
+                  className={margin > 0 ? 'on' : ''}
+                  title={margin > 0 ? 'Margem 8px ativa' : 'Sem margem'}
+                  onClick={() => updateAttributes({ margin: margin > 0 ? 0 : 8 })}
+                >
+                  <SquareDashed size={14} />
+                </button>
+              </>
+            )}
             <button type="button" title="Eliminar" onClick={() => deleteNode()}>
               <Trash2 size={14} />
             </button>
