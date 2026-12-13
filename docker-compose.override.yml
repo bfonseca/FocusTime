@@ -1,0 +1,11 @@
+# Liga o app à rede do Umbrel para alcançar o Ollama local (ollama_ollama_1:11434).
+# Mantém a rede default (para resolver o `db`).
+services:
+  app:
+    networks:
+      - default
+      - umbrel_main_network
+
+networks:
+  umbrel_main_network:
+    external: true
