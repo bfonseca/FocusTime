@@ -934,7 +934,10 @@ html {
   gap: 2px;
   padding: 3px;
   border-radius: 8px;
-  background: color-mix(in srgb, var(--bg-card) 92%, transparent);
+  background-color: var(--bg-card);
+  background-image: linear-gradient(var(--bg-card), var(--bg-card));
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
   border: 1px solid var(--border-subtle);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
 }
@@ -951,18 +954,6 @@ html {
 }
 .fe-image-bar button:hover { background: color-mix(in srgb, var(--accent) 16%, transparent); }
 .fe-image-bar button.on { color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, transparent); }
-.fe-image-select {
-  height: 24px;
-  max-width: 130px;
-  padding: 0 4px;
-  border-radius: 6px;
-  border: 1px solid color-mix(in srgb, var(--foreground) 18%, transparent);
-  background: transparent;
-  color: var(--foreground);
-  font-size: 11px;
-  cursor: pointer;
-}
-.fe-image-select option { background: var(--bg-card); color: var(--foreground); }
 .fe-image.wrap-left { float: left; }
 .fe-image.wrap-right { float: right; }
 
@@ -972,7 +963,10 @@ html {
   gap: 2px;
   padding: 4px;
   border-radius: 9px;
-  background: var(--bg-card);
+  background-color: var(--bg-card);
+  background-image: linear-gradient(var(--bg-card), var(--bg-card));
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
   border: 1px solid var(--border-subtle);
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.3);
 }
@@ -997,7 +991,10 @@ html {
   display: flex;
   gap: 6px;
   padding: 8px;
-  background: var(--bg-card);
+  background-color: var(--bg-card);
+  background-image: linear-gradient(var(--bg-card), var(--bg-card));
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
   border-top: 1px solid var(--border-subtle);
 }
 .fe-ask input {
@@ -1023,7 +1020,10 @@ html {
 .fe-ai-overlay { position: fixed; z-index: 80; width: 356px; max-width: calc(100vw - 24px); }
 .fe-ai-card {
   border-radius: 12px;
-  background: var(--bg-card);
+  background-color: var(--bg-card);
+  background-image: linear-gradient(var(--bg-card), var(--bg-card));
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
   border: 1px solid var(--border-subtle);
   box-shadow: 0 16px 48px rgba(0, 0, 0, 0.4);
   overflow: hidden;

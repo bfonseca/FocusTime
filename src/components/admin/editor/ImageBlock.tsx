@@ -3,7 +3,18 @@
 import { Node, mergeAttributes } from '@tiptap/core';
 import { ReactNodeViewRenderer, NodeViewWrapper } from '@tiptap/react';
 import { useState, type CSSProperties } from 'react';
-import { Trash2, AlignLeft, AlignCenter, AlignRight, ArrowUp, ArrowDown } from 'lucide-react';
+import {
+  Trash2,
+  AlignLeft,
+  AlignCenter,
+  AlignRight,
+  ArrowUp,
+  ArrowDown,
+  ArrowLeftToLine,
+  ArrowRightToLine,
+  Square,
+  SquareDashed,
+} from 'lucide-react';
 
 export interface ImageBlockOptions {
   HTMLAttributes: Record<string, any>;
@@ -78,14 +89,14 @@ export const ImageBlock = Node.create<ImageBlockOptions>({
         renderHTML: (attributes) => ({ 'data-wrap': attributes.wrap }),
       },
       margin: {
-        default: 12,
+        default: 8,
         parseHTML: (element) => {
           const raw = element.getAttribute('data-margin');
           if (raw) {
             const n = parseInt(raw, 10);
             if (Number.isFinite(n)) return Math.max(0, Math.min(64, n));
           }
-          return 12;
+          return 8;
         },
         renderHTML: (attributes) => ({ 'data-margin': attributes.margin }),
       },
@@ -102,7 +113,7 @@ export const ImageBlock = Node.create<ImageBlockOptions>({
     const width = Number(HTMLAttributes['data-width'] ?? 100);
     const align = (HTMLAttributes['data-align'] as Align) ?? 'center';
     const wrap = (HTMLAttributes['data-wrap'] as Wrap) ?? 'none';
-    const margin = Number(HTMLAttributes['data-margin'] ?? 12);
+    const margin = Number(HTMLAttributes['data-margin'] ?? 8);
 
     let style = `width:${width}%;`;
     if (wrap === 'left') {
@@ -267,52 +278,66 @@ function ImageNodeView({ node, updateAttributes, deleteNode, selected, editor, g
             <button type="button" title="Mover para baixo" onClick={() => move('down')}>
               <ArrowDown size={14} />
             </button>
+            {wrap === 'none' && (
+              <>
+                <button
+                  type="button"
+                  className={align === 'left' ? 'on' : ''}
+                  title="Esquerda"
+                  onClick={() => updateAttributes({ align: 'left' })}
+                >
+                  <AlignLeft size={14} />
+                </button>
+                <button
+                  type="button"
+                  className={align === 'center' ? 'on' : ''}
+                  title="Centro"
+                  onClick={() => updateAttributes({ align: 'center' })}
+                >
+                  <AlignCenter size={14} />
+                </button>
+                <button
+                  type="button"
+                  className={align === 'right' ? 'on' : ''}
+                  title="Direita"
+                  onClick={() => updateAttributes({ align: 'right' })}
+                >
+                  <AlignRight size={14} />
+                </button>
+              </>
+            )}
             <button
               type="button"
-              className={align === 'left' ? 'on' : ''}
-              title="Esquerda"
-              onClick={() => updateAttributes({ align: 'left' })}
+              className={wrap === 'left' ? 'on' : ''}
+              title="Imagem à esquerda (texto contorna à direita)"
+              onClick={() => updateAttributes({ wrap: wrap === 'left' ? 'none' : 'left' })}
             >
-              <AlignLeft size={14} />
+              <ArrowLeftToLine size={14} />
             </button>
             <button
               type="button"
-              className={align === 'center' ? 'on' : ''}
-              title="Centro"
-              onClick={() => updateAttributes({ align: 'center' })}
+              className={wrap === 'none' ? 'on' : ''}
+              title="Sem contorno (imagem em bloco)"
+              onClick={() => updateAttributes({ wrap: 'none' })}
             >
-              <AlignCenter size={14} />
+              <Square size={14} />
             </button>
             <button
               type="button"
-              className={align === 'right' ? 'on' : ''}
-              title="Direita"
-              onClick={() => updateAttributes({ align: 'right' })}
+              className={wrap === 'right' ? 'on' : ''}
+              title="Imagem à direita (texto contorna à esquerda)"
+              onClick={() => updateAttributes({ wrap: wrap === 'right' ? 'none' : 'right' })}
             >
-              <AlignRight size={14} />
+              <ArrowRightToLine size={14} />
             </button>
-            <select
-              title="Contorno de texto"
-              value={wrap}
-              onChange={(e) => updateAttributes({ wrap: e.target.value as Wrap })}
-              className="fe-image-select"
+            <button
+              type="button"
+              className={margin > 0 ? 'on' : ''}
+              title={margin > 0 ? 'Margem 8px ativa' : 'Sem margem'}
+              onClick={() => updateAttributes({ margin: margin > 0 ? 0 : 8 })}
             >
-              <option value="none">Sem contorno</option>
-              <option value="left">Imagem à esquerda</option>
-              <option value="right">Imagem à direita</option>
-            </select>
-            <select
-              title="Margem à volta da imagem"
-              value={margin}
-              onChange={(e) => updateAttributes({ margin: Number(e.target.value) })}
-              className="fe-image-select"
-            >
-              {[0, 8, 16, 24, 32].map((m) => (
-                <option key={m} value={m}>
-                  Margem {m}px
-                </option>
-              ))}
-            </select>
+              <SquareDashed size={14} />
+            </button>
             <button type="button" title="Eliminar" onClick={() => deleteNode()}>
               <Trash2 size={14} />
             </button>
