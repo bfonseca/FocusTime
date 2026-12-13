@@ -1,5 +1,5 @@
 import { Node, mergeAttributes } from '@tiptap/core'
-import { ReactNodeViewRenderer } from '@tiptap/react'
+import { ReactNodeViewRenderer, NodeViewWrapper } from '@tiptap/react'
 
 export interface ImageBlockOptions {
   HTMLAttributes: Record<string, any>
@@ -105,7 +105,7 @@ export const ImageBlock = Node.create<ImageBlockOptions>({
   },
 })
 
-function ImageBlockView({ node, updateAttributes, deleteNode, editor }: any) {
+function ImageBlockView({ node, updateAttributes, deleteNode, editor, selected }: any) {
   const { src, alt, align, width, wrap } = node.attrs
 
   const handleAlignChange = (newAlign: 'left' | 'center' | 'right') => {
@@ -131,50 +131,50 @@ function ImageBlockView({ node, updateAttributes, deleteNode, editor }: any) {
   ].filter(Boolean).join(' ')
 
   return (
-    <figure
+    <NodeViewWrapper
+      as="figure"
       className={figureClass}
       style={{ width: `${width}%`, maxWidth: '100%' }}
       contentEditable={false}
+      data-selected={selected ? 'true' : 'false'}
     >
-      <div className="image-block__toolbar">
-        <select
-          value={align}
-          onChange={(e) => handleAlignChange(e.target.value as 'left' | 'center' | 'right')}
-          className="image-block__align-select"
-          aria-label="Image alignment"
-        >
-          <option value="left">Left</option>
-          <option value="center">Center</option>
-          <option value="right">Right</option>
-        </select>
-        <input
-          type="range"
-          min="10"
-          max="100"
-          value={width}
-          onChange={(e) => handleWidthChange(parseInt(e.target.value, 10))}
-          className="image-block__width-slider"
-          aria-label="Image width"
-        />
-        <label className="image-block__wrap-label">
+      {selected && (
+        <div className="image-block__toolbar" contentEditable={false}>
+          <select
+            value={align}
+            onChange={(e) => handleAlignChange(e.target.value as 'left' | 'center' | 'right')}
+            className="image-block__align-select"
+            aria-label="Image alignment"
+          >
+            <option value="left">Left</option>
+            <option value="center">Center</option>
+            <option value="right">Right</option>
+          </select>
           <input
-            type="checkbox"
-            checked={wrap}
-            onChange={handleWrapToggle}
+            type="range"
+            min="10"
+            max="100"
+            value={width}
+            onChange={(e) => handleWidthChange(parseInt(e.target.value, 10))}
+            className="image-block__width-slider"
+            aria-label="Image width"
           />
-          Wrap text
-        </label>
-        <button
-          onClick={handleDelete}
-          className="image-block__delete-btn"
-          aria-label="Delete image"
-        >
-          ×
-        </button>
-      </div>
+          <label className="image-block__wrap-label">
+            <input type="checkbox" checked={wrap} onChange={handleWrapToggle} />
+            Wrap text
+          </label>
+          <button onClick={handleDelete} className="image-block__delete-btn" aria-label="Delete image">
+            ×
+          </button>
+        </div>
+      )}
       <img src={src} alt={alt} style={{ width: '100%', height: 'auto' }} />
-      {alt && <figcaption className="image-block__caption" contentEditable={true} suppressContentEditableWarning>{alt}</figcaption>}
-    </figure>
+      {alt && (
+        <figcaption className="image-block__caption" contentEditable={false}>
+          {alt}
+        </figcaption>
+      )}
+    </NodeViewWrapper>
   )
 }
 

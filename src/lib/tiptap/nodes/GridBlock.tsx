@@ -1,5 +1,5 @@
 import { Node, mergeAttributes } from '@tiptap/core'
-import { ReactNodeViewRenderer } from '@tiptap/react'
+import { ReactNodeViewRenderer, NodeViewWrapper } from '@tiptap/react'
 
 export interface GridBlockOptions {
   HTMLAttributes: Record<string, any>
@@ -98,7 +98,7 @@ export const GridBlock = Node.create<GridBlockOptions>({
   },
 })
 
-function GridBlockView({ node, updateAttributes, deleteNode, editor }: any) {
+function GridBlockView({ node, updateAttributes, deleteNode, editor, selected }: any) {
   const { columns, images } = node.attrs
 
   const handleColumnsChange = (newColumns: number) => {
@@ -126,47 +126,57 @@ function GridBlockView({ node, updateAttributes, deleteNode, editor }: any) {
   }
 
   return (
-    <figure
+    <NodeViewWrapper
+      as="figure"
       className="grid-block"
       style={{ gridTemplateColumns: `repeat(${columns}, 1fr)` }}
       contentEditable={false}
+      data-selected={selected ? 'true' : 'false'}
     >
-      <div className="grid-block__toolbar">
-        <label className="grid-block__columns-label">
-          Columns:
-          <select
-            value={columns}
-            onChange={(e) => handleColumnsChange(parseInt(e.target.value, 10))}
-            className="grid-block__columns-select"
-          >
-            {[1, 2, 3, 4, 5, 6].map((c) => (
-              <option key={c} value={c}>{c}</option>
-            ))}
-          </select>
-        </label>
-        <button onClick={handleAddImage} className="grid-block__add-btn">
-          + Add Image
-        </button>
-        <button onClick={handleDelete} className="grid-block__delete-btn">
-          ×
-        </button>
-      </div>
+      {selected && (
+        <div className="grid-block__toolbar" contentEditable={false}>
+          <label className="grid-block__columns-label">
+            Columns:
+            <select
+              value={columns}
+              onChange={(e) => handleColumnsChange(parseInt(e.target.value, 10))}
+              className="grid-block__columns-select"
+            >
+              {[1, 2, 3, 4, 5, 6].map((c) => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
+          </label>
+          <button onClick={handleAddImage} className="grid-block__add-btn">
+            + Add Image
+          </button>
+          <button onClick={handleDelete} className="grid-block__delete-btn">
+            ×
+          </button>
+        </div>
+      )}
       <div className="grid-block__grid">
         {images.map((img: { src: string; alt?: string }, index: number) => (
           <div key={index} className="grid-block__item">
             <img src={img.src} alt={img.alt || ''} />
-            {img.alt && <figcaption className="grid-block__caption" contentEditable={true} suppressContentEditableWarning>{img.alt}</figcaption>}
-            <button
-              onClick={() => handleRemoveImage(index)}
-              className="grid-block__remove-btn"
-              aria-label="Remove image"
-            >
-              ×
-            </button>
+            {img.alt && (
+              <figcaption className="grid-block__caption" contentEditable={false}>
+                {img.alt}
+              </figcaption>
+            )}
+            {selected && (
+              <button
+                onClick={() => handleRemoveImage(index)}
+                className="grid-block__remove-btn"
+                aria-label="Remove image"
+              >
+                ×
+              </button>
+            )}
           </div>
         ))}
       </div>
-    </figure>
+    </NodeViewWrapper>
   )
 }
 
