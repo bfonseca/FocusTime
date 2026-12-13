@@ -62,6 +62,9 @@ export async function POST(req: NextRequest) {
       stream: true,
       temperature: 0.7,
       max_tokens: Number(process.env.AI_MAX_TOKENS || 2048),
+      ...(baseURL.includes('nvidia')
+        ? { chat_template_kwargs: { enable_thinking: process.env.AI_THINKING === '1' } }
+        : {}),
       messages: [
         { role: 'system', content: system },
         { role: 'user', content: user },
