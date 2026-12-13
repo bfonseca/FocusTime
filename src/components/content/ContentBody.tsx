@@ -17,11 +17,20 @@ interface ContentBodyProps {
   className?: string;
 }
 
-/**
- * Conteúdo em texto simples: divide o corpo por linhas em branco e desenha
- * cada bloco como um parágrafo. Não interpreta markup (##, listas, imagens,
- * {{ad}}, :::grid, etc.) — esse texto antigo aparece tal como está escrito.
- */
+function looksLikeHtml(value: string): boolean {
+  return /^\s*</.test(value ?? '');
+}
+
+/** Remove scripts/estilos e handlers inline por precaução (o HTML vem do editor). */
+function scrub(html: string): string {
+  return html
+    .replace(/<script[\s\S]*?<\/script>/gi, '')
+    .replace(/<style[\s\S]*?<\/style>/gi, '')
+    .replace(/\son\w+\s*=\s*"[^"]*"/gi, '')
+    .replace(/\son\w+\s*=\s*'[^']*'/gi, '')
+    .replace(/javascript:/gi, '');
+}
+
 function toParagraphs(body: string): string[] {
   return (body ?? '')
     .replace(/\r\n/g, '\n')
@@ -31,7 +40,6 @@ function toParagraphs(body: string): string[] {
 }
 
 export function ContentBody({ body, showAds, adSlot, adsMode = 'none', className }: ContentBodyProps) {
-  const paragraphs = toParagraphs(body);
   const showBanners = showAds && (adsMode === 'top-bottom' || adsMode === 'all');
 
   const ad = (key: string) => (
@@ -40,6 +48,21 @@ export function ContentBody({ body, showAds, adSlot, adsMode = 'none', className
     </div>
   );
 
+  const wrapperClass = `content-body ${className ?? ''}`;
+
+  // Conteúdo rico (HTML produzido pelo editor WYSIWYG)
+  if (looksLikeHtml(body)) {
+    return (
+      <div className={wrapperClass}>
+        {showBanners && ad('ad-top')}
+        <div className="content-rich" dangerouslySetInnerHTML={{ __html: scrub(body) }} />
+        {showBanners && ad('ad-bottom')}
+      </div>
+    );
+  }
+
+  // Fallback: texto simples (conteúdo legado) → parágrafos
+  const paragraphs = toParagraphs(body);
   const middleIndex =
     showAds && adsMode === 'all' && paragraphs.length > 3 ? Math.floor(paragraphs.length / 2) : -1;
 
@@ -57,5 +80,5 @@ export function ContentBody({ body, showAds, adSlot, adsMode = 'none', className
 
   if (showBanners) nodes.push(ad('ad-bottom'));
 
-  return <div className={`content-body ${className ?? ''}`}>{nodes}</div>;
+  return <div className={wrapperClass}>{nodes}</div>;
 }

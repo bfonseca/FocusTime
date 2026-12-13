@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { dictionaries } from '@/i18n/dictionaries';
 import { PAGE_ADS, PAGE_MENUS, PAGE_STYLES } from '@/lib/content-schema';
 import { locales } from '@/i18n/config';
+import { RichEditor } from '@/components/admin/editor/RichEditor';
 
 type FieldType =
   | 'text'
@@ -11,7 +12,8 @@ type FieldType =
   | 'number'
   | 'boolean'
   | 'select'
-  | 'lines';
+  | 'lines'
+  | 'richtext';
 
 interface FieldSpec {
   name: string;
@@ -154,9 +156,8 @@ const TYPES: TypeSpec[] = [
       {
         name: 'body',
         label: 'Conteúdo',
-        type: 'textarea',
-        rows: 10,
-        help: 'Texto simples. Uma linha em branco separa parágrafos.',
+        type: 'richtext',
+        help: 'Editor com formatação, imagens (arrasta para redimensionar/mover) e IA.',
       },
       {
         name: 'style',
@@ -203,9 +204,8 @@ const TYPES: TypeSpec[] = [
       {
         name: 'body',
         label: 'Conteúdo',
-        type: 'textarea',
-        rows: 10,
-        help: 'Texto simples. Uma linha em branco separa parágrafos.',
+        type: 'richtext',
+        help: 'Editor com formatação, imagens (arrasta para redimensionar/mover) e IA.',
       },
       {
         name: 'ads',
@@ -280,6 +280,7 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
     if (field.colSpan !== undefined) return field.colSpan;
     if (spec.id === 'pricing') return field.half ? 3 : 6;
     if (spec.id === 'blog' || spec.id === 'page') {
+      if (field.type === 'richtext') return 4;
       if (field.type === 'textarea') return 4;
       if (['select', 'number'].includes(field.type)) return 2;
       if (field.type === 'text') return 2;
@@ -602,6 +603,17 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
                   className={`flex flex-col gap-1 lg:col-span-${span}`}
                 >
                   <span className="font-label text-[11px] text-muted">{field.label}</span>
+                  {field.type === 'richtext' && (
+                    <RichEditor
+                      value={String(value ?? '')}
+                      onChange={(html) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          data: { ...prev.data, [field.name]: html },
+                        }))
+                      }
+                    />
+                  )}
                   {field.type === 'textarea' && (
                     <textarea
                       rows={field.rows ?? 3}
