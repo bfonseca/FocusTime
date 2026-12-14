@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { AdminNav } from '@/components/admin/AdminNav';
 
 interface SubscriptionLive {
   id: string;
@@ -158,6 +159,8 @@ export function AdminSubscriptions({ adminEmail }: { adminEmail: string }) {
           </Link>
         </div>
       </header>
+
+      <AdminNav current="/admin/subscriptions" />
 
       {!stripeConfigured && (
         <p className="surface-card rounded-lg p-3 mb-4 font-body text-body-sm text-accent">

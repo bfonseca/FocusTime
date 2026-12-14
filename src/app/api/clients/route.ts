@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSession, requireAuth } from '@/lib/auth';
+import { getEffectiveTier, accessibleTeamIds, checkTeamCreate } from '@/lib/resource-access';
 import { tierLimits } from '@/lib/tiers';
 import { z } from 'zod';
 
@@ -8,17 +9,19 @@ const clientSchema = z.object({
   name: z.string().min(1, 'Nome obrigatório').max(200),
   color: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
   hourlyRate: z.number().int().min(0).optional().nullable(),
+  teamId: z.string().min(1).optional().nullable(),
 });
 
 export async function GET(request: NextRequest) {
   try {
     const session = await requireAuth();
 
+    const teamIds = await accessibleTeamIds(session.userId, 'clients.view');
     const clients = await prisma.client.findMany({
       where: {
         OR: [
           { userId: session.userId },
-          { team: { members: { some: { userId: session.userId } } } },
+          ...(teamIds.length > 0 ? [{ teamId: { in: teamIds } }] : []),
         ],
       },
       include: {
@@ -41,12 +44,8 @@ export async function POST(request: NextRequest) {
     const data = clientSchema.parse(body);
 
     // Check tier limits
-    const user = await prisma.user.findUnique({
-      where: { id: session.userId },
-      select: { tier: true },
-    });
-
-    const limit = tierLimits(user?.tier).clients;
+    const tier = await getEffectiveTier(session.userId);
+    const limit = tierLimits(tier).clients;
     if (limit !== -1) {
       const clientCount = await prisma.client.count({
         where: { userId: session.userId },
@@ -59,9 +58,18 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    const teamCheck = await checkTeamCreate(session.userId, data.teamId, 'clients.create');
+    if (!teamCheck.ok) {
+      return NextResponse.json(
+        { error: teamCheck.error ?? 'Sem permissão' },
+        { status: teamCheck.status ?? 403 }
+      );
+    }
+
     const client = await prisma.client.create({
       data: {
         ...data,
+        teamId: data.teamId ?? null,
         userId: session.userId,
       },
     });

@@ -73,6 +73,34 @@ Esforço: **S** (≤1 dia) · **M** (2–4 dias) · **L** (semana+).
 | F4-3 | P2 | Roadmap público (Funcionalidades/Novidades) atualizado | Sem promessas desatualizadas | S | ⏳ |
 | F4-4 | P2 | Offline real, multi-dispositivo em tempo real, acessibilidade, e2e | Continuação do roadmap anterior | L | ⏳ |
 
+### F5 — Administração (P0/P1/P2)
+
+Estado atual: existe apenas o gestor de conteúdo (`/admin`: blocos, publicidade, preços, campanhas, traduções, blog, FAQ, páginas, suporte e newsletters) e uma página isolada de subscrições (`/admin/subscriptions`), sem navegação, sem gestão de utilizadores, sem pagamentos e sem visão global.
+
+| ID | P | Item | Critério de aceitação | Esf. | Estado |
+|---|---|---|---|---|---|
+| F5-1 | P0 | Navegação de administração + visão geral | Barra comum em todas as páginas; KPIs (utilizadores por plano, MRR/ARR, subscrições ativas, equipas, horas/registos, tickets abertos) e atalhos | M | ⏳ |
+| F5-2 | P0 | Gestão de utilizadores | Listar/pesquisar/filtrar por plano, estado e subscrição; detalhe (uso, equipas, datas); editar nome/plano/valor-hora/email verificado; suspender/reativar login; enviar reset de password; auditoria | L | ⏳ |
+| F5-3 | P0 | Pagamentos e faturação (Stripe) | Lista de pagamentos/faturas em direto (valor, estado, data, cliente); resumo de receita/MRR; link para Stripe; filtro por estado/período | L | ⏳ |
+| F5-4 | P0 | Subscrições centralizadas na administração | Link na navegação; cancelar/reativar existentes; ver estado Stripe, período e plano; auditoria | S | ⏳ |
+| F5-5 | P1 | Inbox de suporte dedicada | Tickets com filtro por estado/data/email; responder e fechar; histórico; marcar como lido | M | ⏳ |
+| F5-6 | P1 | Newsletter: subscritores e campanhas | Lista/contagem de subscritores por preferência, exportação CSV, estado de envios | M | ⏳ |
+| F5-7 | P1 | Equipas (visão administração) | Listar todas as equipas, dono, membros, plano e uso; ver/remover membros com cuidado e auditoria | M | ⏳ |
+| F5-8 | P1 | Auditoria (UI) | Consultar logs com filtros por ator/ação/entidade/data; paginação; exportação CSV | M | ⏳ |
+| F5-9 | P1 | Arquivo de contas eliminadas | Ver contas arquivadas, data de expiração, restaurar ou purgar antes do prazo; ligado a F3 | M | ⏳ |
+| F5-10 | P2 | Diagnóstico e definições | Estado de SMTP, Stripe, Turnstile, ADMIN_EMAILS; teste de email; links para portal Stripe e backups | S | ⏳ |
+| F5-11 | P2 | Dados pessoais / GDPR | Exportar dados de um utilizador e registo de pedidos de eliminação | M | ⏳ |
+| F5-12 | P2 | Publicação de conteúdo e menus | Ativar/desativar em lote, revisão de rascunhos, páginas legais no menu e agendamento | M | ⏳ |
+
+### Plano de execução paralela (2026-12-14)
+
+Prioridade de implementação antes dos testes intensivos: **F5-1/F5-2/F5-3/F5-4 → F2-2/F2-3/F2-4/F2-5 → F2-6/F3 → F1-5/F5-5..F5-9 → F4 (depende de dados legais do utilizador)**.
+
+- **Nemotron 550B (nvidia/nemotron-3-ultra-550b-a55b):** F5-1 (shell/overview), F5-2 (users), F5-3 (payments), F2-3 (UI de faturação), F2-4 (templates).
+- **Nemotron 30B (nvidia/nemotron-3.5-lightning-30b-a3b / nano-omni-30b):** F5-5/F5-6 (suporte/newsletter), F5-7/F5-8 (equipas/auditoria), F2-6 parcial (perfil/valor-hora).
+- **Nemotron 120B VL (nvidia/nemotron-3.5-super-vl-120b-a12b):** QA visual das páginas novas com screenshots e revisão de layout/cópia. O endpoint NVIDIA não expõe um 120B apenas texto; o VL é usado para esse papel e para revisão assistida.
+- **DeepSeek Flash:** F2-5 (aplicar permissões e plano efetivo da equipa nas APIs), F3 (arquivo/eliminação/recuperação), integração, revisão de segurança, testes E2E (Stripe/portal) e validação final.
+
 ## Estado anterior (mantido)
 
 Já concluídos: P0-3 migrações, P0-5 backup, P1-2 limites por tier, P1-3 planos +, P2-4 i18n.
@@ -82,6 +110,6 @@ Editor Tiptap: P0-6 em progresso; P1-9/P1-10/P2-9/P2-10 pendentes.
 
 1. ~~F0 (schema, permissões, proteções, Stripe base, correções).~~ ✅
 2. ~~F1 (relatórios + exportação) em paralelo com F2-1/F2-2.~~ ✅
-3. **Agora:** E2E Stripe (checkout/portal/webhook + configurar Customer Portal), UI de faturação nas páginas, aplicar permissões nas APIs de clientes/projetos/tarefas, Templates, Conta (perfil/password/apagar) e arquivo 12 meses.
-4. F3 (eliminação de conta + base espelho) e F4 (legal/qualidade).
-5. Nota: `git push` do commit `8cbc314` ficou pendente de aprovação do utilizador; deploy já foi feito por rsync/rebuild.
+3. **Agora:** administração (F5-1..F5-8), templates/faturação/permissões, conta/arquivo e E2E Stripe; depois testes intensivos.
+4. F4 (legal/qualidade) — F4-1 bloqueado até o utilizador fornecer os dados legais (nome, NIF, endereço, email de privacidade).
+5. Nota: push de `8cbc314`/`277e7d1` já autorizado e enviado para `origin/main`; deploy em produção por rsync/rebuild.

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSession, requireAuth } from '@/lib/auth';
 import { projectHasInvoicedSessions } from '@/lib/billing';
+import { canActOnResource } from '@/lib/resource-access';
 import { logAudit } from '@/lib/audit';
 import { z } from 'zod';
 
@@ -28,14 +29,8 @@ export async function GET(
     const session = await requireAuth();
     const { projectId } = await params;
 
-    const project = await prisma.project.findFirst({
-      where: {
-        id: projectId,
-        OR: [
-          { userId: session.userId },
-          { team: { members: { some: { userId: session.userId } } } },
-        ],
-      },
+    const project = await prisma.project.findUnique({
+      where: { id: projectId },
       include: {
         client: true,
         tasks: {
@@ -45,7 +40,7 @@ export async function GET(
       },
     });
 
-    if (!project) {
+    if (!project || !(await canActOnResource(session.userId, project, 'projects.view'))) {
       return NextResponse.json({ error: 'Projeto não encontrado' }, { status: 404 });
     }
 
@@ -66,18 +61,18 @@ export async function PUT(
     const body = await request.json();
     const data = updateProjectSchema.parse(body);
 
-    const project = await prisma.project.findFirst({
-      where: {
-        id: projectId,
-        OR: [
-          { userId: session.userId },
-          { team: { members: { some: { userId: session.userId } } } },
-        ],
-      },
-    });
+    const project = await prisma.project.findUnique({ where: { id: projectId } });
 
     if (!project) {
       return NextResponse.json({ error: 'Projeto não encontrado' }, { status: 404 });
+    }
+
+    const needsEdit = Object.keys(data).some((key) => key !== 'hidden' && data[key as keyof typeof data] !== undefined);
+    if (needsEdit && !(await canActOnResource(session.userId, project, 'projects.edit'))) {
+      return NextResponse.json({ error: 'Sem permissão para editar este projeto' }, { status: 403 });
+    }
+    if (data.hidden !== undefined && !(await canActOnResource(session.userId, project, 'billing.hide'))) {
+      return NextResponse.json({ error: 'Sem permissão para esconder este projeto' }, { status: 403 });
     }
 
     if (await projectHasInvoicedSessions(projectId)) {
@@ -94,17 +89,15 @@ export async function PUT(
 
     // Verify client access if provided
     if (data.clientId) {
-      const client = await prisma.client.findFirst({
-        where: {
-          id: data.clientId,
-          OR: [
-            { userId: session.userId },
-            { team: { members: { some: { userId: session.userId } } } },
-          ],
-        },
-      });
-      if (!client) {
+      const client = await prisma.client.findUnique({ where: { id: data.clientId } });
+      if (!client || !(await canActOnResource(session.userId, client, 'clients.view'))) {
         return NextResponse.json({ error: 'Cliente não encontrado' }, { status: 404 });
+      }
+      if (project.teamId && client.teamId && project.teamId !== client.teamId) {
+        return NextResponse.json(
+          { error: 'O cliente pertence a outra equipa' },
+          { status: 400 }
+        );
       }
     }
 
@@ -144,17 +137,9 @@ export async function DELETE(
     const session = await requireAuth();
     const { projectId } = await params;
 
-    const project = await prisma.project.findFirst({
-      where: {
-        id: projectId,
-        OR: [
-          { userId: session.userId },
-          { team: { members: { some: { userId: session.userId } } } },
-        ],
-      },
-    });
+    const project = await prisma.project.findUnique({ where: { id: projectId } });
 
-    if (!project) {
+    if (!project || !(await canActOnResource(session.userId, project, 'projects.delete'))) {
       return NextResponse.json({ error: 'Projeto não encontrado' }, { status: 404 });
     }
 

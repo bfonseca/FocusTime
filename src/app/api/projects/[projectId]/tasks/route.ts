@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSession, requireAuth } from '@/lib/auth';
+import { getEffectiveTier, canActOnResource } from '@/lib/resource-access';
 import { tierLimits } from '@/lib/tiers';
 import { z } from 'zod';
 
@@ -22,17 +23,9 @@ export async function GET(
     const { projectId } = await params;
 
     // Verify project access
-    const project = await prisma.project.findFirst({
-      where: {
-        id: projectId,
-        OR: [
-          { userId: session.userId },
-          { team: { members: { some: { userId: session.userId } } } },
-        ],
-      },
-    });
+    const project = await prisma.project.findUnique({ where: { id: projectId } });
 
-    if (!project) {
+    if (!project || !(await canActOnResource(session.userId, project, 'tasks.view'))) {
       return NextResponse.json({ error: 'Projeto não encontrado' }, { status: 404 });
     }
 
@@ -65,27 +58,15 @@ export async function POST(
     const data = taskSchema.parse(body);
 
     // Verify project access
-    const project = await prisma.project.findFirst({
-      where: {
-        id: projectId,
-        OR: [
-          { userId: session.userId },
-          { team: { members: { some: { userId: session.userId } } } },
-        ],
-      },
-    });
+    const project = await prisma.project.findUnique({ where: { id: projectId } });
 
-    if (!project) {
+    if (!project || !(await canActOnResource(session.userId, project, 'tasks.create'))) {
       return NextResponse.json({ error: 'Projeto não encontrado' }, { status: 404 });
     }
 
     // Check tier limits for task creation
-    const user = await prisma.user.findUnique({
-      where: { id: session.userId },
-      select: { tier: true },
-    });
-
-    const limit = tierLimits(user?.tier).tasks;
+    const tier = await getEffectiveTier(session.userId);
+    const limit = tierLimits(tier).tasks;
     if (limit !== -1) {
       const taskCount = await prisma.task.count({
         where: { projectId },
@@ -110,6 +91,7 @@ export async function POST(
         estimatedSeconds: data.estimatedSeconds || null,
         position: data.position ?? (maxPosition._max.position ?? 0) + 1,
         userId: session.userId,
+        teamId: project.teamId ?? null,
         projectId,
       },
     });

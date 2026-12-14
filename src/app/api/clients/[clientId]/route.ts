@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSession, requireAuth } from '@/lib/auth';
 import { clientHasInvoicedSessions } from '@/lib/billing';
+import { canActOnResource } from '@/lib/resource-access';
 import { logAudit } from '@/lib/audit';
 import { z } from 'zod';
 
@@ -20,14 +21,8 @@ export async function GET(
     const session = await requireAuth();
     const { clientId } = await params;
 
-    const client = await prisma.client.findFirst({
-      where: {
-        id: clientId,
-        OR: [
-          { userId: session.userId },
-          { team: { members: { some: { userId: session.userId } } } },
-        ],
-      },
+    const client = await prisma.client.findUnique({
+      where: { id: clientId },
       include: {
         projects: {
           include: { _count: { select: { tasks: true } } },
@@ -35,7 +30,7 @@ export async function GET(
       },
     });
 
-    if (!client) {
+    if (!client || !(await canActOnResource(session.userId, client, 'clients.view'))) {
       return NextResponse.json({ error: 'Cliente não encontrado' }, { status: 404 });
     }
 
@@ -56,18 +51,18 @@ export async function PUT(
     const body = await request.json();
     const data = updateClientSchema.parse(body);
 
-    const client = await prisma.client.findFirst({
-      where: {
-        id: clientId,
-        OR: [
-          { userId: session.userId },
-          { team: { members: { some: { userId: session.userId } } } },
-        ],
-      },
-    });
+    const client = await prisma.client.findUnique({ where: { id: clientId } });
 
     if (!client) {
       return NextResponse.json({ error: 'Cliente não encontrado' }, { status: 404 });
+    }
+
+    const needsEdit = Object.keys(data).some((key) => key !== 'hidden' && data[key as keyof typeof data] !== undefined);
+    if (needsEdit && !(await canActOnResource(session.userId, client, 'clients.edit'))) {
+      return NextResponse.json({ error: 'Sem permissão para editar este cliente' }, { status: 403 });
+    }
+    if (data.hidden !== undefined && !(await canActOnResource(session.userId, client, 'billing.hide'))) {
+      return NextResponse.json({ error: 'Sem permissão para esconder este cliente' }, { status: 403 });
     }
 
     const updatedClient = await prisma.client.update({
@@ -102,17 +97,9 @@ export async function DELETE(
     const session = await requireAuth();
     const { clientId } = await params;
 
-    const client = await prisma.client.findFirst({
-      where: {
-        id: clientId,
-        OR: [
-          { userId: session.userId },
-          { team: { members: { some: { userId: session.userId } } } },
-        ],
-      },
-    });
+    const client = await prisma.client.findUnique({ where: { id: clientId } });
 
-    if (!client) {
+    if (!client || !(await canActOnResource(session.userId, client, 'clients.delete'))) {
       return NextResponse.json({ error: 'Cliente não encontrado' }, { status: 404 });
     }
 

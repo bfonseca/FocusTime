@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { issueVerificationCode } from '@/lib/verification';
 import { mailConfigured } from '@/lib/mail';
 import { clientIp, verifyTurnstile } from '@/lib/turnstile';
+import { getArchiveByEmail } from '@/lib/archive';
 
 const registerSchema = z.object({
   email: z.string().email('Email inválido'),
@@ -12,6 +13,7 @@ const registerSchema = z.object({
   name: z.string().min(2, 'Nome deve ter pelo menos 2 caracteres').optional(),
   fingerprint: z.string().optional(),
   turnstileToken: z.string().max(2048).optional(),
+  archivedAction: z.enum(['delete_now', 'keep_until_expiry']).optional(),
 });
 
 export async function POST(request: NextRequest) {
@@ -57,6 +59,25 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Este email já está registado' }, { status: 400 });
     }
 
+    let archived: Awaited<ReturnType<typeof getArchiveByEmail>> = null;
+    try {
+      archived = await getArchiveByEmail(normalized);
+    } catch (error) {
+      console.error('Register archive lookup error:', error);
+    }
+    if (archived && !parsed.data.archivedAction) {
+      return NextResponse.json(
+        {
+          error:
+            'Existe uma conta antiga com este email, eliminada recentemente. Podes recuperá-la entrando com a password antiga, ou criar uma conta nova indicando o que fazer à antiga.',
+          archivedAccount: true,
+          archivedAt: archived.meta.deletedAt,
+          purgeAfter: archived.meta.purgeAfter,
+        },
+        { status: 409 }
+      );
+    }
+
     const passwordHash = await bcrypt.hash(password, 12);
 
     const user = await prisma.user.create({
@@ -66,6 +87,12 @@ export async function POST(request: NextRequest) {
         name,
         tier: 'FREE',
         emailVerified: false,
+        ...(archived && parsed.data.archivedAction
+          ? {
+              pendingArchiveAction: parsed.data.archivedAction,
+              pendingArchiveId: archived.meta.id,
+            }
+          : {}),
       },
     });
 

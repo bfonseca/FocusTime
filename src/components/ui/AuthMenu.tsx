@@ -18,6 +18,7 @@ import {
   LayoutTemplate,
   LogIn,
   LogOut,
+  Receipt,
   User,
   Users,
   X,
@@ -38,7 +39,8 @@ const NAV_ITEMS = [
   { key: 'account.team', href: '/teams', icon: Users },
   { key: 'account.projects', href: '/projects', icon: FolderKanban },
   { key: 'account.tasks', href: '/tasks', icon: CheckCircle },
-  { key: 'account.templates', href: null, icon: LayoutTemplate },
+  { key: 'account.templates', href: '/templates', icon: LayoutTemplate },
+  { key: 'account.invoicing', href: '/invoicing', icon: Receipt },
   { key: 'account.subscription', href: '/account/subscription', icon: CreditCard },
   { key: 'account.account', href: '/account', icon: User },
 ] as const;
@@ -66,19 +68,6 @@ export function AccountMenuItems({ onNavigate }: { onNavigate?: () => void }) {
 
       {NAV_ITEMS.map((item) => {
         const Icon = item.icon;
-        if (!item.href) {
-          return (
-            <span
-              key={item.key}
-              aria-disabled="true"
-              title={t('account.soon')}
-              className="px-3 py-1.5 rounded-sm font-label text-[11px] leading-none flex items-center gap-2 text-muted opacity-50 cursor-default"
-            >
-              <Icon className="w-3.5 h-3.5" aria-hidden="true" />
-              {t(item.key)}
-            </span>
-          );
-        }
         return (
           <Link
             key={item.key}
@@ -393,6 +382,7 @@ function AuthDialog({
   const [devCode, setDevCode] = useState<string | null>(null);
   const [resending, setResending] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [archivedInfo, setArchivedInfo] = useState<{ error: string; purgeAfter: string } | null>(null);
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -407,8 +397,8 @@ function AuthDialog({
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [onClose]);
 
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
+  const submit = async (event?: FormEvent, archivedAction?: 'delete_now' | 'keep_until_expiry') => {
+    event?.preventDefault();
     setError(null);
     setSubmitting(true);
     try {
@@ -417,13 +407,28 @@ function AuthDialog({
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
         body: JSON.stringify(
-          mode === 'login' 
-            ? { email, password, fingerprint: getDeviceFingerprint() } 
-            : { email, password, name: name || undefined, fingerprint: getDeviceFingerprint(), turnstileToken }
+          mode === 'login'
+            ? { email, password, fingerprint: getDeviceFingerprint() }
+            : {
+                email,
+                password,
+                name: name || undefined,
+                fingerprint: getDeviceFingerprint(),
+                turnstileToken,
+                ...(archivedAction ? { archivedAction } : {}),
+              }
         ),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
+        if (data?.archivedAccount) {
+          setArchivedInfo({
+            error: data.error ?? t('auth.archivedExists'),
+            purgeAfter: data.purgeAfter,
+          });
+          setError(null);
+          return;
+        }
         if (data?.requiresVerification && (data.email || email)) {
           setVerifyFor(data.email || email);
           setError(null);
@@ -486,7 +491,11 @@ function AuthDialog({
         <div className="pill-track rounded-full p-0.5 inline-flex items-center gap-0.5 self-start">
           <button
             type="button"
-            onClick={() => onModeChange('login')}
+            onClick={() => {
+              setArchivedInfo(null);
+              setError(null);
+              onModeChange('login');
+            }}
             className={`px-3 py-1.5 rounded-full font-label text-[11px] leading-none font-medium ${
               mode === 'login' ? 'btn-accent' : 'text-muted'
             }`}
@@ -495,7 +504,11 @@ function AuthDialog({
           </button>
           <button
             type="button"
-            onClick={() => onModeChange('register')}
+            onClick={() => {
+              setArchivedInfo(null);
+              setError(null);
+              onModeChange('register');
+            }}
             className={`px-3 py-1.5 rounded-full font-label text-[11px] leading-none font-medium ${
               mode === 'register' ? 'btn-accent' : 'text-muted'
             }`}
@@ -575,12 +588,54 @@ function AuthDialog({
             <Turnstile action="register" onToken={setTurnstileToken} resetKey={turnstileReset} />
           )}
 
+          {archivedInfo && (
+            <div className="surface-card rounded-md p-3 flex flex-col gap-2">
+              <p className="font-body text-body-sm text-muted">{archivedInfo.error}</p>
+              {archivedInfo.purgeAfter && (
+                <p className="font-label text-[10px] text-muted">
+                  {t('auth.archivedUntil')}:{' '}
+                  {new Date(archivedInfo.purgeAfter).toLocaleDateString('pt-PT')}
+                </p>
+              )}
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() => {
+                  setArchivedInfo(null);
+                  setPassword('');
+                  setNotice(t('auth.archivedRecoverHint'));
+                  onModeChange('login');
+                }}
+                className="btn-accent rounded-full px-3 py-2 font-label text-[11px] disabled:opacity-60"
+              >
+                {t('auth.archivedRecover')}
+              </button>
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() => void submit(undefined, 'keep_until_expiry')}
+                className="pill-track rounded-full px-3 py-2 font-label text-[11px] disabled:opacity-60"
+              >
+                {t('auth.archivedKeep')}
+              </button>
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() => void submit(undefined, 'delete_now')}
+                className="rounded-full px-3 py-2 font-label text-[11px] text-muted disabled:opacity-60"
+              >
+                {t('auth.archivedDeleteNow')}
+              </button>
+            </div>
+          )}
+
           {error && (
             <p role="alert" className="font-body text-body-sm text-[color:var(--accent)]">
               {error}
             </p>
           )}
 
+          {!archivedInfo && (
           <button
             type="submit"
             disabled={submitting}
@@ -589,6 +644,7 @@ function AuthDialog({
             <LogIn className="w-4 h-4" aria-hidden="true" />
             {submitting ? t('auth.working') : mode === 'login' ? t('auth.signIn') : t('auth.signUp')}
           </button>
+          )}
         </form>
         )}
 

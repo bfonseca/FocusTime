@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { getSession } from '@/lib/auth';
 import { checkOverLimit } from '@/lib/tiers';
 import { getUsageCounts } from '@/lib/usage';
+import { accessibleTeamIds, getEffectiveTier } from '@/lib/resource-access';
 
 // GET /api/workspace
 // Devolve as tarefas e projetos do utilizador autenticado, já normalizados
@@ -15,13 +16,16 @@ export async function GET() {
     }
 
     const userId = session.userId;
+    const viewerTeams = await accessibleTeamIds(userId, ['tasks.view', 'time.record']);
 
     const tasks = await prisma.task.findMany({
       where: {
         OR: [
           { userId },
           { project: { userId } },
-          { project: { team: { members: { some: { userId } } } } },
+          ...(viewerTeams.length > 0
+            ? [{ project: { teamId: { in: viewerTeams } } }]
+            : []),
         ],
       },
       orderBy: [{ position: 'asc' }, { createdAt: 'asc' }],
@@ -69,9 +73,9 @@ export async function GET() {
       },
     });
 
-    const [counts, user] = await Promise.all([
+    const [counts, tier] = await Promise.all([
       getUsageCounts(userId),
-      prisma.user.findUnique({ where: { id: userId }, select: { tier: true } }),
+      getEffectiveTier(userId),
     ]);
 
     return NextResponse.json({
@@ -79,8 +83,8 @@ export async function GET() {
       projects: Array.from(projectMap.values()),
       recentSessions,
       counts,
-      tier: user?.tier ?? 'FREE',
-      overLimit: checkOverLimit(user?.tier, counts),
+      tier,
+      overLimit: checkOverLimit(tier, counts),
     });
   } catch (error) {
     console.error('Workspace GET error:', error);

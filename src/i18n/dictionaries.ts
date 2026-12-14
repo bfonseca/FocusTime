@@ -182,13 +182,22 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
     'auth.continueAnon': 'Continuar sem conta',
     'auth.error': 'Não foi possível continuar. Tenta outra vez.',
     'auth.offline': 'Sem ligação ao servidor.',
+    'auth.archivedExists':
+      'Existe uma conta antiga com este email, eliminada recentemente. Podes recuperá-la ou criar uma conta nova.',
+    'auth.archivedUntil': 'Disponível para recuperação até',
+    'auth.archivedRecover': 'Recuperar conta antiga',
+    'auth.archivedRecoverHint':
+      'Entra com o email e a password que usavas na conta antiga para a recuperares.',
+    'auth.archivedKeep': 'Criar conta nova e manter a antiga até 12 meses',
+    'auth.archivedDeleteNow': 'Criar conta nova e eliminar a antiga agora',
 
     'account.report': 'Relatório',
     'account.clients': 'Clientes',
     'account.team': 'Equipa',
     'account.projects': 'Projetos',
     'account.tasks': 'Tarefas',
-    'account.templates': 'Templates',
+    'account.templates': 'Modelos',
+    'account.invoicing': 'Faturação',
     'account.subscription': 'Subscrição',
     'account.account': 'Conta',
     'account.logout': 'Logout',
@@ -404,6 +413,14 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
     'auth.continueAnon': 'Continue without an account',
     'auth.error': 'Something went wrong. Try again.',
     'auth.offline': 'Cannot reach the server.',
+    'auth.archivedExists':
+      'There is an old account with this email, recently deleted. You can recover it or create a new account.',
+    'auth.archivedUntil': 'Available for recovery until',
+    'auth.archivedRecover': 'Recover old account',
+    'auth.archivedRecoverHint':
+      'Sign in with the email and password you used on the old account to recover it.',
+    'auth.archivedKeep': 'Create new account and keep the old one for 12 months',
+    'auth.archivedDeleteNow': 'Create new account and delete the old one now',
 
     'account.report': 'Report',
     'account.clients': 'Clients',
@@ -411,6 +428,7 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
     'account.projects': 'Projects',
     'account.tasks': 'Tasks',
     'account.templates': 'Templates',
+    'account.invoicing': 'Invoicing',
     'account.subscription': 'Subscription',
     'account.account': 'Account',
     'account.logout': 'Logout',

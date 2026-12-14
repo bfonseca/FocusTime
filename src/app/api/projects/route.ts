@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSession, requireAuth } from '@/lib/auth';
+import { getEffectiveTier, accessibleTeamIds, checkTeamCreate, canActOnResource } from '@/lib/resource-access';
 import { tierLimits } from '@/lib/tiers';
 import { z } from 'zod';
 
@@ -9,6 +10,7 @@ const projectSchema = z.object({
   description: z.string().optional(),
   color: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
   hourlyRate: z.number().int().min(0).optional().nullable(),
+  teamId: z.string().min(1).optional().nullable(),
   clientId: z.string().optional().nullable(),
   pomodoroConfig: z.object({
     work: z.number().int().positive(),
@@ -22,11 +24,12 @@ export async function GET(request: NextRequest) {
   try {
     const session = await requireAuth();
 
+    const teamIds = await accessibleTeamIds(session.userId, 'projects.view');
     const projects = await prisma.project.findMany({
       where: {
         OR: [
           { userId: session.userId },
-          { team: { members: { some: { userId: session.userId } } } },
+          ...(teamIds.length > 0 ? [{ teamId: { in: teamIds } }] : []),
         ],
       },
       include: {
@@ -50,12 +53,8 @@ export async function POST(request: NextRequest) {
     const data = projectSchema.parse(body);
 
     // Check tier limits (projetos são limitados por cliente)
-    const user = await prisma.user.findUnique({
-      where: { id: session.userId },
-      select: { tier: true },
-    });
-
-    const limit = tierLimits(user?.tier).projects;
+    const tier = await getEffectiveTier(session.userId);
+    const limit = tierLimits(tier).projects;
     if (limit !== -1) {
       const projectCount = await prisma.project.count({
         where: { userId: session.userId, clientId: data.clientId ?? null },
@@ -68,25 +67,32 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    const teamCheck = await checkTeamCreate(session.userId, data.teamId, 'projects.create');
+    if (!teamCheck.ok) {
+      return NextResponse.json(
+        { error: teamCheck.error ?? 'Sem permissão' },
+        { status: teamCheck.status ?? 403 }
+      );
+    }
+
     // Verify client access if provided
     if (data.clientId) {
-      const client = await prisma.client.findFirst({
-        where: {
-          id: data.clientId,
-          OR: [
-            { userId: session.userId },
-            { team: { members: { some: { userId: session.userId } } } },
-          ],
-        },
-      });
-      if (!client) {
+      const client = await prisma.client.findUnique({ where: { id: data.clientId } });
+      if (!client || !(await canActOnResource(session.userId, client, 'clients.view'))) {
         return NextResponse.json({ error: 'Cliente não encontrado' }, { status: 404 });
+      }
+      if (data.teamId && client.teamId && client.teamId !== data.teamId) {
+        return NextResponse.json(
+          { error: 'O cliente pertence a outra equipa' },
+          { status: 400 }
+        );
       }
     }
 
     const project = await prisma.project.create({
       data: {
         ...data,
+        teamId: data.teamId ?? null,
         pomodoroConfig: data.pomodoroConfig || { work: 25, shortBreak: 5, longBreak: 15, longBreakInterval: 4 },
         userId: session.userId,
       },

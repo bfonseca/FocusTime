@@ -36,6 +36,38 @@ export interface TaskRecord {
   _count?: { timerSessions: number };
 }
 
+export interface TemplateRecord {
+  id: string;
+  name: string;
+  description: string | null;
+  sourceType: string;
+  sourceProjectId: string | null;
+  data: {
+    project: {
+      name: string;
+      description?: string;
+      color?: string;
+      pomodoroConfig?: {
+        work: number;
+        shortBreak: number;
+        longBreak: number;
+        longBreakInterval: number;
+      };
+    };
+    tasks: Array<{
+      name: string;
+      description?: string;
+      estimatedSeconds?: number;
+      position: number;
+    }>;
+  };
+  userId: string | null;
+  teamId: string | null;
+  sourceProject?: { id: string; name: string } | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export class ApiError extends Error {
   status: number;
 

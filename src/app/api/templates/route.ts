@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { getSession, requireAuth, requireTier } from '@/lib/auth';
+import { getSession, requireAuth } from '@/lib/auth';
+import { tierLimits } from '@/lib/tiers';
+import { getEffectiveTier } from '@/lib/resource-access';
 import { z } from 'zod';
 
 const templateSchema = z.object({
@@ -28,6 +30,18 @@ const templateSchema = z.object({
     })),
   }),
 });
+
+async function checkTemplatesAccess(session: { userId: string; tier?: string | null }) {
+  const tier = await getEffectiveTier(session.userId);
+  const limits = tierLimits(tier);
+  if (!limits.templates) {
+    return NextResponse.json(
+      { error: 'O plano atual não inclui modelos de projetos' },
+      { status: 403 }
+    );
+  }
+  return null;
+}
 
 export async function GET(request: NextRequest) {
   try {
@@ -57,10 +71,10 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    // Require paid tier for templates
-    await requireTier(['PERSONAL', 'TEAM']);
-    const session = await getSession();
-    if (!session) return NextResponse.json({ error: 'Não autenticado' }, { status: 401 });
+    const session = await requireAuth();
+
+    const accessError = await checkTemplatesAccess(session);
+    if (accessError) return accessError;
 
     const body = await request.json();
     const data = templateSchema.parse(body);

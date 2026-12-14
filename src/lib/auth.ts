@@ -36,7 +36,14 @@ export async function getSession(): Promise<JWTPayload | null> {
   const cookieStore = await cookies();
   const token = cookieStore.get('auth_token')?.value;
   if (!token) return null;
-  return verifyToken(token);
+  const payload = await verifyToken(token);
+  if (!payload) return null;
+  const user = await prisma.user.findUnique({
+    where: { id: payload.userId },
+    select: { suspendedAt: true },
+  });
+  if (!user || user.suspendedAt) return null;
+  return payload;
 }
 
 export async function requireAuth(): Promise<JWTPayload> {
@@ -89,8 +96,11 @@ export async function getCurrentUser() {
       stripeCustomerId: true,
       subscriptionStatus: true,
       subscriptionPeriodEnd: true,
+      suspendedAt: true,
     },
   });
+
+  if (!user || user.suspendedAt) return null;
 
   return user;
 }

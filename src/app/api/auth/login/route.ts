@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { createToken, setAuthCookie } from '@/lib/auth';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
+import { getArchiveByEmail, restoreArchive } from '@/lib/archive';
 
 const loginSchema = z.object({
   email: z.string().email('Email inválido'),
@@ -20,6 +21,46 @@ export async function POST(request: NextRequest) {
     });
 
     if (!user || !user.passwordHash) {
+      // Conta eliminada? Se a password corresponder ao arquivo, recupera a conta.
+      if (!user) {
+        try {
+          const archived = await getArchiveByEmail(email, { includeSnapshot: true });
+          const archivedHash =
+            archived?.snapshot?.user && typeof archived.snapshot.user.passwordHash === 'string'
+              ? archived.snapshot.user.passwordHash
+              : null;
+          if (archived && archivedHash && (await bcrypt.compare(password, archivedHash))) {
+            try {
+              const restored = await restoreArchive(archived.meta.id);
+              const token = await createToken({
+                userId: restored.id,
+                email: restored.email,
+                tier: restored.tier,
+              });
+              await setAuthCookie(token);
+              return NextResponse.json({
+                user: {
+                  id: restored.id,
+                  email: restored.email,
+                  name: restored.name,
+                  avatarUrl: restored.avatarUrl,
+                  tier: restored.tier,
+                },
+                restored: true,
+                migrated: { tasks: 0, sessions: 0 },
+              });
+            } catch (error) {
+              console.error('Archive restore error:', error);
+              return NextResponse.json(
+                { error: error instanceof Error ? error.message : 'Não foi possível recuperar a conta' },
+                { status: 409 }
+              );
+            }
+          }
+        } catch (error) {
+          console.error('Archive lookup error:', error);
+        }
+      }
       return NextResponse.json(
         { error: 'Credenciais inválidas' },
         { status: 401 }
@@ -41,6 +82,13 @@ export async function POST(request: NextRequest) {
           requiresVerification: true,
           email: user.email,
         },
+        { status: 403 }
+      );
+    }
+
+    if (user.suspendedAt) {
+      return NextResponse.json(
+        { error: 'Conta suspensa. Contacta o suporte.' },
         { status: 403 }
       );
     }

@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { getSession, requireAuth, requireTier } from '@/lib/auth';
+import { getSession, requireAuth } from '@/lib/auth';
+import { tierLimits } from '@/lib/tiers';
+import { getEffectiveTier } from '@/lib/resource-access';
+import { hasPermission } from '@/lib/permissions';
 import { z } from 'zod';
 
 const updateTemplateSchema = z.object({
@@ -27,6 +30,51 @@ const updateTemplateSchema = z.object({
   }).optional(),
 });
 
+async function checkTemplatesAccess(session: { userId: string; tier?: string | null }) {
+  const tier = await getEffectiveTier(session.userId);
+  const limits = tierLimits(tier);
+  if (!limits.templates) {
+    return NextResponse.json(
+      { error: 'O plano atual não inclui modelos de projetos' },
+      { status: 403 }
+    );
+  }
+  return null;
+}
+
+async function findTemplateWithAccess(templateId: string, userId: string) {
+  return prisma.template.findFirst({
+    where: {
+      id: templateId,
+      OR: [
+        { userId },
+        { team: { members: { some: { userId } } } },
+      ],
+    },
+    include: {
+      sourceProject: {
+        select: { id: true, name: true },
+      },
+    },
+  });
+}
+
+async function canDeleteTemplate(template: { userId: string | null; teamId: string | null }, session: { userId: string; tier?: string | null }) {
+  // Creator can always delete
+  if (template.userId === session.userId) return true;
+  // If team template, check if user is OWNER/ADMIN with templates.manage permission
+  if (template.teamId) {
+    const membership = await prisma.teamMember.findUnique({
+      where: { teamId_userId: { teamId: template.teamId, userId: session.userId } },
+      select: { role: true, permissions: true },
+    });
+    if (membership && hasPermission(membership.role, membership.permissions, 'templates.manage')) {
+      return true;
+    }
+  }
+  return false;
+}
+
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ templateId: string }> }
@@ -35,20 +83,7 @@ export async function GET(
     const session = await requireAuth();
     const { templateId } = await params;
 
-    const template = await prisma.template.findFirst({
-      where: {
-        id: templateId,
-        OR: [
-          { userId: session.userId },
-          { team: { members: { some: { userId: session.userId } } } },
-        ],
-      },
-      include: {
-        sourceProject: {
-          select: { id: true, name: true },
-        },
-      },
-    });
+    const template = await findTemplateWithAccess(templateId, session.userId);
 
     if (!template) {
       return NextResponse.json({ error: 'Template não encontrado' }, { status: 404 });
@@ -66,23 +101,16 @@ export async function PUT(
   { params }: { params: Promise<{ templateId: string }> }
 ) {
   try {
-    await requireTier(['PERSONAL', 'TEAM']);
-    const session = await getSession();
-    if (!session) return NextResponse.json({ error: 'Não autenticado' }, { status: 401 });
+    const session = await requireAuth();
+
+    const accessError = await checkTemplatesAccess(session);
+    if (accessError) return accessError;
 
     const { templateId } = await params;
     const body = await request.json();
     const data = updateTemplateSchema.parse(body);
 
-    const template = await prisma.template.findFirst({
-      where: {
-        id: templateId,
-        OR: [
-          { userId: session.userId },
-          { team: { members: { some: { userId: session.userId } } } },
-        ],
-      },
-    });
+    const template = await findTemplateWithAccess(templateId, session.userId);
 
     if (!template) {
       return NextResponse.json({ error: 'Template não encontrado' }, { status: 404 });
@@ -111,24 +139,22 @@ export async function DELETE(
   { params }: { params: Promise<{ templateId: string }> }
 ) {
   try {
-    await requireTier(['PERSONAL', 'TEAM']);
-    const session = await getSession();
-    if (!session) return NextResponse.json({ error: 'Não autenticado' }, { status: 401 });
+    const session = await requireAuth();
+
+    const accessError = await checkTemplatesAccess(session);
+    if (accessError) return accessError;
 
     const { templateId } = await params;
 
-    const template = await prisma.template.findFirst({
-      where: {
-        id: templateId,
-        OR: [
-          { userId: session.userId },
-          { team: { members: { some: { userId: session.userId } } } },
-        ],
-      },
-    });
+    const template = await findTemplateWithAccess(templateId, session.userId);
 
     if (!template) {
       return NextResponse.json({ error: 'Template não encontrado' }, { status: 404 });
+    }
+
+    const canDelete = await canDeleteTemplate(template, session);
+    if (!canDelete) {
+      return NextResponse.json({ error: 'Não tens permissão para eliminar este modelo' }, { status: 403 });
     }
 
     await prisma.template.delete({ where: { id: templateId } });

@@ -5,6 +5,7 @@ import { dictionaries } from '@/i18n/dictionaries';
 import { PAGE_ADS, PAGE_MENUS, PAGE_STYLES } from '@/lib/content-schema';
 import { locales } from '@/i18n/config';
 import { RichEditor } from '@/components/admin/editor/RichEditor';
+import { AdminNav } from '@/components/admin/AdminNav';
 
 type FieldType =
   | 'text'
@@ -632,6 +633,8 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
           </a>
         </div>
       </header>
+
+      <AdminNav current="/admin" />
 
       <div className="flex flex-wrap gap-1.5 mb-5">
         {TYPES.map((type) => (

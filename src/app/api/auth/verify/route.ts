@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { createToken, setAuthCookie } from '@/lib/auth';
 import { checkVerificationCode, markVerified } from '@/lib/verification';
+import { purgeArchive } from '@/lib/archive';
 
 export const dynamic = 'force-dynamic';
 
@@ -43,6 +44,22 @@ export async function POST(request: NextRequest) {
   }
 
   await markVerified(user.id);
+
+  if (user.pendingArchiveAction && user.pendingArchiveId) {
+    if (user.pendingArchiveAction === 'delete_now') {
+      try {
+        await purgeArchive(user.pendingArchiveId);
+      } catch (error) {
+        console.error('Verify: erro ao apagar conta arquivada:', error);
+      }
+    }
+    await prisma.user
+      .update({
+        where: { id: user.id },
+        data: { pendingArchiveAction: null, pendingArchiveId: null },
+      })
+      .catch(() => null);
+  }
 
   const token = await createToken({ userId: user.id, email: user.email, tier: user.tier });
   await setAuthCookie(token);

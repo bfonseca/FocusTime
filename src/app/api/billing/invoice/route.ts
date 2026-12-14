@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSession } from '@/lib/auth';
 import { logAudit } from '@/lib/audit';
+import { canActOnResource } from '@/lib/resource-access';
 import { z } from 'zod';
 
 const invoiceSchema = z.object({
@@ -32,11 +33,20 @@ export async function POST(request: NextRequest) {
           { team: { members: { some: { userId: session.userId } } } },
         ],
       },
-      select: { id: true, invoiced: true, teamId: true },
+      select: { id: true, invoiced: true, teamId: true, userId: true },
     });
 
     if (sessions.length !== uniqueIds.length) {
       return NextResponse.json({ error: 'Registos não encontrados' }, { status: 404 });
+    }
+
+    for (const item of sessions) {
+      if (!(await canActOnResource(session.userId, item, 'billing.invoice'))) {
+        return NextResponse.json(
+          { error: 'Sem permissão para faturar um ou mais registos' },
+          { status: 403 }
+        );
+      }
     }
 
     if (sessions.some((item) => item.invoiced)) {

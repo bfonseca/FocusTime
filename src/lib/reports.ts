@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { resolveHourlyRate, valueCentsForSeconds } from '@/lib/hourly-rate';
 import { normalizeTier, tierLimits, type TierLimits } from '@/lib/tiers';
+import { accessibleTeamIds, getEffectiveTier } from '@/lib/resource-access';
 import { getPricingPlans } from '@/lib/site-content';
 import { z } from 'zod';
 import type {
@@ -246,6 +247,7 @@ async function loadSessions(userId: string, filters: EffectiveFilters): Promise<
   if (filters.from) startedAtFilter.gte = dateStart(filters.from);
   if (filters.to) startedAtFilter.lte = dateEnd(filters.to);
 
+  const teamIds = await accessibleTeamIds(userId, 'reports.view');
   const rows: SessionRow[] = await prisma.timerSession.findMany({
     where: {
       status: 'COMPLETED',
@@ -253,7 +255,7 @@ async function loadSessions(userId: string, filters: EffectiveFilters): Promise<
       durationSeconds: { gt: 0 },
       OR: [
         { userId },
-        { team: { members: { some: { userId } } } },
+        ...(teamIds.length > 0 ? [{ teamId: { in: teamIds } }] : []),
       ],
       ...(filters.from || filters.to ? { startedAt: startedAtFilter } : {}),
     },
@@ -612,9 +614,10 @@ function resolveGrouping(
 /* ------------------------------------------------------------------ */
 
 async function loadFilterOptions(userId: string): Promise<ReportFilterOptions> {
+  const teamIds = await accessibleTeamIds(userId, 'reports.view');
   const scope = [
     { userId },
-    { team: { members: { some: { userId } } } },
+    ...(teamIds.length > 0 ? [{ teamId: { in: teamIds } }] : []),
   ];
 
   const [clients, projects, tasks] = await Promise.all([
@@ -639,7 +642,7 @@ async function loadFilterOptions(userId: string): Promise<ReportFilterOptions> {
         OR: [
           { userId },
           { project: { userId } },
-          { project: { team: { members: { some: { userId } } } } },
+          ...(teamIds.length > 0 ? [{ project: { teamId: { in: teamIds } } }] : []),
         ],
       },
       select: {
@@ -677,7 +680,8 @@ async function resolveFilterLabels(
   userId: string,
   filters: { clientId?: string; projectId?: string; taskId?: string }
 ): Promise<{ clientName: string | null; projectName: string | null; taskName: string | null }> {
-  const scope = [{ userId }, { team: { members: { some: { userId } } } }];
+  const teamIds = await accessibleTeamIds(userId, 'reports.view');
+  const scope = [{ userId }, ...(teamIds.length > 0 ? [{ teamId: { in: teamIds } }] : [])];
 
   const [client, project, task] = await Promise.all([
     filters.clientId
@@ -699,7 +703,7 @@ async function resolveFilterLabels(
             OR: [
               { userId },
               { project: { userId } },
-              { project: { team: { members: { some: { userId } } } } },
+              ...(teamIds.length > 0 ? [{ project: { teamId: { in: teamIds } } }] : []),
             ],
           },
           select: { name: true },
@@ -725,19 +729,19 @@ export async function getReportForUser(
 ): Promise<ReportApiResponse> {
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { id: true, tier: true },
+    select: { id: true },
   });
   if (!user) {
     throw new ReportError('Utilizador não encontrado', 404, 'NOT_FOUND');
   }
 
-  const limits = await resolveReportLimits(user.tier);
+  const tier = await getEffectiveTier(userId);
+  const limits = await resolveReportLimits(tier);
   const reportLimits: ReportLimits = {
     reports: limits.reports,
     customReports: limits.customReports,
     exportData: limits.exportData,
   };
-  const tier = normalizeTier(user.tier);
 
   if (options.requireExport && !limits.exportData) {
     throw paywall(

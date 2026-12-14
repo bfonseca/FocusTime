@@ -8,6 +8,8 @@ import {
   Loader2,
   Lock,
   SlidersHorizontal,
+  FileText,
+  X,
 } from 'lucide-react';
 import { useI18n } from '@/components/providers/i18n-provider';
 import { openAuthDialog } from '@/components/ui/AuthMenu';
@@ -68,6 +70,14 @@ export function ReportsClient() {
   const [error, setError] = useState<string | null>(null);
   const [paywallMessage, setPaywallMessage] = useState<string | null>(null);
   const [exporting, setExporting] = useState<'csv' | 'pdf' | null>(null);
+  const [invoicingModalOpen, setInvoicingModalOpen] = useState(false);
+
+  // Auto-close invoicing modal after 10 seconds
+  useEffect(() => {
+    if (!invoicingModalOpen) return;
+    const timer = setTimeout(() => setInvoicingModalOpen(false), 10000);
+    return () => clearTimeout(timer);
+  }, [invoicingModalOpen]);
 
   const [custom, setCustom] = useState<CustomReportState>({
     from: '',
@@ -187,7 +197,11 @@ export function ReportsClient() {
     };
   };
 
-  const selectType = (type: ActiveReportType) => {
+  const selectType = (type: ActiveReportType | 'invoicing') => {
+    if (type === 'invoicing') {
+      setInvoicingModalOpen(true);
+      return;
+    }
     setActiveType(type);
     setError(null);
     if (type === 'custom') {
@@ -298,7 +312,7 @@ export function ReportsClient() {
   }
 
   const reportOptions: Array<{
-    type: ActiveReportType;
+    type: ActiveReportType | 'invoicing';
     label: string;
     icon: typeof BarChart3;
     locked: boolean;
@@ -311,6 +325,12 @@ export function ReportsClient() {
       label: L.reportCustom,
       icon: SlidersHorizontal,
       locked: !limits?.customReports,
+    },
+    {
+      type: 'invoicing',
+      label: 'Faturação',
+      icon: FileText,
+      locked: false,
     },
   ];
 
@@ -409,6 +429,50 @@ export function ReportsClient() {
           message={paywallMessage}
           onClose={() => setPaywallMessage(null)}
         />
+      )}
+
+      {invoicingModalOpen && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4"
+          onClick={() => setInvoicingModalOpen(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="invoicing-modal-title"
+            className="menu-surface rounded-2xl p-5 max-w-md w-full flex flex-col gap-3"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-2 min-w-0">
+                <FileText className="w-4 h-4 text-accent shrink-0" aria-hidden="true" />
+                <h2 id="invoicing-modal-title" className="font-title text-title-md">
+                  Faturação
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setInvoicingModalOpen(false)}
+                aria-label="Fechar"
+                className="pill-track rounded-full p-1.5 shrink-0"
+              >
+                <X className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            </div>
+            <p className="font-body text-body-sm text-muted">
+              A emissão de relatórios de faturação ainda não está disponível.
+            </p>
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setInvoicingModalOpen(false)}
+                className="btn-accent rounded-full px-4 py-2 font-label text-[12px] inline-flex items-center"
+              >
+                Fechar
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSession, requireAuth } from '@/lib/auth';
 import { taskHasInvoicedSessions } from '@/lib/billing';
+import { canActOnResource } from '@/lib/resource-access';
 import { logAudit } from '@/lib/audit';
 import { z } from 'zod';
 
@@ -25,14 +26,8 @@ export async function GET(
     const session = await requireAuth();
     const { taskId } = await params;
 
-    const task = await prisma.task.findFirst({
-      where: {
-        id: taskId,
-        OR: [
-          { userId: session.userId },
-          { team: { members: { some: { userId: session.userId } } } },
-        ],
-      },
+    const task = await prisma.task.findUnique({
+      where: { id: taskId },
       include: {
         project: true,
         timerSessions: {
@@ -42,7 +37,7 @@ export async function GET(
       },
     });
 
-    if (!task) {
+    if (!task || !(await canActOnResource(session.userId, task, 'tasks.view'))) {
       return NextResponse.json({ error: 'Tarefa não encontrada' }, { status: 404 });
     }
 
@@ -64,18 +59,18 @@ export async function PUT(
     const data = updateTaskSchema.parse(body);
 
     // Verify ownership
-    const task = await prisma.task.findFirst({
-      where: {
-        id: taskId,
-        OR: [
-          { userId: session.userId },
-          { team: { members: { some: { userId: session.userId } } } },
-        ],
-      },
-    });
+    const task = await prisma.task.findUnique({ where: { id: taskId } });
 
     if (!task) {
       return NextResponse.json({ error: 'Tarefa não encontrada' }, { status: 404 });
+    }
+
+    const needsEdit = Object.keys(data).some((key) => key !== 'hidden' && data[key as keyof typeof data] !== undefined);
+    if (needsEdit && !(await canActOnResource(session.userId, task, 'tasks.edit'))) {
+      return NextResponse.json({ error: 'Sem permissão para editar esta tarefa' }, { status: 403 });
+    }
+    if (data.hidden !== undefined && !(await canActOnResource(session.userId, task, 'billing.hide'))) {
+      return NextResponse.json({ error: 'Sem permissão para esconder esta tarefa' }, { status: 403 });
     }
 
     if (await taskHasInvoicedSessions(taskId)) {
@@ -91,25 +86,20 @@ export async function PUT(
     }
 
     // If moving to different project, verify access
+    let destinationTeamId: string | null | undefined = undefined;
     if (data.projectId && data.projectId !== task.projectId) {
-      const project = await prisma.project.findFirst({
-        where: {
-          id: data.projectId,
-          OR: [
-            { userId: session.userId },
-            { team: { members: { some: { userId: session.userId } } } },
-          ],
-        },
-      });
-      if (!project) {
+      const project = await prisma.project.findUnique({ where: { id: data.projectId } });
+      if (!project || !(await canActOnResource(session.userId, project, 'tasks.edit'))) {
         return NextResponse.json({ error: 'Projeto destino não encontrado' }, { status: 404 });
       }
+      destinationTeamId = project.teamId ?? null;
     }
 
     const updatedTask = await prisma.task.update({
       where: { id: taskId },
       data: {
         ...data,
+        ...(destinationTeamId !== undefined ? { teamId: destinationTeamId } : {}),
         estimatedSeconds: data.estimatedSeconds === undefined ? undefined : data.estimatedSeconds,
       },
     });
@@ -141,17 +131,9 @@ export async function DELETE(
     const session = await requireAuth();
     const { taskId } = await params;
 
-    const task = await prisma.task.findFirst({
-      where: {
-        id: taskId,
-        OR: [
-          { userId: session.userId },
-          { team: { members: { some: { userId: session.userId } } } },
-        ],
-      },
-    });
+    const task = await prisma.task.findUnique({ where: { id: taskId } });
 
-    if (!task) {
+    if (!task || !(await canActOnResource(session.userId, task, 'tasks.delete'))) {
       return NextResponse.json({ error: 'Tarefa não encontrada' }, { status: 404 });
     }
 

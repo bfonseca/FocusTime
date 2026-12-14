@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Eye, EyeOff, ListTodo, Pencil, Trash2 } from 'lucide-react';
+import { Eye, EyeOff, ListTodo, Pencil, Trash2, FilePlus2, X } from 'lucide-react';
 import { PageShell } from '@/components/ui/PageShell';
 import { useSessionUser } from '@/lib/use-session';
 import {
@@ -28,6 +28,7 @@ import {
   LoginRequired,
   Notice,
   PageHeader,
+  PrimaryButton,
   RateField,
   inputClass,
 } from '@/components/management/ui';
@@ -55,6 +56,9 @@ export default function ProjectsPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [savingAsTemplateId, setSavingAsTemplateId] = useState<string | null>(null);
+  const [saveTemplateName, setSaveTemplateName] = useState<string>('');
+  const [saveTemplateProjectId, setSaveTemplateProjectId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -197,6 +201,72 @@ export default function ProjectsPage() {
       setActionError(errorMessage(error, 'Não foi possível eliminar o projeto.'));
     } finally {
       setBusyId(null);
+    }
+  };
+
+  const openSaveAsTemplate = (project: ProjectRecord) => {
+    setSaveTemplateProjectId(project.id);
+    setSaveTemplateName(`${project.name} (modelo)`);
+    setActionError(null);
+    setNotice(null);
+  };
+
+  const closeSaveAsTemplate = () => {
+    setSaveTemplateProjectId(null);
+    setSaveTemplateName('');
+  };
+
+  const confirmSaveAsTemplate = async () => {
+    if (!saveTemplateProjectId || !saveTemplateName.trim()) return;
+
+    const project = projects.find((p) => p.id === saveTemplateProjectId);
+    if (!project) return;
+
+    setSavingAsTemplateId(saveTemplateProjectId);
+    setActionError(null);
+    setNotice(null);
+
+    try {
+      // Fetch tasks for the project
+      const tasksData = await apiJson<{ tasks: Array<{
+        name: string;
+        description: string | null;
+        estimatedSeconds: number | null;
+        position: number;
+      }> }>(`/api/projects/${saveTemplateProjectId}/tasks`);
+
+      const payload = {
+        name: saveTemplateName.trim(),
+        description: project.description ?? '',
+        sourceType: 'from_project' as const,
+        sourceProjectId: saveTemplateProjectId,
+        data: {
+          project: {
+            name: project.name,
+            description: project.description ?? '',
+            color: project.color ?? DEFAULT_COLOR,
+            pomodoroConfig: { work: 25, shortBreak: 5, longBreak: 15, longBreakInterval: 4 },
+          },
+          tasks: tasksData.tasks.map((t) => ({
+            name: t.name,
+            description: t.description ?? '',
+            estimatedSeconds: t.estimatedSeconds ?? undefined,
+            position: t.position ?? 0,
+          })),
+        },
+      };
+
+      await apiJson<{ template: unknown }>('/api/templates', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+
+      setNotice('Modelo criado com sucesso.');
+      closeSaveAsTemplate();
+    } catch (error) {
+      setActionError(errorMessage(error, 'Não foi possível criar o modelo.'));
+    } finally {
+      setSavingAsTemplateId(null);
     }
   };
 
@@ -383,10 +453,85 @@ export default function ProjectsPage() {
                     >
                       Eliminar
                     </ActionButton>
+                    <ActionButton
+                      onClick={() => openSaveAsTemplate(project)}
+                      icon={<FilePlus2 className="w-3.5 h-3.5" aria-hidden="true" />}
+                      disabled={savingAsTemplateId === project.id}
+                    >
+                      Guardar como modelo
+                    </ActionButton>
                   </div>
                 </li>
               ))}
             </ul>
+          )}
+
+          {saveTemplateProjectId && (
+            <div
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+              onClick={closeSaveAsTemplate}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="save-template-title"
+            >
+              <div
+                className="surface-card rounded-lg p-4 w-full max-w-md"
+                onClick={(event) => event.stopPropagation()}
+              >
+                <div className="flex items-center justify-between gap-2 mb-4">
+                  <h2 id="save-template-title" className="font-title text-title-sm">
+                    Guardar como modelo
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={closeSaveAsTemplate}
+                    aria-label="Fechar"
+                    className="text-muted hover:text-accent shrink-0"
+                  >
+                    <X className="w-5 h-5" aria-hidden="true" />
+                  </button>
+                </div>
+
+                <p className="font-body text-body-sm text-muted mb-4">
+                  Dá um nome ao modelo baseado no projeto <strong>{projects.find((p) => p.id === saveTemplateProjectId)?.name}</strong>.
+                </p>
+
+                <Field label="Nome do modelo">
+                  <input
+                    type="text"
+                    value={saveTemplateName}
+                    onChange={(event) => setSaveTemplateName(event.target.value)}
+                    placeholder="Nome do modelo"
+                    maxLength={200}
+                    className={inputClass}
+                    autoFocus
+                  />
+                </Field>
+
+                {actionError && savingAsTemplateId === saveTemplateProjectId && (
+                  <Notice tone="error">
+                    {actionError}
+                  </Notice>
+                )}
+
+                <div className="flex flex-wrap gap-2 mt-4">
+                  <PrimaryButton
+                    onClick={confirmSaveAsTemplate}
+                    disabled={savingAsTemplateId === saveTemplateProjectId || !saveTemplateName.trim()}
+                  >
+                    {savingAsTemplateId === saveTemplateProjectId ? 'A guardar…' : 'Criar modelo'}
+                  </PrimaryButton>
+                  <button
+                    type="button"
+                    onClick={closeSaveAsTemplate}
+                    disabled={savingAsTemplateId === saveTemplateProjectId}
+                    className="pill-track rounded-full px-4 py-2 font-label text-[12px]"
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              </div>
+            </div>
           )}
         </>
       )}

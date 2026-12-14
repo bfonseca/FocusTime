@@ -7,6 +7,9 @@ import { PageShell } from '@/components/ui/PageShell';
 import { useI18n } from '@/components/providers/i18n-provider';
 import { useSessionUser, setSessionUser } from '@/lib/use-session';
 import type { NotificationPrefs } from '@/lib/notifications';
+import { AccountProfileForm } from '@/components/account/AccountProfileForm';
+import { AccountPasswordForm } from '@/components/account/AccountPasswordForm';
+import { DeleteAccountCard } from '@/components/account/DeleteAccountCard';
 
 const LABELS: { key: keyof NotificationPrefs; title: string; desc: string }[] = [
   {
@@ -128,6 +131,9 @@ export default function AccountPage() {
           </div>
         </section>
 
+        <AccountProfileForm />
+        <AccountPasswordForm />
+
         <section className="surface-card rounded-lg p-4 flex flex-col gap-3 max-w-2xl">
           <div>
             <h2 className="font-title text-title-md">Notificações por email</h2>
@@ -179,6 +185,8 @@ export default function AccountPage() {
             {t('account.logout')}
           </button>
         </section>
+
+        <DeleteAccountCard />
         </>
       )}
     </PageShell>
