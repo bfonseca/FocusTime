@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { getSession, requireAuth, requireTier } from '@/lib/auth';
+import { getSession } from '@/lib/auth';
 import { tierLimits } from '@/lib/tiers';
 import { z } from 'zod';
 
@@ -12,10 +12,21 @@ const createFromTemplateSchema = z.object({
 
 export async function POST(request: NextRequest) {
   try {
-    // Require paid tier for templates
-    await requireTier(['PERSONAL', 'TEAM']);
     const session = await getSession();
     if (!session) return NextResponse.json({ error: 'Não autenticado' }, { status: 401 });
+
+    // Modelos exigem um plano que os inclua (Pessoal+, Equipas, Equipas+).
+    const user = await prisma.user.findUnique({
+      where: { id: session.userId },
+      select: { tier: true },
+    });
+    const limits = tierLimits(user?.tier);
+    if (!limits.templates) {
+      return NextResponse.json(
+        { error: 'O plano atual não inclui modelos de projetos' },
+        { status: 403 }
+      );
+    }
 
     const body = await request.json();
     const data = createFromTemplateSchema.parse(body);
@@ -54,23 +65,25 @@ export async function POST(request: NextRequest) {
       }>;
     };
 
-    // Check tier limits for project creation
-    const user = await prisma.user.findUnique({
-      where: { id: session.userId },
-      select: { tier: true },
-    });
-
-    const limit = tierLimits(user?.tier).projects;
+    // Check tier limits for project creation (por cliente)
+    const limit = limits.projects;
     if (limit !== -1) {
       const projectCount = await prisma.project.count({
-        where: { userId: session.userId },
+        where: { userId: session.userId, clientId: data.clientId ?? null },
       });
       if (projectCount >= limit) {
         return NextResponse.json(
-          { error: `Limite de ${limit} projeto atingido no plano gratuito` },
+          { error: `Limite de ${limit} projetos por cliente atingido no plano atual` },
           { status: 403 }
         );
       }
+    }
+
+    if (limits.tasks !== -1 && templateData.tasks.length > limits.tasks) {
+      return NextResponse.json(
+        { error: `O modelo tem mais de ${limits.tasks} tarefas por projeto` },
+        { status: 403 }
+      );
     }
 
     // Verify client if provided

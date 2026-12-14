@@ -87,11 +87,11 @@ export async function POST(
     const limit = tierLimits(user?.tier).tasks;
     if (limit !== -1) {
       const taskCount = await prisma.task.count({
-        where: { userId: session.userId },
+        where: { projectId },
       });
       if (taskCount >= limit) {
         return NextResponse.json(
-          { error: `Limite de ${limit} tarefas atingido no plano gratuito` },
+          { error: `Limite de ${limit} tarefas por projeto atingido no plano atual` },
           { status: 403 }
         );
       }

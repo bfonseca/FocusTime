@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma';
+import { tierLimits } from '@/lib/tiers';
 import {
   DEFAULT_ADS,
   DEFAULT_BLOCKS,
@@ -146,6 +147,45 @@ export async function getTranslationOverrides(locale: string): Promise<Record<st
   }
 }
 
+const PRICING_LIMIT_KEYS = [
+  'tasks',
+  'projects',
+  'clients',
+  'teamMembers',
+  'reports',
+  'customReports',
+  'templates',
+  'exportData',
+  'invoicing',
+  'ads',
+] as const;
+
+/**
+ * Os campos do Admin (Preços) são planos (`limits.tasks`, …), mas os planos
+ * antigos também têm um objeto `limits`. O valor do Admin prevalece; o objeto
+ * serve de fallback. Sem isto, a página de preços e a API liam valores antigos.
+ */
+function resolvePricingLimits(
+  data: Record<string, unknown>,
+  tier?: string
+): PricingPlan['limits'] {
+  const fallback = tierLimits(tier) as unknown as Record<string, number | boolean>;
+  const nested = (data.limits ?? {}) as Record<string, unknown>;
+  const result: Record<string, number | boolean> = {};
+
+  for (const key of PRICING_LIMIT_KEYS) {
+    const expected = fallback[key];
+    let value: unknown = nested[key] ?? expected;
+    const flat = data[`limits.${key}`];
+    if (flat !== undefined && flat !== null && flat !== '') {
+      value = flat;
+    }
+    result[key] = typeof expected === 'number' ? Number(value) : Boolean(value);
+  }
+
+  return result as PricingPlan['limits'];
+}
+
 export async function getPricingPlans(): Promise<PricingPlan[]> {
   try {
     const items = await prisma.contentItem.findMany({
@@ -154,6 +194,7 @@ export async function getPricingPlans(): Promise<PricingPlan[]> {
     });
     return items.map((item) => {
       const data = (item.data ?? {}) as Record<string, unknown>;
+      const tier = data.tier ? String(data.tier) : undefined;
       return {
         id: item.key,
         name: String(data.name ?? item.key),
@@ -164,7 +205,7 @@ export async function getPricingPlans(): Promise<PricingPlan[]> {
         features: Array.isArray(data.features) ? (data.features as string[]) : [],
         highlight: Boolean(data.highlight),
         tier: data.tier ? String(data.tier) : undefined,
-        limits: data.limits as PricingPlan['limits'] | undefined,
+        limits: resolvePricingLimits(data, tier),
       };
     });
   } catch {

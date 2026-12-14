@@ -69,7 +69,7 @@ export default function PricingPage() {
       interval: 'month',
       features: [t('pricing.f1'), t('pricing.f2'), t('pricing.f3'), t('pricing.f4')],
       tier: 'PERSONAL',
-      limits: { tasks: -1, projects: -1, clients: -1, teamMembers: 0, reports: true, customReports: false, templates: true, exportData: false, invoicing: false, ads: false },
+      limits: { tasks: 5, projects: 5, clients: 5, teamMembers: 0, reports: true, customReports: false, templates: false, exportData: false, invoicing: false, ads: false },
     },
     {
       id: 'pessoal-plus',
@@ -92,7 +92,7 @@ export default function PricingPage() {
       interval: 'month',
       features: [t('pricing.f1'), t('pricing.f2'), t('pricing.f6')],
       tier: 'TEAM',
-      limits: { tasks: -1, projects: -1, clients: -1, teamMembers: 5, reports: true, customReports: true, templates: true, exportData: false, invoicing: false, ads: false },
+      limits: { tasks: -1, projects: -1, clients: -1, teamMembers: 5, reports: true, customReports: true, templates: true, exportData: true, invoicing: true, ads: false },
     },
     {
       id: 'equipas-plus',
@@ -202,13 +202,16 @@ export default function PricingPage() {
                   </summary>
                   <ul className="font-label text-[11px] text-muted mt-2 grid grid-cols-2 gap-1.5">
                     {plan.limits.tasks !== undefined && (
-                      <li>{plan.limits.tasks === -1 ? '∞' : plan.limits.tasks} tarefas</li>
+                      <li>{plan.limits.tasks === -1 ? '∞' : plan.limits.tasks} tarefas / projeto</li>
                     )}
                     {plan.limits.projects !== undefined && (
-                      <li>{plan.limits.projects === -1 ? '∞' : plan.limits.projects} projetos</li>
+                      <li>{plan.limits.projects === -1 ? '∞' : plan.limits.projects} projetos / cliente</li>
                     )}
                     {plan.limits.clients !== undefined && (
-                      <li>{plan.limits.clients === -1 ? '∞' : plan.limits.clients} clientes</li>
+                      <li>
+                        {plan.limits.clients === -1 ? '∞' : plan.limits.clients}{' '}
+                        {plan.limits.clients === 1 ? 'cliente' : 'clientes'}
+                      </li>
                     )}
                     {plan.limits.teamMembers !== undefined && (
                       <li>{plan.limits.teamMembers === -1 ? '∞' : plan.limits.teamMembers === 0 ? '—' : plan.limits.teamMembers} membros</li>

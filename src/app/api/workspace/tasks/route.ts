@@ -35,16 +35,6 @@ export async function POST(request: NextRequest) {
 
     const limits = tierLimits(user.tier);
 
-    if (limits.tasks !== -1) {
-      const taskCount = await prisma.task.count({ where: { userId } });
-      if (taskCount >= limits.tasks) {
-        return NextResponse.json(
-          { error: `Limite de ${limits.tasks} tarefas atingido no plano gratuito` },
-          { status: 403 }
-        );
-      }
-    }
-
     const clientName = data.clientName?.trim() || null;
     const projectName = data.projectName?.trim() || 'Pessoal';
 
@@ -73,7 +63,7 @@ export async function POST(request: NextRequest) {
       let project = await tx.project.findFirst({ where: { userId, name: projectName } });
       if (!project) {
         if (limits.projects !== -1) {
-          const count = await tx.project.count({ where: { userId } });
+          const count = await tx.project.count({ where: { userId, clientId: clientId ?? null } });
           if (count >= limits.projects) {
             throw new Error(`LIMIT_PROJECTS:${limits.projects}`);
           }
@@ -87,6 +77,14 @@ export async function POST(request: NextRequest) {
             pomodoroConfig: { work: 25, shortBreak: 5, longBreak: 15, longBreakInterval: 4 },
           },
         });
+      }
+
+      // Tarefas: o limite é por projeto (não total da conta).
+      if (limits.tasks !== -1) {
+        const taskCount = await tx.task.count({ where: { projectId: project.id } });
+        if (taskCount >= limits.tasks) {
+          throw new Error(`LIMIT_TASKS:${limits.tasks}`);
+        }
       }
 
       const maxPosition = await tx.task.aggregate({
@@ -132,13 +130,19 @@ export async function POST(request: NextRequest) {
     const message = error instanceof Error ? error.message : '';
     if (message.startsWith('LIMIT_CLIENTS:')) {
       return NextResponse.json(
-        { error: `Limite de ${message.split(':')[1]} clientes atingido no plano gratuito` },
+        { error: `Limite de ${message.split(':')[1]} clientes atingido no plano atual` },
         { status: 403 }
       );
     }
     if (message.startsWith('LIMIT_PROJECTS:')) {
       return NextResponse.json(
-        { error: `Limite de ${message.split(':')[1]} projetos atingido no plano gratuito` },
+        { error: `Limite de ${message.split(':')[1]} projetos por cliente atingido no plano atual` },
+        { status: 403 }
+      );
+    }
+    if (message.startsWith('LIMIT_TASKS:')) {
+      return NextResponse.json(
+        { error: `Limite de ${message.split(':')[1]} tarefas por projeto atingido no plano atual` },
         { status: 403 }
       );
     }

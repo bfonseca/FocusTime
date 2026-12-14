@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { getSession } from '@/lib/auth';
 import { importAnonymousData, type AnonData, type ImportMode } from '@/lib/anonymous-import';
 import { checkOverLimit } from '@/lib/tiers';
+import { getUsageCounts } from '@/lib/usage';
 
 // POST /api/anonymous/migrate
 // Importa os dados guardados no dispositivo para a conta autenticada.
@@ -53,15 +54,11 @@ export async function POST(request: NextRequest) {
       where: { id: userId },
       select: { tier: true },
     });
-    const [tasks, projects, clients] = await Promise.all([
-      prisma.task.count({ where: { userId } }),
-      prisma.project.count({ where: { userId } }),
-      prisma.client.count({ where: { userId } }),
-    ]);
+    const counts = await getUsageCounts(userId);
 
     return NextResponse.json({
       migrated: result,
-      overLimit: checkOverLimit(user?.tier, { tasks, projects, clients }),
+      overLimit: checkOverLimit(user?.tier, counts),
     });
   } catch (error) {
     console.error('Anonymous migration error:', error);

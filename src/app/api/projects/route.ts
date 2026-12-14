@@ -48,7 +48,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const data = projectSchema.parse(body);
 
-    // Check tier limits
+    // Check tier limits (projetos são limitados por cliente)
     const user = await prisma.user.findUnique({
       where: { id: session.userId },
       select: { tier: true },
@@ -57,11 +57,11 @@ export async function POST(request: NextRequest) {
     const limit = tierLimits(user?.tier).projects;
     if (limit !== -1) {
       const projectCount = await prisma.project.count({
-        where: { userId: session.userId },
+        where: { userId: session.userId, clientId: data.clientId ?? null },
       });
       if (projectCount >= limit) {
         return NextResponse.json(
-          { error: `Limite de ${limit} projeto atingido no plano gratuito` },
+          { error: `Limite de ${limit} projetos por cliente atingido no plano atual` },
           { status: 403 }
         );
       }

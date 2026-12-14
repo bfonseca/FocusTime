@@ -649,7 +649,7 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
         ))}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)] gap-4 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-[400px_minmax(0,1fr)] gap-4 items-start">
         <section className="surface-card rounded-lg p-3 self-start">
           <div className="flex items-center justify-between gap-2 mb-3">
             <div>
@@ -713,7 +713,7 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
             </section>
           ) : (
             <form
-              className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-4 items-start"
+              className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_400px] gap-4 items-start"
               onSubmit={(event) => {
                 event.preventDefault();
                 void save();

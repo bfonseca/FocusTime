@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSession } from '@/lib/auth';
 import { checkOverLimit } from '@/lib/tiers';
+import { getUsageCounts } from '@/lib/usage';
 
 // GET /api/workspace
 // Devolve as tarefas e projetos do utilizador autenticado, já normalizados
@@ -68,10 +69,8 @@ export async function GET() {
       },
     });
 
-    const [taskCount, projectCount, clientCount, user] = await Promise.all([
-      prisma.task.count({ where: { userId } }),
-      prisma.project.count({ where: { userId } }),
-      prisma.client.count({ where: { userId } }),
+    const [counts, user] = await Promise.all([
+      getUsageCounts(userId),
       prisma.user.findUnique({ where: { id: userId }, select: { tier: true } }),
     ]);
 
@@ -79,13 +78,9 @@ export async function GET() {
       tasks: normalizedTasks,
       projects: Array.from(projectMap.values()),
       recentSessions,
-      counts: { tasks: taskCount, projects: projectCount, clients: clientCount },
+      counts,
       tier: user?.tier ?? 'FREE',
-      overLimit: checkOverLimit(user?.tier, {
-        tasks: taskCount,
-        projects: projectCount,
-        clients: clientCount,
-      }),
+      overLimit: checkOverLimit(user?.tier, counts),
     });
   } catch (error) {
     console.error('Workspace GET error:', error);
