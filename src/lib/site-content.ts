@@ -212,11 +212,11 @@ export async function getPage(slug: string, locale: string): Promise<PageConfig 
 }
 
 /** Entradas de menu (páginas com menu=main), ordenadas. */
-export async function getNavPages(locale: string): Promise<{ slug: string; title: string }[]> {
+export async function getNavPages(locale: string): Promise<{ slug: string; title: string; order: number }[]> {
   const pages = await getPages(locale);
   return pages
     .filter((page) => page.menu === 'main')
-    .map((page) => ({ slug: page.slug, title: page.navTitle || page.title }));
+    .map((page) => ({ slug: page.slug, title: page.navTitle || page.title, order: page.sortOrder }));
 }
 
 /** Páginas legais (menu=legal) para o dropdown e o "Mais" mobile. */

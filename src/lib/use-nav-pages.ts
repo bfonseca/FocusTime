@@ -6,6 +6,7 @@ import { useI18n } from '@/components/providers/i18n-provider';
 export interface NavPage {
   slug: string;
   title: string;
+  order?: number;
 }
 
 /** Páginas publicadas com link no menu principal (geridas na administração). */

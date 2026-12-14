@@ -12,7 +12,6 @@ import { useNavPages, useLegalPages } from '@/lib/use-nav-pages';
 
 const LINKS = [
   { key: 'nav.home', href: '/' },
-  { key: 'nav.features', href: '/features' },
   { key: 'nav.blog', href: '/blog' },
   { key: 'nav.pricing', href: '/pricing' },
   { key: 'nav.support', href: '/support' },
@@ -47,6 +46,35 @@ export function AppHeader() {
   const isActive = (href: string) =>
     href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
 
+  const leadingPages = navPages.filter((page) => (page.order ?? 99) <= 2);
+  const trailingPages = navPages.filter((page) => (page.order ?? 99) > 2);
+
+  const renderStatic = (link: (typeof LINKS)[number]) => (
+    <Link
+      key={link.href}
+      href={link.href}
+      aria-current={isActive(link.href) ? 'page' : undefined}
+      className={`font-label text-label-lg whitespace-nowrap ${
+        isActive(link.href) ? 'text-accent' : 'text-muted hover:opacity-80'
+      }`}
+    >
+      {t(link.key)}
+    </Link>
+  );
+
+  const renderPage = (page: (typeof navPages)[number]) => (
+    <Link
+      key={page.slug}
+      href={`/${page.slug}`}
+      aria-current={isActive(`/${page.slug}`) ? 'page' : undefined}
+      className={`font-label text-label-lg whitespace-nowrap ${
+        isActive(`/${page.slug}`) ? 'text-accent' : 'text-muted hover:opacity-80'
+      }`}
+    >
+      {page.title}
+    </Link>
+  );
+
   return (
     <header
       className={`safe-top sticky top-0 z-30 surface-nav rounded-full px-4 lg:px-6 py-3 flex items-center justify-between gap-4`}
@@ -61,30 +89,10 @@ export function AppHeader() {
       </Link>
 
       <nav aria-label="Navegação principal" className="hidden lg:flex items-center gap-6">
-        {LINKS.map((link) => (
-          <Link
-            key={link.href}
-            href={link.href}
-            aria-current={isActive(link.href) ? 'page' : undefined}
-            className={`font-label text-label-lg whitespace-nowrap ${
-              isActive(link.href) ? 'text-accent' : 'text-muted hover:opacity-80'
-            }`}
-          >
-            {t(link.key)}
-          </Link>
-        ))}
-        {navPages.map((page) => (
-          <Link
-            key={page.slug}
-            href={`/${page.slug}`}
-            aria-current={isActive(`/${page.slug}`) ? 'page' : undefined}
-            className={`font-label text-label-lg whitespace-nowrap ${
-              isActive(`/${page.slug}`) ? 'text-accent' : 'text-muted hover:opacity-80'
-            }`}
-          >
-            {page.title}
-          </Link>
-        ))}
+        {LINKS.filter((link) => link.href === '/').map(renderStatic)}
+        {leadingPages.map(renderPage)}
+        {LINKS.filter((link) => link.href !== '/').map(renderStatic)}
+        {trailingPages.map(renderPage)}
         {legalPages.length > 0 && (
           <div className="relative" ref={legalRef}>
             <button
