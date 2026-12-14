@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
-import { getSession, clearAuthCookie } from '@/lib/auth';
+import { appendLegacyCookieClear, clearAuthCookie, getSession } from '@/lib/auth';
 import { logAudit } from '@/lib/audit';
 import { getStripe, stripeConfigured } from '@/lib/stripe';
 import {
@@ -129,12 +129,12 @@ export async function POST(request: NextRequest) {
 
     await clearAuthCookie();
 
-    return NextResponse.json({
+    return appendLegacyCookieClear(NextResponse.json({
       ok: true,
       archivedUntil: archive.purgeAfter,
       message:
         'Conta eliminada. Os dados ficam no arquivo durante 12 meses e podem ser recuperados com as credenciais antigas.',
-    });
+    }));
   } catch (error) {
     console.error('Account delete error:', error);
     return NextResponse.json({ error: 'Não foi possível apagar a conta' }, { status: 500 });

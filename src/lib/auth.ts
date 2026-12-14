@@ -1,5 +1,6 @@
 import { SignJWT, jwtVerify } from 'jose';
 import { cookies } from 'next/headers';
+import type { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 
 const JWT_SECRET = new TextEncoder().encode(
@@ -98,6 +99,21 @@ export async function setAuthCookie(token: string) {
     maxAge: 60 * 60 * 24 * 7,
     path: '/',
   });
+}
+
+/** Expira cookies antigos com Domain (versões anteriores à correção iOS). */
+export function appendLegacyCookieClear(response: NextResponse): NextResponse {
+  const domain = process.env.COOKIE_DOMAIN?.trim();
+  if (!domain) return response;
+  const d = new Date(0).toUTCString();
+  const domains = domain.startsWith('.') ? [domain] : [domain, `.${domain}`];
+  for (const value of domains) {
+    response.headers.append(
+      'Set-Cookie',
+      `auth_token=; Path=/; Expires=${d}; Max-Age=0; Domain=${value}; HttpOnly; Secure; SameSite=Lax`
+    );
+  }
+  return response;
 }
 
 export async function clearAuthCookie() {

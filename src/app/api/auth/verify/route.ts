@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
-import { createToken, setAuthCookie } from '@/lib/auth';
+import { appendLegacyCookieClear, createToken, setAuthCookie } from '@/lib/auth';
 import { checkVerificationCode, markVerified } from '@/lib/verification';
 import { purgeArchive } from '@/lib/archive';
 
@@ -66,7 +66,7 @@ export async function POST(request: NextRequest) {
 
   // A importação de dados locais é pedida ao utilizador no cliente.
 
-  return NextResponse.json({
+  return appendLegacyCookieClear(NextResponse.json({
     user: {
       id: user.id,
       email: user.email,
@@ -75,5 +75,5 @@ export async function POST(request: NextRequest) {
       tier: user.tier,
     },
     migrated: { tasks: 0, sessions: 0 },
-  });
+  }));
 }

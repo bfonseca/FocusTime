@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { createToken, setAuthCookie } from '@/lib/auth';
+import { appendLegacyCookieClear, createToken, setAuthCookie } from '@/lib/auth';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { getArchiveByEmail, restoreArchive } from '@/lib/archive';
@@ -38,7 +38,7 @@ export async function POST(request: NextRequest) {
                 tier: restored.tier,
               });
               await setAuthCookie(token);
-              return NextResponse.json({
+              return appendLegacyCookieClear(NextResponse.json({
                 user: {
                   id: restored.id,
                   email: restored.email,
@@ -48,7 +48,7 @@ export async function POST(request: NextRequest) {
                 },
                 restored: true,
                 migrated: { tasks: 0, sessions: 0 },
-              });
+              }));
             } catch (error) {
               console.error('Archive restore error:', error);
               return NextResponse.json(
@@ -104,7 +104,7 @@ export async function POST(request: NextRequest) {
     // A importação dos dados locais é decidida pelo utilizador no cliente
     // (modal "guardar registos?"), por isso não migramos aqui.
 
-    return NextResponse.json({
+    return appendLegacyCookieClear(NextResponse.json({
       user: {
         id: user.id,
         email: user.email,
@@ -113,7 +113,7 @@ export async function POST(request: NextRequest) {
         tier: user.tier,
       },
       migrated: { tasks: 0, sessions: 0 },
-    });
+    }));
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json(
