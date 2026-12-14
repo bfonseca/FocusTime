@@ -9,6 +9,8 @@ import { useI18n } from '@/components/providers/i18n-provider';
 import {
   BarChart3,
   CheckCircle,
+  Eye,
+  EyeOff,
   FolderKanban,
   LayoutTemplate,
   LogIn,
@@ -375,6 +377,7 @@ function AuthDialog({
   const { t } = useI18n();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [name, setName] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -531,16 +534,34 @@ function AuthDialog({
           </label>
           <label className="flex flex-col gap-1">
             <span className="font-label text-[11px] text-muted">{t('auth.password')}</span>
-            <input
-              type="password"
-              required
-              minLength={6}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-              className="pill-track rounded-md px-3 py-2 font-body text-body-sm w-full"
-            />
+            <div className="relative">
+              <input
+                type={showPassword ? 'text' : 'password'}
+                required
+                minLength={6}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                className="pill-track rounded-md px-3 py-2 pr-10 font-body text-body-sm w-full"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((value) => !value)}
+                aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
+                className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-muted hover:text-foreground"
+              >
+                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
           </label>
+          {mode === 'login' && (
+            <a
+              href="/forgot"
+              className="font-label text-[11px] text-muted self-end hover:text-foreground"
+            >
+              {t('auth.forgot')}
+            </a>
+          )}
 
           {error && (
             <p role="alert" className="font-body text-body-sm text-[color:var(--accent)]">

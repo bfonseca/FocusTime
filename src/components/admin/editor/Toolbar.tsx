@@ -18,6 +18,10 @@ import {
   Quote,
   Link2,
   Image as ImageIcon,
+  Table as TableIcon,
+  TableProperties,
+  Rows3,
+  Columns3,
   Minus,
   AlignLeft,
   AlignCenter,
@@ -180,6 +184,35 @@ export function Toolbar({ editor, onAIContinue }: { editor: Editor | null; onAIC
       <Btn title="Inserir imagem" onClick={() => uploadImage(editor)}>
         <ImageIcon size={15} />
       </Btn>
+      <span className="fe-sep" />
+      <Btn
+        title="Inserir tabela 3×3"
+        onClick={() => chain().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}
+      >
+        <TableIcon size={15} />
+      </Btn>
+      <Btn
+        title="Adicionar linha abaixo"
+        disabled={!editor.can().addRowAfter()}
+        onClick={() => chain().addRowAfter().run()}
+      >
+        <Rows3 size={15} />
+      </Btn>
+      <Btn
+        title="Adicionar coluna à direita"
+        disabled={!editor.can().addColumnAfter()}
+        onClick={() => chain().addColumnAfter().run()}
+      >
+        <Columns3 size={15} />
+      </Btn>
+      <Btn
+        title="Eliminar tabela"
+        disabled={!editor.can().deleteTable()}
+        onClick={() => chain().deleteTable().run()}
+      >
+        <TableProperties size={15} />
+      </Btn>
+      <span className="fe-sep" />
       <div className="fe-menu-wrap">
         <Btn title="Inserir anúncio" onClick={() => setAdOpen((v) => !v)}>
           <Megaphone size={15} />
