@@ -53,7 +53,7 @@ export function QuickCreateModal({
   };
 
   return (
-    <div className="fixed inset-0 z-[150] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm" role="dialog" aria-modal="true">
+    <div className="fixed inset-0 z-[300] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm" role="dialog" aria-modal="true">
       <div className="surface-card rounded-lg p-5 w-full max-w-md flex flex-col gap-4">
         <div>
           <h2 className="font-headline text-headline-md">{title}</h2>
