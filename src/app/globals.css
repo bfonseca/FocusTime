@@ -1231,6 +1231,18 @@ html {
 .content-rich::after { content: ""; display: table; clear: both; }
 .content-rich figure { max-width: 100%; margin: 0; }
 .content-rich figure img { width: 100%; height: auto; display: block; border-radius: 8px; }
+.content-img { max-width: 100%; height: auto; border-radius: 10px; }
+.content-img-full { display: block; width: 100%; margin: 18px 0; }
+.content-img-right { float: right; width: 38%; margin: 0 0 16px 20px; }
+.content-img-left { float: left; width: 38%; margin: 0 20px 16px 0; }
+@media (max-width: 640px) {
+  .content-img-right,
+  .content-img-left { float: none; width: 100% !important; margin: 16px 0; }
+}
+.content-rich table { width: 100%; border-collapse: collapse; font-size: 0.92rem; display: block; overflow-x: auto; }
+.content-rich th,
+.content-rich td { border: 1px solid var(--border-subtle); padding: 8px 10px; text-align: left; vertical-align: top; }
+.content-rich th { background: var(--bg-card-subtle, rgba(127, 127, 127, 0.08)); font-weight: 600; }
 .content-rich [data-ad-block] {
   background-color: var(--bg-card);
   border: 1px solid var(--border-subtle);

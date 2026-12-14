@@ -7,7 +7,7 @@ import { useSessionUser } from '@/lib/use-session';
 import { Turnstile } from '@/components/ui/Turnstile';
 
 export default function SupportPage() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const sessionUser = useSessionUser();
   const [email, setEmail] = useState(sessionUser?.email ?? '');
   const [subject, setSubject] = useState('');
@@ -16,6 +16,25 @@ export default function SupportPage() {
   const [turnstileToken, setTurnstileToken] = useState('');
   const [turnstileReset, setTurnstileReset] = useState(0);
   const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
+  const [faqData, setFaqData] = useState<{
+    title: string;
+    groups: { title: string; items: { q: string; a: string }[] }[];
+  } | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    fetch(`/api/support/faq?locale=${locale}`, { cache: 'no-store' })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => {
+        if (alive && data && Array.isArray(data.groups) && data.groups.length > 0) setFaqData(data);
+      })
+      .catch(() => {
+        /* mantém a FAQ curta */
+      });
+    return () => {
+      alive = false;
+    };
+  }, [locale]);
 
   useEffect(() => {
     if (sessionUser?.email) setEmail(sessionUser.email);
@@ -42,7 +61,7 @@ export default function SupportPage() {
     }
   };
 
-  const faq = [
+  const fallbackFaq = [
     { q: 'support.q1', a: 'support.a1' },
     { q: 'support.q2', a: 'support.a2' },
     { q: 'support.q3', a: 'support.a3' },
@@ -119,15 +138,36 @@ export default function SupportPage() {
         </form>
 
         <section className="order-1 md:col-span-8 surface-card rounded-lg p-4 flex flex-col gap-3">
-          <h2 className="font-title text-title-sm">{t('support.faqTitle')}</h2>
-          <dl className="flex flex-col gap-2.5">
-            {faq.map((item) => (
-              <div key={item.q} className="flex flex-col gap-0.5">
-                <dt className="font-label text-[11px]">{t(item.q)}</dt>
-                <dd className="font-body text-body-sm text-muted">{t(item.a)}</dd>
-              </div>
-            ))}
-          </dl>
+          <h2 className="font-title text-title-sm">{faqData?.title || t('support.faqTitle')}</h2>
+          {faqData ? (
+            <div className="flex flex-col gap-4">
+              {faqData.groups.map((group) => (
+                <section key={group.title} className="flex flex-col gap-1.5">
+                  <h3 className="font-title text-[15px] text-accent">{group.title}</h3>
+                  {group.items.map((item) => (
+                    <details key={item.q} className="border-b border-border-subtle py-2">
+                      <summary className="cursor-pointer font-label text-[11px] leading-relaxed">
+                        {item.q}
+                      </summary>
+                      <div
+                        className="content-rich pt-2"
+                        dangerouslySetInnerHTML={{ __html: item.a }}
+                      />
+                    </details>
+                  ))}
+                </section>
+              ))}
+            </div>
+          ) : (
+            <dl className="flex flex-col gap-2.5">
+              {fallbackFaq.map((item) => (
+                <div key={item.q} className="flex flex-col gap-0.5">
+                  <dt className="font-label text-[11px]">{t(item.q)}</dt>
+                  <dd className="font-body text-body-sm text-muted">{t(item.a)}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
         </section>
       </div>
     </PageShell>
