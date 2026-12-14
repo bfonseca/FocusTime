@@ -48,6 +48,7 @@ export function AppHeader() {
 
   const leadingPages = navPages.filter((page) => (page.order ?? 99) <= 2);
   const trailingPages = navPages.filter((page) => (page.order ?? 99) > 2);
+  const hasDynamicFeatures = navPages.some((page) => page.slug.startsWith('features'));
 
   const renderStatic = (link: (typeof LINKS)[number]) => (
     <Link
@@ -90,6 +91,17 @@ export function AppHeader() {
 
       <nav aria-label="Navegação principal" className="hidden lg:flex items-center gap-6">
         {LINKS.filter((link) => link.href === '/').map(renderStatic)}
+        {!hasDynamicFeatures && (
+          <Link
+            href="/features"
+            aria-current={isActive('/features') ? 'page' : undefined}
+            className={`font-label text-label-lg whitespace-nowrap ${
+              isActive('/features') ? 'text-accent' : 'text-muted hover:opacity-80'
+            }`}
+          >
+            {t('nav.features')}
+          </Link>
+        )}
         {leadingPages.map(renderPage)}
         {LINKS.filter((link) => link.href !== '/').map(renderStatic)}
         {trailingPages.map(renderPage)}
