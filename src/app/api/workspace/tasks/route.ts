@@ -59,8 +59,10 @@ export async function POST(request: NextRequest) {
         }
       }
 
-      // Projeto: reutiliza se existir (mesmo nome para o utilizador)
-      let project = await tx.project.findFirst({ where: { userId, name: projectName } });
+      // Projeto: reutiliza se existir com o mesmo nome e cliente
+      let project = await tx.project.findFirst({
+        where: { userId, name: projectName, clientId: clientId ?? null },
+      });
       if (!project) {
         if (limits.projects !== -1) {
           const count = await tx.project.count({ where: { userId, clientId: clientId ?? null } });
