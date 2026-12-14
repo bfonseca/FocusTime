@@ -7,6 +7,7 @@ export type ContentType =
   | 'campaign'
   | 'translation'
   | 'blog'
+  | 'faq'
   | 'support';
 
 export interface BlockConfig {

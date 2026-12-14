@@ -250,6 +250,23 @@ const TYPES: TypeSpec[] = [
     ],
   },
   {
+    id: 'faq',
+    label: 'FAQ',
+    description: 'Perguntas frequentes mostradas na página de suporte.',
+    keyLabel: 'Identificador',
+    keyPlaceholder: 'faq-pt',
+    localeAware: true,
+    fields: [
+      { name: 'title', label: 'Título', type: 'text' },
+      {
+        name: 'body',
+        label: 'Perguntas e respostas',
+        type: 'richtext',
+        help: 'Usa H2 para os grupos e H3 para cada pergunta. O texto abaixo de cada H3 é a resposta.',
+      },
+    ],
+  },
+  {
     id: 'support',
     label: 'Suporte',
     description: 'Pedidos de apoio recebidos.',

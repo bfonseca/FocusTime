@@ -10,15 +10,15 @@ export async function GET(request: NextRequest) {
 
   try {
     const item = await prisma.contentItem.findFirst({
-      where: { type: 'support', key: `faq-${locale}`, active: true },
+      where: { type: 'faq', key: `faq-${locale}`, active: true },
     });
     if (!item) {
       return NextResponse.json({ error: 'FAQ não encontrada' }, { status: 404 });
     }
-    const data = (item.data ?? {}) as { title?: string; groups?: unknown };
+    const data = (item.data ?? {}) as { title?: string; body?: string };
     return NextResponse.json({
       title: typeof data.title === 'string' ? data.title : '',
-      groups: Array.isArray(data.groups) ? data.groups : [],
+      body: typeof data.body === 'string' ? data.body : '',
     });
   } catch (error) {
     console.error('Support FAQ error:', error);

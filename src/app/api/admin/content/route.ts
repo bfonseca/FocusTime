@@ -13,6 +13,7 @@ const TYPES = [
   'campaign',
   'translation',
   'blog',
+  'faq',
   'support',
   'page',
   'newsletter',
