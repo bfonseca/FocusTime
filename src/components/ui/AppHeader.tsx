@@ -46,8 +46,8 @@ export function AppHeader() {
   const isActive = (href: string) =>
     href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
 
-  const leadingPages = navPages.filter((page) => (page.order ?? 99) <= 2);
-  const trailingPages = navPages.filter((page) => (page.order ?? 99) > 2);
+  const leadingPages = navPages.filter((page) => page.order === 2);
+  const trailingPages = navPages.filter((page) => page.order !== 2);
   const hasDynamicFeatures = navPages.some((page) => page.slug.startsWith('features'));
 
   const renderStatic = (link: (typeof LINKS)[number]) => (
