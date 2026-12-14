@@ -255,7 +255,22 @@ export const useAnonymousStore = create<AnonymousStore>()(
     }),
     {
       name: 'tempo_anonymous_data_v2',
-      storage: createJSONStorage(() => localStorage),
+      // Dados sem conta vivem apenas na página atual: um refresh limpa o que
+      // estava guardado. A importação para a conta acontece antes de qualquer
+      // refresh, no fluxo de login/registo.
+      storage: createJSONStorage(() => ({
+        getItem: (name: string) => {
+          if (typeof window === 'undefined') return null;
+          window.localStorage.removeItem(name);
+          return null;
+        },
+        setItem: (name: string, value: string) => {
+          if (typeof window !== 'undefined') window.localStorage.setItem(name, value);
+        },
+        removeItem: (name: string) => {
+          if (typeof window !== 'undefined') window.localStorage.removeItem(name);
+        },
+      })),
       partialize: (state) => ({
         tasks: state.tasks,
         timerSessions: state.timerSessions,

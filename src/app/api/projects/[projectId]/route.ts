@@ -1,12 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSession, requireAuth } from '@/lib/auth';
+import { projectHasInvoicedSessions } from '@/lib/billing';
+import { logAudit } from '@/lib/audit';
 import { z } from 'zod';
 
 const updateProjectSchema = z.object({
   name: z.string().min(1).max(200).optional(),
   description: z.string().optional(),
   color: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
+  hourlyRate: z.number().int().min(0).optional().nullable(),
+  hidden: z.boolean().optional(),
   clientId: z.string().optional().nullable(),
   pomodoroConfig: z.object({
     work: z.number().int().positive(),
@@ -76,6 +80,18 @@ export async function PUT(
       return NextResponse.json({ error: 'Projeto não encontrado' }, { status: 404 });
     }
 
+    if (await projectHasInvoicedSessions(projectId)) {
+      const changes = Object.entries(data).filter(
+        ([key, value]) => key !== 'hidden' && value !== undefined
+      );
+      if (changes.length > 0) {
+        return NextResponse.json(
+          { error: 'Projeto com registos faturados não pode ser editado; só pode ser escondido' },
+          { status: 409 }
+        );
+      }
+    }
+
     // Verify client access if provided
     if (data.clientId) {
       const client = await prisma.client.findFirst({
@@ -100,6 +116,15 @@ export async function PUT(
       },
       include: { client: true },
     });
+
+    if (data.hidden !== undefined) {
+      await logAudit({
+        actorId: session.userId,
+        action: data.hidden ? 'project.hide' : 'project.unhide',
+        entityType: 'Project',
+        entityId: projectId,
+      });
+    }
 
     return NextResponse.json({ project: updatedProject });
   } catch (error) {
@@ -133,7 +158,21 @@ export async function DELETE(
       return NextResponse.json({ error: 'Projeto não encontrado' }, { status: 404 });
     }
 
+    if (await projectHasInvoicedSessions(projectId)) {
+      return NextResponse.json(
+        { error: 'Projeto tem registos faturados: só pode ser escondido, não eliminado' },
+        { status: 409 }
+      );
+    }
+
     await prisma.project.delete({ where: { id: projectId } });
+    await logAudit({
+      actorId: session.userId,
+      action: 'project.delete',
+      entityType: 'Project',
+      entityId: projectId,
+      metadata: { name: project.name },
+    });
 
     return NextResponse.json({ success: true });
   } catch (error) {

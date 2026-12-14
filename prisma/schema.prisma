@@ -51,6 +51,7 @@ model User {
   name                  String?
   avatarUrl             String?
   tier                  UserTier            @default(FREE)
+  hourlyRate            Int? // valor/hora por omissão, em cêntimos (precedência máxima)
   emailVerified         Boolean             @default(false)
   verificationCode      String?
   verificationExpires   DateTime?
@@ -72,6 +73,7 @@ model User {
   ownedTeams         Team[]              @relation("TeamOwner")
   anonymousSessions  AnonymousSession[]
   subscriptionEvents SubscriptionEvent[]
+  auditLogs          AuditLog[]
 }
 
 model Team {
@@ -80,6 +82,7 @@ model Team {
   ownerId              String
   owner                User     @relation("TeamOwner", fields: [ownerId], references: [id], onDelete: Cascade)
   stripeSubscriptionId String?  @unique
+  hourlyRate           Int? // valor/hora da equipa, em cêntimos (abaixo do utilizador)
   maxMembers           Int      @default(10)
   createdAt            DateTime @default(now())
   updatedAt            DateTime @updatedAt
@@ -91,30 +94,34 @@ model Team {
   timerSessions      TimerSession[]
   templates          Template[]
   subscriptionEvents SubscriptionEvent[]
+  auditLogs          AuditLog[]
 }
 
 model TeamMember {
-  id       String   @id @default(cuid())
-  teamId   String
-  team     Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  userId   String
-  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  role     TeamRole @default(MEMBER)
-  joinedAt DateTime @default(now())
+  id          String   @id @default(cuid())
+  teamId      String
+  team        Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role        TeamRole @default(MEMBER)
+  permissions Json? // chaves de permissões concedidas pelo administrador/gestor
+  joinedAt    DateTime @default(now())
 
   @@unique([teamId, userId])
 }
 
 model Client {
-  id        String   @id @default(cuid())
-  name      String
-  color     String?  @default("#6366f1")
-  userId    String?
-  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
-  teamId    String?
-  team      Team?    @relation(fields: [teamId], references: [id], onDelete: SetNull)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id         String   @id @default(cuid())
+  name       String
+  color      String?  @default("#6366f1")
+  hourlyRate Int? // valor/hora do cliente, em cêntimos (precedência mais baixa)
+  hidden     Boolean  @default(false)
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  teamId     String?
+  team       Team?    @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 
   projects Project[]
 
@@ -129,6 +136,7 @@ model Project {
   color          String?  @default("#6366f1")
   pomodoroConfig Json
   hourlyRate     Int? // valor/hora em cêntimos (opcional)
+  hidden         Boolean  @default(false)
   clientId       String?
   client         Client?  @relation(fields: [clientId], references: [id], onDelete: SetNull)
   userId         String?
@@ -156,6 +164,7 @@ model Task {
   completed          Boolean  @default(false)
   position           Int      @default(0)
   hourlyRate         Int? // valor/hora em cêntimos (opcional; se null usa do projeto)
+  hidden             Boolean  @default(false)
   projectId          String
   project            Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
   userId             String?
@@ -183,6 +192,10 @@ model TimerSession {
   completedAt     DateTime?
   taskId          String?
   task            Task?       @relation(fields: [taskId], references: [id], onDelete: SetNull)
+  invoiced        Boolean     @default(false)
+  invoiceNumber   String?
+  invoiceDate     DateTime?
+  hidden          Boolean     @default(false)
   projectId       String?
   project         Project?    @relation(fields: [projectId], references: [id], onDelete: SetNull)
   userId          String?
@@ -226,6 +239,23 @@ model AnonymousSession {
   userId            String?
   user              User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
   createdAt         DateTime @default(now())
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  teamId     String?
+  team       Team?    @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  action     String
+  entityType String
+  entityId   String
+  metadata   Json?
+  createdAt  DateTime @default(now())
+
+  @@index([actorId])
+  @@index([teamId, createdAt])
+  @@index([entityType, entityId])
 }
 
 model SubscriptionEvent {

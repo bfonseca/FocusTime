@@ -67,7 +67,7 @@ export default function PricingPage() {
       priceYear: 30,
       currency: 'EUR',
       interval: 'month',
-      features: [t('pricing.f1'), t('pricing.f2'), t('pricing.f3'), t('pricing.f4')],
+      features: [t('pricing.f8'), t('pricing.pPersonalTasks'), t('pricing.f4'), t('pricing.f7')],
       tier: 'PERSONAL',
       limits: { tasks: 5, projects: 5, clients: 5, teamMembers: 0, reports: true, customReports: false, templates: false, exportData: false, invoicing: false, ads: false },
     },

@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSession, requireAuth } from '@/lib/auth';
+import { taskHasInvoicedSessions } from '@/lib/billing';
+import { logAudit } from '@/lib/audit';
 import { z } from 'zod';
 
 const updateTaskSchema = z.object({
@@ -11,6 +13,8 @@ const updateTaskSchema = z.object({
   completed: z.boolean().optional(),
   position: z.number().int().optional(),
   projectId: z.string().optional(),
+  hourlyRate: z.number().int().min(0).optional().nullable(),
+  hidden: z.boolean().optional(),
 });
 
 export async function GET(
@@ -74,6 +78,18 @@ export async function PUT(
       return NextResponse.json({ error: 'Tarefa não encontrada' }, { status: 404 });
     }
 
+    if (await taskHasInvoicedSessions(taskId)) {
+      const changes = Object.entries(data).filter(
+        ([key, value]) => key !== 'hidden' && value !== undefined
+      );
+      if (changes.length > 0) {
+        return NextResponse.json(
+          { error: 'Tarefa com registos faturados não pode ser editada; só pode ser escondida' },
+          { status: 409 }
+        );
+      }
+    }
+
     // If moving to different project, verify access
     if (data.projectId && data.projectId !== task.projectId) {
       const project = await prisma.project.findFirst({
@@ -97,6 +113,15 @@ export async function PUT(
         estimatedSeconds: data.estimatedSeconds ?? undefined,
       },
     });
+
+    if (data.hidden !== undefined) {
+      await logAudit({
+        actorId: session.userId,
+        action: data.hidden ? 'task.hide' : 'task.unhide',
+        entityType: 'Task',
+        entityId: taskId,
+      });
+    }
 
     return NextResponse.json({ task: updatedTask });
   } catch (error) {
@@ -130,7 +155,21 @@ export async function DELETE(
       return NextResponse.json({ error: 'Tarefa não encontrada' }, { status: 404 });
     }
 
+    if (await taskHasInvoicedSessions(taskId)) {
+      return NextResponse.json(
+        { error: 'Tarefa tem registos faturados: só pode ser escondida, não eliminada' },
+        { status: 409 }
+      );
+    }
+
     await prisma.task.delete({ where: { id: taskId } });
+    await logAudit({
+      actorId: session.userId,
+      action: 'task.delete',
+      entityType: 'Task',
+      entityId: taskId,
+      metadata: { name: task.name },
+    });
 
     return NextResponse.json({ success: true });
   } catch (error) {

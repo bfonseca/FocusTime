@@ -8,6 +8,7 @@ const taskSchema = z.object({
   name: z.string().min(1, 'Nome obrigatório').max(200),
   description: z.string().optional(),
   estimatedSeconds: z.number().int().positive().optional().nullable(),
+  hourlyRate: z.number().int().min(0).optional().nullable(),
   projectId: z.string().min(1, 'Projeto obrigatório'),
   position: z.number().int().optional(),
 });

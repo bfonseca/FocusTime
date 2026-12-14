@@ -140,6 +140,11 @@ const TYPES: TypeSpec[] = [
       { name: 'limits.invoicing', label: 'Faturação por cliente', type: 'boolean', colSpan: 2 },
       { name: 'limits.ads', label: 'Mostrar anúncios', type: 'boolean', colSpan: 2 },
 
+      /* --- Stripe --- */
+      { name: 'stripeProductId', label: 'Stripe Product ID', type: 'text', colSpan: 2 },
+      { name: 'stripePriceMonthly', label: 'Stripe Price mensal', type: 'text', colSpan: 2 },
+      { name: 'stripePriceYearly', label: 'Stripe Price anual', type: 'text', colSpan: 2 },
+
       /* --- Vantagens (marketing) --- */
       { name: 'features', label: 'Vantagens (uma por linha)', type: 'lines', colSpan: 6 },
     ],

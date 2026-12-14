@@ -7,6 +7,7 @@ import { z } from 'zod';
 const clientSchema = z.object({
   name: z.string().min(1, 'Nome obrigatório').max(200),
   color: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
+  hourlyRate: z.number().int().min(0).optional().nullable(),
 });
 
 export async function GET(request: NextRequest) {

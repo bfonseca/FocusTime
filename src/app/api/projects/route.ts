@@ -8,6 +8,7 @@ const projectSchema = z.object({
   name: z.string().min(1, 'Nome obrigatório').max(200),
   description: z.string().optional(),
   color: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
+  hourlyRate: z.number().int().min(0).optional().nullable(),
   clientId: z.string().optional().nullable(),
   pomodoroConfig: z.object({
     work: z.number().int().positive(),

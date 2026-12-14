@@ -1,11 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSession, requireAuth } from '@/lib/auth';
+import { clientHasInvoicedSessions } from '@/lib/billing';
+import { logAudit } from '@/lib/audit';
 import { z } from 'zod';
 
 const updateClientSchema = z.object({
   name: z.string().min(1).max(200).optional(),
   color: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
+  hourlyRate: z.number().int().min(0).optional().nullable(),
+  hidden: z.boolean().optional(),
 });
 
 export async function GET(
@@ -71,6 +75,15 @@ export async function PUT(
       data,
     });
 
+    if (data.hidden !== undefined) {
+      await logAudit({
+        actorId: session.userId,
+        action: data.hidden ? 'client.hide' : 'client.unhide',
+        entityType: 'Client',
+        entityId: clientId,
+      });
+    }
+
     return NextResponse.json({ client: updatedClient });
   } catch (error) {
     if (error instanceof z.ZodError) {
@@ -103,7 +116,21 @@ export async function DELETE(
       return NextResponse.json({ error: 'Cliente não encontrado' }, { status: 404 });
     }
 
+    if (await clientHasInvoicedSessions(clientId)) {
+      return NextResponse.json(
+        { error: 'Cliente tem registos faturados: só pode ser escondido, não eliminado' },
+        { status: 409 }
+      );
+    }
+
     await prisma.client.delete({ where: { id: clientId } });
+    await logAudit({
+      actorId: session.userId,
+      action: 'client.delete',
+      entityType: 'Client',
+      entityId: clientId,
+      metadata: { name: client.name },
+    });
 
     return NextResponse.json({ success: true });
   } catch (error) {

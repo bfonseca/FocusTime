@@ -66,6 +66,9 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
     'pricing.f4': 'Sem anúncios',
     'pricing.f5': 'Relatórios e exportação',
     'pricing.f6': 'Equipas e permissões',
+    'pricing.f7': 'Relatórios básicos',
+    'pricing.f8': 'Tudo do plano grátis',
+    'pricing.pPersonalTasks': '5 tarefas por projeto, 5 projetos por cliente e 5 clientes',
     'pricing.customReports': 'Relatórios personalizáveis',
 
     'blog.title': 'Blog',
@@ -284,6 +287,9 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
     'pricing.f4': 'No ads',
     'pricing.f5': 'Reports and export',
     'pricing.f6': 'Teams and permissions',
+    'pricing.f7': 'Basic reports',
+    'pricing.f8': 'Everything in Free',
+    'pricing.pPersonalTasks': '5 tasks per project, 5 projects per client and 5 clients',
     'pricing.customReports': 'Customizable reports',
 
     'blog.title': 'Blog',
