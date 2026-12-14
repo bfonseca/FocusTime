@@ -30,8 +30,10 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // Check for auth token
-  const token = request.cookies.get('auth_token')?.value;
+  // Check for auth token (cookie novo host-only ou legado com Domain)
+  const token =
+    request.cookies.get('ft_session')?.value ??
+    request.cookies.get('auth_token')?.value;
 
   if (!token) {
     // Redirect to login for protected paths
@@ -47,6 +49,7 @@ export async function middleware(request: NextRequest) {
   const payload = await verifyToken(token);
   if (!payload) {
     const response = NextResponse.next();
+    response.cookies.delete('ft_session');
     response.cookies.delete('auth_token');
     if (PROTECTED_PATHS.some((path) => pathname.startsWith(path))) {
       const loginUrl = new URL('/login', request.url);

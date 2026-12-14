@@ -33,9 +33,13 @@ export async function verifyToken(token: string): Promise<JWTPayload | null> {
   }
 }
 
+const SESSION_COOKIE = 'ft_session';
+const LEGACY_COOKIE = 'auth_token';
+
 export async function getSession(): Promise<JWTPayload | null> {
   const cookieStore = await cookies();
-  const token = cookieStore.get('auth_token')?.value;
+  const token =
+    cookieStore.get(SESSION_COOKIE)?.value ?? cookieStore.get(LEGACY_COOKIE)?.value;
   if (!token) return null;
   const payload = await verifyToken(token);
   if (!payload) return null;
@@ -66,33 +70,12 @@ export async function requireTier(allowedTiers: string[]): Promise<JWTPayload> {
 export async function setAuthCookie(token: string) {
   const cookieStore = await cookies();
   const isSecure = process.env.NODE_ENV === 'production';
-  // Limpa o cookie antigo com Domain (versões anteriores) antes de definir o
-  // novo cookie host-only. Isto evita que fiquem dois auth_token no iPhone.
-  const legacyDomain = process.env.COOKIE_DOMAIN?.trim();
-  if (legacyDomain) {
-    cookieStore.set('auth_token', '', {
-      httpOnly: true,
-      secure: isSecure,
-      sameSite: 'lax',
-      maxAge: 0,
-      path: '/',
-      domain: legacyDomain,
-    });
-    if (!legacyDomain.startsWith('.')) {
-      cookieStore.set('auth_token', '', {
-        httpOnly: true,
-        secure: isSecure,
-        sameSite: 'lax',
-        maxAge: 0,
-        path: '/',
-        domain: `.${legacyDomain}`,
-      });
-    }
-  }
   // Cookie host-only (sem Domain) e SameSite=Lax: é o que o WebKit/iOS
   // standalone PWA aceita de forma fiável. Um cookie com Domain + SameSite=None
   // podia ser rejeitado/ignorado ao navegar na app instalada no iPhone.
-  cookieStore.set('auth_token', token, {
+  // Usamos um nome novo (ft_session) para coexistir sem conflito com o cookie
+  // legado auth_token, que é expirado via Set-Cookie nos endpoints de sessão.
+  cookieStore.set(SESSION_COOKIE, token, {
     httpOnly: true,
     secure: isSecure,
     sameSite: 'lax',
@@ -101,53 +84,29 @@ export async function setAuthCookie(token: string) {
   });
 }
 
-/** Expira cookies antigos com Domain (versões anteriores à correção iOS). */
+/** Expira o cookie antigo auth_token com Domain (versões anteriores à correção iOS). */
 export function appendLegacyCookieClear(response: NextResponse): NextResponse {
   const domain = process.env.COOKIE_DOMAIN?.trim();
   if (!domain) return response;
+  const dotDomain = domain.startsWith('.') ? domain : `.${domain}`;
   const d = new Date(0).toUTCString();
-  const domains = domain.startsWith('.') ? [domain] : [domain, `.${domain}`];
-  for (const value of domains) {
-    response.headers.append(
-      'Set-Cookie',
-      `auth_token=; Path=/; Expires=${d}; Max-Age=0; Domain=${value}; HttpOnly; Secure; SameSite=Lax`
-    );
-  }
+  response.headers.append(
+    'Set-Cookie',
+    `${LEGACY_COOKIE}=; Path=/; Expires=${d}; Max-Age=0; Domain=${dotDomain}; HttpOnly; Secure; SameSite=Lax`
+  );
   return response;
 }
 
 export async function clearAuthCookie() {
   const cookieStore = await cookies();
   const isSecure = process.env.NODE_ENV === 'production';
-  // Limpa o cookie atual (host-only) e o cookie antigo com Domain, se existir.
-  cookieStore.set('auth_token', '', {
+  cookieStore.set(SESSION_COOKIE, '', {
     httpOnly: true,
     secure: isSecure,
     sameSite: 'lax',
     maxAge: 0,
     path: '/',
   });
-  const domain = process.env.COOKIE_DOMAIN?.trim();
-  if (domain) {
-    cookieStore.set('auth_token', '', {
-      httpOnly: true,
-      secure: isSecure,
-      sameSite: 'lax',
-      maxAge: 0,
-      path: '/',
-      domain,
-    });
-    if (!domain.startsWith('.')) {
-      cookieStore.set('auth_token', '', {
-        httpOnly: true,
-        secure: isSecure,
-        sameSite: 'lax',
-        maxAge: 0,
-        path: '/',
-        domain: `.${domain}`,
-      });
-    }
-  }
 }
 
 export async function getCurrentUser() {
