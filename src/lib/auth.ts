@@ -65,6 +65,29 @@ export async function requireTier(allowedTiers: string[]): Promise<JWTPayload> {
 export async function setAuthCookie(token: string) {
   const cookieStore = await cookies();
   const isSecure = process.env.NODE_ENV === 'production';
+  // Limpa o cookie antigo com Domain (versões anteriores) antes de definir o
+  // novo cookie host-only. Isto evita que fiquem dois auth_token no iPhone.
+  const legacyDomain = process.env.COOKIE_DOMAIN?.trim();
+  if (legacyDomain) {
+    cookieStore.set('auth_token', '', {
+      httpOnly: true,
+      secure: isSecure,
+      sameSite: 'lax',
+      maxAge: 0,
+      path: '/',
+      domain: legacyDomain,
+    });
+    if (!legacyDomain.startsWith('.')) {
+      cookieStore.set('auth_token', '', {
+        httpOnly: true,
+        secure: isSecure,
+        sameSite: 'lax',
+        maxAge: 0,
+        path: '/',
+        domain: `.${legacyDomain}`,
+      });
+    }
+  }
   // Cookie host-only (sem Domain) e SameSite=Lax: é o que o WebKit/iOS
   // standalone PWA aceita de forma fiável. Um cookie com Domain + SameSite=None
   // podia ser rejeitado/ignorado ao navegar na app instalada no iPhone.
