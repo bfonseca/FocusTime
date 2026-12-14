@@ -50,8 +50,8 @@ export default function SupportPage() {
         <p className="font-body text-body-lg text-muted">{t('support.lead')}</p>
       </section>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 items-start">
-        <form onSubmit={submit} className="surface-card rounded-lg p-4 flex flex-col gap-3">
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-6 items-start">
+        <form onSubmit={submit} className="order-2 md:col-span-4 md:sticky md:top-24 surface-card rounded-lg p-4 flex flex-col gap-3">
           <label className="flex flex-col gap-1">
             <span className="font-label text-[11px] text-muted">{t('support.email')}</span>
             <input
@@ -111,7 +111,7 @@ export default function SupportPage() {
           {state === 'error' && <p className="font-body text-body-sm text-accent">{t('support.error')}</p>}
         </form>
 
-        <section className="surface-card rounded-lg p-4 flex flex-col gap-3">
+        <section className="order-1 md:col-span-8 surface-card rounded-lg p-4 flex flex-col gap-3">
           <h2 className="font-title text-title-sm">{t('support.faqTitle')}</h2>
           <dl className="flex flex-col gap-2.5">
             {faq.map((item) => (

@@ -119,7 +119,7 @@ export function isCampaignLive(campaign: CampaignConfig) {
 /* ---------- Páginas editáveis (mini CMS) ---------- */
 
 export type PageStyle = 'standard' | 'wide' | 'centered' | 'hero';
-export type PageMenu = 'main' | 'none';
+export type PageMenu = 'main' | 'none' | 'legal';
 export type PageAds = 'none' | 'top-bottom' | 'all';
 
 export interface PageConfig {
@@ -145,6 +145,7 @@ export const PAGE_STYLES: { value: PageStyle; label: string }[] = [
 
 export const PAGE_MENUS: { value: PageMenu; label: string }[] = [
   { value: 'main', label: 'Menu principal' },
+  { value: 'legal', label: 'Menu Legal (dropdown)' },
   { value: 'none', label: 'Sem link (só URL)' },
 ];
 

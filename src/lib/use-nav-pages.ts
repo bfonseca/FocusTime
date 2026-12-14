@@ -30,3 +30,26 @@ export function useNavPages(): NavPage[] {
 
   return pages;
 }
+
+/** Páginas legais publicadas (menu=legal) para o dropdown e o "Mais" mobile. */
+export function useLegalPages(): NavPage[] {
+  const { locale } = useI18n();
+  const [pages, setPages] = useState<NavPage[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`/api/pages/nav?locale=${locale}`, { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : { legal: [] }))
+      .then((data) => {
+        if (!cancelled) setPages(Array.isArray(data.legal) ? data.legal : []);
+      })
+      .catch(() => {
+        /* sem menu legal */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [locale]);
+
+  return pages;
+}

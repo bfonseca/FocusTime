@@ -7,7 +7,7 @@ import { ChevronUp, Home, LayoutGrid, LifeBuoy, User } from 'lucide-react';
 import { useI18n } from '@/components/providers/i18n-provider';
 import { useSessionUser } from '@/lib/use-session';
 import { AccountMenuItems, openAuthDialog } from '@/components/ui/AuthMenu';
-import { useNavPages } from '@/lib/use-nav-pages';
+import { useNavPages, useLegalPages } from '@/lib/use-nav-pages';
 
 type Dropup = 'more' | 'account' | null;
 
@@ -22,6 +22,7 @@ export function AppDock() {
   const pathname = usePathname();
   const user = useSessionUser() ?? null;
   const navPages = useNavPages();
+  const legalPages = useLegalPages();
   const [open, setOpen] = useState<Dropup>(null);
   const rootRef = useRef<HTMLDivElement | null>(null);
 
@@ -99,6 +100,26 @@ export function AppDock() {
                   {t(link.key)}
                 </Link>
               ))}
+              {legalPages.length > 0 && (
+                <>
+                  <div className="px-3 pt-2 pb-1 font-label text-[10px] uppercase tracking-wider text-muted">
+                    Legal
+                  </div>
+                  {legalPages.map((page) => (
+                    <Link
+                      key={page.slug}
+                      href={`/${page.slug}`}
+                      role="menuitem"
+                      onClick={() => setOpen(null)}
+                      className={`px-3 py-2 rounded-sm font-label text-[12px] leading-none ${
+                        isActive(`/${page.slug}`) ? 'text-accent' : 'text-muted'
+                      }`}
+                    >
+                      {page.title}
+                    </Link>
+                  ))}
+                </>
+              )}
             </div>
           )}
 

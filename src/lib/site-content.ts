@@ -218,3 +218,11 @@ export async function getNavPages(locale: string): Promise<{ slug: string; title
     .filter((page) => page.menu === 'main')
     .map((page) => ({ slug: page.slug, title: page.title }));
 }
+
+/** Páginas legais (menu=legal) para o dropdown e o "Mais" mobile. */
+export async function getLegalPages(locale: string): Promise<{ slug: string; title: string }[]> {
+  const pages = await getPages(locale);
+  return pages
+    .filter((page) => page.menu === 'legal')
+    .map((page) => ({ slug: page.slug, title: page.title }));
+}
