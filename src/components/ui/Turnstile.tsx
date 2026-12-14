@@ -87,7 +87,7 @@ export function Turnstile({ action, onToken, resetKey = 0, className }: Props) {
         widgetId.current = window.turnstile.render(container.current, {
           sitekey: siteKey,
           action,
-          theme: 'auto',
+          theme: document.documentElement.classList.contains('dark') ? 'dark' : 'light',
           callback: (token: string) => tokenCallback.current(token),
           'expired-callback': () => tokenCallback.current(''),
           'error-callback': () => {
