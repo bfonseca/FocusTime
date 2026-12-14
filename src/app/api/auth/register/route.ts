@@ -4,12 +4,14 @@ import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { issueVerificationCode } from '@/lib/verification';
 import { mailConfigured } from '@/lib/mail';
+import { clientIp, verifyTurnstile } from '@/lib/turnstile';
 
 const registerSchema = z.object({
   email: z.string().email('Email inválido'),
   password: z.string().min(6, 'Password deve ter pelo menos 6 caracteres'),
   name: z.string().min(2, 'Nome deve ter pelo menos 2 caracteres').optional(),
   fingerprint: z.string().optional(),
+  turnstileToken: z.string().max(2048).optional(),
 });
 
 export async function POST(request: NextRequest) {
@@ -24,6 +26,17 @@ export async function POST(request: NextRequest) {
     }
     const { email, password, name } = parsed.data;
     const normalized = email.toLowerCase().trim();
+
+    const captcha = await verifyTurnstile(parsed.data.turnstileToken, {
+      action: 'register',
+      ip: clientIp(request),
+    });
+    if (!captcha.ok) {
+      return NextResponse.json(
+        { error: 'Confirmação de segurança inválida. Tenta outra vez.' },
+        { status: 400 }
+      );
+    }
 
     const existingUser = await prisma.user.findUnique({ where: { email: normalized } });
 

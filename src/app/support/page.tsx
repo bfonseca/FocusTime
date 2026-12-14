@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { PageShell } from '@/components/ui/PageShell';
 import { useI18n } from '@/components/providers/i18n-provider';
 import { useSessionUser } from '@/lib/use-session';
+import { Turnstile } from '@/components/ui/Turnstile';
 
 export default function SupportPage() {
   const { t } = useI18n();
@@ -12,6 +13,8 @@ export default function SupportPage() {
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
   const [website, setWebsite] = useState('');
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileReset, setTurnstileReset] = useState(0);
   const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
 
   useEffect(() => {
@@ -25,7 +28,7 @@ export default function SupportPage() {
       const res = await fetch('/api/support', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, subject, message, website }),
+        body: JSON.stringify({ email, subject, message, website, turnstileToken }),
       });
       if (!res.ok) throw new Error('failed');
       setState('sent');
@@ -34,6 +37,8 @@ export default function SupportPage() {
       setMessage('');
     } catch {
       setState('error');
+    } finally {
+      setTurnstileReset((value) => value + 1);
     }
   };
 
@@ -98,6 +103,8 @@ export default function SupportPage() {
             className="hidden"
             aria-hidden="true"
           />
+
+          <Turnstile action="support" onToken={setTurnstileToken} resetKey={turnstileReset} />
 
           <button
             type="submit"

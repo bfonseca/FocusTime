@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useSessionUser, setSessionUser, type SessionUser } from '@/lib/use-session';
 import { getDeviceFingerprint, useAnonymousStore, hasLocalAnonymousData, getLocalAnonymousData, localAnonymousCounts } from '@/lib/anonymous-store';
 import { useI18n } from '@/components/providers/i18n-provider';
+import { Turnstile } from '@/components/ui/Turnstile';
 import {
   BarChart3,
   CheckCircle,
@@ -378,6 +379,8 @@ function AuthDialog({
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileReset, setTurnstileReset] = useState(0);
   const [name, setName] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -412,7 +415,7 @@ function AuthDialog({
         body: JSON.stringify(
           mode === 'login' 
             ? { email, password, fingerprint: getDeviceFingerprint() } 
-            : { email, password, name: name || undefined, fingerprint: getDeviceFingerprint() }
+            : { email, password, name: name || undefined, fingerprint: getDeviceFingerprint(), turnstileToken }
         ),
       });
       const data = await res.json().catch(() => ({}));
@@ -437,6 +440,7 @@ function AuthDialog({
       setError(t('auth.offline'));
     } finally {
       setSubmitting(false);
+      if (mode === 'register') setTurnstileReset((value) => value + 1);
     }
   };
 
@@ -561,6 +565,10 @@ function AuthDialog({
             >
               {t('auth.forgot')}
             </a>
+          )}
+
+          {mode === 'register' && (
+            <Turnstile action="register" onToken={setTurnstileToken} resetKey={turnstileReset} />
           )}
 
           {error && (
