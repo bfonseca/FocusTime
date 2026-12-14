@@ -184,6 +184,7 @@ const TYPES: TypeSpec[] = [
     localeAware: true,
     fields: [
       { name: 'title', label: 'Título', type: 'text', half: true },
+      { name: 'navTitle', label: 'Nome no menu (curto)', type: 'text', half: true, help: 'Se vazio, usa o título.' },
       { name: 'lead', label: 'Entrada (subtítulo)', type: 'text', half: true },
       {
         name: 'body',

@@ -127,6 +127,8 @@ export interface PageConfig {
   slug: string;
   locale: string | null;
   title: string;
+  /** Nome curto para o menu (fallback: title). */
+  navTitle: string;
   lead: string;
   body: string;
   style: PageStyle;
@@ -172,6 +174,7 @@ export function normalizePage(item: {
     slug: item.key,
     locale: item.locale,
     title: String(data.title ?? item.key),
+    navTitle: String(data.navTitle ?? data.title ?? item.key),
     lead: String(data.lead ?? ''),
     body: String(data.body ?? ''),
     style,
