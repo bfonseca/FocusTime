@@ -891,6 +891,14 @@ function ComboField({
 }) {
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [portalReady, setPortalReady] = useState(false);
+  const [rect, setRect] = useState<{ top: number; left: number; width: number } | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    setPortalReady(true);
+  }, []);
 
   const filtered = useMemo(() => {
     const query = value.trim().toLowerCase();
@@ -904,13 +912,53 @@ function ComboField({
     return list.slice(0, 8);
   }, [options, value]);
 
+  const exactMatch = useMemo(
+    () =>
+      options.some(
+        (option) => option.label.trim().toLowerCase() === value.trim().toLowerCase()
+      ),
+    [options, value]
+  );
+
   const listId = `${id}-listbox`;
-  const showList = open && filtered.length > 0;
+  const showList = open && (filtered.length > 0 || Boolean(value.trim()));
+
+  const updateRect = useCallback(() => {
+    const element = inputRef.current;
+    if (!element) return;
+    const box = element.getBoundingClientRect();
+    const width = Math.max(box.width, 240);
+    const left = Math.min(box.left, Math.max(8, window.innerWidth - width - 8));
+    setRect({ top: box.bottom + 6, left, width });
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    updateRect();
+    const onViewportChange = () => updateRect();
+    const onPointerDown = (event: MouseEvent) => {
+      const target = event.target as Node | null;
+      if (target && (inputRef.current?.contains(target) || menuRef.current?.contains(target))) {
+        return;
+      }
+      setOpen(false);
+    };
+    window.addEventListener('resize', onViewportChange);
+    window.addEventListener('scroll', onViewportChange, true);
+    document.addEventListener('mousedown', onPointerDown);
+    return () => {
+      window.removeEventListener('resize', onViewportChange);
+      window.removeEventListener('scroll', onViewportChange, true);
+      document.removeEventListener('mousedown', onPointerDown);
+    };
+  }, [open, updateRect]);
 
   const pick = (option: ComboOption) => {
     onPick(option.id, option.label);
     setOpen(false);
   };
+
+  const activeOption = filtered[activeIndex];
 
   return (
     <div className="relative">
@@ -918,20 +966,28 @@ function ComboField({
         {label}
       </label>
       <input
+        ref={inputRef}
         id={id}
         role="combobox"
         aria-expanded={showList}
         aria-controls={listId}
         aria-autocomplete="list"
-        aria-activedescendant={showList ? `${id}-option-${activeIndex}` : undefined}
+        aria-activedescendant={showList && activeOption ? `${id}-option-${activeIndex}` : undefined}
         value={value}
         onChange={(event) => {
           onChange(event.target.value);
           setOpen(true);
           setActiveIndex(0);
         }}
-        onFocus={() => setOpen(true)}
-        onBlur={() => window.setTimeout(() => setOpen(false), 130)}
+        onFocus={() => {
+          updateRect();
+          setOpen(true);
+          setActiveIndex(0);
+        }}
+        onClick={() => {
+          updateRect();
+          setOpen(true);
+        }}
         onKeyDown={(event) => {
           if (event.key === 'ArrowDown') {
             event.preventDefault();
@@ -940,9 +996,9 @@ function ComboField({
           } else if (event.key === 'ArrowUp') {
             event.preventDefault();
             setActiveIndex((index) => Math.max(index - 1, 0));
-          } else if (event.key === 'Enter' && showList) {
+          } else if (event.key === 'Enter' && showList && activeOption) {
             event.preventDefault();
-            pick(filtered[activeIndex]);
+            pick(activeOption);
           } else if (event.key === 'Escape') {
             setOpen(false);
           }
@@ -950,15 +1006,17 @@ function ComboField({
         placeholder={placeholder}
         autoFocus={autoFocus}
         autoComplete="off"
-        className="w-full mt-1 p-2 rounded-md bg-transparent border border-border-subtle focus:ring-2 focus:ring-accent"
+        className="w-full mt-1 p-2 rounded-md bg-transparent border border-border-subtle focus:border-[color:var(--accent)] focus:outline-none focus:ring-2 focus:ring-[color:var(--accent)]/30"
       />
 
-      {showList && (
+      {portalReady && showList && rect && createPortal(
         <div
+          ref={menuRef}
           id={listId}
           role="listbox"
           aria-label={label}
-          className="menu-surface rounded-md p-1 absolute left-0 right-0 mt-1 z-20 shadow-lg max-h-52 overflow-y-auto flex flex-col gap-0.5"
+          style={{ position: 'fixed', top: rect.top, left: rect.left, width: rect.width, zIndex: 200 }}
+          className="menu-surface rounded-md p-1 shadow-xl max-h-56 overflow-y-auto flex flex-col gap-0.5"
         >
           {filtered.map((option, index) => (
             <button
@@ -970,8 +1028,8 @@ function ComboField({
               onMouseDown={(event) => event.preventDefault()}
               onMouseEnter={() => setActiveIndex(index)}
               onClick={() => pick(option)}
-              className={`w-full text-left px-3 py-1.5 rounded-sm font-label text-[11px] leading-tight transition-colors ${
-                index === activeIndex ? 'btn-accent' : 'text-muted hover:opacity-85'
+              className={`w-full text-left px-3 py-2 rounded-sm font-label text-[11px] leading-tight transition-colors ${
+                index === activeIndex ? 'btn-accent' : 'text-text-main hover:bg-[color:var(--bg-card-subtle)]'
               }`}
             >
               <span className="block truncate">{option.label}</span>
@@ -980,13 +1038,18 @@ function ComboField({
               )}
             </button>
           ))}
-        </div>
-      )}
-
-      {open && filtered.length === 0 && value.trim() && emptyHint && (
-        <p className="mt-1 font-label text-[10px] text-muted">
-          {emptyHint}: “{value.trim()}”
-        </p>
+          {value.trim() && !exactMatch && emptyHint && (
+            <button
+              type="button"
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => setOpen(false)}
+              className="w-full text-left px-3 py-2 rounded-sm font-label text-[11px] leading-tight text-muted hover:bg-[color:var(--bg-card-subtle)] border-t border-[color:var(--border-subtle)] mt-0.5"
+            >
+              <span className="text-accent">{emptyHint}:</span> “{value.trim()}”
+            </button>
+          )}
+        </div>,
+        document.body
       )}
     </div>
   );

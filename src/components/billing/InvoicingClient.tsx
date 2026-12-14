@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useI18n } from '@/components/providers/i18n-provider';
 import { openAuthDialog } from '@/components/ui/AuthMenu';
+import { Select } from '@/components/ui/Select';
 import { localeTag, formatHours, formatValue } from '@/lib/reports-shared';
 import {
   PrimaryButton,
@@ -554,66 +555,48 @@ function FilterBar({
 
       <div className="flex flex-wrap gap-3">
         <Field label="Estado" className="min-w-[160px]">
-          <select
+          <Select
             value={filters.status}
-            onChange={(e) => onChange({ ...filters, status: e.target.value as FilterState['status'] })}
+            onChange={(next) => onChange({ ...filters, status: next as FilterState['status'] })}
             disabled={loading}
-            className="w-full min-w-0 p-2 rounded-md bg-transparent border border-[color:var(--border-subtle)] text-text-main font-body text-body-sm focus:outline-none focus:border-[color:var(--accent)] focus:ring-2 focus:ring-[color:var(--accent)]/30"
-          >
-            {STATUS_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
+            options={STATUS_OPTIONS.map((opt) => ({ value: opt.value, label: opt.label }))}
+          />
         </Field>
 
         <Field label="Cliente" className="min-w-[180px] flex-1">
-          <select
+          <Select
             value={filters.clientId}
-            onChange={(e) => onChange({ ...filters, clientId: e.target.value, projectId: '', taskId: '' })}
+            onChange={(next) => onChange({ ...filters, clientId: next, projectId: '', taskId: '' })}
             disabled={loading}
-            className="w-full min-w-0 p-2 rounded-md bg-transparent border border-[color:var(--border-subtle)] text-text-main font-body text-body-sm focus:outline-none focus:border-[color:var(--accent)] focus:ring-2 focus:ring-[color:var(--accent)]/30"
-          >
-            <option value="">Todos</option>
-            {clients.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
+            options={[
+              { value: '', label: 'Todos' },
+              ...clients.map((c) => ({ value: c.id, label: c.name })),
+            ]}
+          />
         </Field>
 
         <Field label="Projeto" className="min-w-[180px] flex-1">
-          <select
+          <Select
             value={filters.projectId}
-            onChange={(e) => onChange({ ...filters, projectId: e.target.value, taskId: '' })}
+            onChange={(next) => onChange({ ...filters, projectId: next, taskId: '' })}
             disabled={loading || filteredProjects.length === 0}
-            className="w-full min-w-0 p-2 rounded-md bg-transparent border border-[color:var(--border-subtle)] text-text-main font-body text-body-sm focus:outline-none focus:border-[color:var(--accent)] focus:ring-2 focus:ring-[color:var(--accent)]/30"
-          >
-            <option value="">Todos</option>
-            {filteredProjects.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
+            options={[
+              { value: '', label: 'Todos' },
+              ...filteredProjects.map((p) => ({ value: p.id, label: p.name })),
+            ]}
+          />
         </Field>
 
         <Field label="Tarefa" className="min-w-[180px] flex-1">
-          <select
+          <Select
             value={filters.taskId}
-            onChange={(e) => onChange({ ...filters, taskId: e.target.value })}
+            onChange={(next) => onChange({ ...filters, taskId: next })}
             disabled={loading || filteredTasks.length === 0}
-            className="w-full min-w-0 p-2 rounded-md bg-transparent border border-[color:var(--border-subtle)] text-text-main font-body text-body-sm focus:outline-none focus:border-[color:var(--accent)] focus:ring-2 focus:ring-[color:var(--accent)]/30"
-          >
-            <option value="">Todas</option>
-            {filteredTasks.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name}
-              </option>
-            ))}
-          </select>
+            options={[
+              { value: '', label: 'Todas' },
+              ...filteredTasks.map((t) => ({ value: t.id, label: t.name })),
+            ]}
+          />
         </Field>
 
         <Field label="De" className="min-w-[140px]">

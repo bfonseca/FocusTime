@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { PageShell } from '@/components/ui/PageShell';
+import { Select } from '@/components/ui/Select';
 import { useSessionUser } from '@/lib/use-session';
 import {
   apiJson,
@@ -445,23 +446,21 @@ export default function TemplatesClient() {
                   />
                 </Field>
                 <Field label="Cliente (opcional)">
-                  <select
+                  <Select
                     value={useTemplateForm.clientId}
-                    onChange={(event) =>
+                    onChange={(value) =>
                       setUseTemplateForm((prev) =>
-                        prev ? { ...prev, clientId: event.target.value } : prev
+                        prev ? { ...prev, clientId: value } : prev
                       )
                     }
-                    className={inputClass}
-                  >
-                    <option value="">Sem cliente</option>
-                    {clients.map((client) => (
-                      <option key={client.id} value={client.id}>
-                        {client.name}
-                        {client.hidden ? ' (escondido)' : ''}
-                      </option>
-                    ))}
-                  </select>
+                    options={[
+                      { value: '', label: 'Sem cliente' },
+                      ...clients.map((client) => ({
+                        value: client.id,
+                        label: `${client.name}${client.hidden ? ' (escondido)' : ''}`,
+                      })),
+                    ]}
+                  />
                 </Field>
               </div>
             </FormCard>

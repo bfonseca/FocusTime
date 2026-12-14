@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { Check, Trash2 } from 'lucide-react';
+import { Select } from '@/components/ui/Select';
 import { PERMISSION_KEYS, normalizePermissions, type Permission, type TeamRole } from '@/lib/permissions';
 import { PermissionChecklist } from './PermissionChecklist';
 import { ROLE_LABELS, type TeamMemberDTO } from './types';
@@ -159,16 +160,17 @@ export function MemberRow({
 
         <div className="flex flex-wrap items-center gap-2">
           {canChangeRole ? (
-            <select
+            <Select
               aria-label={`Papel de ${member.user.name || member.user.email}`}
-              className="rounded-md bg-[color:var(--bg-card-subtle)] border border-[color:var(--border-subtle)] px-2.5 py-1.5 font-body text-body-sm outline-none focus:border-[color:var(--accent)]"
+              className="w-auto"
               value={member.role === 'OWNER' ? 'MEMBER' : member.role}
               disabled={savingRole || removing}
-              onChange={(event) => void updateRole(event.target.value as 'ADMIN' | 'MEMBER')}
-            >
-              <option value="MEMBER">{ROLE_LABELS.MEMBER}</option>
-              <option value="ADMIN">{ROLE_LABELS.ADMIN}</option>
-            </select>
+              onChange={(value) => void updateRole(value as 'ADMIN' | 'MEMBER')}
+              options={[
+                { value: 'MEMBER', label: ROLE_LABELS.MEMBER },
+                { value: 'ADMIN', label: ROLE_LABELS.ADMIN },
+              ]}
+            />
           ) : null}
 
           {canRemove && (

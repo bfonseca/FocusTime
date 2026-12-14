@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Eye, EyeOff, ListTodo, Pencil, Trash2, FilePlus2, X } from 'lucide-react';
 import { PageShell } from '@/components/ui/PageShell';
+import { Select } from '@/components/ui/Select';
 import { useSessionUser } from '@/lib/use-session';
 import {
   DEFAULT_COLOR,
@@ -323,21 +324,19 @@ export default function ProjectsPage() {
                   />
                 </Field>
                 <Field label="Cliente">
-                  <select
+                  <Select
                     value={form.clientId}
-                    onChange={(event) =>
-                      setForm((prev) => (prev ? { ...prev, clientId: event.target.value } : prev))
+                    onChange={(value) =>
+                      setForm((prev) => (prev ? { ...prev, clientId: value } : prev))
                     }
-                    className={inputClass}
-                  >
-                    <option value="">Sem cliente</option>
-                    {clients.map((client) => (
-                      <option key={client.id} value={client.id}>
-                        {client.name}
-                        {client.hidden ? ' (escondido)' : ''}
-                      </option>
-                    ))}
-                  </select>
+                    options={[
+                      { value: '', label: 'Sem cliente' },
+                      ...clients.map((client) => ({
+                        value: client.id,
+                        label: `${client.name}${client.hidden ? ' (escondido)' : ''}`,
+                      })),
+                    ]}
+                  />
                 </Field>
                 <ColorField
                   value={form.color}

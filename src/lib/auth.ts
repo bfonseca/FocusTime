@@ -64,21 +64,51 @@ export async function requireTier(allowedTiers: string[]): Promise<JWTPayload> {
 
 export async function setAuthCookie(token: string) {
   const cookieStore = await cookies();
-  const domain = process.env.COOKIE_DOMAIN || 'focustime.ileve.com.pt';
   const isSecure = process.env.NODE_ENV === 'production';
+  // Cookie host-only (sem Domain) e SameSite=Lax: é o que o WebKit/iOS
+  // standalone PWA aceita de forma fiável. Um cookie com Domain + SameSite=None
+  // podia ser rejeitado/ignorado ao navegar na app instalada no iPhone.
   cookieStore.set('auth_token', token, {
     httpOnly: true,
     secure: isSecure,
-    sameSite: isSecure ? 'none' : 'lax',
+    sameSite: 'lax',
     maxAge: 60 * 60 * 24 * 7,
     path: '/',
-    ...(isSecure ? { domain } : {}),
   });
 }
 
 export async function clearAuthCookie() {
   const cookieStore = await cookies();
-  cookieStore.delete('auth_token');
+  const isSecure = process.env.NODE_ENV === 'production';
+  // Limpa o cookie atual (host-only) e o cookie antigo com Domain, se existir.
+  cookieStore.set('auth_token', '', {
+    httpOnly: true,
+    secure: isSecure,
+    sameSite: 'lax',
+    maxAge: 0,
+    path: '/',
+  });
+  const domain = process.env.COOKIE_DOMAIN?.trim();
+  if (domain) {
+    cookieStore.set('auth_token', '', {
+      httpOnly: true,
+      secure: isSecure,
+      sameSite: 'lax',
+      maxAge: 0,
+      path: '/',
+      domain,
+    });
+    if (!domain.startsWith('.')) {
+      cookieStore.set('auth_token', '', {
+        httpOnly: true,
+        secure: isSecure,
+        sameSite: 'lax',
+        maxAge: 0,
+        path: '/',
+        domain: `.${domain}`,
+      });
+    }
+  }
 }
 
 export async function getCurrentUser() {

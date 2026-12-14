@@ -23,6 +23,7 @@ import {
   Eye,
 } from 'lucide-react';
 import { AdminNav } from '@/components/admin/AdminNav';
+import { Select } from '@/components/ui/Select';
 
 type UserTier = 'FREE' | 'PERSONAL' | 'PERSONAL_PLUS' | 'TEAM' | 'TEAM_PLUS';
 type UserStatus = 'all' | 'active' | 'suspended' | 'verified' | 'unverified' | 'subscribed';
@@ -260,6 +261,7 @@ export function AdminUsers({ adminEmail }: { adminEmail: string }) {
   const [debouncedQ, setDebouncedQ] = useState('');
 
   const [selectedUser, setSelectedUser] = useState<UserDetail | null>(null);
+  const [editTier, setEditTier] = useState<UserTier>('FREE');
   const [detailLoading, setDetailLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveStatus, setSaveStatus] = useState<string | null>(null);
@@ -318,6 +320,7 @@ export function AdminUsers({ adminEmail }: { adminEmail: string }) {
       if (!res.ok) throw new Error('Falhou');
       const { user } = await res.json();
       setSelectedUser(user);
+      if (user) setEditTier(user.tier);
       setSaveStatus(null);
       setSaveError(null);
     } catch {
@@ -350,7 +353,7 @@ export function AdminUsers({ adminEmail }: { adminEmail: string }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name: (document.getElementById('nameInput') as HTMLInputElement)?.value || null,
-          tier: (document.getElementById('tierSelect') as HTMLSelectElement)?.value,
+          tier: editTier,
           hourlyRate,
           emailVerified: (document.getElementById('emailVerifiedInput') as HTMLInputElement)?.checked,
         }),
@@ -366,7 +369,7 @@ export function AdminUsers({ adminEmail }: { adminEmail: string }) {
     } finally {
       setSaving(false);
     }
-  }, [selectedUser, load, loadDetail]);
+  }, [selectedUser, editTier, load, loadDetail]);
 
   const handleSuspend = useCallback(async () => {
     if (!selectedUser) return;
@@ -486,46 +489,36 @@ export function AdminUsers({ adminEmail }: { adminEmail: string }) {
             />
           </div>
 
-          <select
+          <Select
+            className="w-full sm:w-auto sm:min-w-[150px]"
             value={tier}
-            onChange={(e) => setTier(e.target.value as UserTier | '')}
-            className="w-full sm:w-auto min-w-[150px] px-3 py-2 rounded-md bg-transparent border border-border-subtle"
-            aria-label="Filtrar por plano"
-          >
-            <option value="">Todos os planos</option>
-            {TIER_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
+            onChange={(next) => setTier(next as UserTier | '')}
+            options={[
+              { value: '', label: 'Todos os planos' },
+              ...TIER_OPTIONS.map((opt) => ({ value: opt.value, label: opt.label })),
+            ]}
+          />
 
-          <select
+          <Select
+            className="w-full sm:w-auto sm:min-w-[160px]"
             value={status}
-            onChange={(e) => setStatus(e.target.value as UserStatus)}
-            className="w-full sm:w-auto min-w-[160px] px-3 py-2 rounded-md bg-transparent border border-border-subtle"
-            aria-label="Filtrar por estado"
-          >
-            {STATUS_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
+            onChange={(next) => setStatus(next as UserStatus)}
+            options={STATUS_OPTIONS.map((opt) => ({ value: opt.value, label: opt.label }))}
+          />
 
-          <select
-            value={pageSize}
-            onChange={(e) => {
-              setPageSize(Number(e.target.value));
+          <Select
+            className="w-full sm:w-auto sm:min-w-[100px]"
+            value={String(pageSize)}
+            onChange={(next) => {
+              setPageSize(Number(next));
               setPage(1);
             }}
-            className="w-full sm:w-auto min-w-[100px] px-3 py-2 rounded-md bg-transparent border border-border-subtle"
-            aria-label="Itens por página"
-          >
-            <option value={10}>10 por página</option>
-            <option value={20}>20 por página</option>
-            <option value={50}>50 por página</option>
-          </select>
+            options={[
+              { value: '10', label: '10 por página' },
+              { value: '20', label: '20 por página' },
+              { value: '50', label: '50 por página' },
+            ]}
+          />
         </div>
       </section>
 
@@ -717,17 +710,11 @@ export function AdminUsers({ adminEmail }: { adminEmail: string }) {
                     <div>
                       <label className="flex flex-col gap-1">
                         <span className="font-label text-[11px] text-muted">Plano</span>
-                        <select
-                          id="tierSelect"
-                          defaultValue={selectedUser.tier}
-                          className="w-full p-2 rounded-md bg-transparent border border-border-subtle"
-                        >
-                          {TIER_OPTIONS.map((opt) => (
-                            <option key={opt.value} value={opt.value}>
-                              {opt.label}
-                            </option>
-                          ))}
-                        </select>
+                        <Select
+                          value={editTier}
+                          onChange={(next) => setEditTier(next as UserTier)}
+                          options={TIER_OPTIONS.map((opt) => ({ value: opt.value, label: opt.label }))}
+                        />
                       </label>
                     </div>
 

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { AdminNav } from '@/components/admin/AdminNav';
+import { Select } from '@/components/ui/Select';
 
 interface SummaryData {
   activeSubscriptions: number;
@@ -266,30 +267,24 @@ export function AdminPayments({ adminEmail }: { adminEmail: string }) {
           <div className="surface-card rounded-lg overflow-hidden">
             <div className="flex flex-wrap items-center gap-2 p-3 border-b border-[color:var(--border-subtle)]">
               <label className="font-label text-[11px] text-muted">Período:</label>
-              <select
+              <Select
+                size="sm"
+                className="w-auto"
                 value={periodFilter}
-                onChange={(e) => setPeriodFilter(e.target.value as PeriodValue)}
-                className="pill-track rounded-full px-3 py-1.5 font-label text-[11px] bg-transparent border-none focus:outline-none"
-              >
-                {PERIOD_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
+                onChange={(next) => setPeriodFilter(next as PeriodValue)}
+                options={PERIOD_OPTIONS.map((opt) => ({ value: opt.value, label: opt.label }))}
+              />
               <label className="font-label text-[11px] text-muted ml-4">Estado:</label>
-              <select
+              <Select
+                size="sm"
+                className="w-auto"
                 value={paymentStatusFilter ?? 'all'}
-                onChange={(e) => setPaymentStatusFilter(e.target.value === 'all' ? null : e.target.value)}
-                className="pill-track rounded-full px-3 py-1.5 font-label text-[11px] bg-transparent border-none focus:outline-none"
-              >
-                <option value="all">Todos</option>
-                {paymentStatuses.map((s) => (
-                  <option key={s} value={s}>
-                    {STATUS_LABELS_PAYMENT[s] ?? s}
-                  </option>
-                ))}
-              </select>
+                onChange={(next) => setPaymentStatusFilter(next === 'all' ? null : next)}
+                options={[
+                  { value: 'all', label: 'Todos' },
+                  ...paymentStatuses.map((s) => ({ value: s, label: STATUS_LABELS_PAYMENT[s] ?? s })),
+                ]}
+              />
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left" role="table">
@@ -382,30 +377,24 @@ export function AdminPayments({ adminEmail }: { adminEmail: string }) {
           <div className="surface-card rounded-lg overflow-hidden">
             <div className="flex flex-wrap items-center gap-2 p-3 border-b border-[color:var(--border-subtle)]">
               <label className="font-label text-[11px] text-muted">Período:</label>
-              <select
+              <Select
+                size="sm"
+                className="w-auto"
                 value={periodFilter}
-                onChange={(e) => setPeriodFilter(e.target.value as PeriodValue)}
-                className="pill-track rounded-full px-3 py-1.5 font-label text-[11px] bg-transparent border-none focus:outline-none"
-              >
-                {PERIOD_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
+                onChange={(next) => setPeriodFilter(next as PeriodValue)}
+                options={PERIOD_OPTIONS.map((opt) => ({ value: opt.value, label: opt.label }))}
+              />
               <label className="font-label text-[11px] text-muted ml-4">Estado:</label>
-              <select
+              <Select
+                size="sm"
+                className="w-auto"
                 value={invoiceStatusFilter ?? 'all'}
-                onChange={(e) => setInvoiceStatusFilter(e.target.value === 'all' ? null : e.target.value)}
-                className="pill-track rounded-full px-3 py-1.5 font-label text-[11px] bg-transparent border-none focus:outline-none"
-              >
-                <option value="all">Todos</option>
-                {invoiceStatuses.map((s) => (
-                  <option key={s} value={s}>
-                    {STATUS_LABELS_INVOICE[s] ?? s}
-                  </option>
-                ))}
-              </select>
+                onChange={(next) => setInvoiceStatusFilter(next === 'all' ? null : next)}
+                options={[
+                  { value: 'all', label: 'Todos' },
+                  ...invoiceStatuses.map((s) => ({ value: s, label: STATUS_LABELS_INVOICE[s] ?? s })),
+                ]}
+              />
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left" role="table">

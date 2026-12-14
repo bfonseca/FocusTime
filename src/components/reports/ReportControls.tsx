@@ -1,6 +1,7 @@
 'use client';
 
 import { Loader2 } from 'lucide-react';
+import { Select } from '@/components/ui/Select';
 import type {
   ReportDepth,
   ReportFilterOptions,
@@ -77,80 +78,64 @@ export function ReportControls({
         </label>
         <label className="flex flex-col gap-1 min-w-0">
           <span className="font-label text-[11px] text-muted">{labels.client}</span>
-          <select
+          <Select
             value={value.clientId}
-            onChange={(event) =>
-              onChange({ ...value, clientId: event.target.value, projectId: '', taskId: '' })
+            onChange={(next) =>
+              onChange({ ...value, clientId: next, projectId: '', taskId: '' })
             }
-            className={inputClass}
-          >
-            <option value="">{labels.all}</option>
-            {(options?.clients ?? []).map((client) => (
-              <option key={client.id} value={client.id}>
-                {client.name}
-              </option>
-            ))}
-          </select>
+            options={[
+              { value: '', label: labels.all },
+              ...(options?.clients ?? []).map((client) => ({ value: client.id, label: client.name })),
+            ]}
+          />
         </label>
         <label className="flex flex-col gap-1 min-w-0">
           <span className="font-label text-[11px] text-muted">{labels.project}</span>
-          <select
+          <Select
             value={value.projectId}
-            onChange={(event) =>
-              onChange({ ...value, projectId: event.target.value, taskId: '' })
+            onChange={(next) =>
+              onChange({ ...value, projectId: next, taskId: '' })
             }
-            className={inputClass}
-          >
-            <option value="">{labels.all}</option>
-            {projects.map((project) => (
-              <option key={project.id} value={project.id}>
-                {project.name}
-              </option>
-            ))}
-          </select>
+            options={[
+              { value: '', label: labels.all },
+              ...projects.map((project) => ({ value: project.id, label: project.name })),
+            ]}
+          />
         </label>
         <label className="flex flex-col gap-1 min-w-0">
           <span className="font-label text-[11px] text-muted">{labels.task}</span>
-          <select
+          <Select
             value={value.taskId}
-            onChange={(event) => onChange({ ...value, taskId: event.target.value })}
-            className={inputClass}
-          >
-            <option value="">{labels.all}</option>
-            {tasks.map((task) => (
-              <option key={task.id} value={task.id}>
-                {task.name}
-              </option>
-            ))}
-          </select>
+            onChange={(next) => onChange({ ...value, taskId: next })}
+            options={[
+              { value: '', label: labels.all },
+              ...tasks.map((task) => ({ value: task.id, label: task.name })),
+            ]}
+          />
         </label>
         <label className="flex flex-col gap-1 min-w-0">
           <span className="font-label text-[11px] text-muted">{labels.groupBy}</span>
-          <select
+          <Select
             value={value.groupBy}
-            onChange={(event) =>
-              onChange({ ...value, groupBy: event.target.value as ReportGroupBy })
-            }
-            className={inputClass}
-          >
-            <option value="task">{labels.groupTask}</option>
-            <option value="project">{labels.groupProject}</option>
-            <option value="client">{labels.groupClient}</option>
-          </select>
+            onChange={(next) => onChange({ ...value, groupBy: next as ReportGroupBy })}
+            options={[
+              { value: 'task', label: labels.groupTask },
+              { value: 'project', label: labels.groupProject },
+              { value: 'client', label: labels.groupClient },
+            ]}
+          />
         </label>
         <label className="flex flex-col gap-1 min-w-0">
           <span className="font-label text-[11px] text-muted">{labels.depth}</span>
-          <select
+          <Select
             value={value.depth}
-            onChange={(event) =>
-              onChange({ ...value, depth: event.target.value as ReportDepth })
-            }
-            className={inputClass}
-          >
-            <option value="totals">{labels.depthTotals}</option>
-            <option value="groups">{labels.depthGroups}</option>
-            <option value="records">{labels.depthRecords}</option>
-          </select>
+            onChange={(next) => onChange({ ...value, depth: next as ReportDepth })}
+            options={[
+              { value: 'totals', label: labels.depthTotals },
+              { value: 'groups', label: labels.depthGroups },
+              { value: 'records', label: labels.depthRecords },
+            ]}
+          />
         </label>
       </div>
 

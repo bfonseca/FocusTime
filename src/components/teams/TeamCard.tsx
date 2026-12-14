@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { AlertTriangle, Check, Save, UserPlus, Users } from 'lucide-react';
+import { Select } from '@/components/ui/Select';
 import { effectivePermissions, normalizePermissions } from '@/lib/permissions';
 import { MemberRow } from './MemberRow';
 import { ROLE_LABELS, type TeamDTO } from './types';
@@ -236,15 +237,15 @@ export function TeamCard({ team, currentUserId, onChanged }: TeamCardProps) {
             </label>
             <label className="flex flex-col gap-1">
               <span className="font-label text-[12px]">Papel</span>
-              <select
+              <Select
                 value={inviteRole}
-                onChange={(event) => setInviteRole(event.target.value as 'MEMBER' | 'ADMIN')}
+                onChange={(value) => setInviteRole(value as 'MEMBER' | 'ADMIN')}
                 disabled={inviting || atLimit}
-                className="w-full rounded-md bg-[color:var(--bg-card-subtle)] border border-[color:var(--border-subtle)] px-2.5 py-2 font-body text-body-sm outline-none focus:border-[color:var(--accent)] disabled:opacity-60"
-              >
-                <option value="MEMBER">{ROLE_LABELS.MEMBER}</option>
-                {isOwnerActor && <option value="ADMIN">{ROLE_LABELS.ADMIN}</option>}
-              </select>
+                options={[
+                  { value: 'MEMBER', label: ROLE_LABELS.MEMBER },
+                  ...(isOwnerActor ? [{ value: 'ADMIN', label: ROLE_LABELS.ADMIN }] : []),
+                ]}
+              />
             </label>
             <button
               type="submit"

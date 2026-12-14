@@ -6,6 +6,7 @@ import { PAGE_ADS, PAGE_MENUS, PAGE_STYLES } from '@/lib/content-schema';
 import { locales } from '@/i18n/config';
 import { RichEditor } from '@/components/admin/editor/RichEditor';
 import { AdminNav } from '@/components/admin/AdminNav';
+import { Select } from '@/components/ui/Select';
 
 type FieldType =
   | 'text'
@@ -579,23 +580,19 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
           />
         )}
         {field.type === 'select' && (
-          <select
+          <Select
             value={String(value ?? '')}
-            onChange={(e) =>
+            onChange={(next) =>
               setForm((prev) => ({
                 ...prev,
-                data: { ...prev.data, [field.name]: e.target.value },
+                data: { ...prev.data, [field.name]: next },
               }))
             }
-            className="w-full p-2 rounded-md bg-transparent border border-border-subtle"
-          >
-            <option value="">—</option>
-            {field.options?.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
+            options={[
+              { value: '', label: '—' },
+              ...(field.options?.map((option) => ({ value: option.value, label: option.label })) ?? []),
+            ]}
+          />
         )}
         {field.type === 'text' && (
           <input
@@ -786,17 +783,11 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
                   {spec.localeAware && (
                     <label className="flex flex-col gap-1">
                       <span className="font-label text-[11px] text-muted">Idioma</span>
-                      <select
+                      <Select
                         value={form.locale}
-                        onChange={(e) => setForm((prev) => ({ ...prev, locale: e.target.value }))}
-                        className="w-full p-2 rounded-md bg-transparent border border-border-subtle"
-                      >
-                        {locales.map((locale) => (
-                          <option key={locale} value={locale}>
-                            {locale}
-                          </option>
-                        ))}
-                      </select>
+                        onChange={(next) => setForm((prev) => ({ ...prev, locale: next }))}
+                        options={locales.map((locale) => ({ value: locale, label: locale }))}
+                      />
                     </label>
                   )}
                   <div className="flex items-center gap-4 pt-1">
@@ -924,17 +915,11 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
             {spec.localeAware && (
               <label className="flex flex-col gap-1">
                 <span className="font-label text-[11px] text-muted">Idioma</span>
-                <select
+                <Select
                   value={form.locale}
-                  onChange={(e) => setForm((prev) => ({ ...prev, locale: e.target.value }))}
-                  className="w-full p-2 rounded-md bg-transparent border border-border-subtle"
-                >
-                  {locales.map((locale) => (
-                    <option key={locale} value={locale}>
-                      {locale}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(next) => setForm((prev) => ({ ...prev, locale: next }))}
+                  options={locales.map((locale) => ({ value: locale, label: locale }))}
+                />
               </label>
             )}
 
@@ -1018,23 +1003,19 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
                     />
                   )}
                   {field.type === 'select' && (
-                    <select
+                    <Select
                       value={String(value ?? '')}
-                      onChange={(e) =>
+                      onChange={(next) =>
                         setForm((prev) => ({
                           ...prev,
-                          data: { ...prev.data, [field.name]: e.target.value },
+                          data: { ...prev.data, [field.name]: next },
                         }))
                       }
-                      className="w-full p-2 rounded-md bg-transparent border border-border-subtle"
-                    >
-                      <option value="">—</option>
-                      {field.options?.map((option) => (
-                        <option key={option.value} value={option.value}>
-                          {option.label}
-                        </option>
-                      ))}
-                    </select>
+                      options={[
+                        { value: '', label: '—' },
+                        ...(field.options?.map((option) => ({ value: option.value, label: option.label })) ?? []),
+                      ]}
+                    />
                   )}
                   {field.type === 'text' && (
                     <input

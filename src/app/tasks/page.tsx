@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Check, Eye, EyeOff, Pencil, RotateCcw, Trash2 } from 'lucide-react';
 import { PageShell } from '@/components/ui/PageShell';
+import { Select } from '@/components/ui/Select';
 import { useSessionUser } from '@/lib/use-session';
 import {
   DEFAULT_COLOR,
@@ -326,22 +327,18 @@ export default function TasksPage() {
                   />
                 </Field>
                 <Field label="Projeto">
-                  <select
+                  <Select
                     value={form.projectId}
-                    onChange={(event) =>
+                    onChange={(value) =>
                       setForm((prev) =>
-                        prev ? { ...prev, projectId: event.target.value } : prev
+                        prev ? { ...prev, projectId: value } : prev
                       )
                     }
-                    className={inputClass}
-                  >
-                    {projects.map((project) => (
-                      <option key={project.id} value={project.id}>
-                        {project.name}
-                        {project.hidden ? ' (escondido)' : ''}
-                      </option>
-                    ))}
-                  </select>
+                    options={projects.map((project) => ({
+                      value: project.id,
+                      label: `${project.name}${project.hidden ? ' (escondido)' : ''}`,
+                    }))}
+                  />
                 </Field>
                 <Field label="Estimativa (minutos)">
                   <input
@@ -402,19 +399,18 @@ export default function TasksPage() {
                 </p>
                 <label className="flex items-center gap-2 min-w-0">
                   <span className="font-label text-[11px] text-muted shrink-0">Projeto</span>
-                  <select
+                  <Select
                     value={projectFilter}
-                    onChange={(event) => setProjectFilter(event.target.value)}
-                    className={`${inputClass} sm:w-64`}
-                  >
-                    <option value="">Todos os projetos</option>
-                    {projects.map((project) => (
-                      <option key={project.id} value={project.id}>
-                        {project.name}
-                        {project.hidden ? ' (escondido)' : ''}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setProjectFilter}
+                    className="sm:w-64"
+                    options={[
+                      { value: '', label: 'Todos os projetos' },
+                      ...projects.map((project) => ({
+                        value: project.id,
+                        label: `${project.name}${project.hidden ? ' (escondido)' : ''}`,
+                      })),
+                    ]}
+                  />
                 </label>
               </div>
 
