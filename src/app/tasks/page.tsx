@@ -1,0 +1,564 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { Check, Eye, EyeOff, Pencil, RotateCcw, Trash2 } from 'lucide-react';
+import { PageShell } from '@/components/ui/PageShell';
+import { useSessionUser } from '@/lib/use-session';
+import {
+  DEFAULT_COLOR,
+  apiJson,
+  centsToEuroInput,
+  errorMessage,
+  formatEstimate,
+  formatRate,
+  parseEuroInput,
+  parseMinutesInput,
+  plural,
+  secondsToMinutesInput,
+  type ProjectRecord,
+  type TaskRecord,
+} from '@/components/management/utils';
+import {
+  ActionButton,
+  EmptyCard,
+  Field,
+  FormCard,
+  HiddenBadge,
+  LoadingCard,
+  LoginRequired,
+  Notice,
+  PageHeader,
+  RateField,
+  inputClass,
+} from '@/components/management/ui';
+
+interface TaskGroup {
+  project: ProjectRecord;
+  tasks: TaskRecord[];
+}
+
+interface TaskForm {
+  id: string | null;
+  originalProjectId: string | null;
+  name: string;
+  description: string;
+  minutes: string;
+  rate: string;
+  projectId: string;
+}
+
+export default function TasksPage() {
+  const sessionUser = useSessionUser();
+  const [projects, setProjects] = useState<ProjectRecord[]>([]);
+  const [groups, setGroups] = useState<TaskGroup[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  const [projectFilter, setProjectFilter] = useState('');
+
+  const [form, setForm] = useState<TaskForm | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  const [notice, setNotice] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const pid = params.get('projectId');
+    if (pid) setProjectFilter(pid);
+  }, []);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const projectsData = await apiJson<{ projects: ProjectRecord[] }>('/api/projects');
+      const loadedProjects = projectsData.projects;
+      const loadedGroups = await Promise.all(
+        loadedProjects.map(async (project) => {
+          const tasksData = await apiJson<{ tasks: TaskRecord[] }>(
+            `/api/projects/${project.id}/tasks`
+          );
+          return { project, tasks: tasksData.tasks };
+        })
+      );
+      setProjects(loadedProjects);
+      setGroups(loadedGroups);
+      setLoadError(null);
+    } catch (error) {
+      setLoadError(errorMessage(error, 'Não foi possível carregar as tarefas.'));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (sessionUser) void load();
+  }, [sessionUser, load]);
+
+  useEffect(() => {
+    if (loading) return;
+    if (projectFilter && !projects.some((project) => project.id === projectFilter)) {
+      setProjectFilter('');
+    }
+  }, [loading, projects, projectFilter]);
+
+  const visibleGroups = useMemo(
+    () =>
+      projectFilter
+        ? groups.filter((group) => group.project.id === projectFilter)
+        : groups,
+    [groups, projectFilter]
+  );
+
+  const totalTasks = useMemo(
+    () => visibleGroups.reduce((sum, group) => sum + group.tasks.length, 0),
+    [visibleGroups]
+  );
+
+  const openCreate = () => {
+    const defaultProjectId =
+      (projectFilter && projects.some((project) => project.id === projectFilter)
+        ? projectFilter
+        : projects[0]?.id) ?? '';
+    if (!defaultProjectId) return;
+    setFormError(null);
+    setActionError(null);
+    setNotice(null);
+    setForm({
+      id: null,
+      originalProjectId: null,
+      name: '',
+      description: '',
+      minutes: '',
+      rate: '',
+      projectId: defaultProjectId,
+    });
+  };
+
+  const openEdit = (task: TaskRecord) => {
+    setFormError(null);
+    setActionError(null);
+    setNotice(null);
+    setForm({
+      id: task.id,
+      originalProjectId: task.projectId,
+      name: task.name,
+      description: task.description ?? '',
+      minutes: secondsToMinutesInput(task.estimatedSeconds),
+      rate: centsToEuroInput(task.hourlyRate),
+      projectId: task.projectId,
+    });
+  };
+
+  const closeForm = () => {
+    setForm(null);
+    setFormError(null);
+  };
+
+  const submit = async () => {
+    if (!form) return;
+    const name = form.name.trim();
+    if (!name) {
+      setFormError('O nome é obrigatório.');
+      return;
+    }
+    if (!form.projectId) {
+      setFormError('Seleciona um projeto.');
+      return;
+    }
+    const parsedMinutes = parseMinutesInput(form.minutes);
+    if (parsedMinutes.error) {
+      setFormError(parsedMinutes.error);
+      return;
+    }
+    const parsedRate = parseEuroInput(form.rate);
+    if (parsedRate.error) {
+      setFormError(parsedRate.error);
+      return;
+    }
+
+    const payload = {
+      name,
+      description: form.description.trim(),
+      estimatedSeconds: parsedMinutes.seconds,
+      hourlyRate: parsedRate.cents,
+      projectId: form.projectId,
+    };
+
+    setSubmitting(true);
+    setFormError(null);
+    try {
+      if (form.id && form.originalProjectId) {
+        await apiJson<{ task: TaskRecord }>(
+          `/api/projects/${form.originalProjectId}/tasks/${form.id}`,
+          { method: 'PUT', body: JSON.stringify(payload) }
+        );
+        setNotice('Tarefa atualizada.');
+      } else {
+        await apiJson<{ task: TaskRecord }>(`/api/projects/${form.projectId}/tasks`, {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        });
+        setNotice('Tarefa criada.');
+      }
+      setForm(null);
+      await load();
+    } catch (error) {
+      setFormError(errorMessage(error, 'Não foi possível guardar a tarefa.'));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const patchTask = async (
+    task: TaskRecord,
+    data: { hidden?: boolean; completed?: boolean },
+    successMessage: string,
+    fallbackError: string
+  ) => {
+    setBusyId(task.id);
+    setActionError(null);
+    setNotice(null);
+    try {
+      const response = await apiJson<{ task: TaskRecord }>(
+        `/api/projects/${task.projectId}/tasks/${task.id}`,
+        { method: 'PUT', body: JSON.stringify(data) }
+      );
+      setGroups((prev) =>
+        prev.map((group) =>
+          group.project.id !== task.projectId
+            ? group
+            : {
+                ...group,
+                tasks: group.tasks.map((item) =>
+                  item.id === task.id ? { ...item, ...response.task } : item
+                ),
+              }
+        )
+      );
+      setNotice(successMessage);
+    } catch (error) {
+      setActionError(errorMessage(error, fallbackError));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const remove = async (task: TaskRecord) => {
+    if (!window.confirm(`Eliminar a tarefa "${task.name}"?`)) return;
+    setBusyId(task.id);
+    setActionError(null);
+    setNotice(null);
+    try {
+      await apiJson<{ success: boolean }>(
+        `/api/projects/${task.projectId}/tasks/${task.id}`,
+        { method: 'DELETE' }
+      );
+      setGroups((prev) =>
+        prev.map((group) =>
+          group.project.id !== task.projectId
+            ? group
+            : { ...group, tasks: group.tasks.filter((item) => item.id !== task.id) }
+        )
+      );
+      if (form?.id === task.id) setForm(null);
+      setNotice('Tarefa eliminada.');
+    } catch (error) {
+      setActionError(errorMessage(error, 'Não foi possível eliminar a tarefa.'));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  return (
+    <PageShell>
+      <PageHeader
+        title="Tarefas"
+        description="Consulta e gere tarefas por projeto, com estimativa e valor/hora."
+        onNew={openCreate}
+        newLabel="Nova tarefa"
+        canCreate={Boolean(sessionUser) && projects.length > 0}
+      />
+
+      {sessionUser === null ? (
+        <LoginRequired resource="as tuas tarefas" />
+      ) : (
+        <>
+          {loadError && (
+            <Notice tone="error" onClose={() => setLoadError(null)}>
+              {loadError}
+            </Notice>
+          )}
+          {notice && (
+            <Notice tone="success" onClose={() => setNotice(null)}>
+              {notice}
+            </Notice>
+          )}
+          {actionError && (
+            <Notice tone="error" onClose={() => setActionError(null)}>
+              {actionError}
+            </Notice>
+          )}
+
+          {form && (
+            <FormCard
+              title={form.id ? 'Editar tarefa' : 'Nova tarefa'}
+              onClose={closeForm}
+              error={formError}
+              submitting={submitting}
+              submitLabel={form.id ? 'Guardar alterações' : 'Criar tarefa'}
+              onSubmit={() => void submit()}
+            >
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <Field label="Nome">
+                  <input
+                    type="text"
+                    value={form.name}
+                    onChange={(event) =>
+                      setForm((prev) => (prev ? { ...prev, name: event.target.value } : prev))
+                    }
+                    placeholder="Nome da tarefa"
+                    maxLength={200}
+                    className={inputClass}
+                  />
+                </Field>
+                <Field label="Projeto">
+                  <select
+                    value={form.projectId}
+                    onChange={(event) =>
+                      setForm((prev) =>
+                        prev ? { ...prev, projectId: event.target.value } : prev
+                      )
+                    }
+                    className={inputClass}
+                  >
+                    {projects.map((project) => (
+                      <option key={project.id} value={project.id}>
+                        {project.name}
+                        {project.hidden ? ' (escondido)' : ''}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <Field label="Estimativa (minutos)">
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    min={0}
+                    step={1}
+                    value={form.minutes}
+                    onChange={(event) =>
+                      setForm((prev) => (prev ? { ...prev, minutes: event.target.value } : prev))
+                    }
+                    placeholder="Ex.: 60"
+                    className={`${inputClass} font-metric`}
+                  />
+                </Field>
+                <RateField
+                  value={form.rate}
+                  onChange={(rate) => setForm((prev) => (prev ? { ...prev, rate } : prev))}
+                  hint="Deixa vazio para herdar do projeto."
+                />
+                <Field label="Descrição" className="md:col-span-2">
+                  <textarea
+                    value={form.description}
+                    onChange={(event) =>
+                      setForm((prev) =>
+                        prev ? { ...prev, description: event.target.value } : prev
+                      )
+                    }
+                    placeholder="Descrição opcional da tarefa"
+                    rows={3}
+                    className={`${inputClass} resize-y`}
+                  />
+                </Field>
+              </div>
+            </FormCard>
+          )}
+
+          {!loading && projects.length === 0 ? (
+            <>
+              <EmptyCard
+                title="Sem projetos"
+                description="Para criares tarefas precisas de ter pelo menos um projeto."
+              />
+              <p className="font-body text-body-sm text-muted">
+                <Link href="/projects" className="text-accent underline">
+                  Ir para Projetos
+                </Link>
+              </p>
+            </>
+          ) : loading && groups.length === 0 ? (
+            <LoadingCard label="A carregar tarefas…" />
+          ) : (
+            <>
+              <div className="surface-card rounded-lg p-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <p className="font-body text-body-sm text-muted">
+                  {plural(totalTasks, 'tarefa', 'tarefas')} em{' '}
+                  {plural(visibleGroups.length, 'projeto', 'projetos')}
+                </p>
+                <label className="flex items-center gap-2 min-w-0">
+                  <span className="font-label text-[11px] text-muted shrink-0">Projeto</span>
+                  <select
+                    value={projectFilter}
+                    onChange={(event) => setProjectFilter(event.target.value)}
+                    className={`${inputClass} sm:w-64`}
+                  >
+                    <option value="">Todos os projetos</option>
+                    {projects.map((project) => (
+                      <option key={project.id} value={project.id}>
+                        {project.name}
+                        {project.hidden ? ' (escondido)' : ''}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+
+              {visibleGroups.length === 0 ? (
+                <EmptyCard
+                  title="Sem tarefas"
+                  description="Cria a primeira tarefa para este projeto."
+                />
+              ) : (
+                <div className="flex flex-col gap-4">
+                  {visibleGroups.map(({ project, tasks }) => (
+                    <section
+                      key={project.id}
+                      className={`surface-card rounded-lg p-4 flex flex-col gap-3 ${
+                        project.hidden ? 'opacity-70' : ''
+                      }`}
+                    >
+                      <header className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2 min-w-0">
+                          <span
+                            className="w-2.5 h-2.5 rounded-full shrink-0 border border-border-subtle"
+                            style={{ backgroundColor: project.color ?? DEFAULT_COLOR }}
+                            aria-hidden="true"
+                          />
+                          <h2 className="font-title text-title-sm break-words">{project.name}</h2>
+                          {project.client && (
+                            <span className="pill-track rounded-full px-2 py-0.5 font-label text-[10px] text-muted">
+                              {project.client.name}
+                            </span>
+                          )}
+                          {project.hidden && <HiddenBadge />}
+                        </div>
+                        <span className="font-body text-body-sm text-muted">
+                          {plural(tasks.length, 'tarefa', 'tarefas')}
+                        </span>
+                      </header>
+
+                      {tasks.length === 0 ? (
+                        <p className="font-body text-body-sm text-muted">
+                          Sem tarefas neste projeto.
+                        </p>
+                      ) : (
+                        <ul className="flex flex-col divide-y divide-[color:var(--border-subtle)]">
+                          {tasks.map((task) => (
+                            <li
+                              key={task.id}
+                              className={`py-3 first:pt-0 last:pb-0 flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between ${
+                                task.hidden ? 'opacity-70' : ''
+                              }`}
+                            >
+                              <div className="min-w-0 flex flex-col gap-1">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <p
+                                    className={`font-title text-[14px] break-words ${
+                                      task.completed ? 'line-through text-muted' : ''
+                                    }`}
+                                  >
+                                    {task.name}
+                                  </p>
+                                  {task.completed && (
+                                    <span className="pill-track rounded-full px-2 py-0.5 font-label text-[10px]">
+                                      Concluída
+                                    </span>
+                                  )}
+                                  {task.hidden && <HiddenBadge />}
+                                </div>
+                                {task.description && (
+                                  <p className="font-body text-body-sm text-muted break-words whitespace-pre-line">
+                                    {task.description}
+                                  </p>
+                                )}
+                                <p className="font-body text-body-sm text-muted">
+                                  {formatEstimate(task.estimatedSeconds)} ·{' '}
+                                  {formatRate(task.hourlyRate, 'Herda do projeto')}
+                                </p>
+                              </div>
+
+                              <div className="flex flex-wrap gap-2 shrink-0">
+                                <ActionButton
+                                  onClick={() => openEdit(task)}
+                                  icon={<Pencil className="w-3.5 h-3.5" aria-hidden="true" />}
+                                >
+                                  Editar
+                                </ActionButton>
+                                <ActionButton
+                                  onClick={() =>
+                                    void patchTask(
+                                      task,
+                                      { completed: !task.completed },
+                                      task.completed ? 'Tarefa reaberta.' : 'Tarefa concluída.',
+                                      'Não foi possível alterar o estado da tarefa.'
+                                    )
+                                  }
+                                  disabled={busyId === task.id}
+                                  icon={
+                                    task.completed ? (
+                                      <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                                    ) : (
+                                      <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                                    )
+                                  }
+                                >
+                                  {task.completed ? 'Reabrir' : 'Concluir'}
+                                </ActionButton>
+                                <ActionButton
+                                  onClick={() =>
+                                    void patchTask(
+                                      task,
+                                      { hidden: !task.hidden },
+                                      task.hidden ? 'Tarefa mostrada novamente.' : 'Tarefa escondida.',
+                                      'Não foi possível alterar a visibilidade da tarefa.'
+                                    )
+                                  }
+                                  disabled={busyId === task.id}
+                                  icon={
+                                    task.hidden ? (
+                                      <Eye className="w-3.5 h-3.5" aria-hidden="true" />
+                                    ) : (
+                                      <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />
+                                    )
+                                  }
+                                >
+                                  {task.hidden ? 'Mostrar' : 'Esconder'}
+                                </ActionButton>
+                                <ActionButton
+                                  onClick={() => void remove(task)}
+                                  disabled={busyId === task.id}
+                                  icon={<Trash2 className="w-3.5 h-3.5" aria-hidden="true" />}
+                                >
+                                  Eliminar
+                                </ActionButton>
+                              </div>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </section>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+        </>
+      )}
+    </PageShell>
+  );
+}

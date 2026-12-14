@@ -1,54 +1,144 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
-import { getSession, requireAuth } from '@/lib/auth';
+import { getSession } from '@/lib/auth';
+import { logAudit } from '@/lib/audit';
+import { getTeamAccess, planHasTeams } from '@/lib/team-access';
+import { canAssignPermissions, normalizePermissions, type Permission } from '@/lib/permissions';
 import { z } from 'zod';
 
-const updateMemberSchema = z.object({
-  role: z.enum(['OWNER', 'ADMIN', 'MEMBER']),
-});
+const updateMemberSchema = z
+  .object({
+    role: z.enum(['ADMIN', 'MEMBER']).optional(),
+    permissions: z.array(z.string()).optional(),
+  })
+  .refine((data) => data.role !== undefined || data.permissions !== undefined, {
+    message: 'Nada para atualizar',
+  });
 
-export async function PUT(
+async function resolveMember(teamId: string, memberId: string) {
+  // Aceita tanto TeamMember.id como User.id para compatibilidade.
+  return prisma.teamMember.findFirst({
+    where: {
+      teamId,
+      OR: [{ id: memberId }, { userId: memberId }],
+    },
+    include: {
+      user: { select: { id: true, name: true, email: true, avatarUrl: true } },
+    },
+  });
+}
+
+async function updateMember(
   request: NextRequest,
   { params }: { params: Promise<{ teamId: string; memberId: string }> }
 ) {
   try {
-    const session = await requireAuth();
+    const session = await getSession();
+    if (!session) {
+      return NextResponse.json({ error: 'Não autenticado' }, { status: 401 });
+    }
     const { teamId, memberId } = await params;
     const body = await request.json();
     const data = updateMemberSchema.parse(body);
 
-    // Verify requester is owner
-    const requesterMembership = await prisma.teamMember.findFirst({
-      where: { teamId, userId: session.userId, role: 'OWNER' },
-    });
-
-    if (!requesterMembership) {
-      return NextResponse.json({ error: 'Apenas o dono pode alterar roles' }, { status: 403 });
+    const access = await getTeamAccess(teamId, session.userId);
+    if (!access.ok) {
+      return NextResponse.json({ error: access.error }, { status: access.status });
     }
 
-    // Cannot change own role
-    if (memberId === session.userId) {
-      return NextResponse.json({ error: 'Não pode alterar o seu próprio role' }, { status: 400 });
+    if (!planHasTeams(access.memberLimit)) {
+      return NextResponse.json(
+        { error: 'O plano do administrador não inclui equipas.' },
+        { status: 403 }
+      );
     }
 
-    const member = await prisma.teamMember.findUnique({
-      where: { id: memberId },
-    });
-
-    if (!member || member.teamId !== teamId) {
+    const member = await resolveMember(teamId, memberId);
+    if (!member) {
       return NextResponse.json({ error: 'Membro não encontrado' }, { status: 404 });
     }
 
-    // Cannot demote another owner
     if (member.role === 'OWNER') {
-      return NextResponse.json({ error: 'Não pode alterar role de outro dono' }, { status: 400 });
+      return NextResponse.json(
+        { error: 'O administrador da equipa não pode ser alterado' },
+        { status: 400 }
+      );
+    }
+
+    const actor = access.membership;
+    const isOwnerActor = actor.role === 'OWNER';
+    const isSelf = member.userId === session.userId;
+
+    let nextRole: 'ADMIN' | 'MEMBER' | undefined;
+    if (data.role !== undefined) {
+      if (isSelf) {
+        return NextResponse.json(
+          { error: 'Não pode alterar o seu próprio papel' },
+          { status: 400 }
+        );
+      }
+      const canChangeRoles = isOwnerActor || (actor.role === 'ADMIN' && access.permissions.has('team.roles'));
+      if (!canChangeRoles) {
+        return NextResponse.json({ error: 'Sem permissão para alterar papéis' }, { status: 403 });
+      }
+      nextRole = data.role;
+    }
+
+    let nextPermissions: Permission[] | undefined;
+    if (data.permissions !== undefined) {
+      if (isSelf) {
+        return NextResponse.json(
+          { error: 'Não pode alterar as suas próprias permissões' },
+          { status: 403 }
+        );
+      }
+      if (isOwnerActor) {
+        nextPermissions = normalizePermissions(data.permissions);
+      } else {
+        const assignment = canAssignPermissions(actor.role, actor.permissions, data.permissions);
+        if (!assignment.ok) {
+          return NextResponse.json({ error: assignment.reason }, { status: 403 });
+        }
+        nextPermissions = assignment.permissions;
+      }
     }
 
     const updatedMember = await prisma.teamMember.update({
-      where: { id: memberId },
-      data: { role: data.role },
+      where: { id: member.id },
+      data: {
+        ...(nextRole !== undefined ? { role: nextRole } : {}),
+        ...(nextPermissions !== undefined
+          ? { permissions: nextPermissions as unknown as Prisma.InputJsonValue }
+          : {}),
+      },
       include: {
         user: { select: { id: true, name: true, email: true, avatarUrl: true } },
+      },
+    });
+
+    const action =
+      nextRole !== undefined && nextPermissions !== undefined
+        ? 'team.member.update'
+        : nextRole !== undefined
+          ? 'team.member.role.update'
+          : 'team.member.permissions.update';
+
+    await logAudit({
+      actorId: session.userId,
+      teamId,
+      action,
+      entityType: 'TeamMember',
+      entityId: member.id,
+      metadata: {
+        userId: member.userId,
+        ...(nextRole !== undefined ? { previousRole: member.role, role: nextRole } : {}),
+        ...(nextPermissions !== undefined
+          ? {
+              previousPermissions: normalizePermissions(member.permissions),
+              permissions: nextPermissions,
+            }
+          : {}),
       },
     });
 
@@ -62,50 +152,89 @@ export async function PUT(
   }
 }
 
+export async function PUT(
+  request: NextRequest,
+  context: { params: Promise<{ teamId: string; memberId: string }> }
+) {
+  return updateMember(request, context);
+}
+
+export async function PATCH(
+  request: NextRequest,
+  context: { params: Promise<{ teamId: string; memberId: string }> }
+) {
+  return updateMember(request, context);
+}
+
 export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ teamId: string; memberId: string }> }
 ) {
   try {
-    const session = await requireAuth();
+    const session = await getSession();
+    if (!session) {
+      return NextResponse.json({ error: 'Não autenticado' }, { status: 401 });
+    }
     const { teamId, memberId } = await params;
 
-    // Verify requester is owner or admin, or member removing themselves
-    const requesterMembership = await prisma.teamMember.findFirst({
-      where: { teamId, userId: session.userId },
-    });
-
-    if (!requesterMembership) {
-      return NextResponse.json({ error: 'Não é membro desta equipa' }, { status: 403 });
+    const access = await getTeamAccess(teamId, session.userId);
+    if (!access.ok) {
+      return NextResponse.json({ error: access.error }, { status: access.status });
     }
 
-    const isOwner = requesterMembership.role === 'OWNER';
-    const isAdmin = requesterMembership.role === 'ADMIN';
-    const isSelf = memberId === session.userId;
-
-    if (!isOwner && !isAdmin && !isSelf) {
-      return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
+    if (!planHasTeams(access.memberLimit)) {
+      return NextResponse.json(
+        { error: 'O plano do administrador não inclui equipas.' },
+        { status: 403 }
+      );
     }
 
-    const member = await prisma.teamMember.findUnique({
-      where: { id: memberId },
-    });
-
-    if (!member || member.teamId !== teamId) {
+    const member = await resolveMember(teamId, memberId);
+    if (!member) {
       return NextResponse.json({ error: 'Membro não encontrado' }, { status: 404 });
     }
 
-    // Cannot remove owner
+    // Nunca é possível remover o administrador (dono) da equipa.
     if (member.role === 'OWNER') {
-      return NextResponse.json({ error: 'Não pode remover o dono da equipa' }, { status: 400 });
+      return NextResponse.json(
+        { error: 'Não é possível remover o administrador da equipa' },
+        { status: 400 }
+      );
     }
 
-    // Admin cannot remove another admin
-    if (isAdmin && member.role === 'ADMIN' && !isOwner) {
-      return NextResponse.json({ error: 'Admin não pode remover outro admin' }, { status: 400 });
+    const actor = access.membership;
+    const isOwnerActor = actor.role === 'OWNER';
+    const isSelf = member.userId === session.userId;
+
+    if (!isSelf) {
+      const canManage = isOwnerActor || access.permissions.has('team.manage');
+      if (!canManage) {
+        return NextResponse.json({ error: 'Sem permissão para remover membros' }, { status: 403 });
+      }
+      // Um gestor não pode remover outro gestor.
+      if (!isOwnerActor && member.role === 'ADMIN') {
+        return NextResponse.json(
+          { error: 'Apenas o administrador pode remover um gestor' },
+          { status: 403 }
+        );
+      }
     }
 
-    await prisma.teamMember.delete({ where: { id: memberId } });
+    await prisma.teamMember.delete({ where: { id: member.id } });
+
+    await logAudit({
+      actorId: session.userId,
+      teamId,
+      action: isSelf ? 'team.member.leave' : 'team.member.remove',
+      entityType: 'TeamMember',
+      entityId: member.id,
+      metadata: {
+        userId: member.userId,
+        email: member.user.email,
+        role: member.role,
+        self: isSelf,
+      },
+    });
 
     return NextResponse.json({ success: true });
   } catch (error) {

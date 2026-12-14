@@ -110,7 +110,7 @@ export async function PUT(
       where: { id: taskId },
       data: {
         ...data,
-        estimatedSeconds: data.estimatedSeconds ?? undefined,
+        estimatedSeconds: data.estimatedSeconds === undefined ? undefined : data.estimatedSeconds,
       },
     });
 

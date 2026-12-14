@@ -10,6 +10,8 @@ import { Turnstile } from '@/components/ui/Turnstile';
 import {
   BarChart3,
   CheckCircle,
+  Contact,
+  CreditCard,
   Eye,
   EyeOff,
   FolderKanban,
@@ -31,11 +33,13 @@ export function openAuthDialog(mode: AuthMode = 'login') {
 }
 
 const NAV_ITEMS = [
-  { key: 'account.report', href: '#relatorios', icon: BarChart3 },
-  { key: 'account.team', href: '#equipa', icon: Users },
-  { key: 'account.projects', href: '#projetos', icon: FolderKanban },
-  { key: 'account.tasks', href: '#tarefas', icon: CheckCircle },
+  { key: 'account.report', href: '/reports', icon: BarChart3 },
+  { key: 'account.clients', href: '/clients', icon: Contact },
+  { key: 'account.team', href: '/teams', icon: Users },
+  { key: 'account.projects', href: '/projects', icon: FolderKanban },
+  { key: 'account.tasks', href: '/tasks', icon: CheckCircle },
   { key: 'account.templates', href: null, icon: LayoutTemplate },
+  { key: 'account.subscription', href: '/account/subscription', icon: CreditCard },
   { key: 'account.account', href: '/account', icon: User },
 ] as const;
 

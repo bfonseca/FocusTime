@@ -104,6 +104,30 @@ export default function AccountPage() {
           </Link>
         </div>
       ) : (
+        <>
+        <section className="surface-card rounded-lg p-4 flex flex-col gap-3 max-w-2xl">
+          <div>
+            <h2 className="font-title text-title-md">Plano e subscrição</h2>
+            <p className="font-body text-body-sm text-muted">
+              Consulta o teu plano, gere pagamentos e faturas ou muda de plano.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              href="/account/subscription"
+              className="btn-accent rounded-full px-4 py-2 font-label text-[12px]"
+            >
+              Gerir subscrição
+            </Link>
+            <Link
+              href="/teams"
+              className="pill-track rounded-full px-4 py-2 font-label text-[12px]"
+            >
+              Equipa
+            </Link>
+          </div>
+        </section>
+
         <section className="surface-card rounded-lg p-4 flex flex-col gap-3 max-w-2xl">
           <div>
             <h2 className="font-title text-title-md">Notificações por email</h2>
@@ -155,6 +179,7 @@ export default function AccountPage() {
             {t('account.logout')}
           </button>
         </section>
+        </>
       )}
     </PageShell>
   );

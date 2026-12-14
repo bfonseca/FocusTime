@@ -4,6 +4,16 @@ import { useEffect, useState } from 'react';
 import { Check } from 'lucide-react';
 import { PageShell } from '@/components/ui/PageShell';
 import { useI18n } from '@/components/providers/i18n-provider';
+import { SubscribeButton } from '@/components/billing/SubscribeButton';
+
+const TIER_BY_PLAN_ID: Record<string, string> = {
+  pessoal: 'PERSONAL',
+  'pessoal-plus': 'PERSONAL_PLUS',
+  equipas: 'TEAM',
+  'equipas-plus': 'TEAM_PLUS',
+};
+
+const PAID_TIERS = new Set(['PERSONAL', 'PERSONAL_PLUS', 'TEAM', 'TEAM_PLUS']);
 
 interface Plan {
   id: string;
@@ -140,6 +150,8 @@ export default function PricingPage() {
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 items-start">
         {list.map((plan) => {
           const annual = billing === 'year' && (plan.priceYear ?? 0) > 0;
+          const planTier = String(plan.tier ?? TIER_BY_PLAN_ID[plan.id] ?? '').toUpperCase();
+          const paidPlan = plan.price > 0 && PAID_TIERS.has(planTier);
           const monthlyEquivalent = annual && plan.priceYear ? plan.priceYear / 12 : plan.price;
           const savings =
             annual && plan.priceYear && plan.price > 0
@@ -226,14 +238,26 @@ export default function PricingPage() {
                 </details>
               )}
 
-              <a
-                href="/#foco"
-                className={`mt-auto rounded-full px-4 py-2 text-center font-label text-[12px] ${
-                  plan.highlight ? 'btn-accent' : 'pill-track'
-                }`}
-              >
-                {t('pricing.cta')}
-              </a>
+              {paidPlan ? (
+                <SubscribeButton
+                  tier={planTier}
+                  interval={annual ? 'year' : 'month'}
+                  label={t('pricing.cta')}
+                  wrapperClassName="mt-auto flex flex-col gap-1"
+                  className={`rounded-full px-4 py-2 text-center font-label text-[12px] ${
+                    plan.highlight ? 'btn-accent' : 'pill-track'
+                  }`}
+                />
+              ) : (
+                <a
+                  href="/#foco"
+                  className={`mt-auto rounded-full px-4 py-2 text-center font-label text-[12px] ${
+                    plan.highlight ? 'btn-accent' : 'pill-track'
+                  }`}
+                >
+                  {t('pricing.cta')}
+                </a>
+              )}
             </article>
           );
         })}

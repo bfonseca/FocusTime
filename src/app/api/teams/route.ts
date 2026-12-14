@@ -1,34 +1,65 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { getSession, requireAuth, requireTier } from '@/lib/auth';
+import { getSession } from '@/lib/auth';
+import { logAudit } from '@/lib/audit';
+import { normalizeTier, tierLimits } from '@/lib/tiers';
 import { z } from 'zod';
 
 const teamSchema = z.object({
-  name: z.string().min(1, 'Nome obrigatório').max(200),
-  maxMembers: z.number().int().positive().optional().default(10),
+  name: z.string().trim().min(1, 'Nome obrigatório').max(200),
 });
 
-export async function GET(request: NextRequest) {
+export async function GET() {
   try {
-    const session = await requireAuth();
+    const session = await getSession();
+    if (!session) {
+      return NextResponse.json({ error: 'Não autenticado' }, { status: 401 });
+    }
 
-    const teams = await prisma.team.findMany({
-      where: {
-        members: { some: { userId: session.userId } },
-      },
-      include: {
-        owner: { select: { id: true, name: true, email: true, avatarUrl: true } },
-        members: {
-          include: {
-            user: { select: { id: true, name: true, email: true, avatarUrl: true } },
-          },
+    const [user, teams] = await Promise.all([
+      prisma.user.findUnique({ where: { id: session.userId }, select: { id: true, tier: true } }),
+      prisma.team.findMany({
+        where: {
+          members: { some: { userId: session.userId } },
         },
-        _count: { select: { members: true, projects: true } },
-      },
-      orderBy: { createdAt: 'desc' },
+        include: {
+          owner: { select: { id: true, name: true, email: true, avatarUrl: true, tier: true } },
+          members: {
+            include: {
+              user: { select: { id: true, name: true, email: true, avatarUrl: true } },
+            },
+            orderBy: { joinedAt: 'asc' },
+          },
+          _count: { select: { members: true, projects: true } },
+        },
+        orderBy: { createdAt: 'desc' },
+      }),
+    ]);
+
+    const userLimits = tierLimits(user?.tier);
+
+    const enriched = teams.map((team) => {
+      const limits = tierLimits(team.owner.tier);
+      const { owner, ...rest } = team;
+      return {
+        ...rest,
+        owner: {
+          id: owner.id,
+          name: owner.name,
+          email: owner.email,
+          avatarUrl: owner.avatarUrl,
+        },
+        planTier: normalizeTier(team.owner.tier),
+        memberLimit: limits.teamMembers,
+      };
     });
 
-    return NextResponse.json({ teams });
+    return NextResponse.json({
+      teams: enriched,
+      user: { id: session.userId, tier: normalizeTier(user?.tier) },
+      canCreateTeam: userLimits.teamMembers !== 0,
+      planLimit: userLimits.teamMembers,
+    });
   } catch (error) {
     console.error('Get teams error:', error);
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 });
@@ -37,18 +68,33 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    // Require TEAM tier for team creation
-    await requireTier(['TEAM']);
     const session = await getSession();
-    if (!session) return NextResponse.json({ error: 'Não autenticado' }, { status: 401 });
+    if (!session) {
+      return NextResponse.json({ error: 'Não autenticado' }, { status: 401 });
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { id: session.userId },
+      select: { id: true, tier: true },
+    });
+    const limits = tierLimits(user?.tier);
+
+    if (limits.teamMembers === 0) {
+      return NextResponse.json(
+        { error: 'O teu plano não inclui equipas. Faz upgrade para Equipas ou Equipas+.' },
+        { status: 403 }
+      );
+    }
 
     const body = await request.json();
     const data = teamSchema.parse(body);
 
     const team = await prisma.team.create({
       data: {
-        ...data,
+        name: data.name,
         ownerId: session.userId,
+        // Apenas informativo; a aplicação usa sempre o limite do plano.
+        maxMembers: limits.teamMembers > 0 ? limits.teamMembers : 10,
         members: {
           create: {
             userId: session.userId,
@@ -66,7 +112,22 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    return NextResponse.json({ team }, { status: 201 });
+    await logAudit({
+      actorId: session.userId,
+      teamId: team.id,
+      action: 'team.create',
+      entityType: 'Team',
+      entityId: team.id,
+      metadata: { name: team.name, planTier: normalizeTier(user?.tier), memberLimit: limits.teamMembers },
+    });
+
+    const { owner, ...rest } = team;
+    return NextResponse.json(
+      {
+        team: { ...rest, owner, planTier: normalizeTier(user?.tier), memberLimit: limits.teamMembers },
+      },
+      { status: 201 }
+    );
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json({ error: error.errors[0].message }, { status: 400 });
