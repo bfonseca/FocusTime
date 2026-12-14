@@ -206,12 +206,14 @@ export async function buildAccountSnapshot(userId: string): Promise<ArchiveSnaps
     timerSessions: [...toJsonArray(timerSessions), ...toJsonArray(teamSessions)],
     templates: [...toJsonArray(templates), ...toJsonArray(teamTemplates)],
     teams: teams as Record<string, unknown>[],
-    teamMembers: [
-      ...user.teamMemberships.map((membership) => toJson(membership) as Record<string, unknown>),
-      ...user.ownedTeams.flatMap((team) =>
-        team.members.map((membership) => toJson(membership) as Record<string, unknown>)
-      ),
-    ],
+    teamMembers: Array.from(
+      new Map(
+        [
+          ...user.teamMemberships,
+          ...user.ownedTeams.flatMap((team) => team.members),
+        ].map((membership) => [membership.id, toJson(membership) as Record<string, unknown>])
+      ).values()
+    ),
     anonymousSessions: toJsonArray(anonymousSessions),
   };
 }
