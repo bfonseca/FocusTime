@@ -4,7 +4,8 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Eye, EyeOff, ListTodo, Pencil, Trash2, FilePlus2, X } from 'lucide-react';
 import { PageShell } from '@/components/ui/PageShell';
-import { Select } from '@/components/ui/Select';
+import { HybridCombobox } from '@/components/ui/HybridCombobox';
+import { QuickCreateModal } from '@/components/ui/QuickCreateModal';
 import { useSessionUser } from '@/lib/use-session';
 import {
   DEFAULT_COLOR,
@@ -40,6 +41,7 @@ interface ProjectForm {
   description: string;
   color: string;
   clientId: string;
+  clientName: string;
   rate: string;
 }
 
@@ -53,6 +55,9 @@ export default function ProjectsPage() {
   const [form, setForm] = useState<ProjectForm | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [pendingNewClient, setPendingNewClient] = useState<string | null>(null);
+  const [creatingClient, setCreatingClient] = useState(false);
+  const [clientModalError, setClientModalError] = useState<string | null>(null);
 
   const [notice, setNotice] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -92,6 +97,7 @@ export default function ProjectsPage() {
       description: '',
       color: DEFAULT_COLOR,
       clientId: '',
+      clientName: '',
       rate: '',
     });
   };
@@ -106,6 +112,7 @@ export default function ProjectsPage() {
       description: project.description ?? '',
       color: project.color ?? DEFAULT_COLOR,
       clientId: project.clientId ?? '',
+      clientName: clients.find((client) => client.id === project.clientId)?.name ?? '',
       rate: centsToEuroInput(project.hourlyRate),
     });
   };
@@ -115,29 +122,16 @@ export default function ProjectsPage() {
     setFormError(null);
   };
 
-  const submit = async () => {
+  const persistProject = async (clientId: string | null) => {
     if (!form) return;
     const name = form.name.trim();
-    if (!name) {
-      setFormError('O nome é obrigatório.');
-      return;
-    }
     const color = form.color.trim();
-    if (!isValidColor(color)) {
-      setFormError('Cor inválida. Usa o formato #RRGGBB.');
-      return;
-    }
     const parsed = parseEuroInput(form.rate);
-    if (parsed.error) {
-      setFormError(parsed.error);
-      return;
-    }
-
     const payload = {
       name,
       description: form.description.trim(),
       color,
-      clientId: form.clientId || null,
+      clientId,
       hourlyRate: parsed.cents,
     };
 
@@ -163,6 +157,50 @@ export default function ProjectsPage() {
       setFormError(errorMessage(error, 'Não foi possível guardar o projeto.'));
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const submit = async () => {
+    if (!form) return;
+    const name = form.name.trim();
+    if (!name) {
+      setFormError('O nome é obrigatório.');
+      return;
+    }
+    const color = form.color.trim();
+    if (!isValidColor(color)) {
+      setFormError('Cor inválida. Usa o formato #RRGGBB.');
+      return;
+    }
+    const parsed = parseEuroInput(form.rate);
+    if (parsed.error) {
+      setFormError(parsed.error);
+      return;
+    }
+    if (!form.clientId && form.clientName.trim()) {
+      setClientModalError(null);
+      setPendingNewClient(form.clientName.trim());
+      return;
+    }
+    await persistProject(form.clientId || null);
+  };
+
+  const confirmCreateClient = async () => {
+    if (!pendingNewClient) return;
+    setCreatingClient(true);
+    setClientModalError(null);
+    try {
+      const data = await apiJson<{ client: ClientRecord }>('/api/clients', {
+        method: 'POST',
+        body: JSON.stringify({ name: pendingNewClient }),
+      });
+      const newClientId = data.client.id;
+      setPendingNewClient(null);
+      await persistProject(newClientId);
+    } catch (error) {
+      setClientModalError(errorMessage(error, 'Não foi possível criar o cliente.'));
+    } finally {
+      setCreatingClient(false);
     }
   };
 
@@ -324,18 +362,28 @@ export default function ProjectsPage() {
                   />
                 </Field>
                 <Field label="Cliente">
-                  <Select
-                    value={form.clientId}
-                    onChange={(value) =>
-                      setForm((prev) => (prev ? { ...prev, clientId: value } : prev))
+                  <HybridCombobox
+                    value={form.clientName}
+                    selectedValue={form.clientId || null}
+                    onChangeText={(text) => {
+                      const match = clients.find(
+                        (client) => client.name.trim().toLowerCase() === text.trim().toLowerCase()
+                      );
+                      setForm((prev) =>
+                        prev ? { ...prev, clientName: text, clientId: match?.id ?? '' } : prev
+                      );
+                    }}
+                    onSelect={(option) =>
+                      setForm((prev) =>
+                        prev ? { ...prev, clientId: option.value, clientName: option.label } : prev
+                      )
                     }
-                    options={[
-                      { value: '', label: 'Sem cliente' },
-                      ...clients.map((client) => ({
-                        value: client.id,
-                        label: `${client.name}${client.hidden ? ' (escondido)' : ''}`,
-                      })),
-                    ]}
+                    options={clients.map((client) => ({
+                      value: client.id,
+                      label: client.name,
+                    }))}
+                    placeholder="Sem cliente"
+                    emptyHint="Cliente novo"
                   />
                 </Field>
                 <ColorField
@@ -363,14 +411,27 @@ export default function ProjectsPage() {
               </div>
               {clients.length === 0 && (
                 <p className="font-body text-body-sm text-muted">
-                  Ainda não tens clientes.{' '}
-                  <Link href="/clients" className="text-accent underline">
-                    Cria um cliente
-                  </Link>{' '}
-                  para poderes associar projetos.
+                  Ainda não tens clientes. Escreve o nome no campo Cliente para criares um cliente
+                  novo ao guardar o projeto.
                 </p>
               )}
             </FormCard>
+          )}
+
+          {pendingNewClient && form && (
+            <QuickCreateModal
+              title={`Criar cliente «${pendingNewClient}»`}
+              description="O cliente ainda não existe. Confirma para o criar e guardar o projeto."
+              hiddenValues={{ clientName: pendingNewClient, projectName: form.name }}
+              submitLabel="Criar cliente e guardar projeto"
+              submitting={creatingClient}
+              error={clientModalError}
+              onCancel={() => {
+                setPendingNewClient(null);
+                setClientModalError(null);
+              }}
+              onSubmit={() => void confirmCreateClient()}
+            />
           )}
 
           {loading && projects.length === 0 ? (

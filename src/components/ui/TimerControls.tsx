@@ -819,9 +819,7 @@ export function TimerControls({
                 options={tasks.map((task) => ({
                   id: task.id,
                   label: task.name,
-                  hint: task.clientName
-                    ? `${task.clientName} · ${task.projectName}`
-                    : task.projectName,
+                  hint: task.projectName,
                 }))}
                 onPick={(taskId) => handleAssignTask(taskId)}
                 emptyHint="Tarefa nova"
@@ -1016,7 +1014,7 @@ function ComboField({
           role="listbox"
           aria-label={label}
           style={{ position: 'fixed', top: rect.top, left: rect.left, width: rect.width, zIndex: 200 }}
-          className="menu-surface rounded-md p-1 shadow-xl max-h-56 overflow-y-auto flex flex-col gap-0.5"
+          className="menu-surface rounded-md p-0.5 shadow-xl max-h-56 overflow-y-auto flex flex-col"
         >
           {filtered.map((option, index) => (
             <button
@@ -1028,14 +1026,11 @@ function ComboField({
               onMouseDown={(event) => event.preventDefault()}
               onMouseEnter={() => setActiveIndex(index)}
               onClick={() => pick(option)}
-              className={`w-full text-left px-3 py-2 rounded-sm font-label text-[11px] leading-tight transition-colors ${
+              className={`w-full text-left px-2.5 py-1.5 rounded-sm font-body text-[13px] leading-tight truncate transition-colors ${
                 index === activeIndex ? 'btn-accent' : 'text-text-main hover:bg-[color:var(--bg-card-subtle)]'
               }`}
             >
-              <span className="block truncate">{option.label}</span>
-              {option.hint && (
-                <span className="block text-[10px] opacity-70 truncate">{option.hint}</span>
-              )}
+              {option.hint ? `${option.hint} | ${option.label}` : option.label}
             </button>
           ))}
           {value.trim() && !exactMatch && emptyHint && (
@@ -1043,7 +1038,7 @@ function ComboField({
               type="button"
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => setOpen(false)}
-              className="w-full text-left px-3 py-2 rounded-sm font-label text-[11px] leading-tight text-muted hover:bg-[color:var(--bg-card-subtle)] border-t border-[color:var(--border-subtle)] mt-0.5"
+              className="w-full text-left px-2.5 py-1.5 rounded-sm font-body text-[13px] leading-tight text-muted hover:bg-[color:var(--bg-card-subtle)] border-t border-[color:var(--border-subtle)] truncate"
             >
               <span className="text-accent">{emptyHint}:</span> “{value.trim()}”
             </button>

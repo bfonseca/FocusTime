@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Check, Trash2, Play, Square, ChevronDown } from 'lucide-react';
 import { useThemeProvider } from '@/components/providers/theme-provider';
 import { TimerControls, TimerTaskItem } from '@/components/ui/TimerControls';
+import { HybridCombobox } from '@/components/ui/HybridCombobox';
 import { AdUnit } from '@/components/ads/AdUnit';
 import { useAdSlots, findSlot } from '@/lib/use-ad-slots';
 import type { AdSlotConfig } from '@/lib/content-schema';
@@ -528,12 +529,15 @@ export default function HomePage() {
                   className="w-full bg-transparent border-0 p-0 text-body-md focus:ring-0"
                   autoFocus
                 />
-                <input
-                  type="text"
+                <HybridCombobox
+                  bare
                   value={newTaskProject}
-                  onChange={(e) => setNewTaskProject(e.target.value)}
+                  selectedValue={null}
+                  onChangeText={setNewTaskProject}
+                  onSelect={(option) => setNewTaskProject(option.label)}
+                  options={planProjects.map((project) => ({ value: project, label: project }))}
                   placeholder={t('plan.taskProject')}
-                  className="w-full bg-transparent border-0 p-0 text-body-sm text-muted focus:ring-0"
+                  emptyHint="Projeto novo"
                 />
                 <div className="flex items-center justify-end gap-2 pt-1">
                   <button

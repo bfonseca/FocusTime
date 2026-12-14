@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Check, Eye, EyeOff, Pencil, RotateCcw, Trash2 } from 'lucide-react';
 import { PageShell } from '@/components/ui/PageShell';
+import { HybridCombobox } from '@/components/ui/HybridCombobox';
+import { QuickCreateModal } from '@/components/ui/QuickCreateModal';
 import { Select } from '@/components/ui/Select';
 import { useSessionUser } from '@/lib/use-session';
 import {
@@ -47,6 +49,7 @@ interface TaskForm {
   minutes: string;
   rate: string;
   projectId: string;
+  projectName: string;
 }
 
 export default function TasksPage() {
@@ -61,6 +64,9 @@ export default function TasksPage() {
   const [form, setForm] = useState<TaskForm | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [pendingNewProject, setPendingNewProject] = useState<string | null>(null);
+  const [creatingProject, setCreatingProject] = useState(false);
+  const [projectModalError, setProjectModalError] = useState<string | null>(null);
 
   const [notice, setNotice] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -124,7 +130,6 @@ export default function TasksPage() {
       (projectFilter && projects.some((project) => project.id === projectFilter)
         ? projectFilter
         : projects[0]?.id) ?? '';
-    if (!defaultProjectId) return;
     setFormError(null);
     setActionError(null);
     setNotice(null);
@@ -136,6 +141,7 @@ export default function TasksPage() {
       minutes: '',
       rate: '',
       projectId: defaultProjectId,
+      projectName: projects.find((project) => project.id === defaultProjectId)?.name ?? '',
     });
   };
 
@@ -151,6 +157,7 @@ export default function TasksPage() {
       minutes: secondsToMinutesInput(task.estimatedSeconds),
       rate: centsToEuroInput(task.hourlyRate),
       projectId: task.projectId,
+      projectName: projects.find((project) => project.id === task.projectId)?.name ?? '',
     });
   };
 
@@ -159,34 +166,17 @@ export default function TasksPage() {
     setFormError(null);
   };
 
-  const submit = async () => {
+  const persistTask = async (projectId: string) => {
     if (!form) return;
     const name = form.name.trim();
-    if (!name) {
-      setFormError('O nome é obrigatório.');
-      return;
-    }
-    if (!form.projectId) {
-      setFormError('Seleciona um projeto.');
-      return;
-    }
     const parsedMinutes = parseMinutesInput(form.minutes);
-    if (parsedMinutes.error) {
-      setFormError(parsedMinutes.error);
-      return;
-    }
     const parsedRate = parseEuroInput(form.rate);
-    if (parsedRate.error) {
-      setFormError(parsedRate.error);
-      return;
-    }
-
     const payload = {
       name,
       description: form.description.trim(),
       estimatedSeconds: parsedMinutes.seconds,
       hourlyRate: parsedRate.cents,
-      projectId: form.projectId,
+      projectId,
     };
 
     setSubmitting(true);
@@ -199,7 +189,7 @@ export default function TasksPage() {
         );
         setNotice('Tarefa atualizada.');
       } else {
-        await apiJson<{ task: TaskRecord }>(`/api/projects/${form.projectId}/tasks`, {
+        await apiJson<{ task: TaskRecord }>(`/api/projects/${projectId}/tasks`, {
           method: 'POST',
           body: JSON.stringify(payload),
         });
@@ -211,6 +201,55 @@ export default function TasksPage() {
       setFormError(errorMessage(error, 'Não foi possível guardar a tarefa.'));
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const submit = async () => {
+    if (!form) return;
+    const name = form.name.trim();
+    if (!name) {
+      setFormError('O nome é obrigatório.');
+      return;
+    }
+    const parsedMinutes = parseMinutesInput(form.minutes);
+    if (parsedMinutes.error) {
+      setFormError(parsedMinutes.error);
+      return;
+    }
+    const parsedRate = parseEuroInput(form.rate);
+    if (parsedRate.error) {
+      setFormError(parsedRate.error);
+      return;
+    }
+    if (!form.projectId) {
+      const projectName = form.projectName.trim();
+      if (!projectName) {
+        setFormError('Seleciona ou escreve um projeto.');
+        return;
+      }
+      setProjectModalError(null);
+      setPendingNewProject(projectName);
+      return;
+    }
+    await persistTask(form.projectId);
+  };
+
+  const confirmCreateProject = async () => {
+    if (!pendingNewProject) return;
+    setCreatingProject(true);
+    setProjectModalError(null);
+    try {
+      const data = await apiJson<{ project: ProjectRecord }>('/api/projects', {
+        method: 'POST',
+        body: JSON.stringify({ name: pendingNewProject, color: DEFAULT_COLOR }),
+      });
+      const newProjectId = data.project.id;
+      setPendingNewProject(null);
+      await persistTask(newProjectId);
+    } catch (error) {
+      setProjectModalError(errorMessage(error, 'Não foi possível criar o projeto.'));
+    } finally {
+      setCreatingProject(false);
     }
   };
 
@@ -327,17 +366,28 @@ export default function TasksPage() {
                   />
                 </Field>
                 <Field label="Projeto">
-                  <Select
-                    value={form.projectId}
-                    onChange={(value) =>
+                  <HybridCombobox
+                    value={form.projectName}
+                    selectedValue={form.projectId || null}
+                    onChangeText={(text) => {
+                      const match = projects.find(
+                        (project) => project.name.trim().toLowerCase() === text.trim().toLowerCase()
+                      );
                       setForm((prev) =>
-                        prev ? { ...prev, projectId: value } : prev
+                        prev ? { ...prev, projectName: text, projectId: match?.id ?? '' } : prev
+                      );
+                    }}
+                    onSelect={(option) =>
+                      setForm((prev) =>
+                        prev ? { ...prev, projectId: option.value, projectName: option.label } : prev
                       )
                     }
                     options={projects.map((project) => ({
                       value: project.id,
-                      label: `${project.name}${project.hidden ? ' (escondido)' : ''}`,
+                      label: project.name,
                     }))}
+                    placeholder="Escolhe ou escreve um projeto…"
+                    emptyHint="Projeto novo"
                   />
                 </Field>
                 <Field label="Estimativa (minutos)">
@@ -374,6 +424,22 @@ export default function TasksPage() {
                 </Field>
               </div>
             </FormCard>
+          )}
+
+          {pendingNewProject && form && (
+            <QuickCreateModal
+              title={`Criar projeto «${pendingNewProject}»`}
+              description="O projeto ainda não existe. Confirma para o criar e guardar a tarefa."
+              hiddenValues={{ projectName: pendingNewProject, taskName: form.name }}
+              submitLabel="Criar projeto e guardar tarefa"
+              submitting={creatingProject}
+              error={projectModalError}
+              onCancel={() => {
+                setPendingNewProject(null);
+                setProjectModalError(null);
+              }}
+              onSubmit={() => void confirmCreateProject()}
+            />
           )}
 
           {!loading && projects.length === 0 ? (

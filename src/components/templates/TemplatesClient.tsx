@@ -12,7 +12,8 @@ import {
   X,
 } from 'lucide-react';
 import { PageShell } from '@/components/ui/PageShell';
-import { Select } from '@/components/ui/Select';
+import { HybridCombobox } from '@/components/ui/HybridCombobox';
+import { QuickCreateModal } from '@/components/ui/QuickCreateModal';
 import { useSessionUser } from '@/lib/use-session';
 import {
   apiJson,
@@ -52,6 +53,7 @@ interface UseTemplateForm {
   templateId: string;
   projectName: string;
   clientId: string;
+  clientName: string;
 }
 
 export default function TemplatesClient() {
@@ -68,6 +70,9 @@ export default function TemplatesClient() {
   const [useTemplateForm, setUseTemplateForm] = useState<UseTemplateForm | null>(null);
   const [useTemplateError, setUseTemplateError] = useState<string | null>(null);
   const [useTemplateSubmitting, setUseTemplateSubmitting] = useState(false);
+  const [pendingNewClient, setPendingNewClient] = useState<string | null>(null);
+  const [creatingClient, setCreatingClient] = useState(false);
+  const [clientModalError, setClientModalError] = useState<string | null>(null);
 
   const [notice, setNotice] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -235,12 +240,36 @@ export default function TemplatesClient() {
       templateId: template.id,
       projectName: '',
       clientId: '',
+      clientName: '',
     });
   };
 
   const closeUseTemplate = () => {
     setUseTemplateForm(null);
     setUseTemplateError(null);
+  };
+
+  const persistUseTemplate = async (clientId: string | null) => {
+    if (!useTemplateForm) return;
+    const projectName = useTemplateForm.projectName.trim();
+    setUseTemplateSubmitting(true);
+    setUseTemplateError(null);
+    try {
+      await apiJson<{ project: unknown }>('/api/projects/from-template', {
+        method: 'POST',
+        body: JSON.stringify({
+          templateId: useTemplateForm.templateId,
+          projectName,
+          clientId,
+        }),
+      });
+      setNotice('Projeto criado a partir do modelo.');
+      setUseTemplateForm(null);
+    } catch (error) {
+      setUseTemplateError(errorMessage(error, 'Não foi possível criar o projeto.'));
+    } finally {
+      setUseTemplateSubmitting(false);
+    }
   };
 
   const submitUseTemplate = async () => {
@@ -250,24 +279,30 @@ export default function TemplatesClient() {
       setUseTemplateError('O nome do projeto é obrigatório.');
       return;
     }
+    if (!useTemplateForm.clientId && useTemplateForm.clientName.trim()) {
+      setClientModalError(null);
+      setPendingNewClient(useTemplateForm.clientName.trim());
+      return;
+    }
+    await persistUseTemplate(useTemplateForm.clientId || null);
+  };
 
-    setUseTemplateSubmitting(true);
-    setUseTemplateError(null);
+  const confirmCreateClient = async () => {
+    if (!pendingNewClient) return;
+    setCreatingClient(true);
+    setClientModalError(null);
     try {
-      await apiJson<{ project: unknown }>('/api/projects/from-template', {
+      const data = await apiJson<{ client: ClientRecord }>('/api/clients', {
         method: 'POST',
-        body: JSON.stringify({
-          templateId: useTemplateForm.templateId,
-          projectName,
-          clientId: useTemplateForm.clientId || null,
-        }),
+        body: JSON.stringify({ name: pendingNewClient }),
       });
-      setNotice('Projeto criado a partir do modelo.');
-      setUseTemplateForm(null);
+      const newClientId = data.client.id;
+      setPendingNewClient(null);
+      await persistUseTemplate(newClientId);
     } catch (error) {
-      setUseTemplateError(errorMessage(error, 'Não foi possível criar o projeto.'));
+      setClientModalError(errorMessage(error, 'Não foi possível criar o cliente.'));
     } finally {
-      setUseTemplateSubmitting(false);
+      setCreatingClient(false);
     }
   };
 
@@ -446,24 +481,48 @@ export default function TemplatesClient() {
                   />
                 </Field>
                 <Field label="Cliente (opcional)">
-                  <Select
-                    value={useTemplateForm.clientId}
-                    onChange={(value) =>
+                  <HybridCombobox
+                    value={useTemplateForm.clientName}
+                    selectedValue={useTemplateForm.clientId || null}
+                    onChangeText={(text) => {
+                      const match = clients.find(
+                        (client) => client.name.trim().toLowerCase() === text.trim().toLowerCase()
+                      );
                       setUseTemplateForm((prev) =>
-                        prev ? { ...prev, clientId: value } : prev
+                        prev ? { ...prev, clientName: text, clientId: match?.id ?? '' } : prev
+                      );
+                    }}
+                    onSelect={(option) =>
+                      setUseTemplateForm((prev) =>
+                        prev ? { ...prev, clientId: option.value, clientName: option.label } : prev
                       )
                     }
-                    options={[
-                      { value: '', label: 'Sem cliente' },
-                      ...clients.map((client) => ({
-                        value: client.id,
-                        label: `${client.name}${client.hidden ? ' (escondido)' : ''}`,
-                      })),
-                    ]}
+                    options={clients.map((client) => ({
+                      value: client.id,
+                      label: client.name,
+                    }))}
+                    placeholder="Sem cliente"
+                    emptyHint="Cliente novo"
                   />
                 </Field>
               </div>
             </FormCard>
+          )}
+
+          {pendingNewClient && useTemplateForm && (
+            <QuickCreateModal
+              title={`Criar cliente «${pendingNewClient}»`}
+              description="O cliente ainda não existe. Confirma para o criar e guardar o projeto a partir do modelo."
+              hiddenValues={{ clientName: pendingNewClient, projectName: useTemplateForm.projectName }}
+              submitLabel="Criar cliente e guardar projeto"
+              submitting={creatingClient}
+              error={clientModalError}
+              onCancel={() => {
+                setPendingNewClient(null);
+                setClientModalError(null);
+              }}
+              onSubmit={() => void confirmCreateClient()}
+            />
           )}
 
           {loading && templates.length === 0 ? (
