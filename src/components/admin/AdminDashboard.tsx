@@ -302,6 +302,22 @@ interface ContentItem {
 
 const translationKeys = Object.keys(dictionaries.pt);
 
+/** Tipos com edição em três colunas: lista | editor | campos. */
+const THREE_COLUMN_TYPES = new Set(['faq', 'blog', 'page']);
+
+/** Campos da coluna da direita, agrupados por categoria. */
+const FIELD_GROUPS: Record<string, { title: string; names: string[] }[]> = {
+  page: [
+    { title: 'Identificação', names: ['title', 'navTitle', 'lead'] },
+    { title: 'Aparência', names: ['style', 'menu', 'ads'] },
+  ],
+  blog: [
+    { title: 'Identificação', names: ['title', 'excerpt'] },
+    { title: 'Publicidade', names: ['ads'] },
+  ],
+  faq: [{ title: 'Identificação', names: ['title'] }],
+};
+
 const emptyData = (spec: TypeSpec): Record<string, unknown> => {
   const data: Record<string, unknown> = {};
   spec.fields.forEach((field) => {
@@ -467,6 +483,131 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
   }, [load]);
 
   const visible = items.filter((item) => item.type === spec.id);
+  const isThreeColumn = THREE_COLUMN_TYPES.has(spec.id);
+  const editorField = spec.fields.find((field) => field.type === 'richtext');
+  const metaFields = spec.fields.filter((field) => field.name !== editorField?.name);
+  const groups = FIELD_GROUPS[spec.id] ?? [];
+  const groupedNames = new Set(groups.flatMap((group) => group.names));
+  const leftoverFields = metaFields.filter((field) => !groupedNames.has(field.name));
+
+  const renderField = (field: FieldSpec, fullWidth = false) => {
+    const value = form.data[field.name];
+    const Wrapper =
+      field.type === 'text' || field.type === 'number' || field.type === 'select' || field.type === 'textarea'
+        ? 'label'
+        : 'div';
+    const span = getSpan(field);
+    const useRichEditor = field.type === 'richtext' || (isThreeColumn && field.type === 'textarea');
+    return (
+      <Wrapper
+        key={field.name}
+        className={`flex flex-col gap-1 ${fullWidth ? '' : `lg:col-span-${span}`}`}
+      >
+        <span className="font-label text-[11px] text-muted">{field.label}</span>
+        {useRichEditor && (
+          <RichEditor
+            value={String(value ?? '')}
+            onChange={(html) =>
+              setForm((prev) => ({
+                ...prev,
+                data: { ...prev.data, [field.name]: html },
+              }))
+            }
+          />
+        )}
+        {field.type === 'textarea' && !useRichEditor && (
+          <textarea
+            rows={field.rows ?? 3}
+            value={String(value ?? '')}
+            onChange={(e) =>
+              setForm((prev) => ({
+                ...prev,
+                data: { ...prev.data, [field.name]: e.target.value },
+              }))
+            }
+            className="w-full p-2 rounded-md bg-transparent border border-border-subtle"
+          />
+        )}
+        {field.type === 'lines' && (
+          <textarea
+            rows={4}
+            value={Array.isArray(value) ? (value as string[]).join('\n') : String(value ?? '')}
+            onChange={(e) =>
+              setForm((prev) => ({
+                ...prev,
+                data: {
+                  ...prev.data,
+                  [field.name]: e.target.value.split('\n').map((line) => line.trim()).filter(Boolean),
+                },
+              }))
+            }
+            className="w-full p-2 rounded-md bg-transparent border border-border-subtle"
+          />
+        )}
+        {field.type === 'number' && (
+          <input
+            type="number"
+            step={field.step ?? 0.01}
+            min={field.min ?? 0}
+            value={Number(value ?? 0)}
+            onChange={(e) =>
+              setForm((prev) => ({
+                ...prev,
+                data: { ...prev.data, [field.name]: Number(e.target.value) },
+              }))
+            }
+            className="w-full p-2 rounded-md bg-transparent border border-border-subtle"
+          />
+        )}
+        {field.type === 'boolean' && (
+          <input
+            type="checkbox"
+            checked={Boolean(value)}
+            onChange={(e) =>
+              setForm((prev) => ({
+                ...prev,
+                data: { ...prev.data, [field.name]: e.target.checked },
+              }))
+            }
+            className="w-4 h-4"
+          />
+        )}
+        {field.type === 'select' && (
+          <select
+            value={String(value ?? '')}
+            onChange={(e) =>
+              setForm((prev) => ({
+                ...prev,
+                data: { ...prev.data, [field.name]: e.target.value },
+              }))
+            }
+            className="w-full p-2 rounded-md bg-transparent border border-border-subtle"
+          >
+            <option value="">—</option>
+            {field.options?.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        )}
+        {field.type === 'text' && (
+          <input
+            value={String(value ?? '')}
+            placeholder={field.placeholder}
+            onChange={(e) =>
+              setForm((prev) => ({
+                ...prev,
+                data: { ...prev.data, [field.name]: e.target.value },
+              }))
+            }
+            className="w-full p-2 rounded-md bg-transparent border border-border-subtle"
+          />
+        )}
+        {field.help && <span className="font-label text-[10px] text-muted">{field.help}</span>}
+      </Wrapper>
+    );
+  };
 
   return (
     <div className="min-h-screen w-full px-4 py-6 md:px-8">
@@ -555,6 +696,153 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
           )}
         </section>
 
+        {isThreeColumn ? (
+          !editing && !creating ? (
+            <section className="surface-card rounded-lg p-4">
+              <div className="flex flex-col gap-2 py-10 items-center text-center">
+                <p className="font-headline text-headline-md">
+                  {visible.length === 0 ? 'Sem registos neste separador' : 'Escolhe um registo à esquerda'}
+                </p>
+                <p className="font-body text-body-sm text-muted max-w-xs">
+                  Seleciona um item para editar, ou cria um novo com “+ Novo”.
+                </p>
+                <button type="button" onClick={startNew} className="pill-track rounded-full px-3 py-1.5 font-label text-[11px]">
+                  + Novo
+                </button>
+              </div>
+            </section>
+          ) : (
+            <form
+              className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-4 items-start"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void save();
+              }}
+            >
+              <section className="surface-card rounded-lg p-4 min-h-[60vh] flex flex-col">
+                {editorField ? (
+                  <RichEditor
+                    value={String(form.data[editorField.name] ?? '')}
+                    onChange={(html) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        data: { ...prev.data, [editorField.name]: html },
+                      }))
+                    }
+                  />
+                ) : (
+                  <p className="font-body text-body-sm text-muted">Este tipo não tem editor de texto.</p>
+                )}
+              </section>
+
+              <aside className="surface-card rounded-lg p-4 flex flex-col gap-4">
+                <div className="flex items-start justify-between gap-2">
+                  <h2 className="font-headline text-headline-md">
+                    {editing ? `Editar ${editing.key}` : 'Novo registo'}
+                  </h2>
+                  <div className="flex items-center gap-2">
+                    {editing && spec.id === 'page' && (
+                      <a
+                        href={`/${editing.key}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="pill-track rounded-full px-3 py-1.5 font-label text-[11px]"
+                      >
+                        Ver página
+                      </a>
+                    )}
+                    {editing && spec.id === 'blog' && (
+                      <a
+                        href={`/blog/${editing.key}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="pill-track rounded-full px-3 py-1.5 font-label text-[11px]"
+                      >
+                        Ver artigo
+                      </a>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  <h3 className="font-label text-[10px] uppercase tracking-wider text-muted">Publicação</h3>
+                  <label className="flex flex-col gap-1">
+                    <span className="font-label text-[11px] text-muted">{spec.keyLabel}</span>
+                    <input
+                      value={form.key}
+                      onChange={(e) => setForm((prev) => ({ ...prev, key: e.target.value }))}
+                      placeholder={spec.keyPlaceholder}
+                      className="w-full p-2 rounded-md bg-transparent border border-border-subtle"
+                    />
+                  </label>
+                  {spec.localeAware && (
+                    <label className="flex flex-col gap-1">
+                      <span className="font-label text-[11px] text-muted">Idioma</span>
+                      <select
+                        value={form.locale}
+                        onChange={(e) => setForm((prev) => ({ ...prev, locale: e.target.value }))}
+                        className="w-full p-2 rounded-md bg-transparent border border-border-subtle"
+                      >
+                        {locales.map((locale) => (
+                          <option key={locale} value={locale}>
+                            {locale}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                  <div className="flex items-center gap-4 pt-1">
+                    <label className="flex items-center gap-2 font-label text-[11px] text-muted">
+                      <input
+                        type="checkbox"
+                        checked={form.active}
+                        onChange={(e) => setForm((prev) => ({ ...prev, active: e.target.checked }))}
+                        className="w-4 h-4"
+                      />
+                      Ativo
+                    </label>
+                    <label className="flex items-center gap-2 font-label text-[11px] text-muted">
+                      Ordem
+                      <input
+                        type="number"
+                        value={form.sortOrder}
+                        onChange={(e) => setForm((prev) => ({ ...prev, sortOrder: Number(e.target.value) }))}
+                        className="w-16 p-1 rounded-md bg-transparent border border-border-subtle"
+                      />
+                    </label>
+                  </div>
+                </div>
+
+                {groups.map((group) => {
+                  const groupFields = metaFields.filter((field) => group.names.includes(field.name));
+                  if (groupFields.length === 0) return null;
+                  return (
+                    <div key={group.title} className="flex flex-col gap-2">
+                      <h3 className="font-label text-[10px] uppercase tracking-wider text-muted">
+                        {group.title}
+                      </h3>
+                      {groupFields.map((field) => renderField(field, true))}
+                    </div>
+                  );
+                })}
+
+                {leftoverFields.length > 0 && (
+                  <div className="flex flex-col gap-2">
+                    <h3 className="font-label text-[10px] uppercase tracking-wider text-muted">Outros</h3>
+                    {leftoverFields.map((field) => renderField(field, true))}
+                  </div>
+                )}
+
+                {error && <p className="font-body text-body-sm text-accent">{error}</p>}
+                {status && <p className="font-body text-body-sm text-muted">{status}</p>}
+
+                <button type="submit" className="btn-accent rounded-full px-4 py-2 font-label text-[11px]">
+                  {editing ? 'Guardar alterações' : 'Criar'}
+                </button>
+              </aside>
+            </form>
+          )
+        ) : (
         <section className="surface-card rounded-lg p-4">
           {!editing && !creating ? (
             <div className="flex flex-col gap-2 py-10 items-center text-center">
@@ -800,6 +1088,7 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
           </>
           )}
         </section>
+        )}
       </div>
     </div>
   );
