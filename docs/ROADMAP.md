@@ -31,7 +31,7 @@ Esforço: **S** (≤1 dia) · **M** (2–4 dias) · **L** (semana+).
 | F0-3 | P0 | Auditoria de ações sensíveis (faturação, esconder, eliminações, permissões) | Registo com ator, entidade, antes/depois, data | S | ✅ 2026-12-14 |
 | F0-4 | P0 | Proteção de registos faturados | API bloqueia edição/eliminação; `hidden` disponível; testes | M | ✅ 2026-12-14 |
 | F0-5 | P0 | Produtos/preços Stripe e IDs na BD | 4 produtos + 8 preços em teste; IDs guardados e visíveis no Admin | S | ✅ 2026-12-14 |
-| F0-6 | P0 | Stripe: checkout, portal, webhook, sincronização de tier | Teste end-to-end em modo teste | L | 🟡 Código + webhook criados; falta E2E do portal/checkout |
+| F0-6 | P0 | Stripe: checkout, portal, webhook, sincronização de tier | Teste end-to-end em modo teste | L | 🟡 Código + webhook + portal configurados; checkout/portal devolvem URL; falta concluir um pagamento real no browser |
 | F0-7 | P0 | Corrigir fallback de preços, dados anónimos no refresh e textos de sincronização | Código/textos alinhados com as decisões | S | ✅ 2026-12-14 |
 
 ### F1 — Relatórios e exportação (P0/P1)
@@ -42,27 +42,27 @@ Esforço: **S** (≤1 dia) · **M** (2–4 dias) · **L** (semana+).
 | F1-2 | P0 | Relatórios pagos: por tarefa; por projeto (agrupado por tarefa); por cliente (agrupado por projeto/tarefa, só totais) | Paywall para grátis; Pessoal vê detalhe; dados corretos | L | ✅ 2026-12-14 |
 | F1-3 | P0 | Relatórios personalizáveis (Pessoal+): período, filtros, agrupamento, profundidade | UI + API; gating por `customReports` | L | ✅ 2026-12-14 |
 | F1-4 | P0 | Exportação CSV/PDF em todos os relatórios | Botões para todos; paywall sem `exportData`; ficheiros válidos | M | ✅ 2026-12-14 |
-| F1-5 | P1 | Opção “Faturação” nos relatórios com modal “ainda não disponível” | Consistente com estado do produto | S | ⏳ |
+| F1-5 | P1 | Opção “Faturação” nos relatórios com modal “ainda não disponível” | Consistente com estado do produto | S | ✅ 2026-12-14 |
 
 ### F2 — Gestão, valor/hora e faturação (P0/P1)
 
 | ID | P | Item | Critério de aceitação | Esf. | Estado |
 |---|---|---|---|---|---|
 | F2-1 | P0 | Páginas de Clientes, Projetos e Tarefas (CRUD completo) | Listagem, criação, edição, esconder; filtros e estados | L | ✅ 2026-12-14 |
-| F2-2 | P0 | Valor/hora em Cliente/Projeto/Tarefa/Equipa/Utilizador com precedência | UI e API; relatórios usam precedência; testes | M | 🟡 APIs/páginas para cliente/projeto/tarefa/equipa; falta UI do valor no utilizador |
-| F2-3 | P0 | Faturação: marcar sessões, nº/data, estado derivado, bloquear edição/eliminação, esconder | API protegida; auditoria; UI nas páginas de gestão | L | 🟡 API de faturação e proteções; falta UI para marcar sessões |
-| F2-4 | P1 | Página de Modelos: guardar como modelo, listar, editar, usar | Partilhados na equipa; permissões admin/gestor | M | ⏳ |
-| F2-5 | P1 | Página de Equipas/Utilizadores: convites, papéis, matriz de permissões e delegação | Admin total; gestor delega se permitido; limite de lugares | L | 🟡 Página/APIs de equipa; falta aplicar permissões nas APIs de clientes/projetos/tarefas |
-| F2-6 | P1 | Página Conta: perfil, password, plano, assinaturas, apagar conta | Integrada com Stripe e arquivo 12 meses | M | 🟡 Página de subscrição; falta perfil/password/apagar conta |
+| F2-2 | P0 | Valor/hora em Cliente/Projeto/Tarefa/Equipa/Utilizador com precedência | UI e API; relatórios usam precedência; testes | M | ✅ 2026-12-14 (inclui valor/hora no perfil) |
+| F2-3 | P0 | Faturação: marcar sessões, nº/data, estado derivado, bloquear edição/eliminação, esconder | API protegida; auditoria; UI nas páginas de gestão | L | ✅ 2026-12-14 |
+| F2-4 | P1 | Página de Modelos: guardar como modelo, listar, editar, usar | Partilhados na equipa; permissões admin/gestor | M | ✅ 2026-12-14 |
+| F2-5 | P1 | Página de Equipas/Utilizadores: convites, papéis, matriz de permissões e delegação | Admin total; gestor delega se permitido; limite de lugares | L | 🟡 APIs/UI e permissões aplicadas nos recursos; falta seletor de equipa nas páginas de clientes/projetos/tarefas |
+| F2-6 | P1 | Página Conta: perfil, password, plano, assinaturas, apagar conta | Integrada com Stripe e arquivo 12 meses | M | ✅ 2026-12-14 |
 
 ### F3 — Eliminação de conta e arquivo (P0)
 
 | ID | P | Item | Critério de aceitação | Esf. | Estado |
 |---|---|---|---|---|---|
-| F3-1 | P0 | Base de dados espelho separada (`focustime_archive`) | Serviço/BD criada e migrável; isolada da principal | M | ⏳ |
-| F3-2 | P0 | Pedido de apagamento: mover tudo para arquivo, libertar email, recuperação 12 meses | Teste de recuperação e de nova conta com o mesmo email | L | ⏳ |
-| F3-3 | P1 | Expiração automática aos 12 meses (job/cron) | Dados eliminados após prazo; registo de execução | S | ⏳ |
-| F3-4 | P1 | UI de recuperação de conta antiga e escolha ao registar | Fluxo claro para eliminar agora ou aguardar | M | ⏳ |
+| F3-1 | P0 | Base de dados espelho separada (`focustime_archive`) | Serviço/BD criada e migrável; isolada da principal | M | ✅ 2026-12-14 (BD + tabela `archived_accounts`) |
+| F3-2 | P0 | Pedido de apagamento: mover tudo para arquivo, libertar email, recuperação 12 meses | Teste de recuperação e de nova conta com o mesmo email | L | ✅ 2026-12-14 (testado com dados pessoais e de equipa) |
+| F3-3 | P1 | Expiração automática aos 12 meses (job/cron) | Dados eliminados após prazo; registo de execução | S | 🟡 Endpoint `/api/cron/archive-purge`; agendamento no Umbrel a confirmar |
+| F3-4 | P1 | UI de recuperação de conta antiga e escolha ao registar | Fluxo claro para eliminar agora ou aguardar | M | 🟡 Login recupera com password antiga; escolha no registo implementada; falta teste E2E com Turnstile |
 
 ### F4 — Conteúdo, legal e qualidade (P1/P2)
 
@@ -79,15 +79,15 @@ Estado atual: existe apenas o gestor de conteúdo (`/admin`: blocos, publicidade
 
 | ID | P | Item | Critério de aceitação | Esf. | Estado |
 |---|---|---|---|---|---|
-| F5-1 | P0 | Navegação de administração + visão geral | Barra comum em todas as páginas; KPIs (utilizadores por plano, MRR/ARR, subscrições ativas, equipas, horas/registos, tickets abertos) e atalhos | M | ⏳ |
-| F5-2 | P0 | Gestão de utilizadores | Listar/pesquisar/filtrar por plano, estado e subscrição; detalhe (uso, equipas, datas); editar nome/plano/valor-hora/email verificado; suspender/reativar login; enviar reset de password; auditoria | L | ⏳ |
-| F5-3 | P0 | Pagamentos e faturação (Stripe) | Lista de pagamentos/faturas em direto (valor, estado, data, cliente); resumo de receita/MRR; link para Stripe; filtro por estado/período | L | ⏳ |
-| F5-4 | P0 | Subscrições centralizadas na administração | Link na navegação; cancelar/reativar existentes; ver estado Stripe, período e plano; auditoria | S | ⏳ |
-| F5-5 | P1 | Inbox de suporte dedicada | Tickets com filtro por estado/data/email; responder e fechar; histórico; marcar como lido | M | ⏳ |
-| F5-6 | P1 | Newsletter: subscritores e campanhas | Lista/contagem de subscritores por preferência, exportação CSV, estado de envios | M | ⏳ |
-| F5-7 | P1 | Equipas (visão administração) | Listar todas as equipas, dono, membros, plano e uso; ver/remover membros com cuidado e auditoria | M | ⏳ |
-| F5-8 | P1 | Auditoria (UI) | Consultar logs com filtros por ator/ação/entidade/data; paginação; exportação CSV | M | ⏳ |
-| F5-9 | P1 | Arquivo de contas eliminadas | Ver contas arquivadas, data de expiração, restaurar ou purgar antes do prazo; ligado a F3 | M | ⏳ |
+| F5-1 | P0 | Navegação de administração + visão geral | Barra comum em todas as páginas; KPIs (utilizadores por plano, MRR/ARR, subscrições ativas, equipas, horas/registos, tickets abertos) e atalhos | M | ✅ 2026-12-14 |
+| F5-2 | P0 | Gestão de utilizadores | Listar/pesquisar/filtrar por plano, estado e subscrição; detalhe (uso, equipas, datas); editar nome/plano/valor-hora/email verificado; suspender/reativar login; enviar reset de password; auditoria | L | ✅ 2026-12-14 |
+| F5-3 | P0 | Pagamentos e faturação (Stripe) | Lista de pagamentos/faturas em direto (valor, estado, data, cliente); resumo de receita/MRR; link para Stripe; filtro por estado/período | L | ✅ 2026-12-14 |
+| F5-4 | P0 | Subscrições centralizadas na administração | Link na navegação; cancelar/reativar existentes; ver estado Stripe, período e plano; auditoria | S | ✅ 2026-12-14 |
+| F5-5 | P1 | Inbox de suporte dedicada | Tickets com filtro por estado/data/email; responder e fechar; histórico; marcar como lido | M | ✅ 2026-12-14 |
+| F5-6 | P1 | Newsletter: subscritores e campanhas | Lista/contagem de subscritores por preferência, exportação CSV, estado de envios | M | ✅ 2026-12-14 |
+| F5-7 | P1 | Equipas (visão administração) | Listar todas as equipas, dono, membros, plano e uso; ver/remover membros com cuidado e auditoria | M | 🟡 Visão de leitura e membros; remoção pela administração pendente |
+| F5-8 | P1 | Auditoria (UI) | Consultar logs com filtros por ator/ação/entidade/data; paginação; exportação CSV | M | ✅ 2026-12-14 |
+| F5-9 | P1 | Arquivo de contas eliminadas | Ver contas arquivadas, data de expiração, restaurar ou purgar antes do prazo; ligado a F3 | M | ✅ 2026-12-14 |
 | F5-10 | P2 | Diagnóstico e definições | Estado de SMTP, Stripe, Turnstile, ADMIN_EMAILS; teste de email; links para portal Stripe e backups | S | ⏳ |
 | F5-11 | P2 | Dados pessoais / GDPR | Exportar dados de um utilizador e registo de pedidos de eliminação | M | ⏳ |
 | F5-12 | P2 | Publicação de conteúdo e menus | Ativar/desativar em lote, revisão de rascunhos, páginas legais no menu e agendamento | M | ⏳ |
@@ -110,6 +110,6 @@ Editor Tiptap: P0-6 em progresso; P1-9/P1-10/P2-9/P2-10 pendentes.
 
 1. ~~F0 (schema, permissões, proteções, Stripe base, correções).~~ ✅
 2. ~~F1 (relatórios + exportação) em paralelo com F2-1/F2-2.~~ ✅
-3. **Agora:** administração (F5-1..F5-8), templates/faturação/permissões, conta/arquivo e E2E Stripe; depois testes intensivos.
-4. F4 (legal/qualidade) — F4-1 bloqueado até o utilizador fornecer os dados legais (nome, NIF, endereço, email de privacidade).
-5. Nota: push de `8cbc314`/`277e7d1` já autorizado e enviado para `origin/main`; deploy em produção por rsync/rebuild.
+3. ~~Administração F5-1..F5-9, templates, faturação, permissões de recursos, conta/arquivo e Stripe base.~~ ✅ (com pendências P2 e E2E Stripe)
+4. **Agora:** testes intensivos (browser/UI, E2E Stripe com pagamento em modo teste, fluxo de registo/arquivo com Turnstile, equipas com 5 membros e permissões, revisão visual com Nemotron 120B VL).
+5. Depois: F5-10..F5-12, seletor de equipa nas páginas de gestão, remoção de membros pela administração, F3-3 agendamento, F4 (legal bloqueado até dados do utilizador).
