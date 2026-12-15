@@ -69,7 +69,11 @@ export function Select({
         </SelectPrimitive.Icon>
       </SelectPrimitive.Trigger>
 
-      <SelectPrimitive.Portal>
+      <SelectPrimitive.Portal
+        container={
+          typeof document !== 'undefined' ? (document.fullscreenElement ?? document.body) : undefined
+        }
+      >
         <SelectPrimitive.Content
           position="popper"
           sideOffset={4}

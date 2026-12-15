@@ -1044,7 +1044,7 @@ function ComboField({
             </button>
           )}
         </div>,
-        document.body
+        document.fullscreenElement ?? document.body
       )}
     </div>
   );

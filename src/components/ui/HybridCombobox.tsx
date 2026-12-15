@@ -225,7 +225,7 @@ export function HybridCombobox({
             </button>
           )}
         </div>,
-        document.body
+        document.fullscreenElement ?? document.body
       )}
     </div>
   );
