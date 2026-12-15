@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSession } from '@/lib/auth';
+import { canActOnResource } from '@/lib/resource-access';
+import { loadTaskForAccess, taskResource } from '@/lib/time-access';
 import { z } from 'zod';
 
 const recordSchema = z.object({
@@ -10,6 +12,7 @@ const recordSchema = z.object({
   completedAt: z.string().datetime().optional(),
   durationSeconds: z.number().int().nonnegative(),
   pomodoroCycle: z.number().int().nonnegative().default(0),
+  sessionId: z.string().min(1).optional(),
 });
 
 // POST /api/timer-sessions/record
@@ -26,39 +29,60 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const data = recordSchema.parse(body);
 
-    const task = await prisma.task.findFirst({
-      where: {
-        id: data.taskId,
-        OR: [
-          { userId: session.userId },
-          { project: { userId: session.userId } },
-          { project: { team: { members: { some: { userId: session.userId } } } } },
-        ],
-      },
-      include: { project: true },
-    });
-
+    const task = await loadTaskForAccess(data.taskId);
     if (!task) {
       return NextResponse.json({ error: 'Tarefa não encontrada' }, { status: 404 });
     }
+    if (!(await canActOnResource(session.userId, taskResource(task), 'time.record'))) {
+      return NextResponse.json(
+        { error: 'Sem permissão para registar tempo nesta tarefa' },
+        { status: 403 }
+      );
+    }
+    if (task.completed) {
+      return NextResponse.json(
+        {
+          error: 'Esta tarefa está concluída. Reabre-a para adicionar tempo.',
+          code: 'TASK_COMPLETED',
+        },
+        { status: 409 }
+      );
+    }
 
     const duration = Math.max(0, data.durationSeconds);
+    const startedAt = new Date(data.startedAt);
+    const completedAt = data.completedAt ? new Date(data.completedAt) : new Date();
+
+    if (data.sessionId) {
+      const existing = await prisma.timerSession.findUnique({ where: { id: data.sessionId } });
+      if (
+        !existing ||
+        existing.userId !== session.userId ||
+        existing.taskId !== task.id ||
+        (existing.status !== 'RUNNING' && existing.status !== 'PAUSED')
+      ) {
+        return NextResponse.json({ error: 'Sessão em curso não encontrada' }, { status: 404 });
+      }
+    }
 
     const result = await prisma.$transaction(async (tx) => {
-      const timerSession = await tx.timerSession.create({
-        data: {
-          type: data.type,
-          status: 'COMPLETED',
-          durationSeconds: duration,
-          pomodoroCycle: data.pomodoroCycle,
-          startedAt: new Date(data.startedAt),
-          completedAt: data.completedAt ? new Date(data.completedAt) : new Date(),
-          taskId: task.id,
-          projectId: task.projectId,
-          userId: session.userId,
-          teamId: task.project?.teamId ?? null,
-        },
-      });
+      const sessionData = {
+        type: data.type,
+        status: 'COMPLETED' as const,
+        durationSeconds: duration,
+        pomodoroCycle: data.pomodoroCycle,
+        startedAt,
+        completedAt,
+        pausedAt: null,
+        lastHeartbeatAt: null,
+        taskId: task.id,
+        projectId: task.projectId,
+        userId: session.userId,
+        teamId: task.teamId ?? task.project?.teamId ?? null,
+      };
+      const timerSession = data.sessionId
+        ? await tx.timerSession.update({ where: { id: data.sessionId }, data: sessionData })
+        : await tx.timerSession.create({ data: sessionData });
 
       const updatedTask = await tx.task.update({
         where: { id: task.id },

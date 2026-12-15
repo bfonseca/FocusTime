@@ -6,6 +6,7 @@ import { PAGE_ADS, PAGE_MENUS, PAGE_STYLES } from '@/lib/content-schema';
 import { locales } from '@/i18n/config';
 import { RichEditor } from '@/components/admin/editor/RichEditor';
 import { AdminNav } from '@/components/admin/AdminNav';
+import { AdminTranslations } from '@/components/admin/AdminTranslations';
 import { Select } from '@/components/ui/Select';
 
 type FieldType =
@@ -717,6 +718,9 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
         ))}
       </div>
 
+      {typeId === 'translation' ? (
+        <AdminTranslations />
+      ) : (
       <div className="grid grid-cols-1 lg:grid-cols-[400px_minmax(0,1fr)] gap-4 items-start">
         <section className="surface-card rounded-lg p-3 self-start">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -1247,6 +1251,7 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
         </section>
         )}
       </div>
+      )}
     </div>
   );
 }

@@ -193,6 +193,8 @@ model TimerSession {
   startedAt       DateTime    @default(now())
   pausedAt        DateTime?
   completedAt     DateTime?
+  /// Batimento de sessões RUNNING/PAUSED para presença em equipa (stale após ~2 min).
+  lastHeartbeatAt DateTime?
   taskId          String?
   task            Task?       @relation(fields: [taskId], references: [id], onDelete: SetNull)
   invoiced        Boolean     @default(false)
@@ -213,6 +215,7 @@ model TimerSession {
   @@index([taskId])
   @@index([projectId])
   @@index([status])
+  @@index([status, lastHeartbeatAt])
 }
 
 model Template {
@@ -275,6 +278,19 @@ model SubscriptionEvent {
 
 /// Conteúdo editável na área de administração (definições, preços, campanhas,
 /// traduções, blog, publicidade, blocos da UI e pedidos de suporte).
+model Translation {
+  id        String   @id @default(cuid())
+  locale    String
+  key       String
+  value     String
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([locale, key])
+  @@index([locale, active])
+}
+
 model ContentItem {
   id        String   @id @default(cuid())
   type      String

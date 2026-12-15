@@ -43,7 +43,7 @@ interface WorkspaceState {
     patch: Partial<
       Pick<WorkspaceTask, 'name' | 'completed' | 'accumulatedSeconds' | 'estimatedSeconds'>
     >
-  ) => Promise<void>;
+  ) => Promise<{ ok: boolean; code?: string; error?: string }>;
   deleteTask: (id: string) => Promise<void>;
   recordSession: (input: {
     taskId: string;
@@ -52,7 +52,8 @@ interface WorkspaceState {
     completedAt?: string;
     durationSeconds: number;
     pomodoroCycle: number;
-  }) => Promise<void>;
+    sessionId?: string;
+  }) => Promise<{ ok: boolean; code?: string; error?: string }>;
 }
 
 /** Recarrega contagens + limites (após criar/apagar) para atualizar o bloqueio. */
@@ -76,6 +77,15 @@ async function readError(res: Response, fallback: string) {
     return (data?.error as string) || fallback;
   } catch {
     return fallback;
+  }
+}
+
+async function readErrorInfo(res: Response, fallback: string) {
+  try {
+    const data = await res.json();
+    return { error: (data?.error as string) || fallback, code: data?.code as string | undefined };
+  } catch {
+    return { error: fallback, code: undefined };
   }
 }
 
@@ -141,9 +151,10 @@ export const useWorkspaceStore = create<WorkspaceState>()((set, get) => ({
 
   updateTask: async (id, patch) => {
     const current = get().tasks.find((task) => task.id === id);
-    if (!current) return;
+    if (!current) return { ok: false, error: 'Tarefa não encontrada' };
 
     // Atualização otimista
+    set({ error: null });
     set((state) => ({
       tasks: state.tasks.map((task) => (task.id === id ? { ...task, ...patch } : task)),
     }));
@@ -156,17 +167,22 @@ export const useWorkspaceStore = create<WorkspaceState>()((set, get) => ({
         body: JSON.stringify(patch),
       });
       if (!res.ok) {
-        set({ error: await readError(res, 'Não foi possível guardar a tarefa.') });
+        const info = await readErrorInfo(res, 'Não foi possível guardar a tarefa.');
+        set({ error: info.error });
         // Reverte
         set((state) => ({
           tasks: state.tasks.map((task) => (task.id === id ? current : task)),
         }));
+        return { ok: false, code: info.code, error: info.error };
       }
+      return { ok: true };
     } catch (error) {
       console.error('Workspace update error:', error);
+      set({ error: 'Não foi possível guardar a tarefa.' });
       set((state) => ({
         tasks: state.tasks.map((task) => (task.id === id ? current : task)),
       }));
+      return { ok: false, error: 'Não foi possível guardar a tarefa.' };
     }
   },
 
@@ -194,6 +210,7 @@ export const useWorkspaceStore = create<WorkspaceState>()((set, get) => ({
   },
 
   recordSession: async (input) => {
+    set({ error: null });
     try {
       const res = await fetch('/api/timer-sessions/record', {
         method: 'POST',
@@ -206,11 +223,13 @@ export const useWorkspaceStore = create<WorkspaceState>()((set, get) => ({
           completedAt: input.completedAt,
           durationSeconds: Math.max(0, Math.round(input.durationSeconds)),
           pomodoroCycle: input.pomodoroCycle,
+          sessionId: input.sessionId,
         }),
       });
       if (!res.ok) {
-        set({ error: await readError(res, 'Não foi possível guardar o registo de tempo.') });
-        return;
+        const info = await readErrorInfo(res, 'Não foi possível guardar o registo de tempo.');
+        set({ error: info.error });
+        return { ok: false, code: info.code, error: info.error };
       }
       const data = await res.json();
       const accumulated = data?.task?.accumulatedSeconds as number | undefined;
@@ -221,9 +240,12 @@ export const useWorkspaceStore = create<WorkspaceState>()((set, get) => ({
           ),
         }));
       }
+      return { ok: true };
     } catch (error) {
       console.error('Workspace record session error:', error);
-      set({ error: 'Não foi possível guardar o registo de tempo.' });
+      const message = 'Não foi possível guardar o registo de tempo.';
+      set({ error: message });
+      return { ok: false, error: message };
     }
   },
 }));

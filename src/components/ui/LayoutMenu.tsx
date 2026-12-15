@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, SlidersHorizontal } from 'lucide-react';
 import { useI18n } from '@/components/providers/i18n-provider';
+import { useThemeProvider } from '@/components/providers/theme-provider';
 import type { StudyId, ThemeId } from '@/components/providers/theme-provider';
 
 interface Option<T extends string> {
@@ -76,6 +77,7 @@ export function LayoutMenu({
   onOpenChange,
 }: LayoutMenuProps) {
   const { t, locale, locales, localeLabels, setLocale } = useI18n();
+  const { clickSoundEnabled, setClickSoundEnabled } = useThemeProvider();
   const [open, setOpenState] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
 
@@ -170,6 +172,19 @@ export function LayoutMenu({
               label={t('layout.motion.static')}
               selected={!motionEnabled}
               onClick={() => select(() => setMotionEnabled(false))}
+            />
+          </Section>
+
+          <Section title={t('layout.sound')}>
+            <OptionRow
+              label={t('layout.sound.on')}
+              selected={clickSoundEnabled}
+              onClick={() => select(() => setClickSoundEnabled(true))}
+            />
+            <OptionRow
+              label={t('layout.sound.off')}
+              selected={!clickSoundEnabled}
+              onClick={() => select(() => setClickSoundEnabled(false))}
             />
           </Section>
 

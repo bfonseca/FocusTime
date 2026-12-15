@@ -31,6 +31,7 @@ export interface TaskRecord {
   hourlyRate: number | null;
   hidden: boolean;
   completed: boolean;
+  accumulatedSeconds?: number;
   projectId: string;
   position?: number;
   _count?: { timerSessions: number };

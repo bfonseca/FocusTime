@@ -131,20 +131,32 @@ export async function getSiteConfig(): Promise<SiteConfig> {
 
 /** Traduções sobrepostas pela administração, por idioma. */
 export async function getTranslationOverrides(locale: string): Promise<Record<string, string>> {
+  const overrides: Record<string, string> = {};
   try {
+    const rows = await prisma.translation.findMany({
+      where: { locale, active: true },
+      select: { key: true, value: true },
+    });
+    for (const row of rows) {
+      if (row.value) overrides[row.key] = row.value;
+    }
+  } catch {
+    // tabela pode não existir antes da migração; continuar para o fallback
+  }
+  try {
+    // Compatibilidade com overrides antigos guardados em ContentItem.
     const items = await prisma.contentItem.findMany({
       where: { type: 'translation', active: true, locale },
     });
-    const overrides: Record<string, string> = {};
     for (const item of items) {
       const data = (item.data ?? {}) as Record<string, unknown>;
       const value = typeof data.value === 'string' ? data.value : '';
-      if (value) overrides[item.key] = value;
+      if (value && !overrides[item.key]) overrides[item.key] = value;
     }
-    return overrides;
   } catch {
-    return {};
+    // ignorar
   }
+  return overrides;
 }
 
 const PRICING_LIMIT_KEYS = [

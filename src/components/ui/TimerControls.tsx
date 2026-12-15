@@ -56,7 +56,7 @@ interface TimerControlsProps {
   isFullscreen?: boolean;
   onToggleFullscreen?: () => void;
   /** Fecha uma contagem de tarefa (o pai grava a sessão) */
-  onTaskTimerStop?: (taskId: string, startedAt: string, durationSeconds: number) => void;
+  onTaskTimerStop?: (taskId: string, startedAt: string, durationSeconds: number, serverSessionId?: string) => void;
   /** Inicia a contagem de uma tarefa (o pai garante que só há uma a correr) */
   onStartTaskTimer?: (taskId: string) => void;
 }
@@ -299,7 +299,8 @@ export function TimerControls({
     onTaskTimerStop?.(
       taskId,
       new Date(Date.now() - elapsed * 1000).toISOString(),
-      elapsed
+      elapsed,
+      timer.serverSessionId
     );
   };
 

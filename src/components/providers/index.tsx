@@ -5,6 +5,7 @@ import { I18nProvider } from './i18n-provider';
 import { SiteConfigProvider } from './site-config-provider';
 import { AnonymousProvider } from './anonymous-provider';
 import { PWAProvider } from './pwa-provider';
+import { FeedbackProvider } from './feedback-provider';
 import { ReactNode } from 'react';
 
 export function Providers({ children }: { children: ReactNode }) {
@@ -13,7 +14,9 @@ export function Providers({ children }: { children: ReactNode }) {
       <ThemeProvider>
         <SiteConfigProvider>
           <AnonymousProvider>
-            <PWAProvider>{children}</PWAProvider>
+            <FeedbackProvider>
+              <PWAProvider>{children}</PWAProvider>
+            </FeedbackProvider>
           </AnonymousProvider>
         </SiteConfigProvider>
       </ThemeProvider>

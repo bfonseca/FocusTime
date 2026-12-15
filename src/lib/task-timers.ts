@@ -15,11 +15,13 @@ export interface TaskTimer {
   /** Segundos acumulados de troços anteriores */
   accumulatedSeconds: number;
   isRunning: boolean;
+  /** Sessão RUNNING/PAUSED no servidor (presença em equipa). */
+  serverSessionId?: string;
 }
 
 interface TaskTimersStore {
   timers: Record<string, TaskTimer>;
-  start: (taskId: string) => void;
+  start: (taskId: string, serverSessionId?: string) => void;
   pause: (taskId: string) => void;
   resume: (taskId: string) => void;
   clear: (taskId: string) => void;
@@ -31,7 +33,7 @@ const secondsSince = (iso: string, now: number) =>
 export const useTaskTimers = create<TaskTimersStore>((set, get) => ({
   timers: {},
 
-  start: (taskId) => {
+  start: (taskId, serverSessionId) => {
     const existing = get().timers[taskId];
     if (existing?.isRunning) return;
     set((state) => ({
@@ -42,6 +44,7 @@ export const useTaskTimers = create<TaskTimersStore>((set, get) => ({
           startedAt: new Date().toISOString(),
           accumulatedSeconds: existing?.accumulatedSeconds ?? 0,
           isRunning: true,
+          serverSessionId: serverSessionId ?? existing?.serverSessionId,
         },
       },
     }));

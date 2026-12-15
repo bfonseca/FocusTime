@@ -20,10 +20,12 @@ export interface ThemeContextValue {
   theme: ThemeId;
   motionEnabled: boolean;
   timerRunning: boolean;
+  clickSoundEnabled: boolean;
   setStudy: (study: StudyId) => void;
   setTheme: (theme: ThemeId) => void;
   setMotionEnabled: (enabled: boolean) => void;
   setTimerRunning: (running: boolean) => void;
+  setClickSoundEnabled: (enabled: boolean) => void;
   toggleMotion: () => void;
   studies: Study[];
   themes: Theme[];
@@ -57,6 +59,7 @@ export function ThemeProvider({
   const [theme, setThemeState] = useState<ThemeId>(defaultTheme);
   const [motionEnabled, setMotionEnabledState] = useState<boolean>(true);
   const [timerRunning, setTimerRunningState] = useState<boolean>(false);
+  const [clickSoundEnabled, setClickSoundEnabledState] = useState<boolean>(false);
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -78,6 +81,7 @@ export function ThemeProvider({
       } else if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         setMotionEnabledState(false);
       }
+      setClickSoundEnabledState(localStorage.getItem('ft_click_sound') === 'on');
     } catch {
       // Ignore localStorage errors
     }
@@ -125,6 +129,15 @@ export function ThemeProvider({
     setTimerRunningState(running);
   }, []);
 
+  const setClickSoundEnabled = useCallback((enabled: boolean) => {
+    setClickSoundEnabledState(enabled);
+    try {
+      localStorage.setItem('ft_click_sound', enabled ? 'on' : 'off');
+    } catch {
+      // Ignore localStorage errors
+    }
+  }, []);
+
   const toggleMotion = useCallback(() => {
     setMotionEnabledState((prev) => {
       const next = !prev;
@@ -145,10 +158,12 @@ export function ThemeProvider({
           theme: defaultTheme,
           motionEnabled: true,
           timerRunning: false,
+          clickSoundEnabled: false,
           setStudy: () => {},
           setTheme: () => {},
           setMotionEnabled: () => {},
           setTimerRunning: () => {},
+          setClickSoundEnabled: () => {},
           toggleMotion: () => {},
           studies,
           themes,
@@ -166,10 +181,12 @@ export function ThemeProvider({
         theme,
         motionEnabled,
         timerRunning,
+        clickSoundEnabled,
         setStudy,
         setTheme,
         setMotionEnabled,
         setTimerRunning,
+        setClickSoundEnabled,
         toggleMotion,
         studies,
         themes,

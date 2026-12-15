@@ -15,6 +15,7 @@ import { AuthMenu } from '@/components/ui/AuthMenu';
 import { InstallPrompt } from '@/components/ui/InstallPrompt';
 import { ElasticScroll } from '@/components/ui/ElasticScroll';
 import { useTaskTimers, taskTimerElapsed, useNow } from '@/lib/task-timers';
+import { useWakeLock } from '@/lib/use-wake-lock';
 import { useIsPaidUser, useSessionUser } from '@/lib/use-session';
 import { useI18n } from '@/components/providers/i18n-provider';
 import { useSiteConfig } from '@/components/providers/site-config-provider';
@@ -23,7 +24,7 @@ import { useWorkspaceStore } from '@/lib/workspace';
 import { formatDuration } from '@/lib/utils';
 
 export default function HomePage() {
-  const { study, theme, motionEnabled, setMotionEnabled, setStudy, setTheme, studies, themes } = useThemeProvider();
+  const { study, theme, motionEnabled, timerRunning, setMotionEnabled, setStudy, setTheme, studies, themes } = useThemeProvider();
   const sessionUser = useSessionUser();
   const isAuthenticated = Boolean(sessionUser);
   const anonTasks = useAnonymousTasks();
@@ -37,6 +38,7 @@ export default function HomePage() {
   const [mounted, setMounted] = useState(false);
   const [dateLabel, setDateLabel] = useState('');
   const [isFullscreen, setIsFullscreen] = useState(false);
+  useWakeLock(isFullscreen && timerRunning);
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const [showAddForm, setShowAddForm] = useState(false);
   const [newTaskTitle, setNewTaskTitle] = useState('');
@@ -81,6 +83,23 @@ export default function HomePage() {
   const campaign = campaignDismissed ? null : siteConfig.campaign;
   const taskTimers = useTaskTimers((state) => state.timers);
   const now = useNow();
+  const [reopenPrompt, setReopenPrompt] = useState<{
+    taskId: string;
+    taskName: string;
+    pendingSession?: {
+      type: 'pomodoro' | 'stopwatch';
+      status: 'completed' | 'discarded';
+      taskId?: string;
+      durationSeconds: number;
+      pomodoroCycle: number;
+      startedAt: string;
+      completedAt?: string;
+      sessionId?: string;
+    };
+  } | null>(null);
+  const [reopenBusy, setReopenBusy] = useState(false);
+  const [reopenError, setReopenError] = useState<string | null>(null);
+  const [planMessage, setPlanMessage] = useState<string | null>(null);
 
   useEffect(() => {
     setMounted(true);
@@ -202,19 +221,28 @@ export default function HomePage() {
       pomodoroCycle: number;
       startedAt: string;
       completedAt?: string;
+      sessionId?: string;
     }) => {
       // Utilizador com sessão: grava o troço na base de dados.
       if (isAuthenticated) {
         if (session.status === 'discarded' || !session.taskId) return;
         if (session.durationSeconds <= 0) return;
-        await useWorkspaceStore.getState().recordSession({
+        const result = await useWorkspaceStore.getState().recordSession({
           taskId: session.taskId,
           type: session.type,
           startedAt: session.startedAt,
           completedAt: session.completedAt,
           durationSeconds: session.durationSeconds,
           pomodoroCycle: session.pomodoroCycle,
+          sessionId: session.sessionId,
         });
+        if (!result.ok && result.code === 'TASK_COMPLETED') {
+          const taskName =
+            useWorkspaceStore.getState().tasks.find((item) => item.id === session.taskId)?.name ??
+            'Tarefa';
+          setReopenError(null);
+          setReopenPrompt({ taskId: session.taskId, taskName, pendingSession: session });
+        }
         return;
       }
 
@@ -269,6 +297,7 @@ export default function HomePage() {
             // Início estimado a partir do tempo decorrido (inclui troços pausados)
             startedAt: new Date(Date.now() - elapsed * 1000).toISOString(),
             completedAt: new Date().toISOString(),
+            sessionId: timer.serverSessionId,
           });
         }
       }
@@ -277,17 +306,101 @@ export default function HomePage() {
   );
 
   const startTaskTimer = useCallback(
-    (taskId: string) => {
+    async (taskId: string, skipCompletedCheck = false) => {
       if (blocked) return;
+      const task = tasks.find((item) => item.id === taskId);
+      if (!skipCompletedCheck && task?.completed) {
+        setReopenError(null);
+        setReopenPrompt({ taskId, taskName: task.name });
+        return;
+      }
+
+      let serverSessionId: string | undefined;
+      if (isAuthenticated) {
+        try {
+          const res = await fetch('/api/timer-sessions/start', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify({ taskId, type: 'STOPWATCH' }),
+          });
+          const data = await res.json().catch(() => null);
+          if (!res.ok) {
+            if (res.status === 409 && data?.code === 'TASK_COMPLETED') {
+              setReopenError(null);
+              setReopenPrompt({
+                taskId,
+                taskName: task?.name ?? 'Tarefa',
+              });
+              return;
+            }
+            useWorkspaceStore
+              .getState()
+              .setError(data?.error || 'Não foi possível iniciar a contagem.');
+            return;
+          }
+          serverSessionId = (data?.session?.id as string | undefined) ?? undefined;
+        } catch {
+          useWorkspaceStore.getState().setError('Erro de ligação ao servidor.');
+          return;
+        }
+      }
+
       stopOtherTaskTimers(taskId);
-      useTaskTimers.getState().start(taskId);
+      useTaskTimers.getState().start(taskId, serverSessionId);
       setSelectedTaskId(taskId);
     },
-    [stopOtherTaskTimers, blocked]
+    [blocked, isAuthenticated, tasks, stopOtherTaskTimers]
   );
 
+  const confirmReopenTask = async () => {
+    if (!reopenPrompt) return;
+    const prompt = reopenPrompt;
+    setReopenBusy(true);
+    setReopenError(null);
+    if (isAuthenticated) {
+      const result = await useWorkspaceStore
+        .getState()
+        .updateTask(prompt.taskId, { completed: false });
+      if (!result.ok) {
+        setReopenError(result.error ?? 'Não foi possível reabrir a tarefa.');
+        setReopenBusy(false);
+        return;
+      }
+    } else {
+      updateTask(prompt.taskId, { completed: false });
+    }
+
+    if (prompt.pendingSession) {
+      const pending = prompt.pendingSession;
+      if (isAuthenticated && pending.taskId) {
+        const saved = await useWorkspaceStore.getState().recordSession({
+          taskId: pending.taskId,
+          type: pending.type,
+          startedAt: pending.startedAt,
+          completedAt: pending.completedAt,
+          durationSeconds: pending.durationSeconds,
+          pomodoroCycle: pending.pomodoroCycle,
+          sessionId: pending.sessionId,
+        });
+        if (!saved.ok) {
+          setReopenError(saved.error ?? 'Não foi possível guardar o registo.');
+          setReopenBusy(false);
+          return;
+        }
+      }
+    }
+
+    setReopenPrompt(null);
+    setReopenBusy(false);
+    if (!prompt.pendingSession) {
+      await startTaskTimer(prompt.taskId, true);
+    }
+  };
+
   const stopTaskTimer = useCallback(
-    (taskId: string, startedAt: string, durationSeconds: number) => {
+    (taskId: string, startedAt: string, durationSeconds: number, serverSessionId?: string) => {
+      const timer = useTaskTimers.getState().timers[taskId];
       useTaskTimers.getState().clear(taskId);
       if (durationSeconds <= 0) return;
       void handleSessionComplete({
@@ -298,6 +411,7 @@ export default function HomePage() {
         pomodoroCycle: 0,
         startedAt,
         completedAt: new Date().toISOString(),
+        sessionId: serverSessionId ?? timer?.serverSessionId,
       });
     },
     [handleSessionComplete]
@@ -306,11 +420,46 @@ export default function HomePage() {
   const handleRowTimer = (task: TimerTaskItem) => {
     const timer = taskTimers[task.id];
     if (timer?.isRunning) {
-      stopTaskTimer(task.id, timer.startedAt, taskTimerElapsed(timer, Date.now()));
+      stopTaskTimer(
+        task.id,
+        timer.startedAt,
+        taskTimerElapsed(timer, Date.now()),
+        timer.serverSessionId
+      );
       return;
     }
-    startTaskTimer(task.id);
+    void startTaskTimer(task.id);
   };
+
+  // Heartbeat das sessões em curso no servidor (20s) + sincronizar pausa/retoma.
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    const active = Object.values(taskTimers).filter((timer) => timer.serverSessionId);
+    if (active.length === 0) return;
+    let cancelled = false;
+    const sync = () => {
+      if (cancelled) return;
+      for (const timer of active) {
+        void fetch(`/api/timer-sessions/${timer.serverSessionId}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({ status: timer.isRunning ? 'RUNNING' : 'PAUSED' }),
+        }).catch(() => {});
+      }
+    };
+    sync();
+    const interval = window.setInterval(sync, 20_000);
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') sync();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      cancelled = true;
+      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [taskTimers, isAuthenticated]);
 
   const handleCreateTask = async (name: string, projectName: string): Promise<string> => {
     if (isAuthenticated) {
@@ -358,8 +507,18 @@ export default function HomePage() {
     const task = tasks.find((t) => t.id === taskId);
     if (!task) return;
     const next = !task.completed;
+    setPlanMessage(null);
+    if (next && taskTimers[taskId]) {
+      setPlanMessage(
+        'Existem contagens em curso nesta tarefa. Para a concluir, pára primeiro a contagem.'
+      );
+      return;
+    }
     if (isAuthenticated) {
-      await useWorkspaceStore.getState().updateTask(taskId, { completed: next });
+      const result = await useWorkspaceStore.getState().updateTask(taskId, { completed: next });
+      if (!result.ok) {
+        setPlanMessage(result.error ?? null);
+      }
       return;
     }
     updateTask(taskId, { completed: next });
@@ -604,6 +763,9 @@ export default function HomePage() {
             {workspaceError && (
               <p className="font-body text-body-sm text-accent py-1">{workspaceError}</p>
             )}
+            {planMessage && (
+              <p className="font-body text-body-sm text-accent py-1">{planMessage}</p>
+            )}
 
             {/* Task Items */}
             <div id="task-list" className="grid grid-cols-1 gap-1.5">
@@ -722,6 +884,53 @@ export default function HomePage() {
           )}
         </main>
       </div>
+
+      {reopenPrompt && (
+        <div className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="reopen-task-title"
+            className="surface-card rounded-lg p-5 w-full max-w-sm flex flex-col gap-3"
+          >
+            <h2 id="reopen-task-title" className="font-headline text-headline-md">
+              Tarefa concluída
+            </h2>
+            <p className="font-body text-body-sm text-muted">
+              A tarefa «{reopenPrompt.taskName}» está concluída. Queres reabri-la para
+              adicionar um novo registo de tempo?
+            </p>
+            {reopenError && (
+              <p className="font-body text-body-sm text-[color:var(--accent)]">{reopenError}</p>
+            )}
+            <div className="flex gap-2 justify-end pt-1">
+              <button
+                type="button"
+                disabled={reopenBusy}
+                onClick={() => {
+                  setReopenPrompt(null);
+                  setReopenError(null);
+                }}
+                className="pill-track rounded-full px-4 py-2 font-label text-[12px]"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={reopenBusy}
+                onClick={() => void confirmReopenTask()}
+                className="btn-accent rounded-full px-4 py-2 font-label text-[12px] disabled:opacity-60"
+              >
+                {reopenBusy
+                  ? 'A reabrir…'
+                  : reopenPrompt.pendingSession
+                    ? 'Reabrir e guardar'
+                    : 'Reabrir tarefa'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <ElasticScroll />
 

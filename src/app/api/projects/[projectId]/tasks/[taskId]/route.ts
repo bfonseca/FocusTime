@@ -4,6 +4,7 @@ import { getSession, requireAuth } from '@/lib/auth';
 import { taskHasInvoicedSessions } from '@/lib/billing';
 import { canActOnResource } from '@/lib/resource-access';
 import { logAudit } from '@/lib/audit';
+import { countActiveTaskSessions } from '@/lib/time-access';
 import { z } from 'zod';
 
 const updateTaskSchema = z.object({
@@ -75,11 +76,27 @@ export async function PUT(
 
     if (await taskHasInvoicedSessions(taskId)) {
       const changes = Object.entries(data).filter(
-        ([key, value]) => key !== 'hidden' && value !== undefined
+        ([key, value]) => key !== 'hidden' && key !== 'completed' && value !== undefined
       );
       if (changes.length > 0) {
         return NextResponse.json(
           { error: 'Tarefa com registos faturados não pode ser editada; só pode ser escondida' },
+          { status: 409 }
+        );
+      }
+    }
+
+    // Impedir concluir enquanto existirem contagens em curso (próprias ou de equipa).
+    if (data.completed === true && !task.completed) {
+      const activeCount = await countActiveTaskSessions(taskId);
+      if (activeCount > 0) {
+        return NextResponse.json(
+          {
+            error:
+              'Existem contagens em curso nesta tarefa. Para a concluir, para primeiro as contagens.',
+            code: 'ACTIVE_TIMERS',
+            activeCount,
+          },
           { status: 409 }
         );
       }

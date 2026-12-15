@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Check, Eye, EyeOff, Pencil, RotateCcw, Trash2 } from 'lucide-react';
+import { Check, Clock, Eye, EyeOff, Pencil, RotateCcw, Trash2 } from 'lucide-react';
 import { PageShell } from '@/components/ui/PageShell';
+import { TaskTimeModal } from '@/components/management/TaskTimeModal';
 import { HybridCombobox } from '@/components/ui/HybridCombobox';
 import { QuickCreateModal } from '@/components/ui/QuickCreateModal';
 import { Select } from '@/components/ui/Select';
@@ -76,6 +77,7 @@ export default function TasksPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [timeTask, setTimeTask] = useState<TaskRecord | null>(null);
 
   const [teams, setTeams] = useState<TeamOption[]>([]);
   const [teamsLoading, setTeamsLoading] = useState(true);
@@ -325,6 +327,16 @@ export default function TasksPage() {
     } finally {
       setBusyId(null);
     }
+  };
+
+  const handleTaskChangeFromTime = (taskId: string, patch: Partial<TaskRecord>) => {
+    setGroups((prev) =>
+      prev.map((group) => ({
+        ...group,
+        tasks: group.tasks.map((item) => (item.id === taskId ? { ...item, ...patch } : item)),
+      }))
+    );
+    setTimeTask((prev) => (prev && prev.id === taskId ? { ...prev, ...patch } : prev));
   };
 
   const remove = async (task: TaskRecord) => {
@@ -614,6 +626,12 @@ export default function TasksPage() {
 
                               <div className="flex flex-wrap gap-2 shrink-0">
                                 <ActionButton
+                                  onClick={() => setTimeTask(task)}
+                                  icon={<Clock className="w-3.5 h-3.5" aria-hidden="true" />}
+                                >
+                                  Registos
+                                </ActionButton>
+                                <ActionButton
                                   onClick={() => openEdit(task)}
                                   icon={<Pencil className="w-3.5 h-3.5" aria-hidden="true" />}
                                 >
@@ -678,6 +696,14 @@ export default function TasksPage() {
             </>
           )}
         </>
+      )}
+
+      {timeTask && (
+        <TaskTimeModal
+          task={timeTask}
+          onClose={() => setTimeTask(null)}
+          onTaskChange={handleTaskChangeFromTime}
+        />
       )}
     </PageShell>
   );
