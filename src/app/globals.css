@@ -173,6 +173,7 @@
     --card-shadow: none;
     --specular: none;
     --nav-blur: 0px;
+    --bg-nav-dock: rgba(28, 28, 30, 0.82);
     --panel-bg: transparent;
     --panel-border: transparent;
     --metric-bg: transparent;
@@ -191,6 +192,7 @@
     --flip-surface: #EAEAEF;
     --bg-pill: #EAEAEF;
     --bg-nav: transparent;
+    --bg-nav-dock: rgba(255, 255, 255, 0.86);
     --border-card: #E2E2E7;
     --border-subtle: #D4D4D8;
     --text-main: #18181B;
@@ -219,6 +221,7 @@
     --flip-surface: #ECF0F9;
     --bg-pill: rgba(255, 255, 255, 0.72);
     --bg-nav: rgba(255, 255, 255, 0.55);
+    --bg-nav-dock: rgba(255, 255, 255, 0.55);
     --border-card: rgba(255, 255, 255, 0.75);
     --border-subtle: rgba(203, 213, 225, 0.65);
     --text-main: #1A2238;
@@ -247,6 +250,7 @@
     --flip-surface: #202D46;
     --bg-pill: rgba(26, 37, 58, 0.72);
     --bg-nav: rgba(24, 34, 54, 0.58);
+    --bg-nav-dock: rgba(24, 34, 54, 0.58);
     --border-card: rgba(255, 255, 255, 0.14);
     --border-subtle: rgba(255, 255, 255, 0.12);
     --text-main: #F1F5F9;
@@ -275,6 +279,7 @@
     --flip-surface: #EEF2FA;
     --bg-pill: rgba(255, 255, 255, 0.65);
     --bg-nav: rgba(255, 255, 255, 0.48);
+    --bg-nav-dock: rgba(255, 255, 255, 0.48);
     --border-card: rgba(255, 255, 255, 0.85);
     --border-subtle: rgba(255, 255, 255, 0.72);
     --text-main: #182138;
@@ -303,6 +308,7 @@
     --flip-surface: #1D2C47;
     --bg-pill: rgba(24, 36, 58, 0.65);
     --bg-nav: rgba(26, 38, 60, 0.46);
+    --bg-nav-dock: rgba(26, 38, 60, 0.46);
     --border-card: rgba(255, 255, 255, 0.22);
     --border-subtle: rgba(255, 255, 255, 0.16);
     --text-main: #F8FAFC;
@@ -367,6 +373,11 @@
     border: 1px solid transparent;
     backdrop-filter: blur(var(--nav-blur));
     -webkit-backdrop-filter: blur(var(--nav-blur));
+  }
+
+  .surface-nav.dock-surface {
+    background: var(--bg-nav-dock);
+    border-color: var(--border-card);
   }
 
   [data-study="frost"] .surface-nav,
@@ -731,6 +742,18 @@ body.pwa-standalone .safe-bottom {
 body.pwa-standalone {
   padding-left: var(--safe-area-left);
   padding-right: var(--safe-area-right);
+}
+
+/* Mobile sem header: o conteúdo começa abaixo da barra de estado / notch.
+   Em desktop fica inalterado (o header trata do safe-top). */
+@media (max-width: 1023px) {
+  .safe-top-mobile {
+    padding-top: calc(1rem + var(--safe-area-top));
+  }
+
+  .admin-root {
+    padding-top: calc(1rem + var(--safe-area-top));
+  }
 }
 
 /* Folha do convite a instalar: assenta acima do dock inferior */

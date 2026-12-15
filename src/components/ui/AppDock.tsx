@@ -162,7 +162,7 @@ export function AppDock() {
             </div>
           )}
 
-          <div className="surface-nav rounded-full px-3 py-2.5 shadow-lg">
+          <div className="surface-nav dock-surface rounded-full px-3 py-2.5 shadow-lg">
           <div className="grid grid-cols-5 gap-0.5 text-center items-center">
             <Link
               href="/"

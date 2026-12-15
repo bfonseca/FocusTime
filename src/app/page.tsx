@@ -375,7 +375,7 @@ export default function HomePage() {
       </div>
 
       {/* App Shell Wrapper — corresponds to Stitch design */}
-      <div className="relative z-10 max-w-[1280px] mx-auto px-4 md:px-6 lg:px-8 py-4 lg:py-6 pb-28 lg:pb-6 flex flex-col justify-between gap-4 lg:gap-6 w-full">
+      <div className="relative z-10 max-w-[1280px] mx-auto px-4 md:px-6 lg:px-8 py-4 lg:py-6 pb-28 lg:pb-6 flex flex-col justify-between gap-4 lg:gap-6 w-full safe-top-mobile">
 
         {/* Top Navigation Bar */}
         {show('header') && <AppHeader />}

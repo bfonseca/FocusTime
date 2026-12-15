@@ -17,7 +17,7 @@ export function PageShell({ children }: { children: ReactNode }) {
         <div className="ambient-blob ambient-blob-3" />
       </div>
 
-      <div className="relative z-10 max-w-[1280px] mx-auto px-4 md:px-6 lg:px-8 py-4 lg:py-6 pb-28 lg:pb-6 flex flex-col gap-5 lg:gap-6 w-full">
+      <div className="relative z-10 max-w-[1280px] mx-auto px-4 md:px-6 lg:px-8 py-4 lg:py-6 pb-28 lg:pb-6 flex flex-col gap-5 lg:gap-6 w-full safe-top-mobile">
         <AppHeader />
         <main className="flex flex-col gap-5 lg:gap-6">{children}</main>
       </div>
