@@ -365,6 +365,9 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
 
   const [editing, setEditing] = useState<ContentItem | null>(null);
   const [creating, setCreating] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
+  const [bulkBusy, setBulkBusy] = useState(false);
   const [form, setForm] = useState<{ key: string; locale: string; active: boolean; sortOrder: number; data: Record<string, unknown> }>({
     key: '',
     locale: 'pt',
@@ -490,6 +493,64 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
   }, [load]);
 
   const visible = items.filter((item) => item.type === spec.id);
+  const filteredVisible = visible.filter((item) => {
+    if (statusFilter === 'active') return item.active;
+    if (statusFilter === 'inactive') return !item.active;
+    return true;
+  });
+
+  const toggleSelected = (id: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const bulkSetActive = async (active: boolean) => {
+    const ids = Array.from(selectedIds).filter((id) => visible.some((item) => item.id === id));
+    if (ids.length === 0) {
+      setError('Seleciona pelo menos um item.');
+      return;
+    }
+    setBulkBusy(true);
+    setError(null);
+    setStatus(null);
+    try {
+      const res = await fetch('/api/admin/content/bulk', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ids, active }),
+      });
+      if (!res.ok) {
+        setError('Não foi possível atualizar os itens selecionados.');
+        return;
+      }
+      setStatus(
+        active
+          ? `${ids.length} item(ns) ativado(s).`
+          : `${ids.length} item(ns) desativado(s).`
+      );
+      setSelectedIds(new Set());
+      await load();
+    } catch {
+      setError('Sem ligação ao servidor.');
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
+  const scheduleValue =
+    typeof form.data.publishAt === 'string' && form.data.publishAt
+      ? (() => {
+          const d = new Date(form.data.publishAt as string);
+          if (Number.isNaN(d.getTime())) return '';
+          const pad = (n: number) => String(n).padStart(2, '0');
+          return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+        })()
+      : '';
+
   const isThreeColumn = THREE_COLUMN_TYPES.has(spec.id);
   const editorField = spec.fields.find((field) => field.type === 'richtext');
   const metaFields = spec.fields.filter((field) => field.name !== editorField?.name);
@@ -644,6 +705,8 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
               setCreating(false);
               setStatus(null);
               setError(null);
+              setSelectedIds(new Set());
+              setStatusFilter('all');
             }}
             className={`rounded-full px-3 py-1.5 font-label text-[11px] ${
               type.id === typeId ? 'btn-accent' : 'pill-track text-muted'
@@ -656,7 +719,7 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
 
       <div className="grid grid-cols-1 lg:grid-cols-[400px_minmax(0,1fr)] gap-4 items-start">
         <section className="surface-card rounded-lg p-3 self-start">
-          <div className="flex items-center justify-between gap-2 mb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div>
               <h2 className="font-headline text-headline-md">{spec.label}</h2>
               <p className="font-body text-body-sm text-muted">{spec.description}</p>
@@ -666,18 +729,66 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
             </button>
           </div>
 
+          <div className="flex flex-wrap items-center gap-1.5 mb-2">
+            {(['all', 'active', 'inactive'] as const).map((value) => (
+              <button
+                key={value}
+                type="button"
+                onClick={() => setStatusFilter(value)}
+                className={`rounded-full px-2.5 py-1 font-label text-[10px] ${
+                  statusFilter === value ? 'btn-accent' : 'pill-track text-muted'
+                }`}
+              >
+                {value === 'all' ? 'Todos' : value === 'active' ? 'Ativos' : 'Rascunhos'}
+              </button>
+            ))}
+            {selectedIds.size > 0 && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => void bulkSetActive(true)}
+                  disabled={bulkBusy}
+                  className="pill-track rounded-full px-2.5 py-1 font-label text-[10px] disabled:opacity-50"
+                >
+                  Ativar selecionados
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void bulkSetActive(false)}
+                  disabled={bulkBusy}
+                  className="pill-track rounded-full px-2.5 py-1 font-label text-[10px] disabled:opacity-50"
+                >
+                  Desativar selecionados
+                </button>
+              </>
+            )}
+          </div>
+
           {loading ? (
             <p className="font-body text-body-sm text-muted py-4">A carregar…</p>
-          ) : visible.length === 0 ? (
+          ) : filteredVisible.length === 0 ? (
             <p className="font-body text-body-sm text-muted py-4">Sem registos neste separador.</p>
           ) : (
             <ul className="flex flex-col gap-1.5">
-              {visible.map((item) => (
+              {filteredVisible.map((item) => {
+                const scheduleRaw = (item.data as Record<string, unknown> | null)?.publishAt;
+                const scheduled =
+                  !item.active && typeof scheduleRaw === 'string' && scheduleRaw
+                    ? new Date(scheduleRaw)
+                    : null;
+                return (
                 <li key={item.id} className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={selectedIds.has(item.id)}
+                    onChange={() => toggleSelected(item.id)}
+                    aria-label={`Selecionar ${item.key}`}
+                    className="w-3.5 h-3.5 accent-[color:var(--accent)] shrink-0"
+                  />
                   <button
                     type="button"
                     onClick={() => startEdit(item)}
-                    className={`flex-1 text-left rounded-md px-3 py-2 font-label text-[11px] flex items-center justify-between gap-2 ${
+                    className={`flex-1 min-w-0 text-left rounded-md px-3 py-2 font-label text-[11px] flex items-center justify-between gap-2 ${
                       editing?.id === item.id ? 'btn-accent' : 'pill-track'
                     }`}
                   >
@@ -685,7 +796,13 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
                       {item.key}
                       {item.locale ? ` · ${item.locale}` : ''}
                     </span>
-                    <span className="opacity-70">{item.active ? 'ativo' : 'inativo'}</span>
+                    <span className="opacity-70 shrink-0">
+                      {scheduled && !Number.isNaN(scheduled.getTime())
+                        ? `agendado ${scheduled.toLocaleDateString('pt-PT')}`
+                        : item.active
+                          ? 'ativo'
+                          : 'inativo'}
+                    </span>
                   </button>
                   <button
                     type="button"
@@ -696,7 +813,8 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
                     ×
                   </button>
                 </li>
-              ))}
+                );
+              })}
             </ul>
           )}
         </section>
@@ -810,6 +928,32 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
                       />
                     </label>
                   </div>
+                  {THREE_COLUMN_TYPES.has(spec.id) && (
+                    <label className="flex flex-col gap-1">
+                      <span className="font-label text-[11px] text-muted">
+                        Agendar publicação (opcional)
+                      </span>
+                      <input
+                        type="datetime-local"
+                        value={scheduleValue}
+                        onChange={(e) =>
+                          setForm((prev) => {
+                            const data = { ...prev.data };
+                            if (e.target.value) {
+                              const date = new Date(e.target.value);
+                              data.publishAt = Number.isNaN(date.getTime())
+                                ? e.target.value
+                                : date.toISOString();
+                            } else {
+                              delete data.publishAt;
+                            }
+                            return { ...prev, data };
+                          })
+                        }
+                        className="w-full p-2 rounded-md bg-transparent border border-border-subtle"
+                      />
+                    </label>
+                  )}
                 </div>
 
                 {groups.map((group) => {
@@ -1036,7 +1180,7 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
             })}
             </div>
 
-            <div className="flex items-center gap-4">
+            <div className="flex flex-wrap items-center gap-4">
               <label className="flex items-center gap-2 font-label text-[11px] text-muted">
                 <input
                   type="checkbox"
@@ -1055,6 +1199,30 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
                   className="w-16 p-1 rounded-md bg-transparent border border-border-subtle"
                 />
               </label>
+              {THREE_COLUMN_TYPES.has(spec.id) && (
+                <label className="flex items-center gap-2 font-label text-[11px] text-muted">
+                  Agendar
+                  <input
+                    type="datetime-local"
+                    value={scheduleValue}
+                    onChange={(e) =>
+                      setForm((prev) => {
+                        const data = { ...prev.data };
+                        if (e.target.value) {
+                          const date = new Date(e.target.value);
+                          data.publishAt = Number.isNaN(date.getTime())
+                            ? e.target.value
+                            : date.toISOString();
+                        } else {
+                          delete data.publishAt;
+                        }
+                        return { ...prev, data };
+                      })
+                    }
+                    className="p-1 rounded-md bg-transparent border border-border-subtle"
+                  />
+                </label>
+              )}
             </div>
 
             {editing && spec.id === 'support' && (

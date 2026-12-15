@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { appendLegacyCookieClear, createToken, setAuthCookie } from '@/lib/auth';
+import { isAdminEmail } from '@/lib/admin';
 import { checkVerificationCode, markVerified } from '@/lib/verification';
 import { purgeArchive } from '@/lib/archive';
 
@@ -73,6 +74,7 @@ export async function POST(request: NextRequest) {
       name: user.name,
       avatarUrl: user.avatarUrl,
       tier: user.tier,
+      isAdmin: isAdminEmail(user.email),
     },
     migrated: { tasks: 0, sessions: 0 },
   }));

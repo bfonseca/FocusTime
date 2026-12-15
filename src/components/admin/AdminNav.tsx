@@ -14,6 +14,7 @@ const LINKS = [
   { href: '/admin/newsletter', label: 'Newsletter' },
   { href: '/admin/audit', label: 'Auditoria' },
   { href: '/admin/archive', label: 'Arquivo' },
+  { href: '/admin/settings', label: 'Definições' },
 ];
 
 export function AdminNav({ current }: { current?: string }) {

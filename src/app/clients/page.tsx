@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Eye, EyeOff, Pencil, Trash2 } from 'lucide-react';
 import { PageShell } from '@/components/ui/PageShell';
+import { Select } from '@/components/ui/Select';
 import { useSessionUser } from '@/lib/use-session';
 import {
   DEFAULT_COLOR,
@@ -37,6 +38,11 @@ interface ClientForm {
   rate: string;
 }
 
+interface TeamOption {
+  id: string;
+  name: string;
+}
+
 export default function ClientsPage() {
   const sessionUser = useSessionUser();
   const [clients, setClients] = useState<ClientRecord[]>([]);
@@ -51,10 +57,34 @@ export default function ClientsPage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
+  const [teams, setTeams] = useState<TeamOption[]>([]);
+  const [teamsLoading, setTeamsLoading] = useState(true);
+  const [selectedTeamId, setSelectedTeamId] = useState<string>('');
+
+  const loadTeams = useCallback(async () => {
+    setTeamsLoading(true);
+    try {
+      const data = await apiJson<{ teams: TeamOption[] }>('/api/teams');
+      const teamOptions = data.teams.map((team) => ({ id: team.id, name: team.name }));
+      setTeams(teamOptions);
+      // Load persisted team selection
+      const stored = localStorage.getItem('management:teamId');
+      if (stored && teamOptions.some((t) => t.id === stored)) {
+        setSelectedTeamId(stored);
+      }
+    } catch {
+      // If teams API fails (e.g., user has no teams plan), continue with empty list
+      setTeams([]);
+    } finally {
+      setTeamsLoading(false);
+    }
+  }, []);
+
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const data = await apiJson<{ clients: ClientRecord[] }>('/api/clients');
+      const url = selectedTeamId ? `/api/clients?teamId=${encodeURIComponent(selectedTeamId)}` : '/api/clients';
+      const data = await apiJson<{ clients: ClientRecord[] }>(url);
       setClients(data.clients);
       setLoadError(null);
     } catch (error) {
@@ -62,11 +92,22 @@ export default function ClientsPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [selectedTeamId]);
 
   useEffect(() => {
-    if (sessionUser) void load();
-  }, [sessionUser, load]);
+    if (sessionUser) {
+      void loadTeams();
+    }
+  }, [sessionUser, loadTeams]);
+
+  useEffect(() => {
+    if (sessionUser && !teamsLoading) void load();
+  }, [sessionUser, load, teamsLoading]);
+
+  const handleTeamChange = (teamId: string) => {
+    setSelectedTeamId(teamId);
+    localStorage.setItem('management:teamId', teamId);
+  };
 
   const openCreate = () => {
     setFormError(null);
@@ -110,7 +151,7 @@ export default function ClientsPage() {
       return;
     }
 
-    const payload = { name, color, hourlyRate: parsed.cents };
+    const payload = { name, color, hourlyRate: parsed.cents, teamId: selectedTeamId || null };
     setSubmitting(true);
     setFormError(null);
     try {
@@ -187,6 +228,24 @@ export default function ClientsPage() {
         <LoginRequired resource="os teus clientes" />
       ) : (
         <>
+          {teams.length > 0 && (
+            <div className="surface-card rounded-lg p-3 mb-4">
+              <label className="flex items-center gap-2 min-w-0">
+                <span className="font-label text-[11px] text-muted shrink-0">Equipa</span>
+                <Select
+                  value={selectedTeamId}
+                  onChange={handleTeamChange}
+                  className="sm:w-64"
+                  options={[
+                    { value: '', label: 'Pessoal' },
+                    ...teams.map((team) => ({ value: team.id, label: team.name })),
+                  ]}
+                  placeholder="Pessoal"
+                  aria-label="Selecionar equipa"
+                />
+              </label>
+            </div>
+          )}
           {loadError && (
             <Notice tone="error" onClose={() => setLoadError(null)}>
               {loadError}

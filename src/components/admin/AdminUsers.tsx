@@ -21,6 +21,7 @@ import {
   Activity,
   Settings,
   Eye,
+  Download,
 } from 'lucide-react';
 import { AdminNav } from '@/components/admin/AdminNav';
 import { Select } from '@/components/ui/Select';
@@ -69,6 +70,16 @@ interface ListResponse {
   total: number;
   page: number;
   pageSize: number;
+}
+
+interface DeletionRequest {
+  id: string;
+  createdAt: string;
+  userId: string;
+  email: string | null;
+  archiveId: string | null;
+  purgeAfter: string | null;
+  stripeSubscriptionCanceled: boolean;
 }
 
 const TIER_LABELS: Record<UserTier, string> = {
@@ -262,6 +273,8 @@ export function AdminUsers({ adminEmail }: { adminEmail: string }) {
 
   const [selectedUser, setSelectedUser] = useState<UserDetail | null>(null);
   const [editTier, setEditTier] = useState<UserTier>('FREE');
+  const [deletionRequests, setDeletionRequests] = useState<DeletionRequest[]>([]);
+  const [deletionLoading, setDeletionLoading] = useState(false);
   const [detailLoading, setDetailLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveStatus, setSaveStatus] = useState<string | null>(null);
@@ -333,6 +346,48 @@ export function AdminUsers({ adminEmail }: { adminEmail: string }) {
   const handleSelect = useCallback((user: UserSummary) => {
     loadDetail(user.id);
   }, [loadDetail]);
+
+  const exportUser = useCallback(
+    async (userId: string, email: string) => {
+      try {
+        const res = await fetch(`/api/admin/users/${userId}/export`, { credentials: 'include' });
+        if (!res.ok) {
+          const body = await res.json().catch(() => ({}));
+          setSaveError(body?.error ?? 'Não foi possível exportar os dados.');
+          return;
+        }
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `focustime-export-${email.replace(/[^a-z0-9._-]+/gi, '_')}.json`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+      } catch {
+        setSaveError('Sem ligação ao servidor.');
+      }
+    },
+    []
+  );
+
+  const loadDeletionRequests = useCallback(async () => {
+    setDeletionLoading(true);
+    try {
+      const res = await fetch('/api/admin/gdpr/deletion-requests', { credentials: 'include' });
+      const body = await res.json().catch(() => ({}));
+      if (res.ok) setDeletionRequests(body.requests ?? []);
+    } catch {
+      // silencioso: a lista principal continua disponível
+    } finally {
+      setDeletionLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadDeletionRequests();
+  }, [loadDeletionRequests]);
 
   const handleSave = useCallback(async () => {
     if (!selectedUser) return;
@@ -759,6 +814,14 @@ export function AdminUsers({ adminEmail }: { adminEmail: string }) {
 
                 {/* Info & Actions */}
                 <div className="space-y-4">
+                  <button
+                    type="button"
+                    onClick={() => void exportUser(selectedUser.id, selectedUser.email)}
+                    className="pill-track rounded-full px-3 py-2 font-label text-[11px] w-full flex items-center justify-center gap-1.5"
+                  >
+                    <Download className="w-3.5 h-3.5" /> Exportar dados (RGPD / JSON)
+                  </button>
+
                   <div className="surface-panel rounded-lg p-3 space-y-2">
                     <h3 className="font-label text-[10px] uppercase tracking-wider text-muted">Contagens</h3>
                     <dl className="space-y-1.5 font-body text-body-sm">
@@ -878,6 +941,56 @@ export function AdminUsers({ adminEmail }: { adminEmail: string }) {
           )}
         </section>
       )}
+
+      {/* GDPR: deletion requests */}
+      <section className="mt-5 surface-card rounded-lg p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 className="font-headline text-headline-sm">Pedidos de eliminação (RGPD)</h2>
+            <p className="font-body text-body-xs text-muted">
+              Histórico de eliminações de conta e retenção no arquivo durante 12 meses.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => void loadDeletionRequests()}
+            disabled={deletionLoading}
+            className="pill-track rounded-full px-3 py-1.5 font-label text-[11px] disabled:opacity-50"
+          >
+            {deletionLoading ? 'A carregar…' : 'Atualizar'}
+          </button>
+        </div>
+        {deletionRequests.length === 0 ? (
+          <p className="font-body text-body-sm text-muted">Sem pedidos de eliminação registados.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left font-body text-body-sm">
+              <thead className="font-label text-[10px] uppercase text-muted">
+                <tr>
+                  <th className="p-2">Data</th>
+                  <th className="p-2">Email</th>
+                  <th className="p-2">Purga após</th>
+                  <th className="p-2">Arquivo</th>
+                </tr>
+              </thead>
+              <tbody>
+                {deletionRequests.map((request) => (
+                  <tr key={request.id} className="border-t border-border-subtle">
+                    <td className="p-2 whitespace-nowrap">
+                      {new Date(request.createdAt).toLocaleString('pt-PT')}
+                    </td>
+                    <td className="p-2">{request.email ?? '—'}</td>
+                    <td className="p-2 whitespace-nowrap">
+                      {request.purgeAfter ? new Date(request.purgeAfter).toLocaleDateString('pt-PT') : '—'}
+                    </td>
+                    <td className="p-2 font-mono text-[10px] text-muted">{request.archiveId ?? '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
 
       {/* Confirm Modal */}
       <ConfirmModal

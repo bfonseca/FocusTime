@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { appendLegacyCookieClear, createToken, setAuthCookie } from '@/lib/auth';
+import { isAdminEmail } from '@/lib/admin';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { getArchiveByEmail, restoreArchive } from '@/lib/archive';
@@ -45,6 +46,7 @@ export async function POST(request: NextRequest) {
                   name: restored.name,
                   avatarUrl: restored.avatarUrl,
                   tier: restored.tier,
+                  isAdmin: isAdminEmail(restored.email),
                 },
                 restored: true,
                 migrated: { tasks: 0, sessions: 0 },
@@ -111,6 +113,7 @@ export async function POST(request: NextRequest) {
         name: user.name,
         avatarUrl: user.avatarUrl,
         tier: user.tier,
+        isAdmin: isAdminEmail(user.email),
       },
       migrated: { tasks: 0, sessions: 0 },
     }));

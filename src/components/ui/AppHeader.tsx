@@ -78,7 +78,7 @@ export function AppHeader() {
 
   return (
     <header
-      className={`safe-top sticky top-0 z-30 surface-nav rounded-full px-4 lg:px-6 py-3 flex items-center justify-between gap-4`}
+      className={`safe-top sticky top-0 z-30 surface-nav rounded-full px-4 lg:px-6 py-3 hidden lg:flex items-center justify-between gap-4`}
     >
       <Link
         href="/"

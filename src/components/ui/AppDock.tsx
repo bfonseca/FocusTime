@@ -5,8 +5,10 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ChevronUp, Home, LayoutGrid, LifeBuoy, User } from 'lucide-react';
 import { useI18n } from '@/components/providers/i18n-provider';
+import { useThemeProvider } from '@/components/providers/theme-provider';
 import { useSessionUser } from '@/lib/use-session';
 import { AccountMenuItems, openAuthDialog } from '@/components/ui/AuthMenu';
+import { LayoutMenu } from '@/components/ui/LayoutMenu';
 import { useNavPages, useLegalPages } from '@/lib/use-nav-pages';
 
 type Dropup = 'more' | 'account' | null;
@@ -21,6 +23,8 @@ export function AppDock() {
   const { t } = useI18n();
   const pathname = usePathname();
   const user = useSessionUser() ?? null;
+  const { study, theme, motionEnabled, setMotionEnabled, setStudy, setTheme, studies, themes } =
+    useThemeProvider();
   const navPages = useNavPages();
   const legalPages = useLegalPages();
   const [open, setOpen] = useState<Dropup>(null);
@@ -64,9 +68,9 @@ export function AppDock() {
 
       <nav
         aria-label="Navegação mobile"
-        className="safe-bottom fixed bottom-0 left-0 right-0 z-40 bottom-dock px-3 py-2 lg:hidden"
+        className="safe-bottom fixed bottom-0 left-0 right-0 z-40 px-3 lg:hidden"
       >
-        <div className="max-w-[390px] mx-auto relative">
+        <div className="max-w-[430px] mx-auto relative">
           {open === 'more' && (
             <div
               role="menu"
@@ -158,7 +162,8 @@ export function AppDock() {
             </div>
           )}
 
-          <div className="grid grid-cols-4 gap-1 text-center">
+          <div className="surface-nav rounded-full px-3 py-2.5 shadow-lg">
+          <div className="grid grid-cols-5 gap-0.5 text-center items-center">
             <Link
               href="/"
               aria-current={isActive('/') ? 'page' : undefined}
@@ -167,6 +172,23 @@ export function AppDock() {
               <Home className="text-[20px]" aria-hidden="true" />
               <span className="font-label text-label-sm">{t('nav.home')}</span>
             </Link>
+
+            <LayoutMenu
+              study={study}
+              theme={theme}
+              motionEnabled={motionEnabled}
+              studies={studies}
+              themes={themes}
+              setStudy={setStudy}
+              setTheme={setTheme}
+              setMotionEnabled={setMotionEnabled}
+              placement="up"
+              triggerVariant="dock"
+              closeOnSelect
+              onOpenChange={(isOpen) => {
+                if (isOpen) setOpen(null);
+              }}
+            />
 
             <button
               type="button"
@@ -216,6 +238,7 @@ export function AppDock() {
                 />
               </span>
             </button>
+          </div>
           </div>
         </div>
       </nav>

@@ -19,6 +19,8 @@ export default function AdminTeams({ adminEmail }: { adminEmail: string }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -39,6 +41,31 @@ export default function AdminTeams({ adminEmail }: { adminEmail: string }) {
       setLoading(false);
     }
   }, [q]);
+
+  const removeMember = useCallback(async (teamId: string, memberId: string, memberEmail: string) => {
+    const confirmMsg = `Tem a certeza que quer remover ${memberEmail} desta equipa?`;
+    if (!window.confirm(confirmMsg)) return;
+
+    setRemoving(memberId);
+    setError(null);
+    setMessage(null);
+    try {
+      const res = await fetch(`/api/admin/teams/${teamId}/members/${memberId}`, {
+        method: 'DELETE',
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(body?.error ?? 'Não foi possível remover o membro.');
+        return;
+      }
+      setMessage(`Membro ${memberEmail} removido com sucesso.`);
+      void load();
+    } catch {
+      setError('Sem ligação ao servidor.');
+    } finally {
+      setRemoving(null);
+    }
+  }, [load]);
 
   useEffect(() => {
     void load();
@@ -71,6 +98,7 @@ export default function AdminTeams({ adminEmail }: { adminEmail: string }) {
       </div>
 
       {error && <p className="font-body text-body-sm text-[color:var(--accent)] mb-3">{error}</p>}
+      {message && <p className="font-body text-body-sm text-[color:var(--success)] mb-3">{message}</p>}
       {loading ? (
         <p className="font-body text-body-sm text-muted">A carregar…</p>
       ) : teams.length === 0 ? (
@@ -109,6 +137,7 @@ export default function AdminTeams({ adminEmail }: { adminEmail: string }) {
                         <th className="p-2">Membro</th>
                         <th className="p-2">Papel</th>
                         <th className="p-2">Desde</th>
+                        <th className="p-2">Ações</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -120,6 +149,18 @@ export default function AdminTeams({ adminEmail }: { adminEmail: string }) {
                           </td>
                           <td className="p-2">{member.role}</td>
                           <td className="p-2 text-muted">{new Date(member.joinedAt).toLocaleDateString('pt-PT')}</td>
+                          <td className="p-2">
+                            {member.role !== 'OWNER' && (
+                              <button
+                                type="button"
+                                onClick={() => removeMember(team.id, member.id, member.email)}
+                                disabled={removing === member.id || loading}
+                                className="pill-track rounded-full px-2.5 py-1 font-label text-[10px] text-[color:var(--accent)] hover:bg-[color:var(--accent)] hover:text-white disabled:opacity-40"
+                              >
+                                {removing === member.id ? 'A remover…' : 'Remover'}
+                              </button>
+                            )}
+                          </td>
                         </tr>
                       ))}
                     </tbody>

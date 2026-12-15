@@ -19,6 +19,7 @@ import {
   LogIn,
   LogOut,
   Receipt,
+  Shield,
   User,
   Users,
   X,
@@ -66,7 +67,10 @@ export function AccountMenuItems({ onNavigate }: { onNavigate?: () => void }) {
         <p className="font-body text-body-sm text-muted">{user.tier ?? 'Free'}</p>
       </div>
 
-      {NAV_ITEMS.map((item) => {
+      {(user.isAdmin
+        ? [{ key: 'account.admin', href: '/admin/overview', icon: Shield } as const, ...NAV_ITEMS]
+        : NAV_ITEMS
+      ).map((item) => {
         const Icon = item.icon;
         return (
           <Link

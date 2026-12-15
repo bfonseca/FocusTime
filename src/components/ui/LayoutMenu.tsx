@@ -19,6 +19,10 @@ interface LayoutMenuProps {
   setStudy: (study: StudyId) => void;
   setTheme: (theme: ThemeId) => void;
   setMotionEnabled: (enabled: boolean) => void;
+  placement?: 'down' | 'up';
+  triggerVariant?: 'icon' | 'dock';
+  closeOnSelect?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }
 
 function OptionRow({
@@ -66,10 +70,19 @@ export function LayoutMenu({
   setStudy,
   setTheme,
   setMotionEnabled,
+  placement = 'down',
+  triggerVariant = 'icon',
+  closeOnSelect = false,
+  onOpenChange,
 }: LayoutMenuProps) {
   const { t, locale, locales, localeLabels, setLocale } = useI18n();
-  const [open, setOpen] = useState(false);
+  const [open, setOpenState] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
+
+  const setOpen = (next: boolean) => {
+    setOpenState(next);
+    onOpenChange?.(next);
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -89,24 +102,41 @@ export function LayoutMenu({
     };
   }, [open]);
 
+  const select = (action: () => void) => {
+    action();
+    if (closeOnSelect) setOpen(false);
+  };
+
+  const isDock = triggerVariant === 'dock';
+  const isUp = placement === 'up';
+
   return (
-    <div ref={rootRef} className="relative">
+    <div ref={rootRef} className={`relative ${isDock ? 'flex flex-col items-center' : ''}`}>
       <button
         type="button"
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={t('layout.settings')}
-        onClick={() => setOpen((prev) => !prev)}
-        className="pill-track rounded-full w-9 h-9 inline-flex items-center justify-center hover:opacity-85 transition-opacity"
+        onClick={() => setOpen(!open)}
+        className={
+          isDock
+            ? `flex flex-col items-center gap-0.5 ${open ? 'text-accent' : 'text-muted'}`
+            : 'pill-track rounded-full w-9 h-9 inline-flex items-center justify-center hover:opacity-85 transition-opacity'
+        }
       >
-        <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
+        <SlidersHorizontal className={isDock ? 'w-5 h-5' : 'w-4 h-4'} aria-hidden="true" />
+        {isDock && <span className="font-label text-label-sm leading-none">{t('dock.styles')}</span>}
       </button>
 
       {open && (
         <div
           role="listbox"
           aria-label={t('layout.settings')}
-          className="menu-surface rounded-md p-1.5 min-w-[214px] absolute right-0 mt-1.5 z-40 shadow-lg flex flex-col gap-1.5"
+          className={`menu-surface rounded-md p-1.5 z-50 shadow-lg flex flex-col gap-1.5 ${
+            isUp
+              ? 'fixed left-1/2 -translate-x-1/2 bottom-[calc(5.25rem+var(--safe-area-bottom))] w-[min(280px,calc(100vw-2rem))] max-h-[60vh] overflow-y-auto'
+              : 'min-w-[214px] absolute right-0 mt-1.5'
+          }`}
         >
           <Section title={t('layout.study')}>
             {studies.map((s) => (
@@ -114,7 +144,7 @@ export function LayoutMenu({
                 key={s.id}
                 label={t(`layout.study.${s.id}`)}
                 selected={study === s.id}
-                onClick={() => setStudy(s.id)}
+                onClick={() => select(() => setStudy(s.id))}
               />
             ))}
           </Section>
@@ -125,7 +155,7 @@ export function LayoutMenu({
                 key={themeOption.id}
                 label={t(`layout.theme.${themeOption.id}`)}
                 selected={theme === themeOption.id}
-                onClick={() => setTheme(themeOption.id)}
+                onClick={() => select(() => setTheme(themeOption.id))}
               />
             ))}
           </Section>
@@ -134,12 +164,12 @@ export function LayoutMenu({
             <OptionRow
               label={t('layout.motion.dynamic')}
               selected={motionEnabled}
-              onClick={() => setMotionEnabled(true)}
+              onClick={() => select(() => setMotionEnabled(true))}
             />
             <OptionRow
               label={t('layout.motion.static')}
               selected={!motionEnabled}
-              onClick={() => setMotionEnabled(false)}
+              onClick={() => select(() => setMotionEnabled(false))}
             />
           </Section>
 
@@ -149,7 +179,7 @@ export function LayoutMenu({
                 key={option}
                 label={localeLabels[option]}
                 selected={locale === option}
-                onClick={() => setLocale(option)}
+                onClick={() => select(() => setLocale(option))}
               />
             ))}
           </Section>

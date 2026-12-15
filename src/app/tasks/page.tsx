@@ -52,6 +52,11 @@ interface TaskForm {
   projectName: string;
 }
 
+interface TeamOption {
+  id: string;
+  name: string;
+}
+
 export default function TasksPage() {
   const sessionUser = useSessionUser();
   const [projects, setProjects] = useState<ProjectRecord[]>([]);
@@ -72,21 +77,37 @@ export default function TasksPage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const pid = params.get('projectId');
-    if (pid) setProjectFilter(pid);
+  const [teams, setTeams] = useState<TeamOption[]>([]);
+  const [teamsLoading, setTeamsLoading] = useState(true);
+  const [selectedTeamId, setSelectedTeamId] = useState<string>('');
+
+  const loadTeams = useCallback(async () => {
+    setTeamsLoading(true);
+    try {
+      const data = await apiJson<{ teams: TeamOption[] }>('/api/teams');
+      const teamOptions = data.teams.map((team) => ({ id: team.id, name: team.name }));
+      setTeams(teamOptions);
+      const stored = localStorage.getItem('management:teamId');
+      if (stored && teamOptions.some((t) => t.id === stored)) {
+        setSelectedTeamId(stored);
+      }
+    } catch {
+      setTeams([]);
+    } finally {
+      setTeamsLoading(false);
+    }
   }, []);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const projectsData = await apiJson<{ projects: ProjectRecord[] }>('/api/projects');
+      const teamParam = selectedTeamId ? `?teamId=${encodeURIComponent(selectedTeamId)}` : '';
+      const projectsData = await apiJson<{ projects: ProjectRecord[] }>(`/api/projects${teamParam}`);
       const loadedProjects = projectsData.projects;
       const loadedGroups = await Promise.all(
         loadedProjects.map(async (project) => {
           const tasksData = await apiJson<{ tasks: TaskRecord[] }>(
-            `/api/projects/${project.id}/tasks`
+            `/api/projects/${project.id}/tasks${teamParam}`
           );
           return { project, tasks: tasksData.tasks };
         })
@@ -99,11 +120,29 @@ export default function TasksPage() {
     } finally {
       setLoading(false);
     }
+  }, [selectedTeamId]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const pid = params.get('projectId');
+    if (pid) setProjectFilter(pid);
   }, []);
 
   useEffect(() => {
-    if (sessionUser) void load();
-  }, [sessionUser, load]);
+    if (sessionUser) {
+      void loadTeams();
+    }
+  }, [sessionUser, loadTeams]);
+
+  useEffect(() => {
+    if (sessionUser && !teamsLoading) void load();
+  }, [sessionUser, load, teamsLoading]);
+
+  const handleTeamChange = (teamId: string) => {
+    setSelectedTeamId(teamId);
+    localStorage.setItem('management:teamId', teamId);
+    setProjectFilter('');
+  };
 
   useEffect(() => {
     if (loading) return;
@@ -177,6 +216,7 @@ export default function TasksPage() {
       estimatedSeconds: parsedMinutes.seconds,
       hourlyRate: parsedRate.cents,
       projectId,
+      teamId: selectedTeamId || null,
     };
 
     setSubmitting(true);
@@ -241,7 +281,7 @@ export default function TasksPage() {
     try {
       const data = await apiJson<{ project: ProjectRecord }>('/api/projects', {
         method: 'POST',
-        body: JSON.stringify({ name: pendingNewProject, color: DEFAULT_COLOR }),
+        body: JSON.stringify({ name: pendingNewProject, color: DEFAULT_COLOR, teamId: selectedTeamId || null }),
       });
       const newProjectId = data.project.id;
       setPendingNewProject(null);
@@ -458,6 +498,24 @@ export default function TasksPage() {
             <LoadingCard label="A carregar tarefas…" />
           ) : (
             <>
+              {teams.length > 0 && (
+                <div className="surface-card rounded-lg p-3 mb-4">
+                  <label className="flex items-center gap-2 min-w-0">
+                    <span className="font-label text-[11px] text-muted shrink-0">Equipa</span>
+                    <Select
+                      value={selectedTeamId}
+                      onChange={handleTeamChange}
+                      className="sm:w-64"
+                      options={[
+                        { value: '', label: 'Pessoal' },
+                        ...teams.map((team) => ({ value: team.id, label: team.name })),
+                      ]}
+                      placeholder="Pessoal"
+                      aria-label="Selecionar equipa"
+                    />
+                  </label>
+                </div>
+              )}
               <div className="surface-card rounded-lg p-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <p className="font-body text-body-sm text-muted">
                   {plural(totalTasks, 'tarefa', 'tarefas')} em{' '}

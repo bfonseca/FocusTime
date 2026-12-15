@@ -18,6 +18,7 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
     'nav.support': 'Suporte',
     'dock.more': 'Mais',
     'dock.account': 'Conta',
+    'dock.styles': 'Estilos',
 
 
     'features.eyebrow': 'FUNCIONALIDADES',
@@ -199,6 +200,7 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
     'account.templates': 'Modelos',
     'account.invoicing': 'Faturação',
     'account.subscription': 'Subscrição',
+    'account.admin': 'Administração',
     'account.account': 'Conta',
     'account.logout': 'Logout',
     'account.soon': 'Em breve',
@@ -250,6 +252,7 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
     'nav.support': 'Support',
     'dock.more': 'More',
     'dock.account': 'Account',
+    'dock.styles': 'Styles',
 
 
     'features.eyebrow': 'FEATURES',
@@ -430,6 +433,7 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
     'account.templates': 'Templates',
     'account.invoicing': 'Invoicing',
     'account.subscription': 'Subscription',
+    'account.admin': 'Administration',
     'account.account': 'Account',
     'account.logout': 'Logout',
     'account.soon': 'Coming soon',

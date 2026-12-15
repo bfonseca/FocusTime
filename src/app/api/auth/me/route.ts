@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession, getCurrentUser } from '@/lib/auth';
+import { isAdminEmail } from '@/lib/admin';
 
 export async function GET(request: NextRequest) {
   try {
@@ -13,7 +14,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ user: null }, { status: 401 });
     }
 
-    return NextResponse.json({ user });
+    return NextResponse.json({ user: { ...user, isAdmin: isAdminEmail(user.email) } });
   } catch (error) {
     console.error('Get me error:', error);
     return NextResponse.json({ user: null }, { status: 401 });

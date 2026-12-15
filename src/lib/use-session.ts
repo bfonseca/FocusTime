@@ -7,6 +7,7 @@ export interface SessionUser {
   email: string;
   name?: string | null;
   tier?: 'FREE' | 'PERSONAL' | 'PERSONAL_PLUS' | 'TEAM' | 'TEAM_PLUS' | string | null;
+  isAdmin?: boolean;
 }
 
 let cachedUser: SessionUser | null | undefined;

@@ -6,6 +6,7 @@ import { Eye, EyeOff, ListTodo, Pencil, Trash2, FilePlus2, X } from 'lucide-reac
 import { PageShell } from '@/components/ui/PageShell';
 import { HybridCombobox } from '@/components/ui/HybridCombobox';
 import { QuickCreateModal } from '@/components/ui/QuickCreateModal';
+import { Select } from '@/components/ui/Select';
 import { useSessionUser } from '@/lib/use-session';
 import {
   DEFAULT_COLOR,
@@ -45,6 +46,11 @@ interface ProjectForm {
   rate: string;
 }
 
+interface TeamOption {
+  id: string;
+  name: string;
+}
+
 export default function ProjectsPage() {
   const sessionUser = useSessionUser();
   const [projects, setProjects] = useState<ProjectRecord[]>([]);
@@ -66,12 +72,34 @@ export default function ProjectsPage() {
   const [saveTemplateName, setSaveTemplateName] = useState<string>('');
   const [saveTemplateProjectId, setSaveTemplateProjectId] = useState<string | null>(null);
 
+  const [teams, setTeams] = useState<TeamOption[]>([]);
+  const [teamsLoading, setTeamsLoading] = useState(true);
+  const [selectedTeamId, setSelectedTeamId] = useState<string>('');
+
+  const loadTeams = useCallback(async () => {
+    setTeamsLoading(true);
+    try {
+      const data = await apiJson<{ teams: TeamOption[] }>('/api/teams');
+      const teamOptions = data.teams.map((team) => ({ id: team.id, name: team.name }));
+      setTeams(teamOptions);
+      const stored = localStorage.getItem('management:teamId');
+      if (stored && teamOptions.some((t) => t.id === stored)) {
+        setSelectedTeamId(stored);
+      }
+    } catch {
+      setTeams([]);
+    } finally {
+      setTeamsLoading(false);
+    }
+  }, []);
+
   const load = useCallback(async () => {
     setLoading(true);
     try {
+      const teamParam = selectedTeamId ? `?teamId=${encodeURIComponent(selectedTeamId)}` : '';
       const [projectsData, clientsData] = await Promise.all([
-        apiJson<{ projects: ProjectRecord[] }>('/api/projects'),
-        apiJson<{ clients: ClientRecord[] }>('/api/clients'),
+        apiJson<{ projects: ProjectRecord[] }>(`/api/projects${teamParam}`),
+        apiJson<{ clients: ClientRecord[] }>(`/api/clients${teamParam}`),
       ]);
       setProjects(projectsData.projects);
       setClients(clientsData.clients);
@@ -81,11 +109,22 @@ export default function ProjectsPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [selectedTeamId]);
 
   useEffect(() => {
-    if (sessionUser) void load();
-  }, [sessionUser, load]);
+    if (sessionUser) {
+      void loadTeams();
+    }
+  }, [sessionUser, loadTeams]);
+
+  useEffect(() => {
+    if (sessionUser && !teamsLoading) void load();
+  }, [sessionUser, load, teamsLoading]);
+
+  const handleTeamChange = (teamId: string) => {
+    setSelectedTeamId(teamId);
+    localStorage.setItem('management:teamId', teamId);
+  };
 
   const openCreate = () => {
     setFormError(null);
@@ -133,6 +172,7 @@ export default function ProjectsPage() {
       color,
       clientId,
       hourlyRate: parsed.cents,
+      teamId: selectedTeamId || null,
     };
 
     setSubmitting(true);
@@ -192,7 +232,7 @@ export default function ProjectsPage() {
     try {
       const data = await apiJson<{ client: ClientRecord }>('/api/clients', {
         method: 'POST',
-        body: JSON.stringify({ name: pendingNewClient }),
+        body: JSON.stringify({ name: pendingNewClient, teamId: selectedTeamId || null }),
       });
       const newClientId = data.client.id;
       setPendingNewClient(null);
@@ -323,6 +363,24 @@ export default function ProjectsPage() {
         <LoginRequired resource="os teus projetos" />
       ) : (
         <>
+          {teams.length > 0 && (
+            <div className="surface-card rounded-lg p-3 mb-4">
+              <label className="flex items-center gap-2 min-w-0">
+                <span className="font-label text-[11px] text-muted shrink-0">Equipa</span>
+                <Select
+                  value={selectedTeamId}
+                  onChange={handleTeamChange}
+                  className="sm:w-64"
+                  options={[
+                    { value: '', label: 'Pessoal' },
+                    ...teams.map((team) => ({ value: team.id, label: team.name })),
+                  ]}
+                  placeholder="Pessoal"
+                  aria-label="Selecionar equipa"
+                />
+              </label>
+            </div>
+          )}
           {loadError && (
             <Notice tone="error" onClose={() => setLoadError(null)}>
               {loadError}
