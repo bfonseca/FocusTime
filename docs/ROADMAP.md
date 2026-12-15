@@ -115,6 +115,15 @@ Editor Tiptap: P0-6 em progresso; P1-9/P1-10/P2-9/P2-10 pendentes.
 - Inputs híbridos nos formulários de tarefas, projetos, modelos, tarefa rápida e modal do cronómetro; lista numa linha `Projeto | Tarefa`.
 - SEO/JSON-LD, páginas legais e estados vazios mantidos.
 
+## F7 — Tempo, mobile e traduções (2026-12-15)
+
+- Tarefas concluídas não aceitam novos registos; iniciar contagem ou adicionar tempo pede reabertura (permissão `tasks.edit`). Conclusão bloqueada enquanto houver contagens em curso.
+- Sessões em curso registadas no servidor com heartbeat (20s); em equipas, qualquer membro vê a conclusão bloqueada.
+- Página **Tarefas**: botão “Registos” por tarefa para criar registos manuais (data + hora início/fim), editar e eliminar registos (cronómetro, pomodoro e manuais). Registos faturados ficam bloqueados; permissão `time.record`; ações auditadas.
+- Traduções: modelo `Translation` (locale+chave), overrides editáveis em **Administração → Traduções** (PT/EN) sem deploy, com pesquisa e “Repor original”.
+- Haptic leve nos controlos em mobile + som de clique opcional em Opções de layout (desligado por omissão); iOS não suporta Vibration API.
+- Wake Lock em fullscreen enquanto a contagem corre (re-adquire ao voltar ao ecrã).
+
 ## Sequência ativa
 
 1. ~~F0 (schema, permissões, proteções, Stripe base, correções).~~ ✅
