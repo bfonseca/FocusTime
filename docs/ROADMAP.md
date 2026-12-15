@@ -52,7 +52,7 @@ Esforço: **S** (≤1 dia) · **M** (2–4 dias) · **L** (semana+).
 | F2-2 | P0 | Valor/hora em Cliente/Projeto/Tarefa/Equipa/Utilizador com precedência | UI e API; relatórios usam precedência; testes | M | ✅ 2026-12-14 (inclui valor/hora no perfil) |
 | F2-3 | P0 | Faturação: marcar sessões, nº/data, estado derivado, bloquear edição/eliminação, esconder | API protegida; auditoria; UI nas páginas de gestão | L | ✅ 2026-12-14 |
 | F2-4 | P1 | Página de Modelos: guardar como modelo, listar, editar, usar | Partilhados na equipa; permissões admin/gestor | M | ✅ 2026-12-14 |
-| F2-5 | P1 | Página de Equipas/Utilizadores: convites, papéis, matriz de permissões e delegação | Admin total; gestor delega se permitido; limite de lugares | L | 🟡 APIs/UI e permissões aplicadas nos recursos; falta seletor de equipa nas páginas de clientes/projetos/tarefas |
+| F2-5 | P1 | Página de Equipas/Utilizadores: convites, papéis, matriz de permissões e delegação | Admin total; gestor delega se permitido; limite de lugares | L | ✅ 2026-12-15 (inclui seletor de equipa em clientes/projetos/tarefas) |
 | F2-6 | P1 | Página Conta: perfil, password, plano, assinaturas, apagar conta | Integrada com Stripe e arquivo 12 meses | M | ✅ 2026-12-14 |
 
 ### F3 — Eliminação de conta e arquivo (P0)
@@ -61,7 +61,7 @@ Esforço: **S** (≤1 dia) · **M** (2–4 dias) · **L** (semana+).
 |---|---|---|---|---|---|
 | F3-1 | P0 | Base de dados espelho separada (`focustime_archive`) | Serviço/BD criada e migrável; isolada da principal | M | ✅ 2026-12-14 (BD + tabela `archived_accounts`) |
 | F3-2 | P0 | Pedido de apagamento: mover tudo para arquivo, libertar email, recuperação 12 meses | Teste de recuperação e de nova conta com o mesmo email | L | ✅ 2026-12-14 (testado com dados pessoais e de equipa) |
-| F3-3 | P1 | Expiração automática aos 12 meses (job/cron) | Dados eliminados após prazo; registo de execução | S | 🟡 Endpoint `/api/cron/archive-purge`; agendamento no Umbrel a confirmar |
+| F3-3 | P1 | Expiração automática aos 12 meses (job/cron) | Dados eliminados após prazo; registo de execução | S | ✅ 2026-12-15 (systemd user timer diário 03:30 UTC; linger ativo; execução testada) |
 | F3-4 | P1 | UI de recuperação de conta antiga e escolha ao registar | Fluxo claro para eliminar agora ou aguardar | M | 🟡 Login recupera com password antiga; escolha no registo implementada; falta teste E2E com Turnstile |
 
 ### F4 — Conteúdo, legal e qualidade (P1/P2)
@@ -69,8 +69,8 @@ Esforço: **S** (≤1 dia) · **M** (2–4 dias) · **L** (semana+).
 | ID | P | Item | Critério de aceitação | Esf. | Estado |
 |---|---|---|---|---|---|
 | F4-1 | P1 | Substituir placeholders legais (`[NOME]`, `[NIF]`, etc.) | Páginas legais prontas a publicar | S | ⏳ |
-| F4-2 | P2 | Decidir/atualizar artigo “Plano do dia em 3 tarefas” | Discussão registada; artigo alinhado | S | ⏳ |
-| F4-3 | P2 | Roadmap público (Funcionalidades/Novidades) atualizado | Sem promessas desatualizadas | S | ⏳ |
+| F4-2 | P2 | Decidir/atualizar artigo “Plano do dia em 3 tarefas” | Discussão registada; artigo alinhado | S | 🟡 Texto atualizado (PT/EN) a clarificar que é sugestão de método; artigo continua inativo até publicação |
+| F4-3 | P2 | Roadmap público (Funcionalidades/Novidades) atualizado | Sem promessas desatualizadas | S | 🟡 Novidades PT/EN atualizadas em rascunho; revisão/publicação manual pendente |
 | F4-4 | P2 | Offline real, multi-dispositivo em tempo real, acessibilidade, e2e | Continuação do roadmap anterior | L | ⏳ |
 
 ### F5 — Administração (P0/P1/P2)
@@ -85,12 +85,12 @@ Estado atual: existe apenas o gestor de conteúdo (`/admin`: blocos, publicidade
 | F5-4 | P0 | Subscrições centralizadas na administração | Link na navegação; cancelar/reativar existentes; ver estado Stripe, período e plano; auditoria | S | ✅ 2026-12-14 |
 | F5-5 | P1 | Inbox de suporte dedicada | Tickets com filtro por estado/data/email; responder e fechar; histórico; marcar como lido | M | ✅ 2026-12-14 |
 | F5-6 | P1 | Newsletter: subscritores e campanhas | Lista/contagem de subscritores por preferência, exportação CSV, estado de envios | M | ✅ 2026-12-14 |
-| F5-7 | P1 | Equipas (visão administração) | Listar todas as equipas, dono, membros, plano e uso; ver/remover membros com cuidado e auditoria | M | 🟡 Visão de leitura e membros; remoção pela administração pendente |
+| F5-7 | P1 | Equipas (visão administração) | Listar todas as equipas, dono, membros, plano e uso; ver/remover membros com cuidado e auditoria | M | ✅ 2026-12-15 (remoção de membros com auditoria) |
 | F5-8 | P1 | Auditoria (UI) | Consultar logs com filtros por ator/ação/entidade/data; paginação; exportação CSV | M | ✅ 2026-12-14 |
 | F5-9 | P1 | Arquivo de contas eliminadas | Ver contas arquivadas, data de expiração, restaurar ou purgar antes do prazo; ligado a F3 | M | ✅ 2026-12-14 |
-| F5-10 | P2 | Diagnóstico e definições | Estado de SMTP, Stripe, Turnstile, ADMIN_EMAILS; teste de email; links para portal Stripe e backups | S | ⏳ |
-| F5-11 | P2 | Dados pessoais / GDPR | Exportar dados de um utilizador e registo de pedidos de eliminação | M | ⏳ |
-| F5-12 | P2 | Publicação de conteúdo e menus | Ativar/desativar em lote, revisão de rascunhos, páginas legais no menu e agendamento | M | ⏳ |
+| F5-10 | P2 | Diagnóstico e definições | Estado de SMTP, Stripe, Turnstile, ADMIN_EMAILS; teste de email; links para portal Stripe e backups | S | ✅ 2026-12-15 (`/admin/settings`; segredos nunca expostos) |
+| F5-11 | P2 | Dados pessoais / GDPR | Exportar dados de um utilizador e registo de pedidos de eliminação | M | ✅ 2026-12-15 (exportação JSON em `/api/admin/users/[userId]/export`; pedidos em `/admin/users`) |
+| F5-12 | P2 | Publicação de conteúdo e menus | Ativar/desativar em lote, revisão de rascunhos, páginas legais no menu e agendamento | M | ✅ 2026-12-15 (lote/rascunhos/agendamento + `/api/cron/content-publish`; páginas legais já no menu) |
 
 ### Plano de execução paralela (2026-12-14)
 
@@ -106,10 +106,19 @@ Prioridade de implementação antes dos testes intensivos: **F5-1/F5-2/F5-3/F5-4
 Já concluídos: P0-3 migrações, P0-5 backup, P1-2 limites por tier, P1-3 planos +, P2-4 i18n.
 Editor Tiptap: P0-6 em progresso; P1-9/P1-10/P2-9/P2-10 pendentes.
 
+## F6 — Mobile e UX (2026-12-15)
+
+- Menu superior escondido em mobile (`< lg`), mantendo o desktop.
+- Dock inferior com o estilo `surface-nav` flutuante/arredondado e 5 itens: Início, Estilos, Mais, Suporte, Conta.
+- Dropdown de opções de layout (Estudo/Tema/Fundo/Idioma) no dock, a abrir para cima.
+- Link “Administração” no menu de conta apenas para emails em `ADMIN_EMAILS` (`isAdmin` devolvido por `/api/auth/me`).
+- Inputs híbridos nos formulários de tarefas, projetos, modelos, tarefa rápida e modal do cronómetro; lista numa linha `Projeto | Tarefa`.
+- SEO/JSON-LD, páginas legais e estados vazios mantidos.
+
 ## Sequência ativa
 
 1. ~~F0 (schema, permissões, proteções, Stripe base, correções).~~ ✅
 2. ~~F1 (relatórios + exportação) em paralelo com F2-1/F2-2.~~ ✅
 3. ~~Administração F5-1..F5-9, templates, faturação, permissões de recursos, conta/arquivo e Stripe base.~~ ✅ (com pendências P2 e E2E Stripe)
 4. **Agora:** testes intensivos (browser/UI, E2E Stripe com pagamento em modo teste, fluxo de registo/arquivo com Turnstile, equipas com 5 membros e permissões, revisão visual com Nemotron 120B VL).
-5. Depois: F5-10..F5-12, seletor de equipa nas páginas de gestão, remoção de membros pela administração, F3-3 agendamento, F4 (legal bloqueado até dados do utilizador).
+5. **Em falta:** testes E2E Stripe/Turnstile, F4-1 legal (dados do utilizador), revisão/publicação dos rascunhos de conteúdo e F4-4 (offline/tempo real/acessibilidade/E2E).
