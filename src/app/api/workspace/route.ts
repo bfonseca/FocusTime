@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSession } from '@/lib/auth';
-import { checkOverLimit } from '@/lib/tiers';
+import { checkOverLimitResolved } from '@/lib/tier-limits';
 import { getUsageCounts } from '@/lib/usage';
 import { accessibleTeamIds, getEffectiveTier } from '@/lib/resource-access';
 
@@ -84,7 +84,7 @@ export async function GET() {
       recentSessions,
       counts,
       tier,
-      overLimit: checkOverLimit(tier, counts),
+      overLimit: await checkOverLimitResolved(tier, counts),
     });
   } catch (error) {
     console.error('Workspace GET error:', error);

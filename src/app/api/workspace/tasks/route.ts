@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSession } from '@/lib/auth';
-import { tierLimits } from '@/lib/tiers';
+import { resolveTierLimits } from '@/lib/tier-limits';
 import { z } from 'zod';
 
 const createTaskSchema = z.object({
@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Utilizador não encontrado' }, { status: 404 });
     }
 
-    const limits = tierLimits(user.tier);
+    const limits = await resolveTierLimits(user.tier);
 
     const clientName = data.clientName?.trim() || null;
     const projectName = data.projectName?.trim() || 'Pessoal';

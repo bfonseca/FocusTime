@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { requireAdmin } from '@/lib/admin';
 import { logAudit } from '@/lib/audit';
+import { invalidateResolvedTierLimits } from '@/lib/tier-limits';
 
 export const dynamic = 'force-dynamic';
 
@@ -25,6 +26,7 @@ export async function POST(request: NextRequest) {
       where: { id: { in: parsed.data.ids } },
       data: { active: parsed.data.active },
     });
+    invalidateResolvedTierLimits();
     await logAudit({
       actorId: admin?.id ?? null,
       action: parsed.data.active ? 'content.bulk_publish' : 'content.bulk_unpublish',

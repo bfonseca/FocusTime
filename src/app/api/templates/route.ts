@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSession, requireAuth } from '@/lib/auth';
-import { tierLimits } from '@/lib/tiers';
+import { resolveTierLimits } from '@/lib/tier-limits';
 import { getEffectiveTier } from '@/lib/resource-access';
 import { z } from 'zod';
 
@@ -34,7 +34,7 @@ const templateSchema = z.object({
 
 async function checkTemplatesAccess(session: { userId: string; tier?: string | null }) {
   const tier = await getEffectiveTier(session.userId);
-  const limits = tierLimits(tier);
+  const limits = await resolveTierLimits(tier);
   if (!limits.templates) {
     return NextResponse.json(
       { error: 'O plano atual não inclui modelos de projetos' },

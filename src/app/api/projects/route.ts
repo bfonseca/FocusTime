@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSession, requireAuth } from '@/lib/auth';
 import { getEffectiveTier, accessibleTeamIds, checkTeamCreate, canActOnResource } from '@/lib/resource-access';
-import { tierLimits } from '@/lib/tiers';
+import { resolveTierLimits } from '@/lib/tier-limits';
 import { z } from 'zod';
 
 const projectSchema = z.object({
@@ -63,7 +63,7 @@ export async function POST(request: NextRequest) {
 
     // Check tier limits (projetos são limitados por cliente)
     const tier = await getEffectiveTier(session.userId);
-    const limit = tierLimits(tier).projects;
+    const limit = (await resolveTierLimits(tier)).projects;
     if (limit !== -1) {
       const projectCount = await prisma.project.count({
         where: { userId: session.userId, clientId: data.clientId ?? null },

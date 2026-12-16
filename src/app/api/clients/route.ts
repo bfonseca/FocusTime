@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSession, requireAuth } from '@/lib/auth';
 import { getEffectiveTier, accessibleTeamIds, checkTeamCreate } from '@/lib/resource-access';
-import { tierLimits } from '@/lib/tiers';
+import { resolveTierLimits } from '@/lib/tier-limits';
 import { z } from 'zod';
 
 const clientSchema = z.object({
@@ -45,7 +45,7 @@ export async function POST(request: NextRequest) {
 
     // Check tier limits
     const tier = await getEffectiveTier(session.userId);
-    const limit = tierLimits(tier).clients;
+    const limit = (await resolveTierLimits(tier)).clients;
     if (limit !== -1) {
       const clientCount = await prisma.client.count({
         where: { userId: session.userId },

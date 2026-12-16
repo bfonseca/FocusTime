@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { requireAdmin } from '@/lib/admin';
+import { invalidateResolvedTierLimits } from '@/lib/tier-limits';
 
 export const dynamic = 'force-dynamic';
 
@@ -36,6 +37,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
         ...(parsed.data.sortOrder !== undefined ? { sortOrder: parsed.data.sortOrder } : {}),
       },
     });
+    invalidateResolvedTierLimits();
     return NextResponse.json({ item });
   } catch (error) {
     console.error('Admin content update error:', error);
@@ -50,6 +52,7 @@ export async function DELETE(_request: NextRequest, { params }: { params: Promis
 
   try {
     await prisma.contentItem.delete({ where: { id } });
+    invalidateResolvedTierLimits();
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error('Admin content delete error:', error);

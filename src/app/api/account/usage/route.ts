@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSession } from '@/lib/auth';
-import { checkOverLimit, tierLimits, normalizeTier } from '@/lib/tiers';
+import { normalizeTier } from '@/lib/tiers';
+import { checkOverLimitResolved, resolveTierLimits } from '@/lib/tier-limits';
 import { getUsageCounts } from '@/lib/usage';
 
 // GET /api/account/usage
@@ -19,14 +20,14 @@ export async function GET() {
       getUsageCounts(session.userId),
       prisma.timerSession.count({ where: { userId: session.userId, status: 'COMPLETED' } }),
     ]);
-    const limits = tierLimits(user?.tier);
+    const limits = await resolveTierLimits(user?.tier);
 
     return NextResponse.json({
       tier: normalizeTier(user?.tier),
       counts,
       sessions,
       limits,
-      overLimit: checkOverLimit(user?.tier, counts),
+      overLimit: await checkOverLimitResolved(user?.tier, counts),
     });
   } catch (error) {
     console.error('Usage error:', error);

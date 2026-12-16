@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { requireAdmin } from '@/lib/admin';
+import { invalidateResolvedTierLimits } from '@/lib/tier-limits';
 
 export const dynamic = 'force-dynamic';
 
@@ -66,6 +67,7 @@ export async function POST(request: NextRequest) {
         sortOrder: sortOrder ?? 0,
       },
     });
+    invalidateResolvedTierLimits();
     return NextResponse.json({ item }, { status: 201 });
   } catch (error) {
     console.error('Admin content create error:', error);

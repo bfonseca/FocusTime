@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSession } from '@/lib/auth';
 import { logAudit } from '@/lib/audit';
-import { normalizeTier, tierLimits } from '@/lib/tiers';
+import { normalizeTier, type TierId, type TierLimits } from '@/lib/tiers';
+import { resolveTierLimits } from '@/lib/tier-limits';
 import { z } from 'zod';
 
 const teamSchema = z.object({
@@ -36,10 +37,18 @@ export async function GET() {
       }),
     ]);
 
-    const userLimits = tierLimits(user?.tier);
+    const userLimits = await resolveTierLimits(user?.tier);
+    const ownerLimits = new Map<TierId, TierLimits>();
+    const ownerTiers = Array.from(new Set(teams.map((team) => normalizeTier(team.owner.tier))));
+    await Promise.all(
+      ownerTiers.map(async (tierId) => {
+        ownerLimits.set(tierId, await resolveTierLimits(tierId));
+      })
+    );
 
     const enriched = teams.map((team) => {
-      const limits = tierLimits(team.owner.tier);
+      const limits =
+        ownerLimits.get(normalizeTier(team.owner.tier)) ?? userLimits;
       const { owner, ...rest } = team;
       return {
         ...rest,
@@ -77,7 +86,7 @@ export async function POST(request: NextRequest) {
       where: { id: session.userId },
       select: { id: true, tier: true },
     });
-    const limits = tierLimits(user?.tier);
+    const limits = await resolveTierLimits(user?.tier);
 
     if (limits.teamMembers === 0) {
       return NextResponse.json(

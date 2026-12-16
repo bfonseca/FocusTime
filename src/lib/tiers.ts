@@ -1,10 +1,13 @@
 /**
- * Limites por plano — fonte única de verdade para o **lado do servidor**
- * (rotas API, middleware, jobs). Para o lado do cliente usa `fetchTierLimits()`
- * que lê do Admin → Preços com cache e fallback para estes valores.
+ * Limites por plano — **fallback** em código. A fonte única em runtime é a
+ * Administração → Preços (`ContentItem` type `pricing`), lida no servidor por
+ * `resolveTierLimits()` em `src/lib/tier-limits.ts` (cache curto de 10 s) e no
+ * cliente por `fetchTierLimits()`/`/api/tiers/limits`.
  *
- * Se alterares aqui, faz rebuild + deploy. Se alterares no Admin (Preços),
- * entra em vigor automáticamente (até 30s de cache no cliente).
+ * Só usar `tierLimits()` diretamente quando não for possível esperar (ex.:
+ * fallback síncrono dentro de `site-content.ts` ou valores de emergência).
+ * Alterações no Admin entram em vigor em poucos segundos (ou imediatamente
+ * após edição de conteúdos, que invalida o cache).
  */
 export type TierId = 'FREE' | 'PERSONAL' | 'PERSONAL_PLUS' | 'TEAM' | 'TEAM_PLUS';
 
@@ -148,7 +151,7 @@ export function checkOverLimit(tier: string | null | undefined, counts: UsageCou
 /* ------------------------------------------------------------------ */
 
 let _tierLimitsCache: Map<string, { limits: TierLimits; expires: number }> = new Map();
-const CACHE_TTL = 30_000; // 30s
+const CACHE_TTL = 10_000; // 10s
 
 /** Limites assíncronos: lê de `/api/tiers/limits?tier=X` com cache curto.
  *  Usa o fallback síncrono se a rede falhar. */

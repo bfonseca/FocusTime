@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSession } from '@/lib/auth';
 import { importAnonymousData, type AnonData, type ImportMode } from '@/lib/anonymous-import';
-import { checkOverLimit } from '@/lib/tiers';
+import { checkOverLimitResolved } from '@/lib/tier-limits';
 import { getUsageCounts } from '@/lib/usage';
 
 // POST /api/anonymous/migrate
@@ -58,7 +58,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       migrated: result,
-      overLimit: checkOverLimit(user?.tier, counts),
+      overLimit: await checkOverLimitResolved(user?.tier, counts),
     });
   } catch (error) {
     console.error('Anonymous migration error:', error);

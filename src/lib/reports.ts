@@ -1,9 +1,9 @@
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { resolveHourlyRate, valueCentsForSeconds } from '@/lib/hourly-rate';
-import { normalizeTier, tierLimits, type TierLimits } from '@/lib/tiers';
+import { type TierLimits } from '@/lib/tiers';
+import { resolveTierLimits } from '@/lib/tier-limits';
 import { accessibleTeamIds, getEffectiveTier } from '@/lib/resource-access';
-import { getPricingPlans } from '@/lib/site-content';
 import { z } from 'zod';
 import type {
   ReportApiResponse,
@@ -143,21 +143,7 @@ export function parseExportQuery(
 /* ------------------------------------------------------------------ */
 
 export async function resolveReportLimits(tier?: string | null): Promise<TierLimits> {
-  const fallback = tierLimits(tier);
-  try {
-    const plans = await getPricingPlans();
-    const key = normalizeTier(tier);
-    const plan = plans.find(
-      (item) => (item.tier ?? '').toUpperCase().replace(/[-\s]/g, '_') === key
-    );
-    if (!plan || !plan.limits) return fallback;
-    return {
-      ...fallback,
-      ...plan.limits,
-    };
-  } catch {
-    return fallback;
-  }
+  return resolveTierLimits(tier);
 }
 
 /* ------------------------------------------------------------------ */

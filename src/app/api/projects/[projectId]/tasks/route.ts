@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSession, requireAuth } from '@/lib/auth';
 import { getEffectiveTier, canActOnResource } from '@/lib/resource-access';
-import { tierLimits } from '@/lib/tiers';
+import { resolveTierLimits } from '@/lib/tier-limits';
 import { z } from 'zod';
 
 const taskSchema = z.object({
@@ -67,7 +67,7 @@ export async function POST(
 
     // Check tier limits for task creation
     const tier = await getEffectiveTier(session.userId);
-    const limit = tierLimits(tier).tasks;
+    const limit = (await resolveTierLimits(tier)).tasks;
     if (limit !== -1) {
       const taskCount = await prisma.task.count({
         where: { projectId },

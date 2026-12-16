@@ -1,7 +1,8 @@
 import type { Team, TeamMember } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { effectivePermissions, type Permission } from '@/lib/permissions';
-import { normalizeTier, tierLimits, type TierId } from '@/lib/tiers';
+import { normalizeTier, type TierId } from '@/lib/tiers';
+import { resolveTierLimits } from '@/lib/tier-limits';
 
 export type TeamAccessResult =
   | {
@@ -17,8 +18,8 @@ export type TeamAccessResult =
 
 /**
  * Carrega a equipa, o plano do dono e a filiação do utilizador.
- * O limite de lugares vem sempre de `tierLimits(tier do dono).teamMembers`
- * (nunca de `Team.maxMembers`).
+ * O limite de lugares vem sempre de `resolveTierLimits(tier do dono).teamMembers`
+ * (da Administração → Preços, com fallback ao código; nunca de `Team.maxMembers`).
  */
 export async function getTeamAccess(teamId: string, userId: string): Promise<TeamAccessResult> {
   const team = await prisma.team.findUnique({
@@ -39,7 +40,7 @@ export async function getTeamAccess(teamId: string, userId: string): Promise<Tea
   }
 
   const planTier = normalizeTier(team.owner.tier);
-  const memberLimit = tierLimits(team.owner.tier).teamMembers;
+  const memberLimit = (await resolveTierLimits(team.owner.tier)).teamMembers;
 
   return {
     ok: true,
