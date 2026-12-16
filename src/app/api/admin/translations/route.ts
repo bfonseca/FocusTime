@@ -58,7 +58,7 @@ export async function GET() {
       return { key, base, overrides };
     });
 
-  return NextResponse.json({ locales, localeLabels: undefined, items });
+  return NextResponse.json({ locales, items });
 }
 
 // PUT /api/admin/translations — guardar override (upsert).
@@ -76,9 +76,15 @@ export async function PUT(request: NextRequest) {
     return NextResponse.json({ error: 'Idioma não suportado' }, { status: 400 });
   }
   const base = buildBase(locale)[key];
-  if (base === undefined) {
+  const knownKey = locales.some((item) =>
+    Object.prototype.hasOwnProperty.call(buildBase(item), key)
+  );
+  if (!knownKey) {
     return NextResponse.json({ error: 'Chave de tradução desconhecida' }, { status: 404 });
   }
+  // base pode não existir neste idioma (ex.: novo idioma ainda sem dicionário);
+  // nesse caso o override passa a ser a tradução desse idioma.
+  void base;
   if (!value.trim()) {
     return NextResponse.json({ error: 'O texto não pode ficar vazio' }, { status: 400 });
   }
