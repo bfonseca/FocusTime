@@ -22,10 +22,14 @@ export function PWAProvider({ children }: { children: React.ReactNode }) {
     displayModeQuery.addEventListener?.('change', syncStandaloneClass);
 
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/sw.js').then(
+      navigator.serviceWorker
+        .register('/sw.js', { updateViaCache: 'none' })
+        .then(async (registration) => {
+          await registration.update().catch(() => undefined);
+          return registration;
+        })
+        .then(
         (registration) => {
-          console.log('SW registered:', registration.scope);
-          
           // Request notification permission
           if ('Notification' in window && Notification.permission === 'default') {
             Notification.requestPermission();

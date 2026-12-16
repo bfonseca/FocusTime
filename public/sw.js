@@ -1,6 +1,5 @@
-const CACHE_NAME = 'tempo-studio-v2';
+const CACHE_NAME = 'tempo-studio-v3';
 const STATIC_ASSETS = [
-  '/',
   '/manifest.json',
 ];
 
@@ -28,57 +27,94 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
-// Fetch - network first for navigation, cache first for hashed assets
+// Fetch - network first for navigations and RSC, cache first for hashed static assets
 self.addEventListener('fetch', (event) => {
   const { request } = event;
-  const url = new URL(request.url);
 
   // Skip non-GET requests
   if (request.method !== 'GET') return;
 
-  // API routes - network only (no cache)
-  if (url.pathname.startsWith('/api/')) {
+  let url;
+  try {
+    url = new URL(request.url);
+  } catch {
+    return;
+  }
+
+  // Ignore unsupported schemes and third-party requests (browser extensions, etc.)
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
+  if (url.origin !== self.location.origin) return;
+
+  const isApi = url.pathname.startsWith('/api/');
+  const isRsc = url.searchParams.has('_rsc')
+    || request.headers.get('RSC') === '1'
+    || request.headers.get('Next-Router-Prefetch') === '1';
+
+  // API and Next.js RSC/prefetch data - network only (never cached: stale payloads break client routing)
+  if (isApi || isRsc) {
     event.respondWith(
       fetch(request).catch(() => {
-        return new Response(JSON.stringify({ error: 'Offline' }), {
-          status: 503,
-          headers: { 'Content-Type': 'application/json' },
-        });
+        if (isApi) {
+          return new Response(JSON.stringify({ error: 'Offline' }), {
+            status: 503,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        }
+        return new Response('', { status: 503, statusText: 'Offline' });
       })
     );
     return;
   }
 
-  // Navigations (HTML) - network first, cache fallback only when offline
+  // Navigations (HTML) - network first, cached per URL only as offline fallback
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request)
-        .then((response) => {
-          const clone = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put('/', clone));
+      (async () => {
+        try {
+          const response = await fetch(request);
+          if (response.ok) {
+            const copy = response.clone();
+            try {
+              const cache = await caches.open(CACHE_NAME);
+              await cache.put(request, copy);
+            } catch {
+              // Ignore cache write errors
+            }
+          }
           return response;
-        })
-        .catch(() => caches.match('/'))
+        } catch {
+          const cached = (await caches.match(request)) || (await caches.match('/'));
+          return cached || new Response('Offline', { status: 503, statusText: 'Offline' });
+        }
+      })()
     );
     return;
   }
 
-  // Hashed static assets - cache first
+  // Hashed static assets and icons only - cache first
+  const isStaticAsset =
+    url.pathname.startsWith('/_next/static/') ||
+    url.pathname.startsWith('/icons/') ||
+    /\.(?:png|jpe?g|webp|avif|svg|ico|woff2?|css|js)$/i.test(url.pathname);
+
+  if (!isStaticAsset) return;
+
   event.respondWith(
-    caches.match(request).then((cachedResponse) => {
-      if (cachedResponse) {
-        return cachedResponse;
-      }
-      return fetch(request).then((response) => {
-        if (response.ok) {
-          const responseClone = response.clone();
-          caches.open(CACHE_NAME).then((cache) => {
-            cache.put(request, responseClone);
-          });
+    (async () => {
+      const cachedResponse = await caches.match(request);
+      if (cachedResponse) return cachedResponse;
+      const response = await fetch(request);
+      if (response.ok) {
+        const copy = response.clone();
+        try {
+          const cache = await caches.open(CACHE_NAME);
+          await cache.put(request, copy);
+        } catch {
+          // Ignore cache write errors (e.g. opaque/unsupported responses)
         }
-        return response;
-      });
-    })
+      }
+      return response;
+    })()
   );
 });
 
