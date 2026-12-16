@@ -13,6 +13,7 @@ const recordSchema = z.object({
   durationSeconds: z.number().int().nonnegative(),
   pomodoroCycle: z.number().int().nonnegative().default(0),
   sessionId: z.string().min(1).optional(),
+  planBlockId: z.string().min(1).optional().nullable(),
 });
 
 // POST /api/timer-sessions/record
@@ -53,6 +54,7 @@ export async function POST(request: NextRequest) {
     const startedAt = new Date(data.startedAt);
     const completedAt = data.completedAt ? new Date(data.completedAt) : new Date();
 
+    let existingSession: { planBlockId: string | null } | null = null;
     if (data.sessionId) {
       const existing = await prisma.timerSession.findUnique({ where: { id: data.sessionId } });
       if (
@@ -63,7 +65,17 @@ export async function POST(request: NextRequest) {
       ) {
         return NextResponse.json({ error: 'Sessão em curso não encontrada' }, { status: 404 });
       }
+      existingSession = { planBlockId: existing.planBlockId };
     }
+    let bodyBlockId: string | null = null;
+    if (data.planBlockId && !data.sessionId) {
+      const block = await prisma.planBlock.findUnique({ where: { id: data.planBlockId } });
+      if (!block || block.userId !== session.userId) {
+        return NextResponse.json({ error: 'Bloco de agenda não encontrado' }, { status: 404 });
+      }
+      bodyBlockId = block.id;
+    }
+    const planBlockId = existingSession?.planBlockId ?? bodyBlockId ?? null;
 
     const result = await prisma.$transaction(async (tx) => {
       const sessionData = {
@@ -76,6 +88,7 @@ export async function POST(request: NextRequest) {
         pausedAt: null,
         lastHeartbeatAt: null,
         taskId: task.id,
+        planBlockId,
         projectId: task.projectId,
         userId: session.userId,
         teamId: task.teamId ?? task.project?.teamId ?? null,
@@ -101,6 +114,7 @@ export async function POST(request: NextRequest) {
           startedAt: result.timerSession.startedAt,
           completedAt: result.timerSession.completedAt,
           taskId: result.timerSession.taskId,
+          planBlockId: result.timerSession.planBlockId,
         },
         task: {
           id: result.task.id,

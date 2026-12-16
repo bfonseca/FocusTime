@@ -9,6 +9,7 @@ import { useI18n } from '@/components/providers/i18n-provider';
 import { Turnstile } from '@/components/ui/Turnstile';
 import {
   BarChart3,
+  CalendarDays,
   CheckCircle,
   Contact,
   CreditCard,
@@ -36,6 +37,7 @@ export function openAuthDialog(mode: AuthMode = 'login') {
 
 const NAV_ITEMS = [
   { key: 'account.report', href: '/reports', icon: BarChart3 },
+  { key: 'account.agenda', href: '/agenda', icon: CalendarDays },
   { key: 'account.clients', href: '/clients', icon: Contact },
   { key: 'account.team', href: '/teams', icon: Users },
   { key: 'account.projects', href: '/projects', icon: FolderKanban },

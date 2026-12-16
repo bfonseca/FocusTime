@@ -10,6 +10,7 @@ export const dynamic = 'force-dynamic';
 const startSchema = z.object({
   taskId: z.string().min(1),
   type: z.enum(['STOPWATCH', 'POMODORO']).default('STOPWATCH'),
+  planBlockId: z.string().min(1).optional().nullable(),
 });
 
 // POST /api/timer-sessions/start
@@ -22,7 +23,7 @@ export async function POST(request: NextRequest) {
     if (!parsed.success) {
       return NextResponse.json({ error: 'Dados inválidos' }, { status: 400 });
     }
-    const { taskId, type } = parsed.data;
+    const { taskId, type, planBlockId } = parsed.data;
 
     const task = await loadTaskForAccess(taskId);
     if (!task) {
@@ -44,6 +45,21 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    let linkedBlockId: string | null = null;
+    if (planBlockId) {
+      const block = await prisma.planBlock.findUnique({ where: { id: planBlockId } });
+      if (!block || block.userId !== session.userId) {
+        return NextResponse.json({ error: 'Bloco de agenda não encontrado' }, { status: 404 });
+      }
+      if (block.taskId && block.taskId !== task.id) {
+        return NextResponse.json(
+          { error: 'O bloco de agenda pertence a outra tarefa' },
+          { status: 400 }
+        );
+      }
+      linkedBlockId = block.id;
+    }
+
     // Limpar sessões abandonadas do próprio utilizador (sem heartbeat recente).
     await prisma.timerSession.updateMany({
       where: {
@@ -63,11 +79,12 @@ export async function POST(request: NextRequest) {
         startedAt: now,
         lastHeartbeatAt: now,
         taskId: task.id,
+        planBlockId: linkedBlockId,
         projectId: task.projectId,
         userId: session.userId,
         teamId: task.teamId ?? task.project?.teamId ?? null,
       },
-      select: { id: true, taskId: true, type: true, startedAt: true, status: true },
+      select: { id: true, taskId: true, type: true, startedAt: true, status: true, planBlockId: true },
     });
 
     return NextResponse.json({ session: timerSession }, { status: 201 });

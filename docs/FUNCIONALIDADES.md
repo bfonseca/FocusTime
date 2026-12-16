@@ -17,7 +17,8 @@ Repositório: `github.com/bfonseca/FocusTime`. Sandbox de experiências: `bfonse
 |---|---|---|
 | Cronómetro + pomodoro | ✅ | uma contagem por utilizador (a nova pára a anterior) |
 | Mostradores (4) | ✅ | Digital, Flip, Analógico, Orbital; por defeito Digital/cronómetro |
-| Tarefas + plano do dia | ✅ | linhas compactas, play/stop, filtros por projeto/cliente |
+| Tarefas + plano do dia | ✅ | linhas compactas, play/stop, filtros por projeto/cliente; prazo (`dueAt`) |
+| Planificação & Agenda | 🔄 | timeline + “Para hoje”, blocos, recorrência, equipa, conselheiro, notificações (ver §3A) |
 | Sessões de tempo | ✅ | `TimerSession` na BD para contas; local (localStorage) no anonimato |
 | Autenticação | ✅ | email/password + JWT em cookie |
 | Anúncios + gating por tier | 🟡 | lógica pronta; faltam IDs reais do AdSense |
@@ -120,6 +121,25 @@ Painel lateral “O teu plano de hoje”:
 - O cartão do mostrador **não acompanha a altura do plano** (alinhamento `items-start`).
 
 ---
+
+## 3A. Planificação & Agenda (2026-12-16)
+
+Módulo novo “Planificação & Agenda” (especificação em
+[`PLANIFICACAO-AGENDA.md`](./PLANIFICACAO-AGENDA.md)).
+
+- Plano diário híbrido: fila “Para hoje” + timeline de blocos com início/fim; vista
+  Dia e Semana; arrastar tarefas para a timeline ou agendar por modal.
+- Uma tarefa pode ter vários blocos; recorrência (diária, dias úteis, semanal,
+  personalizada) materializada com série; scope “este bloco”/“esta e próximas”.
+- Disponibilidade semanal, capacidade e aviso de sobrecarga; planeado vs real por bloco
+  a partir dos registos com `planBlockId`; revisão do dia (concluir/continuar amanhã/adiar).
+- Equipas: agenda por membro, privacidade configurável pelo administrador/gestor (por
+  omissão “Ocupado”), conselheiro de planeamento que sugere atribuições e horários e o
+  gestor aceita, altera e aplica; permissões `schedule.view` e `schedule.manage`.
+- Notificações in-app e email com preferências por utilizador e valores por omissão da
+  equipa; cron de lembretes antes do início dos blocos.
+- Tarefas passam a ter prazo (`dueAt`).
+- Fora do âmbito: integrações Google/Apple/Outlook e faturação (em pausa).
 
 ## 4. Registos de tempo (modelo de dados)
 

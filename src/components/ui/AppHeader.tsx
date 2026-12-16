@@ -8,6 +8,7 @@ import { useThemeProvider } from '@/components/providers/theme-provider';
 import { useI18n } from '@/components/providers/i18n-provider';
 import { LayoutMenu } from '@/components/ui/LayoutMenu';
 import { AuthMenu } from '@/components/ui/AuthMenu';
+import { NotificationBell } from '@/components/ui/NotificationBell';
 import { useNavPages, useLegalPages } from '@/lib/use-nav-pages';
 
 const LINKS = [
@@ -146,6 +147,7 @@ export function AppHeader() {
       </nav>
 
       <div className="flex items-center gap-2.5">
+        <NotificationBell />
         <LayoutMenu
           study={study}
           theme={theme}

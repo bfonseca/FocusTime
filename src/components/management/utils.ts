@@ -28,6 +28,7 @@ export interface TaskRecord {
   name: string;
   description: string | null;
   estimatedSeconds: number | null;
+  dueAt?: string | null;
   hourlyRate: number | null;
   hidden: boolean;
   completed: boolean;

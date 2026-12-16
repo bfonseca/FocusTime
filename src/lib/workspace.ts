@@ -16,6 +16,7 @@ export interface WorkspaceTask {
   clientName: string | null;
   accumulatedSeconds: number;
   estimatedSeconds: number | null;
+  dueAt?: string | null;
   completed: boolean;
   position: number;
 }

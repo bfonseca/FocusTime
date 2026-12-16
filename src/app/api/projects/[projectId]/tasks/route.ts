@@ -11,6 +11,7 @@ const taskSchema = z.object({
   estimatedSeconds: z.number().int().positive().optional().nullable(),
   hourlyRate: z.number().int().min(0).optional().nullable(),
   projectId: z.string().min(1, 'Projeto obrigatório'),
+  dueAt: z.string().datetime().optional().nullable(),
   position: z.number().int().optional(),
 });
 
@@ -88,6 +89,7 @@ export async function POST(
     const task = await prisma.task.create({
       data: {
         ...data,
+        dueAt: data.dueAt ? new Date(data.dueAt) : null,
         estimatedSeconds: data.estimatedSeconds || null,
         position: data.position ?? (maxPosition._max.position ?? 0) + 1,
         userId: session.userId,

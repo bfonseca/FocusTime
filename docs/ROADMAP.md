@@ -124,6 +124,34 @@ Editor Tiptap: P0-6 em progresso; P1-9/P1-10/P2-9/P2-10 pendentes.
 - Haptic leve nos controlos em mobile + som de clique opcional em Opções de layout (desligado por omissão); iOS não suporta Vibration API.
 - Wake Lock em fullscreen enquanto a contagem corre (re-adquire ao voltar ao ecrã).
 
+### F8 — Planificação & Agenda (2026-12-16)
+
+Especificação completa: [`PLANIFICACAO-AGENDA.md`](./PLANIFICACAO-AGENDA.md).
+Decisões: plano híbrido timeline + “Para hoje”; blocos com hora completa; vários blocos
+por tarefa; conselheiro sugere e o gestor aceita/altera/aplica; sem integrações de
+calendário por agora; privacidade da equipa BUSY por omissão; recorrência; faturação
+fora do âmbito; notificações in-app + email; nome **Planificação & Agenda**.
+
+| ID | P | Item | Critério de aceitação | Esf. | Estado |
+|---|---|---|---|---|---|
+| PA-0 | P0 | Schema/migração (`PlanBlock`, `ScheduleSettings`, `Notification`, `Task.dueAt`, `TimerSession.planBlockId`, privacidade/notificações da equipa) + permissões `schedule.view`/`schedule.manage` | Migração aplicada; tipos limpos | M | ✅ 2026-12-16 |
+| PA-1 | P0 | Núcleo de tempo (`schedule-core`): horas de trabalho, capacidade, recorrência materializada, privacidade | Funções puras testadas | M | ✅ 2026-12-16 |
+| PA-2 | P0 | APIs de blocos e definições (`/api/schedule`, `[blockId]`, `settings`) | CRUD, validações, permissões, auditoria | L | ✅ 2026-12-16 |
+| PA-3 | P0 | API de agenda de equipa e privacidade (BUSY/DETAILS) e notificações da equipa | Mascaramento correto; gestor altera definições | M | ✅ 2026-12-16 |
+| PA-4 | P0 | Conselheiro de planeamento (`/api/schedule/advisor`, `/apply`) | Sugestões sem gravar; aplicar valida e cria blocos | L | ✅ 2026-12-16 |
+| PA-5 | P1 | Notificações: preferências in-app/email por utilizador e equipa, API e cron de lembretes | Dedupe; email/in-app; preferências efetivas | M | ✅ 2026-12-16 |
+| PA-6 | P1 | Integração com tarefas (`dueAt` API + UI) e timer/bloco (`planBlockId`) | Prazo editável; iniciar no bloco grava real | M | ✅ 2026-12-16 |
+| PA-7 | P0 | UI `/agenda` (Dia/Semana, Para hoje, timeline, modal de bloco, disponibilidade, revisão do dia) | Funcional desktop/mobile; PT/EN | L | ✅ 2026-12-16 |
+| PA-8 | P1 | UI equipa: agenda por membro, conselheiro editável, privacidade e notificações | Permissões respeitadas; aplicar sugestões | L | ✅ 2026-12-16 |
+| PA-9 | P1 | Validação final: tsc/build, 40 testes API locais, browser 1280×800/390×844, revisão visual | Sem erros; screenshots revistos | M | 🔄 (tsc/build limpos; 40/40 testes API; UI validada; revisão estática 120B VL em curso) |
+| PA-10 | P1 | Deploy Umbrel + migração de produção + timer de lembretes | Health 200; features testadas em produção | M | 🔄 (migração aplicada; deploy em curso) |
+
+**Agentes Nemotron (pausa 4–10 s entre pedidos via gateway local):**
+- 550B (`nvidia/nemotron-3-ultra-550b-a55b`): APIs de blocos/definições/equipa/privacidade.
+- 120B VL (`nvidia/nemotron-3.5-super-vl-120b-a12b`): revisão visual/acessibilidade da UI.
+- 30B Lightning (`nvidia/nemotron-3.5-lightning-30b-a3b`): notificações e cron.
+- 30B Omni reasoning (`nvidia/nemotron-3-nano-omni-30b-a3b-reasoning`): conselheiro de planeamento.
+
 ## Sequência ativa
 
 1. ~~F0 (schema, permissões, proteções, Stripe base, correções).~~ ✅

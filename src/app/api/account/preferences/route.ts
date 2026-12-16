@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { getSession } from '@/lib/auth';
-import { DEFAULT_PREFS, readPrefs } from '@/lib/notifications';
+import { DEFAULT_PREFS, readPrefs, readSchedulePrefs } from '@/lib/notifications';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,6 +12,9 @@ const schema = z.object({
   productUpdates: z.boolean().optional(),
   campaigns: z.boolean().optional(),
   supportReplies: z.boolean().optional(),
+  scheduleInApp: z.boolean().optional(),
+  scheduleEmail: z.boolean().optional(),
+  scheduleReminderMinutes: z.number().optional(),
 });
 
 export async function GET() {

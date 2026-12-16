@@ -49,8 +49,31 @@ interface TaskForm {
   description: string;
   minutes: string;
   rate: string;
+  dueAt: string;
   projectId: string;
   projectName: string;
+}
+
+function toDateTimeLocal(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(
+    date.getHours()
+  )}:${pad(date.getMinutes())}`;
+}
+
+function formatDueDate(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleString('pt-PT', {
+    day: '2-digit',
+    month: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
 }
 
 interface TeamOption {
@@ -181,6 +204,7 @@ export default function TasksPage() {
       description: '',
       minutes: '',
       rate: '',
+      dueAt: '',
       projectId: defaultProjectId,
       projectName: projects.find((project) => project.id === defaultProjectId)?.name ?? '',
     });
@@ -197,6 +221,7 @@ export default function TasksPage() {
       description: task.description ?? '',
       minutes: secondsToMinutesInput(task.estimatedSeconds),
       rate: centsToEuroInput(task.hourlyRate),
+      dueAt: toDateTimeLocal(task.dueAt),
       projectId: task.projectId,
       projectName: projects.find((project) => project.id === task.projectId)?.name ?? '',
     });
@@ -212,11 +237,21 @@ export default function TasksPage() {
     const name = form.name.trim();
     const parsedMinutes = parseMinutesInput(form.minutes);
     const parsedRate = parseEuroInput(form.rate);
+    let dueAtIso: string | null = null;
+    if (form.dueAt.trim()) {
+      const dueDate = new Date(form.dueAt);
+      if (Number.isNaN(dueDate.getTime())) {
+        setFormError('O prazo indicado é inválido.');
+        return;
+      }
+      dueAtIso = dueDate.toISOString();
+    }
     const payload = {
       name,
       description: form.description.trim(),
       estimatedSeconds: parsedMinutes.seconds,
       hourlyRate: parsedRate.cents,
+      dueAt: dueAtIso,
       projectId,
       teamId: selectedTeamId || null,
     };
@@ -461,6 +496,16 @@ export default function TasksPage() {
                   onChange={(rate) => setForm((prev) => (prev ? { ...prev, rate } : prev))}
                   hint="Deixa vazio para herdar do projeto."
                 />
+                <Field label="Prazo (opcional)">
+                  <input
+                    type="datetime-local"
+                    value={form.dueAt}
+                    onChange={(event) =>
+                      setForm((prev) => (prev ? { ...prev, dueAt: event.target.value } : prev))
+                    }
+                    className={inputClass}
+                  />
+                </Field>
                 <Field label="Descrição" className="md:col-span-2">
                   <textarea
                     value={form.description}
@@ -621,6 +666,20 @@ export default function TasksPage() {
                                 <p className="font-body text-body-sm text-muted">
                                   {formatEstimate(task.estimatedSeconds)} ·{' '}
                                   {formatRate(task.hourlyRate, 'Herda do projeto')}
+                                  {task.dueAt && (
+                                    <>
+                                      {' · '}
+                                      <span
+                                        className={
+                                          !task.completed && new Date(task.dueAt).getTime() < Date.now()
+                                            ? 'text-amber-600'
+                                            : undefined
+                                        }
+                                      >
+                                        Prazo: {formatDueDate(task.dueAt)}
+                                      </span>
+                                    </>
+                                  )}
                                 </p>
                               </div>
 

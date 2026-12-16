@@ -38,6 +38,26 @@ enum TimerStatus {
   DISCARDED
 }
 
+enum PlanBlockType {
+  TASK
+  MEETING
+  FOCUS
+  BREAK
+  PERSONAL
+  ROUTINE
+  UNAVAILABLE
+}
+
+enum PlanBlockVisibility {
+  BUSY
+  DETAILS
+}
+
+enum SchedulePrivacy {
+  BUSY
+  DETAILS
+}
+
 enum TeamRole {
   OWNER
   ADMIN
@@ -77,6 +97,10 @@ model User {
   anonymousSessions  AnonymousSession[]
   subscriptionEvents SubscriptionEvent[]
   auditLogs          AuditLog[]
+  scheduleSettings   ScheduleSettings?
+  assignedPlanBlocks PlanBlock[]        @relation("PlanBlockAssignee")
+  createdPlanBlocks  PlanBlock[]        @relation("PlanBlockCreator")
+  notificationsLog   Notification[]
 }
 
 model Team {
@@ -87,6 +111,8 @@ model Team {
   stripeSubscriptionId String?  @unique
   hourlyRate           Int? // valor/hora da equipa, em cêntimos (abaixo do utilizador)
   maxMembers           Int      @default(10)
+  schedulePrivacy      SchedulePrivacy @default(BUSY)
+  scheduleNotifications Json?
   createdAt            DateTime @default(now())
   updatedAt            DateTime @updatedAt
 
@@ -98,6 +124,7 @@ model Team {
   templates          Template[]
   subscriptionEvents SubscriptionEvent[]
   auditLogs          AuditLog[]
+  planBlocks         PlanBlock[]
 }
 
 model TeamMember {
@@ -151,6 +178,7 @@ model Project {
 
   tasks           Task[]
   timerSessions   TimerSession[]
+  planBlocks      PlanBlock[]
   sourceTemplates Template[]     @relation("TemplateSourceProject")
 
   @@index([userId])
@@ -165,6 +193,7 @@ model Task {
   estimatedSeconds   Int?
   accumulatedSeconds Int      @default(0)
   completed          Boolean  @default(false)
+  dueAt              DateTime?
   position           Int      @default(0)
   hourlyRate         Int? // valor/hora em cêntimos (opcional; se null usa do projeto)
   hidden             Boolean  @default(false)
@@ -178,6 +207,7 @@ model Task {
   updatedAt          DateTime @updatedAt
 
   timerSessions TimerSession[]
+  planBlocks    PlanBlock[]
 
   @@index([userId])
   @@index([teamId])
@@ -197,6 +227,8 @@ model TimerSession {
   lastHeartbeatAt DateTime?
   taskId          String?
   task            Task?       @relation(fields: [taskId], references: [id], onDelete: SetNull)
+  planBlockId     String?
+  planBlock       PlanBlock?  @relation(fields: [planBlockId], references: [id], onDelete: SetNull)
   invoiced        Boolean     @default(false)
   invoiceNumber   String?
   invoiceDate     DateTime?
@@ -213,6 +245,7 @@ model TimerSession {
   @@index([userId])
   @@index([teamId])
   @@index([taskId])
+  @@index([planBlockId])
   @@index([projectId])
   @@index([status])
   @@index([status, lastHeartbeatAt])
@@ -289,6 +322,70 @@ model Translation {
 
   @@unique([locale, key])
   @@index([locale, active])
+}
+
+/// Bloco de planificação/agenda. Pode estar associado a uma tarefa, a uma equipa
+/// e a um membro (userId); por omissão é visível à equipa apenas como "Ocupado".
+model PlanBlock {
+  id              String              @id @default(cuid())
+  title           String
+  notes           String?
+  type            PlanBlockType       @default(TASK)
+  startAt         DateTime
+  endAt           DateTime
+  allDay          Boolean             @default(false)
+  taskId          String?
+  task            Task?               @relation(fields: [taskId], references: [id], onDelete: SetNull)
+  projectId       String?
+  project         Project?            @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  userId          String?
+  user            User?               @relation("PlanBlockAssignee", fields: [userId], references: [id], onDelete: Cascade)
+  createdById     String?
+  createdBy       User?               @relation("PlanBlockCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  teamId          String?
+  team            Team?               @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  visibility      PlanBlockVisibility  @default(BUSY)
+  recurrenceRule  String?
+  recurrenceUntil DateTime?
+  seriesId        String?
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+
+  timerSessions TimerSession[]
+
+  @@index([userId, startAt, endAt])
+  @@index([teamId, startAt, endAt])
+  @@index([taskId])
+  @@index([seriesId])
+}
+
+/// Disponibilidade semanal e preferências de planeamento do utilizador.
+model ScheduleSettings {
+  id                  String   @id @default(cuid())
+  userId              String   @unique
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  timezone            String   @default("Europe/Lisbon")
+  workWeek            Json
+  bufferMinutes       Int      @default(5)
+  defaultBlockMinutes Int      @default(60)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+}
+
+/// Notificação in-app (lembretes de agenda, etc.).
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String
+  title     String
+  body      String?
+  link      String?
+  dedupeKey String?   @unique
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, readAt, createdAt])
 }
 
 model ContentItem {

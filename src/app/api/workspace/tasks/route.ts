@@ -9,6 +9,7 @@ const createTaskSchema = z.object({
   projectName: z.string().min(1).max(120).optional(),
   clientName: z.string().max(120).optional().nullable(),
   estimatedSeconds: z.number().int().positive().optional().nullable(),
+  dueAt: z.string().datetime().optional().nullable(),
 });
 
 // POST /api/workspace/tasks
@@ -97,6 +98,7 @@ export async function POST(request: NextRequest) {
       const task = await tx.task.create({
         data: {
           name: data.name.trim(),
+          dueAt: data.dueAt ? new Date(data.dueAt) : null,
           estimatedSeconds: data.estimatedSeconds ?? null,
           position: (maxPosition._max.position ?? 0) + 1,
           projectId: project.id,
@@ -119,6 +121,7 @@ export async function POST(request: NextRequest) {
           clientName: result.project?.client?.name ?? clientName,
           accumulatedSeconds: result.accumulatedSeconds,
           estimatedSeconds: result.estimatedSeconds ?? null,
+          dueAt: result.dueAt ? result.dueAt.toISOString() : null,
           completed: result.completed,
           position: result.position,
         },

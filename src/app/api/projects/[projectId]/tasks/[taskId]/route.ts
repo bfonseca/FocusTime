@@ -13,6 +13,7 @@ const updateTaskSchema = z.object({
   estimatedSeconds: z.number().int().positive().optional().nullable(),
   accumulatedSeconds: z.number().int().min(0).optional(),
   completed: z.boolean().optional(),
+  dueAt: z.string().datetime().optional().nullable(),
   position: z.number().int().optional(),
   projectId: z.string().optional(),
   hourlyRate: z.number().int().min(0).optional().nullable(),
@@ -116,6 +117,7 @@ export async function PUT(
       where: { id: taskId },
       data: {
         ...data,
+        dueAt: data.dueAt === undefined ? undefined : data.dueAt ? new Date(data.dueAt) : null,
         ...(destinationTeamId !== undefined ? { teamId: destinationTeamId } : {}),
         estimatedSeconds: data.estimatedSeconds === undefined ? undefined : data.estimatedSeconds,
       },
