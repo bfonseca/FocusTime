@@ -28,6 +28,7 @@ import {
   setSoundVolume,
   unlockAudio,
 } from '@/lib/feedback';
+import { startAmbientAudio, stopAmbientAudio } from '@/lib/ambient-audio';
 import {
   WATCHFACES,
   WatchfaceId,
@@ -350,6 +351,20 @@ export function TimerControls({
     setTimerRunning(isRunning || anyTaskTimerRunning);
   }, [isRunning, anyTaskTimerRunning, setTimerRunning]);
 
+  // Ambiente sonoro generativo: só enquanto há uma contagem a correr e com som ligado.
+  const ambientShouldPlay = (isRunning || anyTaskTimerRunning) && !isMuted && volume > 0;
+  useEffect(() => {
+    if (ambientShouldPlay) {
+      unlockAudio();
+      startAmbientAudio();
+    } else {
+      stopAmbientAudio();
+    }
+  }, [ambientShouldPlay]);
+  useEffect(() => {
+    return () => stopAmbientAudio();
+  }, []);
+
 
   useEffect(() => {
     if (!openMenu) return;
@@ -505,6 +520,7 @@ export function TimerControls({
   };
 
   const startNewTimer = () => {
+    unlockAudio();
     const baseSeconds = mode === 'pomodoro' ? POMODORO_SECONDS : 0;
     const nowMs = Date.now();
     setSeconds(baseSeconds);
@@ -530,6 +546,7 @@ export function TimerControls({
   };
 
   const handleResume = () => {
+    unlockAudio();
     setAnchor({ baseSeconds: seconds, startedAtMs: Date.now() });
     setIsRunning(true);
   };
@@ -692,6 +709,78 @@ export function TimerControls({
     setOpenMenu(null);
   };
 
+  const soundButton = (
+    <button
+      type="button"
+      ref={volumeBtnRef}
+      onClick={openVolumePanel}
+      aria-label={isMuted ? t('timer.soundOn') : t('timer.volumeAria')}
+      title={isMuted ? t('timer.soundOn') : t('timer.volumeAria')}
+      aria-haspopup="dialog"
+      aria-expanded={volumeOpen}
+      className={`p-1.5 rounded-full transition-colors ${
+        !isMuted && volume > 0 ? 'btn-accent' : 'text-muted hover:opacity-85'
+      }`}
+    >
+      {isMuted || volume <= 0 ? (
+        <VolumeX className="w-3.5 h-3.5" />
+      ) : volume < 0.5 ? (
+        <Volume1 className="w-3.5 h-3.5" />
+      ) : (
+        <Volume2 className="w-3.5 h-3.5" />
+      )}
+    </button>
+  );
+
+  const volumePopover =
+    volumeOpen && mounted && volumeMenuStyle && typeof document !== 'undefined'
+      ? createPortal(
+          <div
+            ref={volumeMenuRef}
+            role="dialog"
+            aria-label={t('timer.volume')}
+            style={volumeMenuStyle}
+            className="menu-surface rounded-2xl px-2 py-2.5 shadow-lg flex flex-col items-center gap-2"
+          >
+            <div className="h-[92px] w-[28px] flex items-center justify-center">
+              <input
+                type="range"
+                min={0}
+                max={100}
+                step={1}
+                value={Math.round(volume * 100)}
+                onPointerDown={() => unlockAudio()}
+                onChange={(e) => handleVolumeChange(Number(e.target.value) / 100)}
+                aria-label={t('timer.volumeAria')}
+                aria-orientation="vertical"
+                aria-valuetext={`${Math.round(volume * 100)}%`}
+                className="volume-range"
+                style={{ transform: 'rotate(-90deg)' }}
+              />
+            </div>
+            <span className="font-label text-[10px] leading-none text-muted tabular-nums">
+              {Math.round(volume * 100)}%
+            </span>
+            <button
+              type="button"
+              onClick={toggleMute}
+              aria-label={isMuted || volume <= 0 ? t('timer.soundOn') : t('timer.soundOff')}
+              title={isMuted || volume <= 0 ? t('timer.soundOn') : t('timer.soundOff')}
+              className={`p-1.5 rounded-full transition-colors ${
+                !isMuted && volume > 0 ? 'text-accent' : 'text-muted hover:opacity-85'
+              }`}
+            >
+              {isMuted || volume <= 0 ? (
+                <VolumeX className="w-3.5 h-3.5" />
+              ) : (
+                <Volume2 className="w-3.5 h-3.5" />
+              )}
+            </button>
+          </div>,
+          document.fullscreenElement ?? document.body
+        )
+      : null;
+
   return (
     <div
       className={
@@ -701,18 +790,25 @@ export function TimerControls({
       }
     >
       {isFullscreen && (
-        <button
-          type="button"
-          onClick={() => onToggleFullscreen?.()}
-          aria-label={t('timer.exitFullscreen')}
-          className="absolute bottom-[calc(1rem+var(--safe-area-bottom))] right-4 md:bottom-[calc(1.5rem+var(--safe-area-bottom))] md:right-6 z-30 pill-track rounded-full px-3 py-2 inline-flex items-center gap-1.5 font-label text-[11px] leading-none font-medium hover:opacity-85 transition-opacity shadow-lg"
-        >
-          <Minimize2 className="w-3.5 h-3.5" aria-hidden="true" />
-          {t('timer.exit')}
-        </button>
+        <>
+          <div className="absolute top-[calc(1rem+var(--safe-area-top))] right-4 md:top-[calc(1.5rem+var(--safe-area-top))] md:right-6 z-30 pill-track rounded-full p-0.5 inline-flex items-center gap-0.5 shadow-lg">
+            {soundButton}
+            <button
+              type="button"
+              onClick={() => onToggleFullscreen?.()}
+              aria-label={t('timer.exitFullscreen')}
+              title={t('timer.exitFullscreen')}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full font-label text-[11px] leading-none font-medium hover:opacity-85 transition-opacity"
+            >
+              <Minimize2 className="w-3.5 h-3.5" aria-hidden="true" />
+              {t('timer.exit')}
+            </button>
+          </div>
+          {volumePopover}
+        </>
       )}
       {/* Top Row: Mode Tabs (left), Watchface Dropdown (center), Quick Utility Buttons (right)
-          Em ecrã inteiro desaparece para dar o máximo de área ao mostrador */}
+          Em ecrã inteiro os controlos passam para o canto superior direito. */}
       {!isFullscreen && (
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
         <div className="pill-track rounded-full p-0.5 inline-flex items-center gap-0.5 justify-self-start" role="tablist" aria-label={t('timer.stopwatch')}>
@@ -789,26 +885,7 @@ export function TimerControls({
         </div>
 
         <div className="pill-track rounded-full p-0.5 inline-flex items-center gap-0.5 justify-self-end" role="group" aria-label="Opções rápidas">
-          <button
-            type="button"
-            ref={volumeBtnRef}
-            onClick={openVolumePanel}
-            aria-label={isMuted ? t('timer.soundOn') : t('timer.volumeAria')}
-            title={isMuted ? t('timer.soundOn') : t('timer.volumeAria')}
-            aria-haspopup="dialog"
-            aria-expanded={volumeOpen}
-            className={`p-1.5 rounded-full transition-colors ${
-              !isMuted && volume > 0 ? 'btn-accent' : 'text-muted hover:opacity-85'
-            }`}
-          >
-            {isMuted || volume <= 0 ? (
-              <VolumeX className="w-3.5 h-3.5" />
-            ) : volume < 0.5 ? (
-              <Volume1 className="w-3.5 h-3.5" />
-            ) : (
-              <Volume2 className="w-3.5 h-3.5" />
-            )}
-          </button>
+          {soundButton}
           <button
             type="button"
             onClick={() => onToggleFullscreen?.()}
@@ -823,55 +900,7 @@ export function TimerControls({
           </button>
         </div>
 
-        {volumeOpen &&
-          mounted &&
-          volumeMenuStyle &&
-          typeof document !== 'undefined' &&
-          createPortal(
-            <div
-              ref={volumeMenuRef}
-              role="dialog"
-              aria-label={t('timer.volume')}
-              style={volumeMenuStyle}
-              className="menu-surface rounded-2xl px-2 py-2.5 shadow-lg flex flex-col items-center gap-2"
-            >
-              <div className="h-[92px] w-[28px] flex items-center justify-center">
-                <input
-                  type="range"
-                  min={0}
-                  max={100}
-                  step={1}
-                  value={Math.round(volume * 100)}
-                  onPointerDown={() => unlockAudio()}
-                  onChange={(e) => handleVolumeChange(Number(e.target.value) / 100)}
-                  aria-label={t('timer.volumeAria')}
-                  aria-orientation="vertical"
-                  aria-valuetext={`${Math.round(volume * 100)}%`}
-                  className="volume-range"
-                  style={{ transform: 'rotate(-90deg)' }}
-                />
-              </div>
-              <span className="font-label text-[10px] leading-none text-muted tabular-nums">
-                {Math.round(volume * 100)}%
-              </span>
-              <button
-                type="button"
-                onClick={toggleMute}
-                aria-label={isMuted || volume <= 0 ? t('timer.soundOn') : t('timer.soundOff')}
-                title={isMuted || volume <= 0 ? t('timer.soundOn') : t('timer.soundOff')}
-                className={`p-1.5 rounded-full transition-colors ${
-                  !isMuted && volume > 0 ? 'text-accent' : 'text-muted hover:opacity-85'
-                }`}
-              >
-                {isMuted || volume <= 0 ? (
-                  <VolumeX className="w-3.5 h-3.5" />
-                ) : (
-                  <Volume2 className="w-3.5 h-3.5" />
-                )}
-              </button>
-            </div>,
-            document.body
-          )}
+        {volumePopover}
       </div>
 
       )}

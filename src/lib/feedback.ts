@@ -74,6 +74,11 @@ function ensureContext(): { ctx: AudioContext; master: GainNode } | null {
   }
 }
 
+/** Contexto + master gain partilhados (para o motor de ambiente e bipes). */
+export function getAudioOutput(): { ctx: AudioContext; master: GainNode } | null {
+  return ensureContext();
+}
+
 /** Cria/retoma o AudioContext num gesto do utilizador (autoplay policy). */
 export function unlockAudio() {
   const audio = ensureContext();
