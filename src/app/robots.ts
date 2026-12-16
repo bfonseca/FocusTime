@@ -4,17 +4,28 @@ const BASE = 'https://focustime.ileve.com.pt';
 
 const PRIVATE_PATHS = [
   '/admin',
+  '/en/admin',
   '/api/',
   '/account',
+  '/en/account',
   '/agenda',
+  '/en/agenda',
   '/tasks',
+  '/en/tasks',
   '/projects',
+  '/en/projects',
   '/clients',
+  '/en/clients',
   '/reports',
+  '/en/reports',
   '/templates',
+  '/en/templates',
   '/invoicing',
+  '/en/invoicing',
   '/forgot',
+  '/en/forgot',
   '/reset',
+  '/en/reset',
 ];
 
 export default function robots(): MetadataRoute.Robots {

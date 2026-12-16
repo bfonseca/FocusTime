@@ -249,6 +249,18 @@ de a página ser apagada da base de dados.
 - `sitemap.xml` dinâmico: páginas estáticas públicas, páginas CMS ativas e artigos de blog publicados
   (com `lastModified` quando disponível).
 - `llms.txt`: resumo legível por LLMs com páginas principais, blog e notas para agentes de IA.
+- URLs por idioma: português sem prefixo (`/`, `/features`, `/pricing`, `/support`, `/blog`, `/blog/[slug]`, `/[slug]`)
+  e inglês com prefixo `/en` (`/en`, `/en/features`, …). O middleware reescreve `/en/...` para a mesma rota interna
+  sem mudar o URL visível, e o locale do servidor vem do URL (não do cookie) nas páginas públicas.
+- `hreflang` (`pt-PT`, `en`, `x-default`) e `canonical` próprios em cada página/artigo, nos dois idiomas;
+  `og:url`/`og:locale` também variam com o idioma. O `sitemap.xml` inclui os dois URLs por página com
+  `xhtml:link` alternates; o `robots.txt` bloqueia também as áreas privadas com prefixo `/en`.
+- Seletor de idioma (menu de aspeto): nas páginas públicas navega para o URL equivalente no outro idioma
+  (`/features` ↔ `/en/features`), preservando query/hash; nas páginas da app continua a trocar só o texto
+  (cookie `ft_locale`). Links internos do cabeçalho, dock, blog, páginas CMS e conteúdo rico são prefixados
+  automaticamente com `/en` quando aplicável.
+- Chaves de conteúdo importadas com sufixo `-pt`/`-en` são normalizadas para o slug base (ex.: `features-pt`/`features-en`
+  servem `/features` e `/en/features`), pelo que os novos conteúdos EN ficam disponíveis no URL inglês quando ativados.
 - Metadados: `metadataBase`, `canonical`, Open Graph/Twitter com imagem por omissão
   (`/uploads/og-focustime.png`), e campos `metaTitle`/`metaDescription`/`keywords` do CMS quando
   preenchidos; `/pricing`, `/support`, `/features`, `/[slug]`, `/blog` e `/blog/[slug]` têm metadata

@@ -10,6 +10,7 @@ import { useSessionUser } from '@/lib/use-session';
 import { AccountMenuItems, openAuthDialog } from '@/components/ui/AuthMenu';
 import { LayoutMenu } from '@/components/ui/LayoutMenu';
 import { useNavPages, useLegalPages } from '@/lib/use-nav-pages';
+import { localizeHref, stripLocalePrefix } from '@/i18n/routing';
 
 type Dropup = 'more' | 'account' | null;
 
@@ -20,7 +21,7 @@ const MORE_LINKS = [
 ];
 
 export function AppDock() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const pathname = usePathname();
   const user = useSessionUser() ?? null;
   const { study, theme, motionEnabled, setMotionEnabled, setStudy, setTheme, studies, themes } =
@@ -50,8 +51,9 @@ export function AppDock() {
     };
   }, [open]);
 
+  const basePath = stripLocalePrefix(pathname ?? '/').basePath;
   const isActive = (href: string) =>
-    href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
+    href === '/' ? basePath === '/' : basePath === href || basePath.startsWith(`${href}/`);
 
   const toggle = (which: Exclude<Dropup, null>) =>
     setOpen((prev) => (prev === which ? null : which));
@@ -80,7 +82,7 @@ export function AppDock() {
               {navPages.map((page) => (
                 <Link
                   key={page.slug}
-                  href={`/${page.slug}`}
+                  href={localizeHref(`/${page.slug}`, locale)}
                   role="menuitem"
                   onClick={() => setOpen(null)}
                   className={`px-3 py-2 rounded-sm font-label text-[12px] leading-none ${
@@ -93,7 +95,7 @@ export function AppDock() {
               {MORE_LINKS.map((link) => (
                 <Link
                   key={link.href}
-                  href={link.href}
+                  href={localizeHref(link.href, locale)}
                   role="menuitem"
                   onClick={() => setOpen(null)}
                   aria-current={isActive(link.href) ? 'page' : undefined}
@@ -112,7 +114,7 @@ export function AppDock() {
                   {legalPages.map((page) => (
                     <Link
                       key={page.slug}
-                      href={`/${page.slug}`}
+                      href={localizeHref(`/${page.slug}`, locale)}
                       role="menuitem"
                       onClick={() => setOpen(null)}
                       className={`px-3 py-2 rounded-sm font-label text-[12px] leading-none ${
@@ -165,7 +167,7 @@ export function AppDock() {
           <div className="surface-nav dock-surface rounded-full px-3 py-2.5 shadow-lg">
           <div className="grid grid-cols-5 gap-0.5 text-center items-center">
             <Link
-              href="/"
+              href={localizeHref('/', locale)}
               aria-current={isActive('/') ? 'page' : undefined}
               className={`flex flex-col items-center gap-0.5 ${isActive('/') ? 'text-accent' : 'text-muted'}`}
             >
@@ -210,7 +212,7 @@ export function AppDock() {
             </button>
 
             <Link
-              href="/support"
+              href={localizeHref('/support', locale)}
               aria-current={isActive('/support') ? 'page' : undefined}
               className={`flex flex-col items-center gap-0.5 ${
                 isActive('/support') ? 'text-accent' : 'text-muted'

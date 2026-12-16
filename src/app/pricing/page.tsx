@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Check } from 'lucide-react';
 import { PageShell } from '@/components/ui/PageShell';
 import { useI18n } from '@/components/providers/i18n-provider';
+import { localizeHref } from '@/i18n/routing';
 import { SubscribeButton } from '@/components/billing/SubscribeButton';
 
 const TIER_BY_PLAN_ID: Record<string, string> = {
@@ -40,7 +41,7 @@ interface Plan {
 }
 
 export default function PricingPage() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [plans, setPlans] = useState<Plan[] | null>(null);
   const [billing, setBilling] = useState<'month' | 'year'>('month');
 
@@ -250,7 +251,7 @@ export default function PricingPage() {
                 />
               ) : (
                 <a
-                  href="/#foco"
+                  href={localizeHref('/#foco', locale)}
                   className={`mt-auto rounded-full px-4 py-2 text-center font-label text-[12px] ${
                     plan.highlight ? 'btn-accent' : 'pill-track'
                   }`}

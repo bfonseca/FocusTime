@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { Clock3, Layers, ListChecks, ReceiptText, ShieldCheck, Smartphone } from 'lucide-react';
 import { PageShell } from '@/components/ui/PageShell';
 import { useI18n } from '@/components/providers/i18n-provider';
+import { localizeHref } from '@/i18n/routing';
 
 const ITEMS = [
   { icon: Clock3, title: 'features.timer.title', desc: 'features.timer.desc' },
@@ -15,7 +16,7 @@ const ITEMS = [
 ];
 
 export function FeaturesFallback() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
 
   return (
     <PageShell>
@@ -43,10 +44,10 @@ export function FeaturesFallback() {
       </section>
 
       <div className="flex items-center gap-3">
-        <Link href="/" className="btn-accent rounded-full px-5 py-2.5 font-label text-label-lg">
+        <Link href={localizeHref('/', locale)} className="btn-accent rounded-full px-5 py-2.5 font-label text-label-lg">
           {t('features.cta')}
         </Link>
-        <Link href="/pricing" className="pill-track rounded-full px-5 py-2.5 font-label text-label-lg">
+        <Link href={localizeHref('/pricing', locale)} className="pill-track rounded-full px-5 py-2.5 font-label text-label-lg">
           {t('nav.pricing')}
         </Link>
       </div>

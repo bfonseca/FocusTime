@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AdUnit } from '@/components/ads/AdUnit';
+import { useI18n } from '@/components/providers/i18n-provider';
+import { localizeHref } from '@/i18n/routing';
 
 export interface AdSlotConfig {
   clientId?: string;
@@ -39,7 +41,16 @@ function toParagraphs(body: string): string[] {
     .filter((paragraph) => paragraph.length > 0);
 }
 
+function localizeHtmlLinks(html: string, locale: 'pt' | 'en'): string {
+  if (locale !== 'en') return html;
+  return html.replace(/href=(["'])(\/[^"']*)\1/gi, (match, quote: string, href: string) => {
+    const localized = localizeHref(href, locale);
+    return localized === href ? match : `href=${quote}${localized}${quote}`;
+  });
+}
+
 export function ContentBody({ body, showAds, adSlot, adsMode = 'none', className }: ContentBodyProps) {
+  const { locale } = useI18n();
   const showBanners = showAds && (adsMode === 'top-bottom' || adsMode === 'all');
   const contentRef = useRef<HTMLDivElement | null>(null);
   const [adSlots, setAdSlots] = useState<
@@ -158,7 +169,11 @@ export function ContentBody({ body, showAds, adSlot, adsMode = 'none', className
     return (
       <div className={wrapperClass}>
         {showBanners && ad('ad-top')}
-        <div className="content-rich" ref={contentRef} dangerouslySetInnerHTML={{ __html: scrub(body) }} />
+        <div
+          className="content-rich"
+          ref={contentRef}
+          dangerouslySetInnerHTML={{ __html: localizeHtmlLinks(scrub(body), locale) }}
+        />
         {showBanners && ad('ad-bottom')}
       </div>
     );

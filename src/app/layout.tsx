@@ -6,8 +6,10 @@ import {
   SITE_NAME,
   SITE_URL,
   absoluteUrl,
+  localeToLanguage,
   serializeJsonLd,
 } from '@/lib/seo';
+import { getServerLocale } from '@/lib/locale-server';
 
 const DEFAULT_DESCRIPTION =
   'Gestão de tempo focada. Pomodoro, cronómetro, tarefas, projetos e planificação — sem conta obrigatória.';
@@ -88,11 +90,16 @@ export const viewport: Viewport = {
   viewportFit: 'cover',
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const locale = await getServerLocale();
+  const siteDescription =
+    locale === 'en'
+      ? 'Focused time management. Pomodoro, stopwatch, tasks, projects and planning — no account required.'
+      : DEFAULT_DESCRIPTION;
   const jsonLd = {
     '@context': 'https://schema.org',
     '@graph': [
@@ -108,8 +115,8 @@ export default function RootLayout({
         '@id': `${SITE_URL}/#website`,
         url: SITE_URL,
         name: SITE_NAME,
-        description: DEFAULT_DESCRIPTION,
-        inLanguage: 'pt-PT',
+        description: siteDescription,
+        inLanguage: localeToLanguage(locale),
         publisher: { '@id': `${SITE_URL}/#organization` },
       },
       {
@@ -118,20 +125,20 @@ export default function RootLayout({
         applicationCategory: 'ProductivityApplication',
         operatingSystem: 'Web',
         url: SITE_URL,
-        description: DEFAULT_DESCRIPTION,
+        description: siteDescription,
         offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
         publisher: { '@id': `${SITE_URL}/#organization` },
       },
     ],
   };
   return (
-    <html lang="pt" suppressHydrationWarning>
+    <html lang={locale} suppressHydrationWarning>
       <body className="min-h-screen" suppressHydrationWarning>
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
         />
-        <Providers>{children}</Providers>
+        <Providers initialLocale={locale}>{children}</Providers>
       </body>
     </html>
   );

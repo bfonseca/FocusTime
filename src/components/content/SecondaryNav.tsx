@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useI18n } from '@/components/providers/i18n-provider';
+import { localizeHref, stripLocalePrefix } from '@/i18n/routing';
 
 const LINKS = {
   pt: [
@@ -27,6 +28,7 @@ export function SecondaryNav() {
   const pathname = usePathname();
   const links = locale === 'en' ? LINKS.en : LINKS.pt;
 
+  const basePath = stripLocalePrefix(pathname ?? '/').basePath;
   return (
     <nav className="surface-panel rounded-lg p-4" aria-label="Navegação secundária">
       <h2 className="font-label text-[10px] uppercase tracking-wider text-muted mb-2">
@@ -34,11 +36,11 @@ export function SecondaryNav() {
       </h2>
       <ul className="flex flex-col gap-1">
         {links.map((link) => {
-          const active = pathname === link.href;
+          const active = basePath === link.href;
           return (
             <li key={link.href}>
               <Link
-                href={link.href}
+                href={localizeHref(link.href, locale)}
                 className={`block rounded-md px-2 py-1.5 font-body text-body-sm transition-colors ${
                   active ? 'text-accent bg-[color:var(--bg-card-subtle)]' : 'text-muted hover:text-foreground'
                 }`}

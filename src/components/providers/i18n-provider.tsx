@@ -9,6 +9,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
 import {
   LOCALE_COOKIE,
   defaultLocale,
@@ -17,6 +18,11 @@ import {
   locales,
   type Locale,
 } from '@/i18n/config';
+import {
+  localeForPathname,
+  localizedPaths,
+  stripLocalePrefix,
+} from '@/i18n/routing';
 import { dictionaries } from '@/i18n/dictionaries';
 
 type Vars = Record<string, string | number>;
@@ -36,12 +42,32 @@ function readCookie(name: string): string | null {
   return match ? decodeURIComponent(match[1]) : null;
 }
 
-export function I18nProvider({ children }: { children: ReactNode }) {
-  const [locale, setLocaleState] = useState<Locale>(defaultLocale);
+function writeLocaleCookie(locale: Locale) {
+  document.cookie = `${LOCALE_COOKIE}=${locale}; path=/; max-age=31536000; samesite=lax`;
+}
+
+export function I18nProvider({
+  children,
+  initialLocale = defaultLocale,
+}: {
+  children: ReactNode;
+  initialLocale?: Locale;
+}) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const routeLocale = localeForPathname(pathname ?? '/');
+  const [locale, setLocaleState] = useState<Locale>(() => routeLocale ?? initialLocale);
   const [overrides, setOverrides] = useState<Record<string, string>>({});
 
-  // locale guardado no cookie (ou no browser, como sugestão inicial)
+  // Sincroniza com o URL nas rotas públicas (/... = pt, /en/... = en).
+  // Nas páginas da app mantém o cookie/idioma escolhido.
   useEffect(() => {
+    const forced = localeForPathname(pathname ?? '/');
+    if (forced) {
+      setLocaleState(forced);
+      writeLocaleCookie(forced);
+      return;
+    }
     const saved = readCookie(LOCALE_COOKIE);
     if (isLocale(saved)) {
       setLocaleState(saved);
@@ -50,7 +76,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     if (navigator.language?.toLowerCase().startsWith('en')) {
       setLocaleState('en');
     }
-  }, []);
+  }, [pathname]);
 
   // traduções sobrepostas pela administração (por idioma)
   useEffect(() => {
@@ -69,10 +95,24 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     };
   }, [locale]);
 
-  const setLocale = useCallback((next: Locale) => {
-    setLocaleState(next);
-    document.cookie = `${LOCALE_COOKIE}=${next}; path=/; max-age=31536000; samesite=lax`;
-  }, []);
+  const setLocale = useCallback(
+    (next: Locale) => {
+      setLocaleState(next);
+      writeLocaleCookie(next);
+      const path = pathname ?? '/';
+      if (localeForPathname(path) === null) return; // página da app: só troca o texto
+      const basePath = stripLocalePrefix(path).basePath;
+      const target = next === 'en' ? localizedPaths(basePath).en : basePath;
+      if (target !== path) {
+        const suffix =
+          typeof window !== 'undefined'
+            ? `${window.location.search}${window.location.hash}`
+            : '';
+        router.push(`${target}${suffix}`);
+      }
+    },
+    [pathname, router]
+  );
 
   const t = useCallback(
     (key: string, vars?: Vars) => {

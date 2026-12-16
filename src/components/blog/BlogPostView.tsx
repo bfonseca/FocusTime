@@ -11,9 +11,10 @@ import { useI18n } from '@/components/providers/i18n-provider';
 import { useSiteConfig } from '@/components/providers/site-config-provider';
 import { useIsPaidUser } from '@/lib/use-session';
 import type { PublishedBlogPost } from '@/lib/blog-content';
+import { localizeHref } from '@/i18n/routing';
 
 export function BlogPostView({ post }: { post: PublishedBlogPost }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const siteConfig = useSiteConfig();
   const { isPaid } = useIsPaidUser();
   const adSlots = useAdSlots();
@@ -32,7 +33,7 @@ export function BlogPostView({ post }: { post: PublishedBlogPost }) {
           </>
         }
       >
-        <Link href="/blog" className="font-label text-[11px] text-muted">
+        <Link href={localizeHref('/blog', locale)} className="font-label text-[11px] text-muted">
           ← {t('blog.back')}
         </Link>
 

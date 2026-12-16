@@ -1,14 +1,15 @@
 import type { Metadata } from 'next';
-import { cookies } from 'next/headers';
 import { notFound } from 'next/navigation';
-import { defaultLocale, isLocale, LOCALE_COOKIE } from '@/i18n/config';
 import { getPage } from '@/lib/site-content';
 import { PageView } from '@/components/content/PageView';
+import { getServerLocale } from '@/lib/locale-server';
 import {
   DEFAULT_OG_IMAGE,
   SITE_NAME,
   SITE_URL,
   absoluteUrl,
+  alternatesFor,
+  localizedUrl,
   localeToLanguage,
   localeToOpenGraph,
   serializeJsonLd,
@@ -16,32 +17,27 @@ import {
 
 export const dynamic = 'force-dynamic';
 
-async function currentLocale() {
-  const store = await cookies();
-  const value = store.get(LOCALE_COOKIE)?.value;
-  return value && isLocale(value) ? value : defaultLocale;
-}
-
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const locale = await currentLocale();
+  const locale = await getServerLocale();
   const page = await getPage(slug, locale);
   if (!page) return { title: SITE_NAME, robots: { index: false } };
 
+  const basePath = `/${page.slug}`;
   const title = page.metaTitle || `${page.title} · ${SITE_NAME}`;
   const description = page.metaDescription || page.lead || undefined;
-  const url = absoluteUrl(`/${page.slug}`);
+  const url = localizedUrl(basePath, locale);
   const image = absoluteUrl(page.heroImage || DEFAULT_OG_IMAGE);
 
   return {
     title,
     description,
     keywords: page.keywords.length > 0 ? page.keywords : undefined,
-    alternates: { canonical: `/${page.slug}` },
+    alternates: alternatesFor(basePath, locale),
     openGraph: {
       type: 'article',
       locale: localeToOpenGraph(locale),
@@ -63,11 +59,12 @@ export async function generateMetadata({
 
 export default async function DynamicPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const locale = await currentLocale();
+  const locale = await getServerLocale();
   const page = await getPage(slug, locale);
   if (!page) notFound();
 
-  const url = absoluteUrl(`/${page.slug}`);
+  const basePath = `/${page.slug}`;
+  const url = localizedUrl(basePath, locale);
   const description = page.metaDescription || page.lead;
   const image = absoluteUrl(page.heroImage || DEFAULT_OG_IMAGE);
   const jsonLd = {

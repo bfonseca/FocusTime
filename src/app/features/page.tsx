@@ -1,14 +1,15 @@
 import type { Metadata } from 'next';
-import { cookies } from 'next/headers';
-import { defaultLocale, isLocale, LOCALE_COOKIE } from '@/i18n/config';
 import { getPage } from '@/lib/site-content';
 import { PageView } from '@/components/content/PageView';
 import { FeaturesFallback } from '@/components/content/FeaturesFallback';
+import { getServerLocale } from '@/lib/locale-server';
 import {
   DEFAULT_OG_IMAGE,
   SITE_NAME,
   SITE_URL,
   absoluteUrl,
+  alternatesFor,
+  localizedUrl,
   localeToLanguage,
   localeToOpenGraph,
   serializeJsonLd,
@@ -16,14 +17,8 @@ import {
 
 export const dynamic = 'force-dynamic';
 
-async function currentLocale() {
-  const store = await cookies();
-  const value = store.get(LOCALE_COOKIE)?.value;
-  return value && isLocale(value) ? value : defaultLocale;
-}
-
 export async function generateMetadata(): Promise<Metadata> {
-  const locale = await currentLocale();
+  const locale = await getServerLocale();
   const page = await getPage('features', locale);
   const title = page?.metaTitle || `${page?.title ?? 'Funcionalidades'} · ${SITE_NAME}`;
   const description =
@@ -31,15 +26,16 @@ export async function generateMetadata(): Promise<Metadata> {
     page?.lead ||
     'Cronómetro, pomodoro, plano do dia, tarefas, relatórios e PWA — sem conta obrigatória.';
   const image = absoluteUrl(page?.heroImage || DEFAULT_OG_IMAGE);
+  const url = localizedUrl('/features', locale);
   return {
     title,
     description,
     keywords: page?.keywords?.length ? page.keywords : undefined,
-    alternates: { canonical: '/features' },
+    alternates: alternatesFor('/features', locale),
     openGraph: {
       type: 'article',
       locale: localeToOpenGraph(locale),
-      url: absoluteUrl('/features'),
+      url,
       siteName: SITE_NAME,
       title,
       description,
@@ -56,10 +52,10 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /** A página vive na administração (type=page, key=features); o layout fixo é só o fallback. */
 export default async function FeaturesPage() {
-  const locale = await currentLocale();
+  const locale = await getServerLocale();
   const page = await getPage('features', locale);
   if (page) {
-    const url = absoluteUrl('/features');
+    const url = localizedUrl('/features', locale);
     const jsonLd = {
       '@context': 'https://schema.org',
       '@type': 'WebPage',

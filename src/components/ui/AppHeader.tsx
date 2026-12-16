@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { ChevronDown } from 'lucide-react';
 import { useThemeProvider } from '@/components/providers/theme-provider';
 import { useI18n } from '@/components/providers/i18n-provider';
+import { localizeHref, stripLocalePrefix } from '@/i18n/routing';
 import { LayoutMenu } from '@/components/ui/LayoutMenu';
 import { AuthMenu } from '@/components/ui/AuthMenu';
 import { NotificationBell } from '@/components/ui/NotificationBell';
@@ -19,7 +20,7 @@ const LINKS = [
 ];
 
 export function AppHeader() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { study, theme, motionEnabled, setMotionEnabled, setStudy, setTheme, studies, themes } =
     useThemeProvider();
   const pathname = usePathname();
@@ -44,8 +45,9 @@ export function AppHeader() {
     };
   }, [legalOpen]);
 
+  const basePath = stripLocalePrefix(pathname ?? '/').basePath;
   const isActive = (href: string) =>
-    href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
+    href === '/' ? basePath === '/' : basePath === href || basePath.startsWith(`${href}/`);
 
   const leadingPages = navPages.filter((page) => page.order === 2);
   const trailingPages = navPages.filter((page) => page.order !== 2);
@@ -54,7 +56,7 @@ export function AppHeader() {
   const renderStatic = (link: (typeof LINKS)[number]) => (
     <Link
       key={link.href}
-      href={link.href}
+      href={localizeHref(link.href, locale)}
       aria-current={isActive(link.href) ? 'page' : undefined}
       className={`font-label text-label-lg whitespace-nowrap ${
         isActive(link.href) ? 'text-accent' : 'text-muted hover:opacity-80'
@@ -67,7 +69,7 @@ export function AppHeader() {
   const renderPage = (page: (typeof navPages)[number]) => (
     <Link
       key={page.slug}
-      href={`/${page.slug}`}
+      href={localizeHref(`/${page.slug}`, locale)}
       aria-current={isActive(`/${page.slug}`) ? 'page' : undefined}
       className={`font-label text-label-lg whitespace-nowrap ${
         isActive(`/${page.slug}`) ? 'text-accent' : 'text-muted hover:opacity-80'
@@ -82,7 +84,7 @@ export function AppHeader() {
       className={`safe-top sticky top-0 z-30 surface-nav rounded-full px-4 lg:px-6 py-3 hidden lg:flex items-center justify-between gap-4`}
     >
       <Link
-        href="/"
+        href={localizeHref('/', locale)}
         className="font-headline text-[21px] leading-none tracking-tight whitespace-nowrap"
         aria-label="focustime — início"
       >
@@ -94,7 +96,7 @@ export function AppHeader() {
         {LINKS.filter((link) => link.href === '/').map(renderStatic)}
         {!hasDynamicFeatures && (
           <Link
-            href="/features"
+            href={localizeHref('/features', locale)}
             aria-current={isActive('/features') ? 'page' : undefined}
             className={`font-label text-label-lg whitespace-nowrap ${
               isActive('/features') ? 'text-accent' : 'text-muted hover:opacity-80'
@@ -130,7 +132,7 @@ export function AppHeader() {
                 {legalPages.map((page) => (
                   <Link
                     key={page.slug}
-                    href={`/${page.slug}`}
+                    href={localizeHref(`/${page.slug}`, locale)}
                     role="menuitem"
                     onClick={() => setLegalOpen(false)}
                     className={`px-3 py-2 rounded-sm font-label text-[12px] leading-none ${

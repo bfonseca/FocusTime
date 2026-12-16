@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { tierLimits } from '@/lib/tiers';
+import { pageKeyCandidates, stripContentLocaleSuffix } from '@/lib/content-slugs';
 import {
   DEFAULT_ADS,
   DEFAULT_BLOCKS,
@@ -236,18 +237,22 @@ export async function getPages(locale: string): Promise<PageConfig[]> {
       orderBy: [{ sortOrder: 'asc' }, { key: 'asc' }],
     });
     const bySlug = new Map<string, (typeof items)[number]>();
-    // preferir o idioma pedido; guardar a outra variante como fallback
+    // Preferir a variante do idioma pedido; chaves importadas com sufixo -pt/-en
+    // são normalizadas para o slug base (o prefixo de idioma fica no URL).
+    const rank = (item: (typeof items)[number], base: string) => {
+      let score = 0;
+      if (item.key === `${base}-${locale}`) score += 4;
+      if ((item.locale ?? '') === locale) score += 2;
+      if (item.key === base) score += 1;
+      return score;
+    };
     for (const item of items) {
-      const current = bySlug.get(item.key);
-      if (!current) {
-        bySlug.set(item.key, item);
-        continue;
-      }
-      const preferred = (i: typeof item) => (i.locale ?? '') === locale;
-      if (preferred(item) && !preferred(current)) bySlug.set(item.key, item);
+      const base = stripContentLocaleSuffix(item.key);
+      const current = bySlug.get(base);
+      if (!current || rank(item, base) > rank(current, base)) bySlug.set(base, item);
     }
-    return Array.from(bySlug.values())
-      .map(normalizePage)
+    return Array.from(bySlug.entries())
+      .map(([base, item]) => normalizePage({ ...item, key: base }))
       .sort((a, b) => a.sortOrder - b.sortOrder || a.slug.localeCompare(b.slug));
   } catch {
     return [];
@@ -257,11 +262,18 @@ export async function getPages(locale: string): Promise<PageConfig[]> {
 export async function getPage(slug: string, locale: string): Promise<PageConfig | null> {
   try {
     const items = await prisma.contentItem.findMany({
-      where: { type: 'page', key: slug, active: true },
+      where: { type: 'page', key: { in: pageKeyCandidates(slug) }, active: true },
     });
     if (items.length === 0) return null;
-    const exact = items.find((item) => (item.locale ?? '') === locale);
-    return normalizePage(exact ?? items[0]);
+    const rank = (item: (typeof items)[number]) => {
+      let score = 0;
+      if (item.key === `${slug}-${locale}`) score += 4;
+      if ((item.locale ?? '') === locale) score += 2;
+      if (item.key === slug) score += 1;
+      return score;
+    };
+    const chosen = [...items].sort((a, b) => rank(b) - rank(a))[0];
+    return normalizePage({ ...chosen, key: slug });
   } catch {
     return null;
   }

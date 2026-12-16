@@ -9,6 +9,8 @@ import { useAdSlots, findSlot } from '@/lib/use-ad-slots';
 import { ContentBody } from '@/components/content/ContentBody';
 import { useSiteConfig } from '@/components/providers/site-config-provider';
 import { useIsPaidUser } from '@/lib/use-session';
+import { useI18n } from '@/components/providers/i18n-provider';
+import { localizeHref } from '@/i18n/routing';
 import type { PageConfig } from '@/lib/content-schema';
 
 const WIDTH: Record<PageConfig['style'], string> = {
@@ -19,6 +21,7 @@ const WIDTH: Record<PageConfig['style'], string> = {
 };
 
 export function PageView({ page }: { page: PageConfig }) {
+  const { locale } = useI18n();
   const siteConfig = useSiteConfig();
   const { isPaid } = useIsPaidUser();
   const adSlots = useAdSlots();
@@ -106,7 +109,7 @@ export function PageView({ page }: { page: PageConfig }) {
         )}
 
         {page.menu === 'none' && (
-          <Link href="/" className="font-label text-[11px] text-muted">
+          <Link href={localizeHref('/', locale)} className="font-label text-[11px] text-muted">
             ← focustime
           </Link>
         )}

@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { defaultLocale, isLocale } from '@/i18n/config';
+import { pageKeyCandidates, stripContentLocaleSuffix } from '@/lib/content-slugs';
 
 export interface PublishedBlogPost {
   slug: string;
@@ -27,7 +28,7 @@ type ContentRow = {
   updatedAt: Date | string | null;
 };
 
-function shapeBlog(item: ContentRow): PublishedBlogPost {
+function shapeBlog(item: ContentRow, baseSlug?: string): PublishedBlogPost {
   const data = (item.data ?? {}) as Record<string, unknown>;
   const adsRaw = String(data.ads ?? 'none');
   const ads: PublishedBlogPost['ads'] = ['none', 'top-bottom', 'all'].includes(adsRaw)
@@ -53,7 +54,7 @@ function shapeBlog(item: ContentRow): PublishedBlogPost {
       ? data.keywords.split(',')
       : [];
   return {
-    slug: item.key,
+    slug: baseSlug ?? stripContentLocaleSuffix(item.key),
     locale: item.locale,
     title: String(data.title ?? item.key),
     excerpt: String(data.excerpt ?? data.lead ?? ''),
@@ -78,17 +79,20 @@ export async function getPublishedBlogPosts(locale: string = defaultLocale): Pro
       orderBy: [{ sortOrder: 'asc' }, { updatedAt: 'desc' }],
     });
     const bySlug = new Map<string, ContentRow>();
+    const rank = (item: ContentRow, base: string) => {
+      let score = 0;
+      if (item.key === `${base}-${locale}`) score += 4;
+      if ((item.locale ?? '') === locale) score += 2;
+      if (item.key === base) score += 1;
+      return score;
+    };
     for (const item of items) {
-      const current = bySlug.get(item.key);
-      if (!current) {
-        bySlug.set(item.key, item);
-        continue;
-      }
-      const preferred = (i: ContentRow) => (i.locale ?? '') === locale;
-      if (preferred(item) && !preferred(current)) bySlug.set(item.key, item);
+      const base = stripContentLocaleSuffix(item.key);
+      const current = bySlug.get(base);
+      if (!current || rank(item, base) > rank(current, base)) bySlug.set(base, item);
     }
-    return Array.from(bySlug.values())
-      .map(shapeBlog)
+    return Array.from(bySlug.entries())
+      .map(([base, item]) => shapeBlog(item, base))
       .sort((a, b) => a.order - b.order || a.title.localeCompare(b.title));
   } catch {
     return [];
@@ -102,11 +106,18 @@ export async function getPublishedBlogPost(
 ): Promise<PublishedBlogPost | null> {
   try {
     const items = await prisma.contentItem.findMany({
-      where: { type: 'blog', key: slug, active: true },
+      where: { type: 'blog', key: { in: pageKeyCandidates(slug) }, active: true },
     });
     if (items.length === 0) return null;
-    const exact = items.find((item) => (item.locale ?? '') === locale);
-    return shapeBlog(exact ?? items[0]);
+    const rank = (item: ContentRow) => {
+      let score = 0;
+      if (item.key === `${slug}-${locale}`) score += 4;
+      if ((item.locale ?? '') === locale) score += 2;
+      if (item.key === slug) score += 1;
+      return score;
+    };
+    const chosen = [...items].sort((a, b) => rank(b) - rank(a))[0];
+    return shapeBlog(chosen, slug);
   } catch {
     return null;
   }

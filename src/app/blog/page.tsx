@@ -1,13 +1,14 @@
 import type { Metadata } from 'next';
-import { cookies } from 'next/headers';
-import { defaultLocale, isLocale, LOCALE_COOKIE } from '@/i18n/config';
 import { dictionaries } from '@/i18n/dictionaries';
 import { getPublishedBlogPosts } from '@/lib/blog-content';
+import { getServerLocale } from '@/lib/locale-server';
 import { BlogList } from '@/components/blog/BlogList';
 import {
   DEFAULT_OG_IMAGE,
   SITE_NAME,
   absoluteUrl,
+  alternatesFor,
+  localizedUrl,
   localeToLanguage,
   localeToOpenGraph,
   serializeJsonLd,
@@ -15,25 +16,19 @@ import {
 
 export const dynamic = 'force-dynamic';
 
-async function currentLocale() {
-  const store = await cookies();
-  const value = store.get(LOCALE_COOKIE)?.value;
-  return value && isLocale(value) ? value : defaultLocale;
-}
-
 export async function generateMetadata(): Promise<Metadata> {
-  const locale = await currentLocale();
+  const locale = await getServerLocale();
   const dict = dictionaries[locale];
   const title = `${dict['blog.title']} · ${SITE_NAME}`;
   const description = dict['blog.lead'];
   return {
     title,
     description,
-    alternates: { canonical: '/blog' },
+    alternates: alternatesFor('/blog', locale),
     openGraph: {
       type: 'website',
       locale: localeToOpenGraph(locale),
-      url: absoluteUrl('/blog'),
+      url: localizedUrl('/blog', locale),
       siteName: SITE_NAME,
       title,
       description,
@@ -49,19 +44,20 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function BlogPage() {
-  const locale = await currentLocale();
+  const locale = await getServerLocale();
   const posts = await getPublishedBlogPosts(locale);
+  const blogUrl = localizedUrl('/blog', locale);
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Blog',
     name: `${dictionaries[locale]['blog.title']} · ${SITE_NAME}`,
-    url: absoluteUrl('/blog'),
+    url: blogUrl,
     inLanguage: localeToLanguage(locale),
     blogPost: posts.map((post) => ({
       '@type': 'BlogPosting',
       headline: post.title,
       description: post.excerpt,
-      url: absoluteUrl(`/blog/${post.slug}`),
+      url: localizedUrl(`/blog/${post.slug}`, locale),
       image: absoluteUrl(post.heroImage || DEFAULT_OG_IMAGE),
       dateModified: post.updatedAt || undefined,
     })),

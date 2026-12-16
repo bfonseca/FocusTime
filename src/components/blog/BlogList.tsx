@@ -10,9 +10,10 @@ import { useI18n } from '@/components/providers/i18n-provider';
 import { useSiteConfig } from '@/components/providers/site-config-provider';
 import { useIsPaidUser } from '@/lib/use-session';
 import type { PublishedBlogPost } from '@/lib/blog-content';
+import { localizeHref } from '@/i18n/routing';
 
 export function BlogList({ posts }: { posts: PublishedBlogPost[] }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const adSlots = useAdSlots();
   const siteConfig = useSiteConfig();
   const { isPaid } = useIsPaidUser();
@@ -46,7 +47,7 @@ export function BlogList({ posts }: { posts: PublishedBlogPost[] }) {
                 className="surface-card rounded-lg overflow-hidden flex flex-col gap-2"
               >
                 {post.heroImage && (
-                  <Link href={`/blog/${post.slug}`} aria-hidden="true" tabIndex={-1}>
+                  <Link href={localizeHref(`/blog/${post.slug}`, locale)} aria-hidden="true" tabIndex={-1}>
                     <img
                       src={post.heroImage}
                       alt=""
@@ -60,7 +61,7 @@ export function BlogList({ posts }: { posts: PublishedBlogPost[] }) {
                   <h2 className="font-title text-title-sm">{post.title}</h2>
                   <p className="font-body text-body-sm text-muted">{post.excerpt}</p>
                   <Link
-                    href={`/blog/${post.slug}`}
+                    href={localizeHref(`/blog/${post.slug}`, locale)}
                     className="font-label text-[11px] text-accent mt-auto"
                   >
                     {t('blog.readMore')} →

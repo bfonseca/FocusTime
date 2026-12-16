@@ -7,10 +7,17 @@ import { AnonymousProvider } from './anonymous-provider';
 import { PWAProvider } from './pwa-provider';
 import { FeedbackProvider } from './feedback-provider';
 import { ReactNode } from 'react';
+import type { Locale } from '@/i18n/config';
 
-export function Providers({ children }: { children: ReactNode }) {
+export function Providers({
+  children,
+  initialLocale,
+}: {
+  children: ReactNode;
+  initialLocale?: Locale;
+}) {
   return (
-    <I18nProvider>
+    <I18nProvider initialLocale={initialLocale}>
       <ThemeProvider>
         <SiteConfigProvider>
           <AnonymousProvider>
