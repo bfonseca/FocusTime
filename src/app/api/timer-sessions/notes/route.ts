@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { requireAuth } from '@/lib/auth';
+import { getSession } from '@/lib/auth';
 import { canActOnResource } from '@/lib/resource-access';
 import { loadTaskForAccess, taskResource } from '@/lib/time-access';
 
@@ -10,7 +10,10 @@ export const dynamic = 'force-dynamic';
 // (de todos os membros da equipa), para autocompletar novas contagens.
 export async function GET(request: NextRequest) {
   try {
-    const session = await requireAuth();
+    const session = await getSession();
+    if (!session) {
+      return NextResponse.json({ error: 'Não autenticado' }, { status: 401 });
+    }
     const taskId = request.nextUrl.searchParams.get('taskId');
     if (!taskId) {
       return NextResponse.json({ error: 'taskId obrigatório' }, { status: 400 });

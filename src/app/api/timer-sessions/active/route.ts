@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { requireAuth } from '@/lib/auth';
+import { getSession } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,7 +11,10 @@ export const dynamic = 'force-dynamic';
  */
 export async function GET(_request: NextRequest) {
   try {
-    const session = await requireAuth();
+    const session = await getSession();
+    if (!session) {
+      return NextResponse.json({ error: 'Não autenticado' }, { status: 401 });
+    }
     const now = Date.now();
     const runningSince = new Date(now - 24 * 60 * 60 * 1000);
     const pausedSince = new Date(now - 7 * 24 * 60 * 60 * 1000);
