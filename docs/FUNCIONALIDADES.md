@@ -92,9 +92,15 @@ ou mudar de plano liberta logo o acesso.
 
 ## 2. Cronómetro, pomodoro e mostradores
 
-- Dois modos: **cronómetro** (contagem crescente) e **pomodoro** (contagem decrescente, 25 min).
+- Dois modos: **cronómetro** (contagem crescente) e **pomodoro** (contagem decrescente configurável).
+- **Pomodoro configurável:** botão de definições junto aos controlos permite alterar **tempo de foco**
+  (1–180 min) e **descanso** (1–60 min), guardados no cookie `ft_pomodoro_settings` (sem BD). Ao fim
+  do foco, o tempo é gravado e arranca automaticamente o **descanso** (mostrador indica “Descanso”);
+  ao fim do descanso volta ao foco. Pausar/retomar, reiniciar, descartar e terminar descanso estão
+  disponíveis; a fase (`focus`/`break`) é preservada no snapshot local.
 - É possível arrancar sem tarefa. Ao parar sem tarefa, abre o modal **“Associar tempo a uma tarefa”**;
-  o tempo nunca se perde.
+  o tempo nunca se perde. O modal pode ser **fechado sem descartar** (X, Escape ou Cancelar), ficando a
+  contagem em pausa para retomar, reiniciar ou descartar.
 - O modal pede o nome da tarefa com **autocomplete das tarefas existentes** (filtra à medida que se
   escreve, mostra nome + cliente/projeto) e o projeto com a mesma sugestão. Escolher uma tarefa da
   lista associa o tempo a essa tarefa; escrever um nome novo cria-a. Se o nome escrito corresponder
@@ -102,10 +108,13 @@ ou mudar de plano liberta logo o acesso.
 - **Uma contagem por utilizador:** iniciar a contagem da tarefa B **pára imediatamente** a da
   tarefa A (o tempo de A é gravado antes de parar). O mostrador principal espelha a contagem da
   **tarefa selecionada**; o botão ⏹ do mostrador pára e grava essa contagem.
+- **Controlos sempre disponíveis** (ecrã normal e fullscreen, contagem principal ou de tarefa):
+  pausar/retomar/iniciar, parar e guardar, **reiniciar contagem** e **descartar**; a nota da contagem
+  é um campo compacto ao lado do nome da tarefa.
 - Mostradores: **Digital** (7 segmentos, por defeito em cronómetro), **Flip Clock**, **Analógico**,
   **Orbital**. Todas as cores vêm dos tokens do tema — nunca cores fixas.
 - Fullscreen: esconde o menu do topo, esconde anúncio e dock, escala o mostrador para ocupar a área
-  disponível (cálculo em JS, até 4×) e tem botão explícito **Sair**.
+  disponível (cálculo em JS, até 4×); controlos de som e **Sair** ficam juntos no canto superior direito.
 - O fundo ambiente anima enquanto há contagem a correr (própria ou de alguma tarefa).
 
 ---
