@@ -20,7 +20,7 @@ Repositório: `github.com/bfonseca/FocusTime`. Sandbox de experiências: `bfonse
 | Continuidade offline/PWA | ✅ | contagens persistidas (localStorage + sessão no servidor), retomada noutro dispositivo, fila de registos offline |
 | Dropdowns/teclado mobile | ✅ | menus em portal/fixed com flip e VisualViewport; modais `dvh`; inputs 16px (sem zoom iOS) |
 | Progresso por estimativa | ✅ | barras em tarefas/projetos (gradiente → verde sólido aos 100%; vermelho proporcional acima da estimativa); estimativa do projeto com fallback para a soma das tarefas |
-| Som e volume | ✅ | ícone de som no cronómetro abre uma barra vertical de volume (0–100%, persistida em `ft_sound_volume`); Web Audio com master gain, compressor/lowpass, curva quadrática `vol²` e `setTargetAtTime`; clique e bipe de fim partilham a cadeia |
+| Som e volume | ✅ | ambiente generativo completo (acordes, baixo, melodia pentatónica, reverb, eco, ruído) só enquanto o cronómetro/pomodoro/timer de tarefa está a contar e com som ligado; para ao pausar/parar; ícone abre barra vertical de volume (0–100%, `ft_sound_volume`); master gain/compressor/lowpass, curva `vol²` e `setTargetAtTime`; em fullscreen som + sair ficam no canto superior direito |
 | SEO, pesquisa e IA | ✅ | `robots.txt`, `sitemap.xml`, `llms.txt`, JSON-LD (Organization/WebSite/SoftwareApplication/BlogPosting/WebPage), OG/Twitter, canonical e blog renderizado no servidor |
 | Agenda mobile | ✅ | arrasto de tarefas por toque (manter premido + auto-scroll), filtro por projeto na lista, modais em portal com rodapé de ações sempre visível e campos início/fim lado a lado |
 | Mostradores (4) | ✅ | Digital, Flip, Analógico, Orbital; por defeito Digital/cronómetro |
