@@ -92,16 +92,17 @@ export function NotificationBell({ className }: NotificationBellProps = {}) {
 
   const markAllRead = async () => {
     try {
-      await fetch('/api/notifications', {
+      const res = await fetch('/api/notifications', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
         body: JSON.stringify({ all: true }),
       });
+      if (!res.ok) throw new Error('failed');
       setUnreadCount(0);
       setNotifications([]);
     } catch {
-      // silencioso
+      await load();
     }
   };
 

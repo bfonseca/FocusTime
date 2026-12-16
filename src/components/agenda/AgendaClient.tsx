@@ -299,8 +299,8 @@ function BlockModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-3" role="dialog" aria-modal="true">
-      <div className="surface-card rounded-xl w-full max-w-xl max-h-[90vh] overflow-y-auto p-4 flex flex-col gap-3">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-3" role="dialog" aria-modal="true" onClick={onClose}>
+      <div className="surface-card rounded-xl w-full max-w-xl max-h-[90vh] overflow-y-auto p-4 flex flex-col gap-3" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-start justify-between gap-2">
           <h2 className="font-headline text-headline-md">
             {state.mode === 'edit' ? 'Editar bloco' : 'Novo bloco'}
@@ -415,7 +415,7 @@ function BlockModal({
             <p className="mb-2">Este bloco faz parte de uma série. O que queres eliminar?</p>
             <div className="flex flex-wrap gap-2">
               <button type="button" onClick={() => void remove()} disabled={saving} className="pill-track rounded-full px-3 py-1.5 font-label text-[11px]">
-                Só este bloco
+                Apenas este bloco
               </button>
               <button
                 type="button"
@@ -428,7 +428,7 @@ function BlockModal({
               >
                 Este e os próximos
               </button>
-              <button type="button" onClick={() => setConfirmDelete(false)} className="pill-track rounded-full px-3 py-1.5 font-label text-[11px]">
+              <button type="button" onClick={() => setConfirmDelete(false)} disabled={saving} className="pill-track rounded-full px-3 py-1.5 font-label text-[11px]">
                 Cancelar
               </button>
             </div>
@@ -454,8 +454,7 @@ function BlockModal({
               <button
                 type="button"
                 onClick={() => {
-                  if (block?.seriesId) setConfirmDelete(true);
-                  else setConfirmDelete((prev) => !prev);
+                  setConfirmDelete(true);
                 }}
                 className="pill-track rounded-full px-3 py-2 font-label text-[11px] inline-flex items-center gap-1.5 text-accent"
               >
@@ -572,8 +571,8 @@ function AvailabilityModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-3" role="dialog" aria-modal="true">
-      <div className="surface-card rounded-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-4 flex flex-col gap-3">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-3" role="dialog" aria-modal="true" onClick={onClose}>
+      <div className="surface-card rounded-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-4 flex flex-col gap-3" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-start justify-between gap-2">
           <div>
             <h2 className="font-headline text-headline-md">Disponibilidade e notificações</h2>
@@ -747,7 +746,20 @@ export function AgendaClient() {
   const [draggingTaskId, setDraggingTaskId] = useState<string | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [busyReviewId, setBusyReviewId] = useState<string | null>(null);
+  const [startingBlockId, setStartingBlockId] = useState<string | null>(null);
   const draggingRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!modal && !availabilityOpen && !reviewOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      setModal(null);
+      setAvailabilityOpen(false);
+      setReviewOpen(false);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [modal, availabilityOpen, reviewOpen]);
 
   useEffect(() => {
     const now = new Date();
@@ -908,7 +920,8 @@ export function AgendaClient() {
   };
 
   const startBlockTimer = async (block: ScheduleBlock) => {
-    if (!block.taskId) return;
+    if (!block.taskId || startingBlockId) return;
+    setStartingBlockId(block.id);
     setError(null);
     try {
       const res = await fetch('/api/timer-sessions/start', {
@@ -923,13 +936,15 @@ export function AgendaClient() {
       router.push('/');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Não foi possível iniciar a contagem.');
+    } finally {
+      setStartingBlockId(null);
     }
   };
 
   const handleModalSaved = async (message: string) => {
     setModal(null);
-    setNotice(message);
     await load(true);
+    setNotice(message);
   };
 
   const updateBlockTime = async (block: ScheduleBlock, start: Date, end: Date) => {
@@ -953,7 +968,10 @@ export function AgendaClient() {
   };
 
   const reviewCompleteTask = async (block: ScheduleBlock) => {
-    if (!block.taskId || !block.projectId) return;
+    if (!block.taskId || !block.projectId) {
+      setError('Este bloco não está associado a uma tarefa editável.');
+      return;
+    }
     setBusyReviewId(block.id);
     setError(null);
     try {
@@ -1161,6 +1179,7 @@ export function AgendaClient() {
                     setModal({ mode: 'edit', block });
                   }
                 }}
+                aria-label={`${formatTime(block.startAt)}–${formatTime(block.endAt)} ${title}`}
                 className="absolute rounded-md border border-black/10 p-1.5 text-left overflow-hidden cursor-pointer shadow-sm z-10 hover:z-30 focus:outline-none focus:ring-2 focus:ring-[color:var(--accent)]"
                 style={{
                   top: Math.max(0, top),
@@ -1184,11 +1203,12 @@ export function AgendaClient() {
                   {block.taskId && !block.taskCompleted && !block.masked && (
                     <button
                       type="button"
+                      disabled={startingBlockId === block.id}
                       onClick={(e) => {
                         e.stopPropagation();
                         void startBlockTimer(block);
                       }}
-                      className="shrink-0 rounded-full p-1 bg-[color:var(--bg-card)] border border-[color:var(--border-subtle)]"
+                      className="shrink-0 rounded-full p-2 bg-[color:var(--bg-card)] border border-[color:var(--border-subtle)] disabled:opacity-50"
                       aria-label={`Iniciar contagem: ${title}`}
                       title="Iniciar contagem"
                     >
@@ -1419,7 +1439,7 @@ export function AgendaClient() {
               {refreshing && <span className="font-label text-[10px] text-muted">A atualizar…</span>}
             </div>
             <div className="overflow-x-auto pb-1">
-              <div className={view === 'week' ? 'min-w-[760px]' : ''}>
+              <div className={view === 'week' ? 'lg:min-w-[760px]' : ''}>
                 {view === 'day' ? (
                   <div className="grid grid-cols-[44px_minmax(0,1fr)] gap-1">
                     <div className="relative" style={{ height: totalHours * HOUR_HEIGHT }}>
@@ -1436,7 +1456,7 @@ export function AgendaClient() {
                     {renderDayColumn(selectedDay, false)}
                   </div>
                 ) : (
-                  <div className="grid grid-cols-7 gap-2">
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-7 gap-3">
                     {visibleDays.map((day) => renderDayColumn(day, true))}
                   </div>
                 )}
@@ -1502,7 +1522,7 @@ export function AgendaClient() {
                 Rever o dia
               </button>
               <p className="font-body text-[11px] text-muted">
-                Fecho do dia com planeado vs real, concluir tarefas, continuar amanhã ou adiar.
+                Fecho do dia com planeado vs real, concluir tarefas, continuar no próximo dia útil ou adiar.
               </p>
             </div>
           </aside>
@@ -1533,8 +1553,8 @@ export function AgendaClient() {
       )}
 
       {reviewOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-3" role="dialog" aria-modal="true">
-          <div className="surface-card rounded-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-4 flex flex-col gap-3">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-3" role="dialog" aria-modal="true" onClick={() => setReviewOpen(false)}>
+          <div className="surface-card rounded-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-4 flex flex-col gap-3" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-start justify-between gap-2">
               <div>
                 <h2 className="font-headline text-headline-md">Revisão do dia</h2>
@@ -1576,7 +1596,7 @@ export function AgendaClient() {
                             disabled={busyReviewId === block.id}
                             className="pill-track rounded-full px-2.5 py-1 font-label text-[10px] disabled:opacity-50"
                           >
-                            Continuar amanhã
+                            Continuar no próximo dia útil
                           </button>
                         </div>
                       )}
