@@ -19,6 +19,8 @@ Repositório: `github.com/bfonseca/FocusTime`. Sandbox de experiências: `bfonse
 | Notas nas contagens | ✅ | `TimerSession.note`; sugestões pesquisáveis por tarefa/equipa; editável em registos manuais |
 | Continuidade offline/PWA | ✅ | contagens persistidas (localStorage + sessão no servidor), retomada noutro dispositivo, fila de registos offline |
 | Dropdowns/teclado mobile | ✅ | menus em portal/fixed com flip e VisualViewport; modais `dvh`; inputs 16px (sem zoom iOS) |
+| Progresso por estimativa | ✅ | barras em tarefas/projetos (gradiente → verde sólido aos 100%; vermelho proporcional acima da estimativa); estimativa do projeto com fallback para a soma das tarefas |
+| Agenda mobile | ✅ | arrasto de tarefas por toque (manter premido + auto-scroll), filtro por projeto na lista, modais em portal com rodapé de ações sempre visível e campos início/fim lado a lado |
 | Mostradores (4) | ✅ | Digital, Flip, Analógico, Orbital; por defeito Digital/cronómetro |
 | Tarefas + plano do dia | ✅ | linhas compactas, play/stop, filtros por projeto/cliente; prazo (`dueAt`) |
 | Planificação & Agenda | ✅ | timeline + “Para hoje”, blocos, recorrência, equipa, conselheiro, notificações; `dueAt` (ver §3A) |

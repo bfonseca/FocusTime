@@ -50,6 +50,7 @@ export async function POST(request: NextRequest) {
         name: string;
         description?: string;
         color?: string;
+        estimatedSeconds?: number | null;
         pomodoroConfig?: {
           work: number;
           shortBreak: number;
@@ -110,6 +111,7 @@ export async function POST(request: NextRequest) {
           description: templateData.project.description,
           color: templateData.project.color || '#6366f1',
           pomodoroConfig: templateData.project.pomodoroConfig || { work: 25, shortBreak: 5, longBreak: 15, longBreakInterval: 4 },
+          estimatedSeconds: templateData.project.estimatedSeconds ?? null,
           clientId: data.clientId,
           userId: session.userId,
         },

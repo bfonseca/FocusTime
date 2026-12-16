@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import {
   AlertTriangle,
@@ -9,6 +10,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
+  FolderKanban,
   Pencil,
   Play,
   Plus,
@@ -27,6 +29,8 @@ import {
 } from '@/lib/schedule-core';
 import { LoginRequired, Notice, inputClass } from '@/components/management/ui';
 import { NotificationBell } from '@/components/ui/NotificationBell';
+import { ModalPortal } from '@/components/ui/ModalPortal';
+import { TaskEstimateBar } from '@/components/ui/ProgressEstimateBar';
 import { TeamAgenda } from '@/components/agenda/TeamAgenda';
 import type {
   PlanBlockType,
@@ -299,197 +303,201 @@ function BlockModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-3" role="dialog" aria-modal="true" onClick={onClose}>
-      <div className="surface-card rounded-xl w-full max-w-xl max-h-[calc(100dvh-2rem)] overflow-y-auto p-4 flex flex-col gap-3" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-start justify-between gap-2">
-          <h2 className="font-headline text-headline-md">
-            {state.mode === 'edit' ? 'Editar bloco' : 'Novo bloco'}
-          </h2>
-          <button type="button" onClick={onClose} className="pill-track rounded-full p-2" aria-label="Fechar">
-            <X className="w-4 h-4" aria-hidden="true" />
-          </button>
-        </div>
+    <ModalPortal>
+      <div className="fixed inset-0 z-[60] flex items-start sm:items-center justify-center bg-black/40 p-2 sm:p-3" role="dialog" aria-modal="true" onClick={onClose}>
+        <div className="surface-card rounded-xl w-full max-w-xl max-h-[calc(100dvh-1rem)] flex flex-col overflow-hidden" onClick={(e) => e.stopPropagation()}>
+          <div className="flex items-start justify-between gap-2 px-4 pt-4 pb-2 shrink-0">
+            <h2 className="font-headline text-headline-md">
+              {state.mode === 'edit' ? 'Editar bloco' : 'Novo bloco'}
+            </h2>
+            <button type="button" onClick={onClose} className="pill-track rounded-full p-2" aria-label="Fechar">
+              <X className="w-4 h-4" aria-hidden="true" />
+            </button>
+          </div>
 
-        {error && <p className="font-body text-body-sm text-accent">{error}</p>}
+          <div className="overflow-y-auto px-4 pb-3 flex flex-col gap-3 min-h-0">
+            {error && <p className="font-body text-body-sm text-accent">{error}</p>}
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <label className="flex flex-col gap-1 sm:col-span-2">
-            <span className="font-label text-[11px] text-muted">Título</span>
-            <input
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder={selectedTask?.name ?? 'Ex.: Preparar relatório'}
-              maxLength={200}
-              className={inputClass}
-            />
-          </label>
-          <label className="flex flex-col gap-1">
-            <span className="font-label text-[11px] text-muted">Tipo</span>
-            <select value={type} onChange={(e) => setType(e.target.value as PlanBlockType)} className={inputClass}>
-              {(Object.keys(TYPE_LABELS) as PlanBlockType[]).map((key) => (
-                <option key={key} value={key}>
-                  {TYPE_LABELS[key]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="flex flex-col gap-1">
-            <span className="font-label text-[11px] text-muted">Tarefa (opcional)</span>
-            <select value={taskId} onChange={(e) => chooseTask(e.target.value)} className={inputClass}>
-              <option value="">Sem tarefa</option>
-              {tasks.map((task) => (
-                <option key={task.id} value={task.id}>
-                  {task.name}
-                  {task.projectName ? ` — ${task.projectName}` : ''}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="flex flex-col gap-1">
-            <span className="font-label text-[11px] text-muted">Início</span>
-            <input
-              type="datetime-local"
-              value={startLocal}
-              onChange={(e) => {
-                const prevStart = fromDateTimeLocal(startLocal);
-                const prevEnd = fromDateTimeLocal(endLocal);
-                const nextStart = fromDateTimeLocal(e.target.value);
-                setStartLocal(e.target.value);
-                if (prevStart && prevEnd && nextStart) {
-                  const duration = prevEnd.getTime() - prevStart.getTime();
-                  setEndLocal(toDateTimeLocal(new Date(nextStart.getTime() + Math.max(duration, 15 * 60000))));
-                }
-              }}
-              className={inputClass}
-            />
-          </label>
-          <label className="flex flex-col gap-1">
-            <span className="font-label text-[11px] text-muted">Fim</span>
-            <input type="datetime-local" value={endLocal} onChange={(e) => setEndLocal(e.target.value)} className={inputClass} />
-          </label>
-          <label className="flex flex-col gap-1">
-            <span className="font-label text-[11px] text-muted">Visibilidade na equipa</span>
-            <select value={visibility} onChange={(e) => setVisibility(e.target.value as PlanBlockVisibility)} className={inputClass}>
-              <option value="BUSY">Ocupado (sem detalhes)</option>
-              <option value="DETAILS">Detalhes visíveis</option>
-            </select>
-          </label>
-          {state.mode === 'create' ? (
-            <>
-              <label className="flex flex-col gap-1">
-                <span className="font-label text-[11px] text-muted">Repetir</span>
-                <select value={recurrenceRule} onChange={(e) => setRecurrenceRule(e.target.value)} className={inputClass}>
-                  {RECURRENCE_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
+            <div className="grid grid-cols-2 gap-2 sm:gap-3">
+              <label className="col-span-2 flex flex-col gap-1">
+                <span className="font-label text-[11px] text-muted">Título</span>
+                <input
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder={selectedTask?.name ?? 'Ex.: Preparar relatório'}
+                  maxLength={200}
+                  className={inputClass}
+                />
+              </label>
+              <label className="col-span-2 flex flex-col gap-1 min-w-0">
+                <span className="font-label text-[11px] text-muted">Tarefa (opcional)</span>
+                <select value={taskId} onChange={(e) => chooseTask(e.target.value)} className={`${inputClass} min-w-0`}>
+                  <option value="">Sem tarefa</option>
+                  {tasks.map((task) => (
+                    <option key={task.id} value={task.id}>
+                      {task.name}
+                      {task.projectName ? ` — ${task.projectName}` : ''}
                     </option>
                   ))}
                 </select>
               </label>
-              {recurrenceRule && (
-                <label className="flex flex-col gap-1">
-                  <span className="font-label text-[11px] text-muted">Repetir até</span>
-                  <input type="date" value={recurrenceUntil} onChange={(e) => setRecurrenceUntil(e.target.value)} className={inputClass} />
-                </label>
-              )}
-            </>
-          ) : (
-            block?.seriesId && (
-              <label className="flex flex-col gap-1">
-                <span className="font-label text-[11px] text-muted">Aplicar alteração</span>
-                <select value={scope} onChange={(e) => setScope(e.target.value as 'single' | 'series')} className={inputClass}>
-                  <option value="single">Apenas este bloco</option>
-                  <option value="series">Este e os próximos</option>
+              <label className="flex flex-col gap-1 min-w-0">
+                <span className="font-label text-[11px] text-muted">Tipo</span>
+                <select value={type} onChange={(e) => setType(e.target.value as PlanBlockType)} className={`${inputClass} min-w-0`}>
+                  {(Object.keys(TYPE_LABELS) as PlanBlockType[]).map((key) => (
+                    <option key={key} value={key}>
+                      {TYPE_LABELS[key]}
+                    </option>
+                  ))}
                 </select>
               </label>
-            )
-          )}
-          <label className="flex flex-col gap-1 sm:col-span-2">
-            <span className="font-label text-[11px] text-muted">Notas</span>
-            <textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} className={`${inputClass} resize-y`} />
-          </label>
-        </div>
+              <label className="flex flex-col gap-1 min-w-0">
+                <span className="font-label text-[11px] text-muted">Visibilidade na equipa</span>
+                <select value={visibility} onChange={(e) => setVisibility(e.target.value as PlanBlockVisibility)} className={`${inputClass} min-w-0`}>
+                  <option value="BUSY">Ocupado (sem detalhes)</option>
+                  <option value="DETAILS">Detalhes visíveis</option>
+                </select>
+              </label>
+              <label className="flex flex-col gap-1 min-w-0">
+                <span className="font-label text-[11px] text-muted">Início</span>
+                <input
+                  type="datetime-local"
+                  value={startLocal}
+                  onChange={(e) => {
+                    const prevStart = fromDateTimeLocal(startLocal);
+                    const prevEnd = fromDateTimeLocal(endLocal);
+                    const nextStart = fromDateTimeLocal(e.target.value);
+                    setStartLocal(e.target.value);
+                    if (prevStart && prevEnd && nextStart) {
+                      const duration = prevEnd.getTime() - prevStart.getTime();
+                      setEndLocal(toDateTimeLocal(new Date(nextStart.getTime() + Math.max(duration, 15 * 60000))));
+                    }
+                  }}
+                  className={`${inputClass} min-w-0`}
+                />
+              </label>
+              <label className="flex flex-col gap-1 min-w-0">
+                <span className="font-label text-[11px] text-muted">Fim</span>
+                <input type="datetime-local" value={endLocal} onChange={(e) => setEndLocal(e.target.value)} className={`${inputClass} min-w-0`} />
+              </label>
+              {state.mode === 'create' ? (
+                <>
+                  <label className="flex flex-col gap-1 min-w-0">
+                    <span className="font-label text-[11px] text-muted">Repetir</span>
+                    <select value={recurrenceRule} onChange={(e) => setRecurrenceRule(e.target.value)} className={`${inputClass} min-w-0`}>
+                      {RECURRENCE_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  {recurrenceRule && (
+                    <label className="flex flex-col gap-1 min-w-0">
+                      <span className="font-label text-[11px] text-muted">Repetir até</span>
+                      <input type="date" value={recurrenceUntil} onChange={(e) => setRecurrenceUntil(e.target.value)} className={`${inputClass} min-w-0`} />
+                    </label>
+                  )}
+                </>
+              ) : (
+                block?.seriesId && (
+                  <label className="col-span-2 flex flex-col gap-1 min-w-0">
+                    <span className="font-label text-[11px] text-muted">Aplicar alteração</span>
+                    <select value={scope} onChange={(e) => setScope(e.target.value as 'single' | 'series')} className={`${inputClass} min-w-0`}>
+                      <option value="single">Apenas este bloco</option>
+                      <option value="series">Este e os próximos</option>
+                    </select>
+                  </label>
+                )
+              )}
+              <label className="col-span-2 flex flex-col gap-1">
+                <span className="font-label text-[11px] text-muted">Notas</span>
+                <textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} className={`${inputClass} resize-y`} />
+              </label>
+            </div>
 
-        {state.mode === 'edit' && block?.seriesId && confirmDelete && (
-          <div className="rounded-md p-2 bg-amber-500/10 font-body text-body-sm">
-            <p className="mb-2">Este bloco faz parte de uma série. O que queres eliminar?</p>
+            {state.mode === 'edit' && block?.seriesId && confirmDelete && (
+              <div className="rounded-md p-2 bg-amber-500/10 font-body text-body-sm">
+                <p className="mb-2">Este bloco faz parte de uma série. O que queres eliminar?</p>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" onClick={() => void remove()} disabled={saving} className="pill-track rounded-full px-3 py-1.5 font-label text-[11px]">
+                    Apenas este bloco
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setScope('series');
+                      void remove();
+                    }}
+                    disabled={saving}
+                    className="pill-track rounded-full px-3 py-1.5 font-label text-[11px]"
+                  >
+                    Este e os próximos
+                  </button>
+                  <button type="button" onClick={() => setConfirmDelete(false)} disabled={saving} className="pill-track rounded-full px-3 py-1.5 font-label text-[11px]">
+                    Cancelar
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="shrink-0 border-t border-[color:var(--border-subtle)] px-4 py-3 flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={() => void remove()} disabled={saving} className="pill-track rounded-full px-3 py-1.5 font-label text-[11px]">
-                Apenas este bloco
+              {state.mode === 'edit' && block?.taskId && !block.taskCompleted && onStartTimer && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onStartTimer(block);
+                    onClose();
+                  }}
+                  className="btn-accent rounded-full px-3 py-2 font-label text-[11px] inline-flex items-center gap-1.5"
+                >
+                  <Play className="w-3.5 h-3.5" aria-hidden="true" />
+                  Iniciar contagem
+                </button>
+              )}
+              {state.mode === 'edit' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setConfirmDelete(true);
+                  }}
+                  className="pill-track rounded-full px-3 py-2 font-label text-[11px] inline-flex items-center gap-1.5 text-accent"
+                >
+                  <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  Eliminar
+                </button>
+              )}
+            </div>
+            <div className="flex flex-wrap gap-2 ml-auto">
+              {state.mode === 'edit' && confirmDelete && !block?.seriesId && (
+                <button
+                  type="button"
+                  onClick={() => void remove()}
+                  disabled={saving}
+                  className="btn-accent rounded-full px-4 py-2 font-label text-[11px]"
+                >
+                  Confirmar eliminação
+                </button>
+              )}
+              <button type="button" onClick={onClose} className="pill-track rounded-full px-4 py-2 font-label text-[11px]">
+                Cancelar
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  setScope('series');
-                  void remove();
-                }}
+                onClick={() => void save()}
                 disabled={saving}
-                className="pill-track rounded-full px-3 py-1.5 font-label text-[11px]"
+                className="btn-accent rounded-full px-4 py-2 font-label text-[11px] inline-flex items-center gap-1.5 disabled:opacity-60"
               >
-                Este e os próximos
-              </button>
-              <button type="button" onClick={() => setConfirmDelete(false)} disabled={saving} className="pill-track rounded-full px-3 py-1.5 font-label text-[11px]">
-                Cancelar
+                <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                {saving ? 'A guardar…' : 'Guardar'}
               </button>
             </div>
           </div>
-        )}
-
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-          <div className="flex flex-wrap gap-2">
-            {state.mode === 'edit' && block?.taskId && !block.taskCompleted && onStartTimer && (
-              <button
-                type="button"
-                onClick={() => {
-                  onStartTimer(block);
-                  onClose();
-                }}
-                className="btn-accent rounded-full px-3 py-2 font-label text-[11px] inline-flex items-center gap-1.5"
-              >
-                <Play className="w-3.5 h-3.5" aria-hidden="true" />
-                Iniciar contagem
-              </button>
-            )}
-            {state.mode === 'edit' && (
-              <button
-                type="button"
-                onClick={() => {
-                  setConfirmDelete(true);
-                }}
-                className="pill-track rounded-full px-3 py-2 font-label text-[11px] inline-flex items-center gap-1.5 text-accent"
-              >
-                <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                Eliminar
-              </button>
-            )}
-          </div>
-          <div className="flex flex-wrap gap-2 ml-auto">
-            {state.mode === 'edit' && confirmDelete && !block?.seriesId && (
-              <button
-                type="button"
-                onClick={() => void remove()}
-                disabled={saving}
-                className="btn-accent rounded-full px-4 py-2 font-label text-[11px]"
-              >
-                Confirmar eliminação
-              </button>
-            )}
-            <button type="button" onClick={onClose} className="pill-track rounded-full px-4 py-2 font-label text-[11px]">
-              Cancelar
-            </button>
-            <button
-              type="button"
-              onClick={() => void save()}
-              disabled={saving}
-              className="btn-accent rounded-full px-4 py-2 font-label text-[11px] inline-flex items-center gap-1.5 disabled:opacity-60"
-            >
-              <Check className="w-3.5 h-3.5" aria-hidden="true" />
-              {saving ? 'A guardar…' : 'Guardar'}
-            </button>
-          </div>
         </div>
       </div>
-    </div>
+    </ModalPortal>
   );
 }
 
@@ -571,20 +579,22 @@ function AvailabilityModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-3" role="dialog" aria-modal="true" onClick={onClose}>
-      <div className="surface-card rounded-xl w-full max-w-2xl max-h-[calc(100dvh-2rem)] overflow-y-auto p-4 flex flex-col gap-3" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <h2 className="font-headline text-headline-md">Disponibilidade e notificações</h2>
-            <p className="font-body text-body-sm text-muted">
-              Define as tuas horas de trabalho para o cálculo de capacidade e os lembretes dos blocos.
-            </p>
+    <ModalPortal>
+      <div className="fixed inset-0 z-[60] flex items-start sm:items-center justify-center bg-black/40 p-2 sm:p-3" role="dialog" aria-modal="true" onClick={onClose}>
+        <div className="surface-card rounded-xl w-full max-w-2xl max-h-[calc(100dvh-1rem)] flex flex-col overflow-hidden" onClick={(e) => e.stopPropagation()}>
+          <div className="flex items-start justify-between gap-2 px-4 pt-4 pb-2 shrink-0">
+            <div>
+              <h2 className="font-headline text-headline-md">Disponibilidade e notificações</h2>
+              <p className="font-body text-body-sm text-muted">
+                Define as tuas horas de trabalho para o cálculo de capacidade e os lembretes dos blocos.
+              </p>
+            </div>
+            <button type="button" onClick={onClose} className="pill-track rounded-full p-2" aria-label="Fechar">
+              <X className="w-4 h-4" aria-hidden="true" />
+            </button>
           </div>
-          <button type="button" onClick={onClose} className="pill-track rounded-full p-2" aria-label="Fechar">
-            <X className="w-4 h-4" aria-hidden="true" />
-          </button>
-        </div>
-        {error && <p className="font-body text-body-sm text-accent">{error}</p>}
+          <div className="overflow-y-auto px-4 pb-3 flex flex-col gap-3 min-h-0">
+            {error && <p className="font-body text-body-sm text-accent">{error}</p>}
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <label className="flex flex-col gap-1">
@@ -671,23 +681,25 @@ function AvailabilityModal({
             O lembrete é enviado antes do início de cada bloco. O gestor/administrador pode definir valores por omissão da equipa.
           </p>
         </div>
+          </div>
 
-        <div className="flex justify-end gap-2">
-          <button type="button" onClick={onClose} className="pill-track rounded-full px-4 py-2 font-label text-[11px]">
-            Cancelar
-          </button>
-          <button
-            type="button"
-            onClick={() => void save()}
-            disabled={saving}
-            className="btn-accent rounded-full px-4 py-2 font-label text-[11px] inline-flex items-center gap-1.5 disabled:opacity-60"
-          >
-            <Check className="w-3.5 h-3.5" aria-hidden="true" />
-            {saving ? 'A guardar…' : 'Guardar'}
-          </button>
+          <div className="shrink-0 border-t border-[color:var(--border-subtle)] px-4 py-3 flex justify-end gap-2">
+            <button type="button" onClick={onClose} className="pill-track rounded-full px-4 py-2 font-label text-[11px]">
+              Cancelar
+            </button>
+            <button
+              type="button"
+              onClick={() => void save()}
+              disabled={saving}
+              className="btn-accent rounded-full px-4 py-2 font-label text-[11px] inline-flex items-center gap-1.5 disabled:opacity-60"
+            >
+              <Check className="w-3.5 h-3.5" aria-hidden="true" />
+              {saving ? 'A guardar…' : 'Guardar'}
+            </button>
+          </div>
         </div>
       </div>
-    </div>
+    </ModalPortal>
   );
 }
 
@@ -743,11 +755,29 @@ export function AgendaClient() {
   const [availabilityOpen, setAvailabilityOpen] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
   const [taskQuery, setTaskQuery] = useState('');
+  const [taskProjectFilter, setTaskProjectFilter] = useState('');
   const [draggingTaskId, setDraggingTaskId] = useState<string | null>(null);
+  const [dragGhost, setDragGhost] = useState<{ taskId: string; name: string } | null>(null);
+  const [dragPreview, setDragPreview] = useState<{
+    dayIso: string;
+    top: number;
+    label: string;
+  } | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [busyReviewId, setBusyReviewId] = useState<string | null>(null);
   const [startingBlockId, setStartingBlockId] = useState<string | null>(null);
   const draggingRef = useRef<string | null>(null);
+  const tasksListRef = useRef<HTMLUListElement | null>(null);
+  const dragGhostRef = useRef<HTMLDivElement | null>(null);
+  const dragPreviewRef = useRef<{ dayIso: string; top: number; label: string } | null>(null);
+  const dragPreviewKeyRef = useRef('');
+  const touchDragRef = useRef<{
+    taskId: string;
+    identifier: number;
+    startX: number;
+    startY: number;
+    active: boolean;
+  } | null>(null);
 
   useEffect(() => {
     if (!modal && !availabilityOpen && !reviewOpen) return;
@@ -857,16 +887,34 @@ export function AgendaClient() {
   const settings = data?.settings;
   const blocks = data?.blocks ?? [];
 
+  const projectOptions = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const task of tasks) {
+      if (!map.has(task.projectId)) map.set(task.projectId, task.projectName ?? 'Sem projeto');
+    }
+    return Array.from(map.entries())
+      .map(([id, name]) => ({ id, name }))
+      .sort((a, b) => a.name.localeCompare(b.name, 'pt'));
+  }, [tasks]);
+
+  useEffect(() => {
+    if (taskProjectFilter && !projectOptions.some((project) => project.id === taskProjectFilter)) {
+      setTaskProjectFilter('');
+    }
+  }, [projectOptions, taskProjectFilter]);
+
   const filteredTasks = useMemo(() => {
     const q = taskQuery.trim().toLowerCase();
-    if (!q) return tasks;
-    return tasks.filter(
-      (task) =>
+    return tasks.filter((task) => {
+      if (taskProjectFilter && task.projectId !== taskProjectFilter) return false;
+      if (!q) return true;
+      return (
         task.name.toLowerCase().includes(q) ||
         (task.projectName ?? '').toLowerCase().includes(q) ||
         (task.clientName ?? '').toLowerCase().includes(q)
-    );
-  }, [tasks, taskQuery]);
+      );
+    });
+  }, [tasks, taskQuery, taskProjectFilter]);
 
   const hourRange = useMemo(() => {
     let startHour = DEFAULT_START_HOUR;
@@ -899,6 +947,217 @@ export function AgendaClient() {
   const openCreate = (prefill?: BlockModalState['prefill']) => {
     setModal({ mode: 'create', prefill });
   };
+
+  // Arrasto por toque (mobile/tablet): manter premido e arrastar a tarefa para
+  // a timeline. No desktop mantém-se o drag-and-drop HTML5 acima.
+  useEffect(() => {
+    const listEl = tasksListRef.current;
+    if (!listEl) return;
+
+    const computeDrop = (x: number, y: number, taskIdOverride?: string) => {
+      const state = touchDragRef.current;
+      const taskId = taskIdOverride ?? state?.taskId;
+      if (!taskId) return null;
+      const task = tasks.find((item) => item.id === taskId) ?? null;
+      const columns = document.querySelectorAll<HTMLElement>('[data-agenda-day]');
+      for (const column of Array.from(columns)) {
+        const rect = column.getBoundingClientRect();
+        if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) continue;
+        const dayStartMs = Date.parse(column.dataset.agendaDay ?? '');
+        const hourHeight = Number(column.dataset.agendaHourHeight);
+        const startHour = Number(column.dataset.agendaStartHour);
+        if (!Number.isFinite(dayStartMs) || !Number.isFinite(hourHeight) || !Number.isFinite(startHour)) {
+          continue;
+        }
+        const yClamped = Math.min(Math.max(y - rect.top, 0), rect.height);
+        const minutesFromStart = (yClamped / hourHeight) * 60;
+        const raw = new Date(dayStartMs + (startHour * 60 + minutesFromStart) * 60000);
+        const start = snapDate(raw, 15);
+        const duration = task
+          ? Math.min(120, Math.max(30, Math.round(taskRemainingSeconds(task) / 60)))
+          : settings?.defaultBlockMinutes ?? 60;
+        const end = new Date(start.getTime() + duration * 60000);
+        const top = Math.max(
+          0,
+          ((start.getTime() - dayStartMs) / 3600000 - startHour) * hourHeight
+        );
+        return {
+          dayStartMs,
+          start,
+          end,
+          task,
+          top,
+          label: `${formatTime(start)}–${formatTime(end)}`,
+        };
+      }
+      return null;
+    };
+
+    const publishPreview = (result: ReturnType<typeof computeDrop>) => {
+      if (!result) {
+        if (dragPreviewRef.current) {
+          dragPreviewRef.current = null;
+          dragPreviewKeyRef.current = '';
+          setDragPreview(null);
+        }
+        return;
+      }
+      const key = `${result.dayStartMs}-${result.top.toFixed(1)}-${result.label}`;
+      if (dragPreviewKeyRef.current === key) return;
+      dragPreviewKeyRef.current = key;
+      const next = {
+        dayIso: new Date(result.dayStartMs).toISOString(),
+        top: result.top,
+        label: result.label,
+      };
+      dragPreviewRef.current = next;
+      setDragPreview(next);
+    };
+
+    const setGhostPosition = (x: number, y: number) => {
+      const ghost = dragGhostRef.current;
+      if (!ghost) return;
+      ghost.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0) translate(-50%, -115%)`;
+    };
+
+    let pressTimer: number | null = null;
+    let raf = 0;
+    let lastPoint = { x: 0, y: 0 };
+
+    const clearPressTimer = () => {
+      if (pressTimer !== null) {
+        window.clearTimeout(pressTimer);
+        pressTimer = null;
+      }
+    };
+
+    const stopDrag = (cancelled: boolean) => {
+      clearPressTimer();
+      if (raf) {
+        window.cancelAnimationFrame(raf);
+        raf = 0;
+      }
+      const state = touchDragRef.current;
+      touchDragRef.current = null;
+      if (!state) return;
+      const wasActive = state.active;
+      const taskId = state.taskId;
+      setDragGhost(null);
+      setDraggingTaskId(null);
+      setDragPreview(null);
+      dragPreviewRef.current = null;
+      dragPreviewKeyRef.current = '';
+      if (wasActive && !cancelled) {
+        const result = computeDrop(lastPoint.x, lastPoint.y, taskId);
+        if (result) {
+          setModal({
+            mode: 'create',
+            prefill: {
+              startAt: result.start,
+              endAt: result.end,
+              taskId: result.task?.id,
+              title: result.task?.name,
+              type: result.task ? 'TASK' : 'FOCUS',
+            },
+          });
+        }
+      }
+    };
+
+    const tick = () => {
+      const state = touchDragRef.current;
+      if (!state || !state.active) return;
+      const { x, y } = lastPoint;
+      setGhostPosition(x, y);
+
+      // Auto-scroll quando o dedo se aproxima do topo/fundo do ecrã.
+      const vh = window.innerHeight;
+      const margin = 96;
+      let delta = 0;
+      if (y > vh - margin) delta = Math.min(18, 6 + (y - (vh - margin)) * 0.16);
+      else if (y < margin) delta = -Math.min(18, 6 + (margin - y) * 0.16);
+      if (delta !== 0) window.scrollBy(0, delta);
+
+      publishPreview(computeDrop(x, y));
+      raf = window.requestAnimationFrame(tick);
+    };
+
+    const armDrag = () => {
+      pressTimer = null;
+      const state = touchDragRef.current;
+      if (!state || state.active) return;
+      state.active = true;
+      const task = tasks.find((item) => item.id === state.taskId);
+      setDraggingTaskId(state.taskId);
+      setDragGhost({ taskId: state.taskId, name: task?.name ?? 'Tarefa' });
+      if (typeof navigator.vibrate === 'function') {
+        try {
+          navigator.vibrate(12);
+        } catch {
+          // ignorar
+        }
+      }
+      raf = window.requestAnimationFrame(tick);
+    };
+
+    const onTouchStart = (event: TouchEvent) => {
+      if (event.touches.length !== 1) return;
+      const target = event.target as Element | null;
+      if (target?.closest('button, a, input, select, textarea, [data-no-drag]')) return;
+      const card = target?.closest<HTMLElement>('[data-agenda-task-id]');
+      if (!card?.dataset.agendaTaskId) return;
+      clearPressTimer();
+      const touch = event.changedTouches[0] ?? event.touches[0];
+      lastPoint = { x: touch.clientX, y: touch.clientY };
+      touchDragRef.current = {
+        taskId: card.dataset.agendaTaskId,
+        identifier: touch.identifier,
+        startX: touch.clientX,
+        startY: touch.clientY,
+        active: false,
+      };
+      pressTimer = window.setTimeout(armDrag, 280);
+    };
+
+    const onTouchMove = (event: TouchEvent) => {
+      const state = touchDragRef.current;
+      if (!state) return;
+      const touch =
+        Array.from(event.touches).find((item) => item.identifier === state.identifier) ??
+        event.touches[0];
+      if (!touch) return;
+      lastPoint = { x: touch.clientX, y: touch.clientY };
+      if (!state.active) {
+        const distance = Math.hypot(touch.clientX - state.startX, touch.clientY - state.startY);
+        if (distance > 10) {
+          clearPressTimer();
+          touchDragRef.current = null;
+        }
+        return;
+      }
+      if (event.cancelable) event.preventDefault();
+    };
+
+    const onTouchEnd = (event: TouchEvent) => {
+      const state = touchDragRef.current;
+      if (!state) return;
+      if (state.active && event.cancelable) event.preventDefault();
+      stopDrag(event.type === 'touchcancel');
+    };
+
+    listEl.addEventListener('touchstart', onTouchStart, { passive: true });
+    listEl.addEventListener('touchmove', onTouchMove, { passive: false });
+    listEl.addEventListener('touchend', onTouchEnd, { passive: false });
+    listEl.addEventListener('touchcancel', onTouchEnd, { passive: false });
+    return () => {
+      clearPressTimer();
+      if (raf) window.cancelAnimationFrame(raf);
+      listEl.removeEventListener('touchstart', onTouchStart);
+      listEl.removeEventListener('touchmove', onTouchMove);
+      listEl.removeEventListener('touchend', onTouchEnd);
+      listEl.removeEventListener('touchcancel', onTouchEnd);
+    };
+  }, [tasks, settings]);
 
   const openCreateForTask = (task: ScheduleTask) => {
     const day = anchor ?? startOfLocalDay(new Date());
@@ -1082,6 +1341,8 @@ export function AgendaClient() {
     const layouts = layoutBlocksForDay(blocks, dayStart, dayEnd);
     const isToday = today ? isSameLocalDay(day, today) : false;
     const nowMins = nowLine && nowLine.day.getTime() === dayStart.getTime() ? nowLine.mins : null;
+    const dropPreview =
+      dragPreview && dragPreview.dayIso === dayStart.toISOString() ? dragPreview : null;
     const onDrop = (event: React.DragEvent<HTMLDivElement>) => {
       event.preventDefault();
       const taskId = event.dataTransfer.getData('text/taskId') || draggingRef.current || draggingTaskId || '';
@@ -1129,6 +1390,9 @@ export function AgendaClient() {
             isToday ? 'ring-1 ring-[color:var(--accent)]' : ''
           }`}
           style={{ height }}
+          data-agenda-day={dayStart.toISOString()}
+          data-agenda-hour-height={hourHeight}
+          data-agenda-start-hour={dayStartHour}
           onDragOver={(e) => {
             e.preventDefault();
             e.dataTransfer.dropEffect = 'copy';
@@ -1229,6 +1493,16 @@ export function AgendaClient() {
               </div>
             );
           })}
+          {dropPreview && (
+            <div
+              className="absolute left-0 right-0 z-30 pointer-events-none px-1"
+              style={{ top: dropPreview.top }}
+            >
+              <div className="rounded-md border border-dashed border-[color:var(--accent)] bg-[color:var(--accent)]/15 px-1.5 py-0.5 font-label text-[10px] text-accent truncate shadow-sm">
+                {dropPreview.label}
+              </div>
+            </div>
+          )}
         </div>
       </div>
     );
@@ -1365,18 +1639,39 @@ export function AgendaClient() {
               <span className="font-label text-[10px] text-muted">{tasks.length} tarefa(s)</span>
             </div>
             <label className="flex items-center gap-2 rounded-full pill-track px-3 py-1.5">
-              <Clock className="w-3.5 h-3.5 text-muted" aria-hidden="true" />
+              <FolderKanban className="w-3.5 h-3.5 text-muted shrink-0" aria-hidden="true" />
+              <select
+                aria-label="Filtrar por projeto"
+                value={taskProjectFilter}
+                onChange={(e) => setTaskProjectFilter(e.target.value)}
+                className="w-full min-w-0 bg-transparent outline-none font-body text-[12px]"
+              >
+                <option value="">Todos os projetos</option>
+                {projectOptions.map((project) => (
+                  <option key={project.id} value={project.id}>
+                    {project.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex items-center gap-2 rounded-full pill-track px-3 py-1.5">
+              <Clock className="w-3.5 h-3.5 text-muted shrink-0" aria-hidden="true" />
               <input
                 value={taskQuery}
                 onChange={(e) => setTaskQuery(e.target.value)}
                 placeholder="Filtrar tarefas…"
-                className="w-full bg-transparent outline-none font-body text-[12px]"
+                className="w-full min-w-0 bg-transparent outline-none font-body text-[12px]"
               />
             </label>
             {filteredTasks.length === 0 ? (
-              <p className="font-body text-body-sm text-muted">Sem tarefas por planear.</p>
+              <p className="font-body text-body-sm text-muted">
+                {tasks.length === 0 ? 'Sem tarefas por planear.' : 'Sem tarefas para este filtro.'}
+              </p>
             ) : (
-              <ul className="flex flex-col gap-2 max-h-[520px] overflow-y-auto pr-1">
+              <ul
+                ref={tasksListRef}
+                className="flex flex-col gap-2 max-h-[520px] overflow-y-auto pr-1"
+              >
                 {filteredTasks.map((task) => {
                   const overdue = task.dueAt && new Date(task.dueAt).getTime() < nowMs;
                   const remaining = task.estimatedSeconds
@@ -1385,7 +1680,9 @@ export function AgendaClient() {
                   return (
                     <li
                       key={task.id}
+                      data-agenda-task-id={task.id}
                       draggable
+                      onContextMenu={(e) => e.preventDefault()}
                       onDragStart={(e) => {
                         e.dataTransfer.setData('text/taskId', task.id);
                         e.dataTransfer.effectAllowed = 'copy';
@@ -1396,7 +1693,7 @@ export function AgendaClient() {
                         draggingRef.current = null;
                         setDraggingTaskId(null);
                       }}
-                      className={`rounded-md border border-[color:var(--border-subtle)] p-2 flex flex-col gap-1 cursor-grab active:cursor-grabbing ${
+                      className={`rounded-md border border-[color:var(--border-subtle)] p-2 flex flex-col gap-1 cursor-grab active:cursor-grabbing select-none [-webkit-touch-callout:none] ${
                         draggingTaskId === task.id ? 'opacity-50' : ''
                       }`}
                     >
@@ -1414,6 +1711,13 @@ export function AgendaClient() {
                       <p className="font-body text-[11px] text-muted break-words">
                         {[task.projectName, task.clientName].filter(Boolean).join(' · ') || 'Sem projeto'}
                       </p>
+                      <TaskEstimateBar
+                        task={task}
+                        label={false}
+                        compact
+                        nativeTitle
+                        className="mt-0.5"
+                      />
                       <p className="font-mono text-[10px] text-muted">
                         {remaining !== null ? `Restam ${formatDurationLabel(remaining)}` : 'Sem estimativa'}
                         {task.plannedSecondsInRange > 0 ? ` · Planeado ${formatDurationLabel(task.plannedSecondsInRange)}` : ''}
@@ -1434,7 +1738,7 @@ export function AgendaClient() {
           <section className="surface-card rounded-lg p-3 flex flex-col gap-2 min-w-0">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="font-label text-[11px] text-muted">
-                Arrasta tarefas para a timeline ou clica num espaço vazio para criar um bloco.
+                Arrasta tarefas para a timeline (no telemóvel, mantém premido e arrasta) ou toca num espaço vazio para criar um bloco.
               </p>
               {refreshing && <span className="font-label text-[10px] text-muted">A atualizar…</span>}
             </div>
@@ -1529,6 +1833,23 @@ export function AgendaClient() {
         </div>
       )}
 
+      {dragGhost &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            ref={dragGhostRef}
+            className="fixed left-0 top-0 z-[100] pointer-events-none"
+            style={{ transform: 'translate3d(-9999px, -9999px, 0)' }}
+            aria-hidden="true"
+          >
+            <div className="rounded-lg border border-[color:var(--accent)] bg-[color:var(--bg-card)] px-3 py-1.5 shadow-lg max-w-[220px]">
+              <p className="font-label text-[11px] text-accent truncate">{dragGhost.name}</p>
+              <p className="font-body text-[10px] text-muted">Solta na timeline</p>
+            </div>
+          </div>,
+          document.body
+        )}
+
       {modal && settings && (
         <BlockModal
           state={modal}
@@ -1553,8 +1874,9 @@ export function AgendaClient() {
       )}
 
       {reviewOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-3" role="dialog" aria-modal="true" onClick={() => setReviewOpen(false)}>
-          <div className="surface-card rounded-xl w-full max-w-2xl max-h-[calc(100dvh-2rem)] overflow-y-auto p-4 flex flex-col gap-3" onClick={(e) => e.stopPropagation()}>
+        <ModalPortal>
+        <div className="fixed inset-0 z-[60] flex items-start sm:items-center justify-center bg-black/40 p-2 sm:p-3" role="dialog" aria-modal="true" onClick={() => setReviewOpen(false)}>
+          <div className="surface-card rounded-xl w-full max-w-2xl max-h-[calc(100dvh-1rem)] overflow-y-auto p-4 flex flex-col gap-3" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-start justify-between gap-2">
               <div>
                 <h2 className="font-headline text-headline-md">Revisão do dia</h2>
@@ -1620,6 +1942,7 @@ export function AgendaClient() {
             </div>
           </div>
         </div>
+        </ModalPortal>
       )}
     </div>
   );

@@ -16,10 +16,13 @@ import {
   formatRate,
   isValidColor,
   parseEuroInput,
+  parseMinutesInput,
   plural,
+  secondsToMinutesInput,
   type ClientRecord,
   type ProjectRecord,
 } from '@/components/management/utils';
+import { ProjectEstimateBar } from '@/components/ui/ProgressEstimateBar';
 import {
   ActionButton,
   ColorField,
@@ -44,6 +47,7 @@ interface ProjectForm {
   clientId: string;
   clientName: string;
   rate: string;
+  minutes: string;
 }
 
 interface TeamOption {
@@ -138,6 +142,7 @@ export default function ProjectsPage() {
       clientId: '',
       clientName: '',
       rate: '',
+      minutes: '',
     });
   };
 
@@ -153,6 +158,7 @@ export default function ProjectsPage() {
       clientId: project.clientId ?? '',
       clientName: clients.find((client) => client.id === project.clientId)?.name ?? '',
       rate: centsToEuroInput(project.hourlyRate),
+      minutes: secondsToMinutesInput(project.estimatedSeconds),
     });
   };
 
@@ -166,12 +172,14 @@ export default function ProjectsPage() {
     const name = form.name.trim();
     const color = form.color.trim();
     const parsed = parseEuroInput(form.rate);
+    const parsedMinutes = parseMinutesInput(form.minutes);
     const payload = {
       name,
       description: form.description.trim(),
       color,
       clientId,
       hourlyRate: parsed.cents,
+      estimatedSeconds: parsedMinutes.seconds,
       teamId: selectedTeamId || null,
     };
 
@@ -215,6 +223,11 @@ export default function ProjectsPage() {
     const parsed = parseEuroInput(form.rate);
     if (parsed.error) {
       setFormError(parsed.error);
+      return;
+    }
+    const parsedMinutes = parseMinutesInput(form.minutes);
+    if (parsedMinutes.error) {
+      setFormError(parsedMinutes.error);
       return;
     }
     if (!form.clientId && form.clientName.trim()) {
@@ -324,6 +337,7 @@ export default function ProjectsPage() {
             name: project.name,
             description: project.description ?? '',
             color: project.color ?? DEFAULT_COLOR,
+            estimatedSeconds: project.estimatedSeconds ?? undefined,
             pomodoroConfig: { work: 25, shortBreak: 5, longBreak: 15, longBreakInterval: 4 },
           },
           tasks: tasksData.tasks.map((t) => ({
@@ -453,6 +467,23 @@ export default function ProjectsPage() {
                   onChange={(rate) => setForm((prev) => (prev ? { ...prev, rate } : prev))}
                   hint="Deixa vazio para herdar do cliente."
                 />
+                <Field label="Estimativa (minutos)">
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    min={0}
+                    step={1}
+                    value={form.minutes}
+                    onChange={(event) =>
+                      setForm((prev) => (prev ? { ...prev, minutes: event.target.value } : prev))
+                    }
+                    placeholder="Ex.: 480"
+                    className={`${inputClass} font-metric`}
+                  />
+                </Field>
+                <p className="font-body text-[11px] text-muted md:col-span-2">
+                  Opcional. Se ficar vazio, o progresso do projeto usa a soma das estimativas das tarefas.
+                </p>
                 <Field label="Descrição" className="md:col-span-2">
                   <textarea
                     value={form.description}
@@ -534,6 +565,11 @@ export default function ProjectsPage() {
                         {plural(project._count?.tasks ?? 0, 'tarefa', 'tarefas')}
                         {project.client ? '' : ' · Sem cliente'}
                       </p>
+                      <ProjectEstimateBar
+                        projectEstimateSeconds={project.estimatedSeconds}
+                        tasks={project.tasks ?? []}
+                        className="mt-1 max-w-md"
+                      />
                     </div>
                   </div>
 

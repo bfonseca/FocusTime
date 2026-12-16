@@ -10,6 +10,7 @@ const projectSchema = z.object({
   description: z.string().optional(),
   color: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
   hourlyRate: z.number().int().min(0).optional().nullable(),
+  estimatedSeconds: z.number().int().positive().optional().nullable(),
   teamId: z.string().min(1).optional().nullable(),
   clientId: z.string().optional().nullable(),
   pomodoroConfig: z.object({
@@ -34,6 +35,14 @@ export async function GET(request: NextRequest) {
       },
       include: {
         client: true,
+        tasks: {
+          select: {
+            id: true,
+            estimatedSeconds: true,
+            accumulatedSeconds: true,
+            completed: true,
+          },
+        },
         _count: { select: { tasks: true } },
       },
       orderBy: { updatedAt: 'desc' },

@@ -17,9 +17,16 @@ export interface ProjectRecord {
   description: string | null;
   color: string | null;
   hourlyRate: number | null;
+  estimatedSeconds?: number | null;
   hidden: boolean;
   clientId: string | null;
   client?: { id: string; name: string; color: string | null } | null;
+  tasks?: Array<{
+    id: string;
+    estimatedSeconds: number | null;
+    accumulatedSeconds: number;
+    completed: boolean;
+  }>;
   _count?: { tasks: number };
 }
 
@@ -49,6 +56,7 @@ export interface TemplateRecord {
       name: string;
       description?: string;
       color?: string;
+      estimatedSeconds?: number | null;
       pomodoroConfig?: {
         work: number;
         shortBreak: number;

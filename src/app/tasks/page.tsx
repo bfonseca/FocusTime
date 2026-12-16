@@ -8,6 +8,7 @@ import { TaskTimeModal } from '@/components/management/TaskTimeModal';
 import { HybridCombobox } from '@/components/ui/HybridCombobox';
 import { QuickCreateModal } from '@/components/ui/QuickCreateModal';
 import { Select } from '@/components/ui/Select';
+import { ProjectEstimateBar, TaskEstimateBar } from '@/components/ui/ProgressEstimateBar';
 import { useSessionUser } from '@/lib/use-session';
 import {
   DEFAULT_COLOR,
@@ -629,6 +630,12 @@ export default function TasksPage() {
                         </span>
                       </header>
 
+                      <ProjectEstimateBar
+                        projectEstimateSeconds={project.estimatedSeconds}
+                        tasks={tasks}
+                        className="max-w-lg"
+                      />
+
                       {tasks.length === 0 ? (
                         <p className="font-body text-body-sm text-muted">
                           Sem tarefas neste projeto.
@@ -681,6 +688,7 @@ export default function TasksPage() {
                                     </>
                                   )}
                                 </p>
+                                <TaskEstimateBar task={task} className="mt-0.5 max-w-lg" />
                               </div>
 
                               <div className="flex flex-wrap gap-2 shrink-0">

@@ -21,6 +21,7 @@ import type {
   TeamScheduleResponse,
 } from '@/components/agenda/types';
 import { Select } from '@/components/ui/Select';
+import { ModalPortal } from '@/components/ui/ModalPortal';
 
 function startOfLocalDay(date: Date): Date {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate(), 0, 0, 0, 0);
@@ -113,8 +114,9 @@ function TeamSettingsModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-3" role="dialog" aria-modal="true" onClick={onClose}>
-      <div className="surface-card rounded-xl w-full max-w-lg max-h-[calc(100dvh-2rem)] overflow-y-auto p-4 flex flex-col gap-3" onClick={(e) => e.stopPropagation()}>
+    <ModalPortal>
+    <div className="fixed inset-0 z-[60] flex items-start sm:items-center justify-center bg-black/40 p-2 sm:p-3" role="dialog" aria-modal="true" onClick={onClose}>
+      <div className="surface-card rounded-xl w-full max-w-lg max-h-[calc(100dvh-1rem)] overflow-y-auto p-4 flex flex-col gap-3" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-start justify-between gap-2">
           <div>
             <h2 className="font-headline text-headline-md">Definições da equipa</h2>
@@ -172,6 +174,7 @@ function TeamSettingsModal({
         </div>
       </div>
     </div>
+    </ModalPortal>
   );
 }
 
@@ -555,8 +558,9 @@ export function TeamAgenda({
       )}
 
       {advisorOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-3" role="dialog" aria-modal="true" onClick={() => setAdvisorOpen(false)}>
-          <div className="surface-card rounded-xl w-full max-w-3xl max-h-[calc(100dvh-2rem)] overflow-y-auto p-4 flex flex-col gap-3" onClick={(e) => e.stopPropagation()}>
+        <ModalPortal>
+        <div className="fixed inset-0 z-[60] flex items-start sm:items-center justify-center bg-black/40 p-2 sm:p-3" role="dialog" aria-modal="true" onClick={() => setAdvisorOpen(false)}>
+          <div className="surface-card rounded-xl w-full max-w-3xl max-h-[calc(100dvh-1rem)] overflow-y-auto p-4 flex flex-col gap-3" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-start justify-between gap-2">
               <div>
                 <h2 className="font-headline text-headline-md flex items-center gap-2">
@@ -675,6 +679,7 @@ export function TeamAgenda({
             </div>
           </div>
         </div>
+        </ModalPortal>
       )}
     </div>
   );

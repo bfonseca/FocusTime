@@ -15,6 +15,7 @@ const templateSchema = z.object({
       name: z.string(),
       description: z.string().optional(),
       color: z.string().optional(),
+      estimatedSeconds: z.number().int().positive().optional().nullable(),
       pomodoroConfig: z.object({
         work: z.number(),
         shortBreak: z.number(),

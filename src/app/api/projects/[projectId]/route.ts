@@ -11,6 +11,7 @@ const updateProjectSchema = z.object({
   description: z.string().optional(),
   color: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
   hourlyRate: z.number().int().min(0).optional().nullable(),
+  estimatedSeconds: z.number().int().positive().optional().nullable(),
   hidden: z.boolean().optional(),
   clientId: z.string().optional().nullable(),
   pomodoroConfig: z.object({

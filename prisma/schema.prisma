@@ -166,6 +166,8 @@ model Project {
   color          String?  @default("#6366f1")
   pomodoroConfig Json
   hourlyRate     Int? // valor/hora em cêntimos (opcional)
+  /// Estimativa total do projeto em segundos (opcional); se vazia, usa a soma das tarefas.
+  estimatedSeconds Int?
   hidden         Boolean  @default(false)
   clientId       String?
   client         Client?  @relation(fields: [clientId], references: [id], onDelete: SetNull)

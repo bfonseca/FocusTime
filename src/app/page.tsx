@@ -8,6 +8,7 @@ import { useThemeProvider } from '@/components/providers/theme-provider';
 import { TimerControls, TimerTaskItem } from '@/components/ui/TimerControls';
 import { HybridCombobox } from '@/components/ui/HybridCombobox';
 import { AdUnit } from '@/components/ads/AdUnit';
+import { TaskEstimateBar } from '@/components/ui/ProgressEstimateBar';
 import { useAdSlots, findSlot } from '@/lib/use-ad-slots';
 import type { AdSlotConfig } from '@/lib/content-schema';
 import { AppHeader } from '@/components/ui/AppHeader';
@@ -1023,6 +1024,13 @@ export default function HomePage() {
                         <p className="font-body text-[12px] leading-tight text-muted truncate">
                           {subtitle}
                         </p>
+                        <TaskEstimateBar
+                          task={task}
+                          label={false}
+                          compact
+                          nativeTitle
+                          className="mt-1"
+                        />
                       </div>
 
                       <button
