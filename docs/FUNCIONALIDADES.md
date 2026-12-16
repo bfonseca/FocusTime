@@ -99,7 +99,7 @@ ou mudar de plano liberta logo o acesso.
   ao fim do descanso volta ao foco. Pausar/retomar, reiniciar, descartar e terminar descanso estão
   disponíveis; a fase (`focus`/`break`) é preservada no snapshot local.
 - É possível arrancar sem tarefa. Ao parar sem tarefa, abre o modal **“Associar tempo a uma tarefa”**;
-  o tempo nunca se perde. O modal pode ser **fechado sem descartar** (X, Escape ou Cancelar), ficando a
+  o tempo nunca se perde. O modal pode ser **fechado sem descartar** (X ou Escape), ficando a
   contagem em pausa para retomar, reiniciar ou descartar.
 - O modal pede o nome da tarefa com **autocomplete das tarefas existentes** (filtra à medida que se
   escreve, mostra nome + cliente/projeto) e o projeto com a mesma sugestão. Escolher uma tarefa da
