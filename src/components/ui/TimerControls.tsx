@@ -848,6 +848,7 @@ export function TimerControls({
                   aria-orientation="vertical"
                   aria-valuetext={`${Math.round(volume * 100)}%`}
                   className="volume-range"
+                  style={{ transform: 'rotate(-90deg)' }}
                 />
               </div>
               <span className="font-label text-[10px] leading-none text-muted tabular-nums">
