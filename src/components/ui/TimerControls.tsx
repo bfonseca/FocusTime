@@ -8,6 +8,7 @@ import {
   Square,
   X,
   Check,
+  Volume1,
   Volume2,
   VolumeX,
   Maximize2,
@@ -21,6 +22,12 @@ import { useAnchoredDropdown, revealInputOnMobile, type AnchoredDropdownStyle } 
 import { HybridCombobox } from '@/components/ui/HybridCombobox';
 import { useI18n } from '@/components/providers/i18n-provider';
 import { useThemeProvider } from '@/components/providers/theme-provider';
+import {
+  getSoundVolume,
+  playChimeSound,
+  setSoundVolume,
+  unlockAudio,
+} from '@/lib/feedback';
 import {
   WATCHFACES,
   WatchfaceId,
@@ -110,6 +117,8 @@ export function TimerControls({
   const [openMenu, setOpenMenu] = useState<'face' | 'project' | 'task' | null>(null);
   const [projectFilter, setProjectFilter] = useState<string | null>(null);
   const [isMuted, setIsMuted] = useState(true);
+  const [volume, setVolume] = useState(0.6);
+  const [volumeOpen, setVolumeOpen] = useState(false);
   const [seconds, setSeconds] = useState(0);
   const [hasActiveSession, setHasActiveSession] = useState(false);
   const [isRunning, setIsRunning] = useState(false);
@@ -121,9 +130,16 @@ export function TimerControls({
   const faceBtnRef = useRef<HTMLButtonElement | null>(null);
   const projectBtnRef = useRef<HTMLButtonElement | null>(null);
   const taskBtnRef = useRef<HTMLButtonElement | null>(null);
+  const volumeBtnRef = useRef<HTMLButtonElement | null>(null);
   const faceMenuRef = useRef<HTMLDivElement | null>(null);
   const projectMenuRef = useRef<HTMLDivElement | null>(null);
   const taskMenuRef = useRef<HTMLDivElement | null>(null);
+  const volumeMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!mounted) return;
+    setVolume(getSoundVolume());
+  }, [mounted]);
 
   useEffect(() => {
     return () => setTimerRunning(false);
@@ -153,6 +169,36 @@ export function TimerControls({
     maxHeight: 300,
     zIndex: 180,
   });
+  const volumeMenuStyle = useAnchoredDropdown({
+    open: volumeOpen,
+    anchorRef: volumeBtnRef,
+    menuRef: volumeMenuRef,
+    minWidth: 64,
+    maxHeight: 200,
+    zIndex: 190,
+    align: 'end',
+  });
+
+  useEffect(() => {
+    if (!volumeOpen) return;
+    const handlePointerDown = (e: PointerEvent) => {
+      const target = e.target as Node | null;
+      if (!target) return;
+      if (volumeMenuRef.current?.contains(target) || volumeBtnRef.current?.contains(target)) {
+        return;
+      }
+      setVolumeOpen(false);
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setVolumeOpen(false);
+    };
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [volumeOpen]);
 
   useEffect(() => {
     try {
@@ -325,28 +371,47 @@ export function TimerControls({
   }, [openMenu]);
 
   const playChime = useCallback(() => {
-    if (isMuted || typeof window === 'undefined') return;
-    try {
-      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      if (!AudioCtx) return;
-      const ctx = new AudioCtx();
-      const now = ctx.currentTime;
-      [523.25, 659.25].forEach((freq, idx) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(freq, now + idx * 0.14);
-        gain.gain.setValueAtTime(0.08, now + idx * 0.14);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.35);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(now + idx * 0.14);
-        osc.stop(now + idx * 0.14 + 0.36);
-      });
-    } catch {
-      // Ignore audio context errors
+    if (isMuted || volume <= 0 || typeof window === 'undefined') return;
+    playChimeSound();
+  }, [isMuted, volume]);
+
+  const handleVolumeChange = useCallback((nextRaw: number) => {
+    const next = Math.max(0, Math.min(1, nextRaw));
+    setVolume(next);
+    setSoundVolume(next);
+    setIsMuted(next <= 0);
+  }, []);
+
+  const openVolumePanel = useCallback(() => {
+    if (volumeOpen) {
+      setVolumeOpen(false);
+      return;
     }
-  }, [isMuted]);
+    unlockAudio();
+    setVolumeOpen(true);
+    if (isMuted || volume <= 0) {
+      const next = volume > 0 ? volume : 0.6;
+      if (next !== volume) {
+        setVolume(next);
+        setSoundVolume(next);
+      }
+      setIsMuted(false);
+    }
+  }, [isMuted, volume, volumeOpen]);
+
+  const toggleMute = useCallback(() => {
+    if (isMuted || volume <= 0) {
+      unlockAudio();
+      const next = volume > 0 ? volume : 0.6;
+      if (next !== volume) {
+        setVolume(next);
+        setSoundVolume(next);
+      }
+      setIsMuted(false);
+    } else {
+      setIsMuted(true);
+    }
+  }, [isMuted, volume]);
 
   useEffect(() => {
     if (activeTaskId !== undefined) {
@@ -726,15 +791,23 @@ export function TimerControls({
         <div className="pill-track rounded-full p-0.5 inline-flex items-center gap-0.5 justify-self-end" role="group" aria-label="Opções rápidas">
           <button
             type="button"
-            onClick={() => setIsMuted((prev) => !prev)}
-            aria-label={isMuted ? t('timer.soundOn') : t('timer.soundOff')}
-            title={isMuted ? t('timer.soundOn') : t('timer.soundOff')}
-            aria-pressed={!isMuted}
+            ref={volumeBtnRef}
+            onClick={openVolumePanel}
+            aria-label={isMuted ? t('timer.soundOn') : t('timer.volumeAria')}
+            title={isMuted ? t('timer.soundOn') : t('timer.volumeAria')}
+            aria-haspopup="dialog"
+            aria-expanded={volumeOpen}
             className={`p-1.5 rounded-full transition-colors ${
-              !isMuted ? 'btn-accent' : 'text-muted hover:opacity-85'
+              !isMuted && volume > 0 ? 'btn-accent' : 'text-muted hover:opacity-85'
             }`}
           >
-            {isMuted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
+            {isMuted || volume <= 0 ? (
+              <VolumeX className="w-3.5 h-3.5" />
+            ) : volume < 0.5 ? (
+              <Volume1 className="w-3.5 h-3.5" />
+            ) : (
+              <Volume2 className="w-3.5 h-3.5" />
+            )}
           </button>
           <button
             type="button"
@@ -749,6 +822,55 @@ export function TimerControls({
             {isFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
           </button>
         </div>
+
+        {volumeOpen &&
+          mounted &&
+          volumeMenuStyle &&
+          typeof document !== 'undefined' &&
+          createPortal(
+            <div
+              ref={volumeMenuRef}
+              role="dialog"
+              aria-label={t('timer.volume')}
+              style={volumeMenuStyle}
+              className="menu-surface rounded-2xl px-2 py-2.5 shadow-lg flex flex-col items-center gap-2"
+            >
+              <div className="h-[92px] w-[28px] flex items-center justify-center">
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={1}
+                  value={Math.round(volume * 100)}
+                  onPointerDown={() => unlockAudio()}
+                  onChange={(e) => handleVolumeChange(Number(e.target.value) / 100)}
+                  aria-label={t('timer.volumeAria')}
+                  aria-orientation="vertical"
+                  aria-valuetext={`${Math.round(volume * 100)}%`}
+                  className="volume-range"
+                />
+              </div>
+              <span className="font-label text-[10px] leading-none text-muted tabular-nums">
+                {Math.round(volume * 100)}%
+              </span>
+              <button
+                type="button"
+                onClick={toggleMute}
+                aria-label={isMuted || volume <= 0 ? t('timer.soundOn') : t('timer.soundOff')}
+                title={isMuted || volume <= 0 ? t('timer.soundOn') : t('timer.soundOff')}
+                className={`p-1.5 rounded-full transition-colors ${
+                  !isMuted && volume > 0 ? 'text-accent' : 'text-muted hover:opacity-85'
+                }`}
+              >
+                {isMuted || volume <= 0 ? (
+                  <VolumeX className="w-3.5 h-3.5" />
+                ) : (
+                  <Volume2 className="w-3.5 h-3.5" />
+                )}
+              </button>
+            </div>,
+            document.body
+          )}
       </div>
 
       )}
