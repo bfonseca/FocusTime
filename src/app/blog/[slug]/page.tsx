@@ -1,99 +1,120 @@
-'use client';
+import type { Metadata } from 'next';
+import { cookies } from 'next/headers';
+import { notFound } from 'next/navigation';
+import { defaultLocale, isLocale, LOCALE_COOKIE } from '@/i18n/config';
+import { getPublishedBlogPost } from '@/lib/blog-content';
+import { BlogPostView } from '@/components/blog/BlogPostView';
+import {
+  DEFAULT_OG_IMAGE,
+  SITE_NAME,
+  SITE_URL,
+  absoluteUrl,
+  localeToLanguage,
+  localeToOpenGraph,
+  serializeJsonLd,
+} from '@/lib/seo';
 
-import { useEffect, useState } from 'react';
-import Link from 'next/link';
-import { useParams } from 'next/navigation';
-import { PageShell } from '@/components/ui/PageShell';
-import { ContentLayout } from '@/components/ui/ContentLayout';
-import { AdUnit } from '@/components/ads/AdUnit';
-import { SecondaryNav } from '@/components/content/SecondaryNav';
-import { useAdSlots, findSlot } from '@/lib/use-ad-slots';
-import { ContentBody } from '@/components/content/ContentBody';
-import { useI18n } from '@/components/providers/i18n-provider';
-import { useSiteConfig } from '@/components/providers/site-config-provider';
-import { useIsPaidUser } from '@/lib/use-session';
+export const dynamic = 'force-dynamic';
 
-interface Post {
-  slug: string;
-  title: string;
-  excerpt: string;
-  body: string;
-  ads: 'none' | 'top-bottom' | 'all';
+async function currentLocale() {
+  const store = await cookies();
+  const value = store.get(LOCALE_COOKIE)?.value;
+  return value && isLocale(value) ? value : defaultLocale;
 }
 
-export default function BlogPostPage() {
-  const { t, locale } = useI18n();
-  const params = useParams<{ slug: string }>();
-  const slug = params?.slug;
-  const siteConfig = useSiteConfig();
-  const { isPaid } = useIsPaidUser();
-  const [post, setPost] = useState<Post | null>(null);
-  const [missing, setMissing] = useState(false);
-  const adSlots = useAdSlots();
-  const sidebarSlot = findSlot(adSlots, 'sidebar');
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const locale = await currentLocale();
+  const post = await getPublishedBlogPost(slug, locale);
+  if (!post) return { title: `Artigo não encontrado · ${SITE_NAME}`, robots: { index: false } };
 
-  useEffect(() => {
-    if (!slug) return;
-    let cancelled = false;
-    setPost(null);
-    setMissing(false);
-    fetch(`/api/blog?slug=${encodeURIComponent(String(slug))}&locale=${locale}`, {
-      cache: 'no-store',
-    })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (cancelled) return;
-        if (data?.post) setPost(data.post);
-        else setMissing(true);
-      })
-      .catch(() => {
-        if (!cancelled) setMissing(true);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [slug, locale]);
+  const title = post.metaTitle || `${post.title} · ${SITE_NAME}`;
+  const description = post.metaDescription || post.excerpt || undefined;
+  const url = absoluteUrl(`/blog/${post.slug}`);
+  const image = absoluteUrl(post.heroImage || DEFAULT_OG_IMAGE);
 
-  const showAds =
-    !isPaid && siteConfig.blocks.ads !== false && siteConfig.ads.banner.enabled !== false;
+  return {
+    title,
+    description,
+    keywords: post.keywords.length > 0 ? post.keywords : undefined,
+    alternates: { canonical: `/blog/${post.slug}` },
+    openGraph: {
+      type: 'article',
+      locale: localeToOpenGraph(locale),
+      url,
+      siteName: SITE_NAME,
+      title,
+      description,
+      images: [{ url: image, alt: post.title }],
+      publishedTime: post.updatedAt || undefined,
+      modifiedTime: post.updatedAt || undefined,
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      images: [image],
+    },
+  };
+}
+
+export default async function BlogPostPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  const { slug } = await params;
+  const locale = await currentLocale();
+  const post = await getPublishedBlogPost(slug, locale);
+  if (!post) notFound();
+
+  const url = absoluteUrl(`/blog/${post.slug}`);
+  const description = post.metaDescription || post.excerpt;
+  const image = absoluteUrl(post.heroImage || DEFAULT_OG_IMAGE);
+  const articleLd = {
+    '@context': 'https://schema.org',
+    '@type': 'BlogPosting',
+    headline: post.title,
+    description,
+    image,
+    url,
+    mainEntityOfPage: { '@type': 'WebPage', '@id': url },
+    inLanguage: localeToLanguage(locale),
+    datePublished: post.updatedAt || undefined,
+    dateModified: post.updatedAt || undefined,
+    author: { '@type': 'Organization', name: SITE_NAME, url: SITE_URL },
+    publisher: {
+      '@type': 'Organization',
+      name: SITE_NAME,
+      url: SITE_URL,
+      logo: { '@type': 'ImageObject', url: absoluteUrl('/icon-512.png') },
+    },
+  };
+  const breadcrumbLd = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'focustime', item: SITE_URL },
+      { '@type': 'ListItem', position: 2, name: 'Blog', item: absoluteUrl('/blog') },
+      { '@type': 'ListItem', position: 3, name: post.title, item: url },
+    ],
+  };
 
   return (
-    <PageShell>
-      <ContentLayout
-        aside={
-          <>
-            <AdUnit slot={showAds ? sidebarSlot : null} ratio="16:9" />
-            <SecondaryNav />
-          </>
-        }
-      >
-        <Link href="/blog" className="font-label text-[11px] text-muted">
-          ← {t('blog.back')}
-        </Link>
-
-        {missing ? (
-          <p className="font-body text-body-lg text-muted">404</p>
-        ) : !post ? (
-          <p className="font-body text-body-sm text-muted">…</p>
-        ) : (
-          <article className="flex flex-col gap-3">
-            <h1 className="font-display text-display-lg-mobile lg:text-display-lg text-balance">
-              {post.title}
-            </h1>
-            {post.excerpt && <p className="font-body text-body-lg text-muted">{post.excerpt}</p>}
-
-            <ContentBody
-              body={post.body}
-              showAds={showAds}
-              adsMode={post.ads ?? 'none'}
-              adSlot={{
-                clientId: siteConfig.ads.banner.clientId,
-                slotId: siteConfig.ads.banner.slotId,
-              }}
-            />
-          </article>
-        )}
-      </ContentLayout>
-    </PageShell>
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(articleLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbLd) }}
+      />
+      <BlogPostView post={post} />
+    </>
   );
 }

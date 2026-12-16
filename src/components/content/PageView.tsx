@@ -25,6 +25,8 @@ export function PageView({ page }: { page: PageConfig }) {
   const sidebarSlot = findSlot(adSlots, 'sidebar');
   const showAds =
     !isPaid && siteConfig.blocks.ads !== false && siteConfig.ads.banner.enabled !== false;
+  const hero = page.heroImage || '';
+  const gallery = page.gallery ?? [];
 
   return (
     <PageShell>
@@ -37,10 +39,40 @@ export function PageView({ page }: { page: PageConfig }) {
         }
       >
         <header className={`flex flex-col gap-2 pt-1 ${WIDTH[page.style]}`}>
-          <h1 className="font-display text-display-lg-mobile lg:text-display-lg text-balance">
-            {page.title}
-          </h1>
-          {page.lead && <p className="font-body text-body-lg text-muted">{page.lead}</p>}
+          {hero && page.style === 'hero' ? (
+            <div className="relative w-full min-h-[240px] max-h-[440px] aspect-[21/9] rounded-xl overflow-hidden border border-[color:var(--border-subtle)]">
+              <img
+                src={hero}
+                alt={page.title}
+                className="absolute inset-0 w-full h-full object-cover"
+                loading="eager"
+                decoding="async"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/30 to-transparent" />
+              <div className="relative z-10 h-full p-4 sm:p-6 flex flex-col justify-end gap-2 text-white">
+                <h1 className="font-display text-display-lg-mobile lg:text-display-lg text-balance">
+                  {page.title}
+                </h1>
+                {page.lead && <p className="font-body text-body-lg text-white/85">{page.lead}</p>}
+              </div>
+            </div>
+          ) : (
+            <>
+              <h1 className="font-display text-display-lg-mobile lg:text-display-lg text-balance">
+                {page.title}
+              </h1>
+              {page.lead && <p className="font-body text-body-lg text-muted">{page.lead}</p>}
+              {hero && (
+                <img
+                  src={hero}
+                  alt={page.title}
+                  className="mt-2 w-full rounded-xl border border-[color:var(--border-subtle)] object-cover max-h-[420px]"
+                  loading="eager"
+                  decoding="async"
+                />
+              )}
+            </>
+          )}
         </header>
 
         <article className={WIDTH[page.style]}>
@@ -54,6 +86,24 @@ export function PageView({ page }: { page: PageConfig }) {
             }}
           />
         </article>
+
+        {gallery.length > 0 && (
+          <section
+            aria-label="Galeria"
+            className={`grid grid-cols-1 sm:grid-cols-2 gap-3 ${WIDTH[page.style]}`}
+          >
+            {gallery.map((src, index) => (
+              <img
+                key={`${src}-${index}`}
+                src={src}
+                alt={`${page.title} — imagem ${index + 1}`}
+                className="w-full rounded-lg border border-[color:var(--border-subtle)] object-cover"
+                loading="lazy"
+                decoding="async"
+              />
+            ))}
+          </section>
+        )}
 
         {page.menu === 'none' && (
           <Link href="/" className="font-label text-[11px] text-muted">

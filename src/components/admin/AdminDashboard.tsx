@@ -194,6 +194,11 @@ const TYPES: TypeSpec[] = [
       { name: 'title', label: 'Título', type: 'text', half: true },
       { name: 'navTitle', label: 'Nome no menu (curto)', type: 'text', half: true, help: 'Se vazio, usa o título.' },
       { name: 'lead', label: 'Entrada (subtítulo)', type: 'text', half: true },
+      { name: 'heroImage', label: 'Imagem de topo / capa (URL)', type: 'text', half: true, placeholder: '/uploads/…', help: 'Também usada para partilha (OG).' },
+      { name: 'gallery', label: 'Galeria (um URL por linha)', type: 'lines', half: true },
+      { name: 'metaTitle', label: 'Título SEO (opcional)', type: 'text', half: true },
+      { name: 'metaDescription', label: 'Descrição SEO (opcional)', type: 'textarea', half: true },
+      { name: 'keywords', label: 'Palavras-chave (vírgulas)', type: 'text', half: true },
       {
         name: 'body',
         label: 'Conteúdo',
@@ -242,6 +247,11 @@ const TYPES: TypeSpec[] = [
     fields: [
       { name: 'title', label: 'Título', type: 'text', half: true },
       { name: 'excerpt', label: 'Resumo', type: 'text', half: true },
+      { name: 'heroImage', label: 'Imagem de topo / capa (URL)', type: 'text', half: true, placeholder: '/uploads/…', help: 'Também usada para partilha (OG).' },
+      { name: 'gallery', label: 'Galeria (um URL por linha)', type: 'lines', half: true },
+      { name: 'metaTitle', label: 'Título SEO (opcional)', type: 'text', half: true },
+      { name: 'metaDescription', label: 'Descrição SEO (opcional)', type: 'textarea', half: true },
+      { name: 'keywords', label: 'Palavras-chave (vírgulas)', type: 'text', half: true },
       {
         name: 'body',
         label: 'Conteúdo',
@@ -318,10 +328,14 @@ const FIELD_GROUPS: Record<string, { title: string; names: string[] }[]> = {
   page: [
     { title: 'Identificação', names: ['title', 'navTitle', 'lead'] },
     { title: 'Aparência', names: ['style', 'menu', 'ads'] },
+    { title: 'Imagem', names: ['heroImage', 'gallery'] },
+    { title: 'SEO', names: ['metaTitle', 'metaDescription', 'keywords'] },
   ],
   blog: [
     { title: 'Identificação', names: ['title', 'excerpt'] },
     { title: 'Publicidade', names: ['ads'] },
+    { title: 'Imagem', names: ['heroImage', 'gallery'] },
+    { title: 'SEO', names: ['metaTitle', 'metaDescription', 'keywords'] },
   ],
   faq: [{ title: 'Identificação', names: ['title'] }],
 };

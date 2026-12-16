@@ -132,11 +132,19 @@ export interface PageConfig {
   navTitle: string;
   lead: string;
   body: string;
+  /** Imagem de topo/capa (campo `heroImage` ou `coverImage` da BD). */
+  heroImage: string;
+  /** Galeria de imagens adicionais (campo `gallery`). */
+  gallery: string[];
+  metaTitle: string;
+  metaDescription: string;
+  keywords: string[];
   style: PageStyle;
   menu: PageMenu;
   ads: PageAds;
   active: boolean;
   sortOrder: number;
+  updatedAt?: string | null;
 }
 
 export const PAGE_STYLES: { value: PageStyle; label: string }[] = [
@@ -165,11 +173,34 @@ export function normalizePage(item: {
   data: unknown;
   active: boolean;
   sortOrder: number;
+  updatedAt?: Date | string | null;
 }): PageConfig {
   const data = (item.data ?? {}) as Record<string, unknown>;
   const style = PAGE_STYLES.some((s) => s.value === data.style) ? (data.style as PageStyle) : 'standard';
   const menu = PAGE_MENUS.some((m) => m.value === data.menu) ? (data.menu as PageMenu) : 'none';
   const ads = PAGE_ADS.some((a) => a.value === data.ads) ? (data.ads as PageAds) : 'none';
+  const heroImage =
+    (typeof data.heroImage === 'string' && data.heroImage) ||
+    (typeof data.coverImage === 'string' && data.coverImage) ||
+    '';
+  const galleryRaw = Array.isArray(data.gallery) ? data.gallery : [];
+  const gallery = galleryRaw
+    .map((entry) =>
+      typeof entry === 'string'
+        ? entry
+        : entry && typeof entry === 'object' && 'src' in entry
+          ? String((entry as { src?: unknown }).src ?? '')
+          : ''
+    )
+    .filter(Boolean);
+  const keywordsRaw = Array.isArray(data.keywords)
+    ? data.keywords
+    : typeof data.keywords === 'string'
+      ? data.keywords.split(',')
+      : [];
+  const keywords = keywordsRaw.map((k) => String(k).trim()).filter(Boolean);
+  const updatedAt = item.updatedAt ? new Date(item.updatedAt).toISOString() : undefined;
+
   return {
     id: item.id,
     slug: item.key,
@@ -178,10 +209,16 @@ export function normalizePage(item: {
     navTitle: String(data.navTitle ?? data.title ?? item.key),
     lead: String(data.lead ?? ''),
     body: String(data.body ?? ''),
+    heroImage,
+    gallery,
+    metaTitle: typeof data.metaTitle === 'string' ? data.metaTitle : '',
+    metaDescription: typeof data.metaDescription === 'string' ? data.metaDescription : '',
+    keywords,
     style,
     menu,
     ads,
     active: item.active,
     sortOrder: item.sortOrder,
+    updatedAt,
   };
 }

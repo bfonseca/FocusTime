@@ -20,6 +20,7 @@ Repositório: `github.com/bfonseca/FocusTime`. Sandbox de experiências: `bfonse
 | Continuidade offline/PWA | ✅ | contagens persistidas (localStorage + sessão no servidor), retomada noutro dispositivo, fila de registos offline |
 | Dropdowns/teclado mobile | ✅ | menus em portal/fixed com flip e VisualViewport; modais `dvh`; inputs 16px (sem zoom iOS) |
 | Progresso por estimativa | ✅ | barras em tarefas/projetos (gradiente → verde sólido aos 100%; vermelho proporcional acima da estimativa); estimativa do projeto com fallback para a soma das tarefas |
+| SEO, pesquisa e IA | ✅ | `robots.txt`, `sitemap.xml`, `llms.txt`, JSON-LD (Organization/WebSite/SoftwareApplication/BlogPosting/WebPage), OG/Twitter, canonical e blog renderizado no servidor |
 | Agenda mobile | ✅ | arrasto de tarefas por toque (manter premido + auto-scroll), filtro por projeto na lista, modais em portal com rodapé de ações sempre visível e campos início/fim lado a lado |
 | Mostradores (4) | ✅ | Digital, Flip, Analógico, Orbital; por defeito Digital/cronómetro |
 | Tarefas + plano do dia | ✅ | linhas compactas, play/stop, filtros por projeto/cliente; prazo (`dueAt`) |
@@ -226,7 +227,7 @@ de a página ser apagada da base de dados.
 ## 9. Publicidade
 
 - Componente `AdUnit` (AdSense responsivo) usado em `main`, `sidebar` e `feed`, e em `ContentBody`
-  (topo/fundo/meio e blocos de publicidade do editor). `AdSenseBanner` é legado e já não é usado.
+  (topo/fundo/meio e blocos de publicidade do editor). O antigo `AdSenseBanner` foi removido.
 - Uma única unidade responsiva por zona (sem unidades duplicadas escondidas por CSS): o anúncio adapta-se
   à largura do contentor; em mobile as colunas empilham e o anúncio ocupa a largura toda.
 - Reserva de espaço com `min-height` medido pela largura/proporção do slot (`ratio` configurável na
@@ -236,6 +237,28 @@ de a página ser apagada da base de dados.
   com publicidade desligada não veem anúncios em nenhuma zona (incluindo blocos inline do editor).
 - Slots configuráveis em Administração → Publicidade (`clientId`, `slotId`, formato, posição, proporção).
   Se todos os itens de publicidade da BD estiverem desativados, não são ressuscitados defaults de env.
+
+---
+
+## 9A. SEO, motores de pesquisa e IA
+
+- `robots.txt` (rota Next): permite o site público, bloqueia `/admin`, `/api/`, conta e áreas privadas
+  (tarefas, projetos, agenda, relatórios, etc.); lista explicitamente os principais crawlers de IA
+  (GPTBot, OAI-SearchBot, ClaudeBot, PerplexityBot, Google-Extended, CCBot, …) com as mesmas regras e
+  aponta o sitemap.
+- `sitemap.xml` dinâmico: páginas estáticas públicas, páginas CMS ativas e artigos de blog publicados
+  (com `lastModified` quando disponível).
+- `llms.txt`: resumo legível por LLMs com páginas principais, blog e notas para agentes de IA.
+- Metadados: `metadataBase`, `canonical`, Open Graph/Twitter com imagem por omissão
+  (`/uploads/og-focustime.png`), e campos `metaTitle`/`metaDescription`/`keywords` do CMS quando
+  preenchidos; `/pricing`, `/support`, `/features`, `/[slug]`, `/blog` e `/blog/[slug]` têm metadata
+  própria.
+- Dados estruturados JSON-LD: `Organization`, `WebSite`, `SoftwareApplication` (raiz), `WebPage`
+  (páginas CMS), `BlogPosting` + `BreadcrumbList` (artigos) e `Blog` (lista).
+- `/blog` e `/blog/[slug]` passaram a ser renderizados no servidor (conteúdo no HTML inicial, não só
+  via fetch no cliente), com imagem de topo/capa e galeria do CMS.
+- As imagens do conteúdo vêm dos campos `heroImage`/`coverImage`/`gallery` e dos `<img>` no corpo;
+  esses campos e os de SEO estão editáveis na Administração (Páginas/Blog).
 
 ---
 

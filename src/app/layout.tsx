@@ -1,27 +1,60 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { Providers } from '@/components/providers';
+import {
+  DEFAULT_OG_IMAGE,
+  SITE_NAME,
+  SITE_URL,
+  absoluteUrl,
+  serializeJsonLd,
+} from '@/lib/seo';
+
+const DEFAULT_DESCRIPTION =
+  'Gestão de tempo focada. Pomodoro, cronómetro, tarefas, projetos e planificação — sem conta obrigatória.';
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  applicationName: SITE_NAME,
   title: 'focustime — Uma coisa de cada vez',
-  description: 'Gestão de tempo focada. Pomodoro, cronómetro, tarefas e relatórios.',
-  keywords: ['pomodoro', 'timer', 'produtividade', 'gestão de tempo', 'foco'],
-  authors: [{ name: 'focustime' }],
+  description: DEFAULT_DESCRIPTION,
+  keywords: [
+    'pomodoro',
+    'timer',
+    'cronómetro',
+    'produtividade',
+    'gestão de tempo',
+    'foco',
+    'plano do dia',
+    'tarefas',
+  ],
+  authors: [{ name: 'focustime', url: SITE_URL }],
   creator: 'focustime',
   publisher: 'focustime',
-  robots: 'index, follow',
+  category: 'productivity',
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true, 'max-image-preview': 'large' },
+  },
   openGraph: {
     type: 'website',
     locale: 'pt_PT',
-    url: 'https://focustime.ileve.com.pt',
+    url: SITE_URL,
     title: 'focustime — Uma coisa de cada vez',
-    description: 'Gestão de tempo focada. Pomodoro, cronómetro, tarefas e relatórios.',
+    description: DEFAULT_DESCRIPTION,
     siteName: 'focustime',
+    images: [
+      {
+        url: DEFAULT_OG_IMAGE,
+        alt: 'focustime — cronómetro, pomodoro e plano do dia',
+      },
+    ],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'focustime',
-    description: 'Gestão de tempo focada. Pomodoro, cronómetro, tarefas e relatórios.',
+    description: DEFAULT_DESCRIPTION,
+    images: [DEFAULT_OG_IMAGE],
   },
   icons: {
     icon: '/favicon.ico',
@@ -60,9 +93,44 @@ export default function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'Organization',
+        '@id': `${SITE_URL}/#organization`,
+        name: SITE_NAME,
+        url: SITE_URL,
+        logo: { '@type': 'ImageObject', url: absoluteUrl('/icon-512.png') },
+      },
+      {
+        '@type': 'WebSite',
+        '@id': `${SITE_URL}/#website`,
+        url: SITE_URL,
+        name: SITE_NAME,
+        description: DEFAULT_DESCRIPTION,
+        inLanguage: 'pt-PT',
+        publisher: { '@id': `${SITE_URL}/#organization` },
+      },
+      {
+        '@type': 'SoftwareApplication',
+        name: SITE_NAME,
+        applicationCategory: 'ProductivityApplication',
+        operatingSystem: 'Web',
+        url: SITE_URL,
+        description: DEFAULT_DESCRIPTION,
+        offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
+        publisher: { '@id': `${SITE_URL}/#organization` },
+      },
+    ],
+  };
   return (
     <html lang="pt" suppressHydrationWarning>
       <body className="min-h-screen" suppressHydrationWarning>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
+        />
         <Providers>{children}</Providers>
       </body>
     </html>

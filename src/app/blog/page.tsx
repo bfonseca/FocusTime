@@ -1,85 +1,78 @@
-'use client';
+import type { Metadata } from 'next';
+import { cookies } from 'next/headers';
+import { defaultLocale, isLocale, LOCALE_COOKIE } from '@/i18n/config';
+import { dictionaries } from '@/i18n/dictionaries';
+import { getPublishedBlogPosts } from '@/lib/blog-content';
+import { BlogList } from '@/components/blog/BlogList';
+import {
+  DEFAULT_OG_IMAGE,
+  SITE_NAME,
+  absoluteUrl,
+  localeToLanguage,
+  localeToOpenGraph,
+  serializeJsonLd,
+} from '@/lib/seo';
 
-import { useEffect, useState } from 'react';
-import Link from 'next/link';
-import { PageShell } from '@/components/ui/PageShell';
-import { ContentLayout } from '@/components/ui/ContentLayout';
-import { AdUnit } from '@/components/ads/AdUnit';
-import { SecondaryNav } from '@/components/content/SecondaryNav';
-import { useAdSlots, findSlot } from '@/lib/use-ad-slots';
-import { useI18n } from '@/components/providers/i18n-provider';
-import { useSiteConfig } from '@/components/providers/site-config-provider';
-import { useIsPaidUser } from '@/lib/use-session';
+export const dynamic = 'force-dynamic';
 
-interface Post {
-  slug: string;
-  title: string;
-  excerpt: string;
-  body: string;
+async function currentLocale() {
+  const store = await cookies();
+  const value = store.get(LOCALE_COOKIE)?.value;
+  return value && isLocale(value) ? value : defaultLocale;
 }
 
-export default function BlogPage() {
-  const { t, locale } = useI18n();
-  const [posts, setPosts] = useState<Post[] | null>(null);
-  const adSlots = useAdSlots();
-  const siteConfig = useSiteConfig();
-  const { isPaid } = useIsPaidUser();
-  const sidebarSlot = findSlot(adSlots, 'sidebar');
-  const showAds = !isPaid && siteConfig.blocks.ads !== false;
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await currentLocale();
+  const dict = dictionaries[locale];
+  const title = `${dict['blog.title']} · ${SITE_NAME}`;
+  const description = dict['blog.lead'];
+  return {
+    title,
+    description,
+    alternates: { canonical: '/blog' },
+    openGraph: {
+      type: 'website',
+      locale: localeToOpenGraph(locale),
+      url: absoluteUrl('/blog'),
+      siteName: SITE_NAME,
+      title,
+      description,
+      images: [{ url: DEFAULT_OG_IMAGE, alt: 'focustime' }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      images: [DEFAULT_OG_IMAGE],
+    },
+  };
+}
 
-  useEffect(() => {
-    let cancelled = false;
-    fetch(`/api/blog?locale=${locale}`, { cache: 'no-store' })
-      .then((res) => (res.ok ? res.json() : { posts: [] }))
-      .then((data) => {
-        if (!cancelled) setPosts(data.posts ?? []);
-      })
-      .catch(() => {
-        if (!cancelled) setPosts([]);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [locale]);
-
+export default async function BlogPage() {
+  const locale = await currentLocale();
+  const posts = await getPublishedBlogPosts(locale);
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Blog',
+    name: `${dictionaries[locale]['blog.title']} · ${SITE_NAME}`,
+    url: absoluteUrl('/blog'),
+    inLanguage: localeToLanguage(locale),
+    blogPost: posts.map((post) => ({
+      '@type': 'BlogPosting',
+      headline: post.title,
+      description: post.excerpt,
+      url: absoluteUrl(`/blog/${post.slug}`),
+      image: absoluteUrl(post.heroImage || DEFAULT_OG_IMAGE),
+      dateModified: post.updatedAt || undefined,
+    })),
+  };
   return (
-    <PageShell>
-      <ContentLayout
-        aside={
-          <>
-            <AdUnit slot={showAds ? sidebarSlot : null} ratio="16:9" />
-            <SecondaryNav />
-          </>
-        }
-      >
-        <section className="flex flex-col gap-2 pt-1">
-          <h1 className="font-display text-display-lg-mobile lg:text-display-lg">{t('blog.title')}</h1>
-          <p className="font-body text-body-lg text-muted">{t('blog.lead')}</p>
-        </section>
-
-        {posts === null ? (
-          <p className="font-body text-body-sm text-muted">…</p>
-        ) : posts.length === 0 ? (
-          <p className="font-body text-body-sm text-muted">{t('blog.empty')}</p>
-        ) : (
-          <section className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {posts.map((post) => (
-              <article key={post.slug} className="surface-card rounded-lg overflow-hidden flex flex-col gap-2">
-                <div className="p-4 flex flex-col gap-2 flex-1">
-                  <h2 className="font-title text-title-sm">{post.title}</h2>
-                  <p className="font-body text-body-sm text-muted">{post.excerpt}</p>
-                  <Link
-                    href={`/blog/${post.slug}`}
-                    className="font-label text-[11px] text-accent mt-auto"
-                  >
-                    {t('blog.readMore')} →
-                  </Link>
-                </div>
-              </article>
-            ))}
-          </section>
-        )}
-      </ContentLayout>
-    </PageShell>
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
+      />
+      <BlogList posts={posts} />
+    </>
   );
 }
