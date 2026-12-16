@@ -38,11 +38,14 @@ export async function getAdSlots(): Promise<import('@/lib/content-schema').AdSlo
 
   try {
     const items = await prisma.contentItem.findMany({
-      where: { type: 'ad', active: true },
+      where: { type: 'ad' },
       orderBy: { sortOrder: 'asc' },
     });
+    // Se o administrador criou itens de publicidade mas desativou todos, não
+    // ressuscitar os defaults das variáveis de ambiente.
     if (items.length === 0) return defaults();
     return items
+      .filter((item) => item.active)
       .map((item) => {
         const data = (item.data ?? {}) as Record<string, unknown>;
         return {

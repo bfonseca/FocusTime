@@ -225,10 +225,17 @@ de a página ser apagada da base de dados.
 
 ## 9. Publicidade
 
-- Duas zonas por omissão: faixa no cartão do mostrador e retângulo no plano lateral.
-- Componente `AdSenseBanner` com variantes `horizontal` e `sidebar`; sem IDs configurados mostra
-  placeholder (estado atual — as envs `ADSENSE_*` estão vazias).
-- O gating por tier é central (`useIsPaidUser`), com sessão partilhada entre menu e anúncios.
+- Componente `AdUnit` (AdSense responsivo) usado em `main`, `sidebar` e `feed`, e em `ContentBody`
+  (topo/fundo/meio e blocos de publicidade do editor). `AdSenseBanner` é legado e já não é usado.
+- Uma única unidade responsiva por zona (sem unidades duplicadas escondidas por CSS): o anúncio adapta-se
+  à largura do contentor; em mobile as colunas empilham e o anúncio ocupa a largura toda.
+- Reserva de espaço com `min-height` medido pela largura/proporção do slot (`ratio` configurável na
+  administração) e `overflow: visible`; nunca há altura fixa que corte anúncios mais altos. O carregamento
+  é lazy (IntersectionObserver, 200 px de margem) e a etiqueta «Publicidade» está sempre visível.
+- Gating central por tier (`useIsPaidUser`), bloco `ads` e estado ativo dos slots: utilizadores pagos ou
+  com publicidade desligada não veem anúncios em nenhuma zona (incluindo blocos inline do editor).
+- Slots configuráveis em Administração → Publicidade (`clientId`, `slotId`, formato, posição, proporção).
+  Se todos os itens de publicidade da BD estiverem desativados, não são ressuscitados defaults de env.
 
 ---
 

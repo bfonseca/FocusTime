@@ -8,6 +8,8 @@ import { AdUnit } from '@/components/ads/AdUnit';
 import { SecondaryNav } from '@/components/content/SecondaryNav';
 import { useAdSlots, findSlot } from '@/lib/use-ad-slots';
 import { useI18n } from '@/components/providers/i18n-provider';
+import { useSiteConfig } from '@/components/providers/site-config-provider';
+import { useIsPaidUser } from '@/lib/use-session';
 
 interface Post {
   slug: string;
@@ -20,7 +22,10 @@ export default function BlogPage() {
   const { t, locale } = useI18n();
   const [posts, setPosts] = useState<Post[] | null>(null);
   const adSlots = useAdSlots();
+  const siteConfig = useSiteConfig();
+  const { isPaid } = useIsPaidUser();
   const sidebarSlot = findSlot(adSlots, 'sidebar');
+  const showAds = !isPaid && siteConfig.blocks.ads !== false;
 
   useEffect(() => {
     let cancelled = false;
@@ -42,7 +47,7 @@ export default function BlogPage() {
       <ContentLayout
         aside={
           <>
-            <AdUnit slot={sidebarSlot} ratio="16:9" />
+            <AdUnit slot={showAds ? sidebarSlot : null} ratio="16:9" />
             <SecondaryNav />
           </>
         }

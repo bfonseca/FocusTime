@@ -59,7 +59,7 @@ export default function HomePage() {
   const siteConfig = useSiteConfig();
   const adSlots = useAdSlots();
   const bannerFallback: AdSlotConfig | null =
-    siteConfig.ads.banner.clientId && siteConfig.ads.banner.slotId
+    siteConfig.ads.banner.enabled !== false && siteConfig.ads.banner.clientId && siteConfig.ads.banner.slotId
       ? {
           key: 'banner',
           label: 'Banner',
@@ -71,7 +71,7 @@ export default function HomePage() {
         }
       : null;
   const sidebarFallback: AdSlotConfig | null =
-    siteConfig.ads.sidebar.clientId && siteConfig.ads.sidebar.slotId
+    siteConfig.ads.sidebar.enabled !== false && siteConfig.ads.sidebar.clientId && siteConfig.ads.sidebar.slotId
       ? {
           key: 'sidebar',
           label: 'Sidebar',
@@ -967,8 +967,8 @@ export default function HomePage() {
 
                   return (
                     <Fragment key={task.id}>
-                      {index > 0 && index % 3 === 0 && index <= 6 && feedSlot && (
-                        <AdUnit slot={feedSlot} ratio="21:9" className="my-1" />
+                      {!isPaid && show('ads') && index > 0 && index % 3 === 0 && index <= 6 && feedSlot && (
+                        <AdUnit slot={feedSlot} className="my-1" />
                       )}
                     <div
                       key={task.id}

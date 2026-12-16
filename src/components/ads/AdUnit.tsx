@@ -11,15 +11,28 @@ interface AdUnitProps {
   className?: string;
 }
 
+function ratioNumber(ratio: string): number {
+  const [w, h] = ratio.split(':').map(Number);
+  if (!Number.isFinite(w) || !Number.isFinite(h) || w <= 0 || h <= 0) return 21 / 9;
+  return w / h;
+}
+
 /**
- * Caixa de anúncio com proporção reservada (evita CLS), etiqueta "Publicidade"
- * e carregamento lazy. Sem slot configurado não renderiza nada.
+ * Caixa de anúncio AdSense responsiva:
+ * - uma única unidade responsiva por zona (sem duplicar unidades para esconder);
+ * - reserva espaço com `min-height` (não altura fixa/overflow escondido), para
+ *   nunca cortar anúncios mais altos e minimizar CLS;
+ * - carregamento lazy quando se aproxima do viewport;
+ * - etiqueta \"Publicidade\" e slot/placement/formato vindos da administração.
  */
 export function AdUnit({ slot, ratio = '21:9', className = '' }: AdUnitProps) {
   const boxRef = useRef<HTMLDivElement | null>(null);
   const insRef = useRef<HTMLDivElement | null>(null);
   const [visible, setVisible] = useState(false);
-  const pushed = useRef(false);
+  const [minHeight, setMinHeight] = useState<number | null>(null);
+  const pushedKey = useRef('');
+  const effectiveRatio = slot?.ratio ?? ratio;
+  const aspect = ratioNumber(effectiveRatio);
 
   useEffect(() => {
     const el = boxRef.current;
@@ -37,11 +50,33 @@ export function AdUnit({ slot, ratio = '21:9', className = '' }: AdUnitProps) {
     return () => io.disconnect();
   }, [visible]);
 
+  // Reserva espaço proporcional à largura real do contentor, usando min-height
+  // (o anúncio pode crescer se o AdSense servir uma altura maior).
   useEffect(() => {
-    if (!visible || pushed.current) return;
+    const el = boxRef.current;
+    if (!el) return;
+    const update = () => {
+      const width = el.clientWidth;
+      setMinHeight(width > 0 ? Math.round(width / aspect) : null);
+    };
+    update();
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(update);
+      ro.observe(el);
+      return () => ro.disconnect();
+    }
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, [aspect]);
+
+  useEffect(() => {
+    if (!visible) return;
     if (!slot?.clientId || !slot?.slotId) return;
     const host = insRef.current;
     if (!host) return;
+
+    const key = `${slot.clientId}|${slot.slotId}|${slot.format ?? 'auto'}`;
+    if (pushedKey.current === key) return;
 
     if (!document.querySelector('script[data-adsense-script="true"]')) {
       const script = document.createElement('script');
@@ -56,7 +91,6 @@ export function AdUnit({ slot, ratio = '21:9', className = '' }: AdUnitProps) {
     ins.className = 'adsbygoogle';
     ins.style.display = 'block';
     ins.style.width = '100%';
-    ins.style.height = '100%';
     ins.setAttribute('data-ad-client', slot.clientId);
     ins.setAttribute('data-ad-slot', slot.slotId);
     ins.setAttribute('data-ad-format', slot.format || 'auto');
@@ -70,15 +104,22 @@ export function AdUnit({ slot, ratio = '21:9', className = '' }: AdUnitProps) {
     } catch {
       /* AdSense bloqueado */
     }
-    pushed.current = true;
+    pushedKey.current = key;
   }, [visible, slot?.clientId, slot?.slotId, slot?.format]);
 
   if (!slot?.clientId || !slot?.slotId) return null;
 
   return (
-    <div ref={boxRef} className={`ad-unit ${className}`} data-ratio={ratio} aria-label="Publicidade">
+    <div ref={boxRef} className={`ad-unit ${className}`} data-ratio={effectiveRatio} aria-label="Publicidade">
       <span className="ad-unit-label">Publicidade</span>
-      <div className="ad-unit-frame" style={{ aspectRatio: ratio.replace(':', ' / ') }}>
+      <div
+        className="ad-unit-frame"
+        style={
+          minHeight != null
+            ? { minHeight: `${minHeight}px` }
+            : { aspectRatio: effectiveRatio.replace(':', ' / ') }
+        }
+      >
         <div ref={insRef} className="ad-unit-ins" />
       </div>
     </div>

@@ -1154,13 +1154,14 @@ html {
   display: flex;
   align-items: center;
   justify-content: center;
-  overflow: hidden;
+  overflow: visible;
   border: 1px solid var(--border-subtle);
   border-radius: 12px;
   background: color-mix(in srgb, var(--bg-card) 85%, transparent);
 }
-.ad-unit-ins,
-.ad-unit-ins .adsbygoogle { width: 100%; height: 100%; display: block; }
+.ad-unit-ins { width: 100%; }
+.ad-unit-ins .adsbygoogle { width: 100%; display: block; }
+.content-body.ads-disabled [data-ad-block] { display: none !important; }
 
 /* Bubble de IA */
 .fe-bubble {

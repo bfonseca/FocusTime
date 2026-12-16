@@ -62,7 +62,7 @@ export default function BlogPostPage() {
       <ContentLayout
         aside={
           <>
-            <AdUnit slot={sidebarSlot} ratio="16:9" />
+            <AdUnit slot={showAds ? sidebarSlot : null} ratio="16:9" />
             <SecondaryNav />
           </>
         }

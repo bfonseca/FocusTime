@@ -64,10 +64,19 @@ export function ContentBody({ body, showAds, adSlot, adsMode = 'none', className
 
   useEffect(() => {
     const root = contentRef.current;
-    if (!root || Object.keys(adSlots).length === 0) return;
+    if (!root) return;
 
     const nodes = Array.from(root.querySelectorAll<HTMLElement>('[data-ad-block]'));
     if (!nodes.length) return;
+
+    if (!showAds) {
+      nodes.forEach((node) => {
+        node.innerHTML = '';
+      });
+      return;
+    }
+
+    if (Object.keys(adSlots).length === 0) return;
 
     const firstClient = Object.values(adSlots).find((slot) => slot.clientId)?.clientId;
     if (firstClient && !document.querySelector('script[data-adsense-script="true"]')) {
@@ -84,6 +93,16 @@ export function ContentBody({ body, showAds, adSlot, adsMode = 'none', className
       const slot = adSlots[key];
       node.innerHTML = '';
 
+      // O editor guarda uma proporção fixa; aqui convertemos em min-height
+      // medido, para o anúncio responsivo poder crescer sem ser cortado.
+      const ratioAttr = node.getAttribute('data-ratio') || '21:9';
+      const [rw, rh] = ratioAttr.split(':').map(Number);
+      node.style.aspectRatio = 'auto';
+      if (Number.isFinite(rw) && Number.isFinite(rh) && rw > 0 && rh > 0) {
+        const width = node.clientWidth;
+        if (width > 0) node.style.minHeight = `${Math.round((width * rh) / rw)}px`;
+      }
+
       if (!slot?.clientId || !slot?.slotId) {
         const span = document.createElement('span');
         span.className = 'ad-empty';
@@ -95,6 +114,7 @@ export function ContentBody({ body, showAds, adSlot, adsMode = 'none', className
       const ins = document.createElement('ins');
       ins.className = 'adsbygoogle';
       ins.style.display = 'block';
+      ins.style.width = '100%';
       ins.setAttribute('data-ad-client', slot.clientId);
       ins.setAttribute('data-ad-slot', slot.slotId);
       ins.setAttribute('data-ad-format', slot.format || 'auto');
@@ -108,7 +128,7 @@ export function ContentBody({ body, showAds, adSlot, adsMode = 'none', className
         /* AdSense bloqueado */
       }
     });
-  }, [adSlots, body]);
+  }, [adSlots, body, showAds]);
 
   const ad = (key: string) => (
     <AdUnit
@@ -131,7 +151,7 @@ export function ContentBody({ body, showAds, adSlot, adsMode = 'none', className
     />
   );
 
-  const wrapperClass = `content-body ${className ?? ''}`;
+  const wrapperClass = `content-body ${showAds ? '' : 'ads-disabled'} ${className ?? ''}`;
 
   // Conteúdo rico (HTML produzido pelo editor WYSIWYG)
   if (looksLikeHtml(body)) {
