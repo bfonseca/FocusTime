@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { DEFAULT_OG_IMAGE } from '@/lib/seo';
 
 export const metadata: Metadata = {
   title: 'Preços · focustime',
@@ -11,6 +12,7 @@ export const metadata: Metadata = {
     title: 'Preços · focustime',
     description:
       'Planos do focustime: Grátis, Pessoal, Pessoal+, Equipas e Equipas+. Cronómetro, pomodoro, tarefas e planificação.',
+    images: [{ url: DEFAULT_OG_IMAGE, alt: 'focustime — planos' }],
   },
 };
 
