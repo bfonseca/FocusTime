@@ -16,7 +16,9 @@ import {
   Gauge,
 } from 'lucide-react';
 import { useAnonymousStore } from '@/lib/anonymous-store';
-import { useTaskTimers, taskTimerElapsed, useNow } from '@/lib/task-timers';
+import { useTaskTimers, taskTimerElapsed, useNow, type TaskTimer } from '@/lib/task-timers';
+import { useAnchoredDropdown, revealInputOnMobile, type AnchoredDropdownStyle } from '@/lib/use-anchored-dropdown';
+import { HybridCombobox } from '@/components/ui/HybridCombobox';
 import { useI18n } from '@/components/providers/i18n-provider';
 import { useThemeProvider } from '@/components/providers/theme-provider';
 import {
@@ -52,16 +54,30 @@ interface TimerControlsProps {
     pomodoroCycle: number;
     startedAt: string;
     completedAt?: string;
+    note?: string;
   }) => Promise<void> | void;
   isFullscreen?: boolean;
   onToggleFullscreen?: () => void;
   /** Fecha uma contagem de tarefa (o pai grava a sessão) */
-  onTaskTimerStop?: (taskId: string, startedAt: string, durationSeconds: number, serverSessionId?: string) => void;
+  onTaskTimerStop?: (taskId: string, startedAt: string, durationSeconds: number, serverSessionId?: string, note?: string) => void;
   /** Inicia a contagem de uma tarefa (o pai garante que só há uma a correr) */
   onStartTaskTimer?: (taskId: string) => void;
 }
 
 const POMODORO_SECONDS = 25 * 60;
+const MAIN_TIMER_STORAGE_KEY = 'ft_main_timer_v1';
+
+interface MainTimerSnapshot {
+  mode: 'pomodoro' | 'stopwatch';
+  isRunning: boolean;
+  /** Segundos (decorridos no cronómetro / restantes no pomodoro) quando pausado */
+  seconds: number;
+  /** Âncora de tempo absoluta para contar mesmo com a app fechada/throttled */
+  anchor: { baseSeconds: number; startedAtMs: number } | null;
+  hasActiveSession: boolean;
+  startedAt: string | null;
+  note: string;
+}
 
 export function TimerControls({
   tasks: propTasks,
@@ -97,10 +113,46 @@ export function TimerControls({
   const [seconds, setSeconds] = useState(0);
   const [hasActiveSession, setHasActiveSession] = useState(false);
   const [isRunning, setIsRunning] = useState(false);
+  const [anchor, setAnchor] = useState<{ baseSeconds: number; startedAtMs: number } | null>(null);
+  const [sessionNote, setSessionNote] = useState('');
+  const [noteOptions, setNoteOptions] = useState<string[]>([]);
+  const mainSnapshotRef = useRef<MainTimerSnapshot | null>(null);
+  const mainSavedKeyRef = useRef<string | null>(null);
+  const faceBtnRef = useRef<HTMLButtonElement | null>(null);
+  const projectBtnRef = useRef<HTMLButtonElement | null>(null);
+  const taskBtnRef = useRef<HTMLButtonElement | null>(null);
+  const faceMenuRef = useRef<HTMLDivElement | null>(null);
+  const projectMenuRef = useRef<HTMLDivElement | null>(null);
+  const taskMenuRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     return () => setTimerRunning(false);
   }, [setTimerRunning]);
+
+  const faceMenuStyle = useAnchoredDropdown({
+    open: openMenu === 'face',
+    anchorRef: faceBtnRef,
+    menuRef: faceMenuRef,
+    minWidth: 150,
+    maxHeight: 240,
+    zIndex: 180,
+  });
+  const projectMenuStyle = useAnchoredDropdown({
+    open: openMenu === 'project',
+    anchorRef: projectBtnRef,
+    menuRef: projectMenuRef,
+    minWidth: 190,
+    maxHeight: 260,
+    zIndex: 180,
+  });
+  const taskMenuStyle = useAnchoredDropdown({
+    open: openMenu === 'task',
+    anchorRef: taskBtnRef,
+    menuRef: taskMenuRef,
+    minWidth: 210,
+    maxHeight: 300,
+    zIndex: 180,
+  });
 
   useEffect(() => {
     try {
@@ -128,6 +180,127 @@ export function TimerControls({
   const sessionActive = hasActiveSession || Boolean(selectedTaskTimer);
 
   useEffect(() => {
+    setMounted(true);
+    // Restaurar contagem principal (cronómetro/pomodoro) guardada antes de
+    // fechar a app. A âncora permite continuar o tempo decorrido com a app fechada.
+    try {
+      const raw = window.localStorage.getItem(MAIN_TIMER_STORAGE_KEY);
+      if (!raw) return;
+      const saved = JSON.parse(raw) as Partial<MainTimerSnapshot>;
+      const savedMode: 'pomodoro' | 'stopwatch' =
+        saved.mode === 'pomodoro' ? 'pomodoro' : 'stopwatch';
+      setMode(savedMode);
+      setSessionNote(typeof saved.note === 'string' ? saved.note : '');
+      setHasActiveSession(Boolean(saved.hasActiveSession));
+      const savedAnchor =
+        saved.anchor &&
+        typeof saved.anchor.baseSeconds === 'number' &&
+        typeof saved.anchor.startedAtMs === 'number'
+          ? saved.anchor
+          : null;
+      if (saved.isRunning && savedAnchor) {
+        const elapsed = Math.max(0, Math.floor((Date.now() - savedAnchor.startedAtMs) / 1000));
+        const current =
+          savedMode === 'pomodoro'
+            ? Math.max(0, savedAnchor.baseSeconds - elapsed)
+            : savedAnchor.baseSeconds + elapsed;
+        setSeconds(current);
+        setAnchor(savedAnchor);
+        setIsRunning(true);
+        startedAtRef.current =
+          saved.startedAt ?? new Date(savedAnchor.startedAtMs).toISOString();
+      } else {
+        const idleSeconds =
+          savedMode === 'pomodoro' ? POMODORO_SECONDS : 0;
+        const savedSeconds =
+          typeof saved.seconds === 'number' && Number.isFinite(saved.seconds)
+            ? saved.seconds
+            : idleSeconds;
+        setSeconds(saved.hasActiveSession ? savedSeconds : idleSeconds);
+        setAnchor(null);
+        setIsRunning(false);
+        startedAtRef.current = saved.startedAt ?? null;
+      }
+    } catch {
+      // snapshot inválido — ignora
+    }
+  }, []);
+
+  // Persistir a contagem principal (sem escrever a cada segundo enquanto corre).
+  useEffect(() => {
+    if (!mounted) return;
+    const snapshot: MainTimerSnapshot = {
+      mode,
+      isRunning,
+      seconds,
+      anchor,
+      hasActiveSession,
+      startedAt: startedAtRef.current,
+      note: sessionNote,
+    };
+    mainSnapshotRef.current = snapshot;
+    const keyVal = JSON.stringify(
+      isRunning && anchor ? { ...snapshot, seconds: anchor.baseSeconds } : snapshot
+    );
+    if (mainSavedKeyRef.current === keyVal) return;
+    mainSavedKeyRef.current = keyVal;
+    try {
+      window.localStorage.setItem(MAIN_TIMER_STORAGE_KEY, keyVal);
+    } catch {
+      // localStorage indisponível
+    }
+  }, [mounted, mode, isRunning, seconds, anchor, hasActiveSession, selectedTaskId, sessionNote]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const saveNow = () => {
+      const snapshot = mainSnapshotRef.current;
+      if (!snapshot) return;
+      try {
+        const keyVal = JSON.stringify(
+          snapshot.isRunning && snapshot.anchor
+            ? { ...snapshot, seconds: snapshot.anchor.baseSeconds }
+            : snapshot
+        );
+        window.localStorage.setItem(MAIN_TIMER_STORAGE_KEY, keyVal);
+      } catch {
+        // ignore
+      }
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') saveNow();
+    };
+    window.addEventListener('pagehide', saveNow);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener('pagehide', saveNow);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, []);
+
+  // Sugestões de notas para a tarefa selecionada (de toda a equipa).
+  useEffect(() => {
+    if (!selectedTaskId) {
+      setNoteOptions([]);
+      return;
+    }
+    let cancelled = false;
+    fetch(`/api/timer-sessions/notes?taskId=${encodeURIComponent(selectedTaskId)}`, {
+      credentials: 'include',
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!cancelled && Array.isArray(data?.notes)) {
+          setNoteOptions(data.notes.filter((n: unknown): n is string => typeof n === 'string'));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedTaskId]);
+
+  useEffect(() => {
     setTimerRunning(isRunning || anyTaskTimerRunning);
   }, [isRunning, anyTaskTimerRunning, setTimerRunning]);
 
@@ -136,7 +309,7 @@ export function TimerControls({
     if (!openMenu) return;
     const handlePointerDown = (e: PointerEvent) => {
       const target = e.target as HTMLElement | null;
-      if (target && !target.closest('[data-menu-root]')) {
+      if (target && !target.closest('[data-menu-root], [data-timer-menu]')) {
         setOpenMenu(null);
       }
     };
@@ -192,9 +365,12 @@ export function TimerControls({
       const targetTaskId = taskIdOverride !== undefined ? taskIdOverride : selectedTaskId;
 
       setIsRunning(false);
+      setAnchor(null);
       setHasActiveSession(false);
       startedAtRef.current = null;
       setSeconds(mode === 'pomodoro' ? POMODORO_SECONDS : 0);
+      const note = sessionNote.trim() || undefined;
+      setSessionNote('');
       if (status === 'completed') {
         playChime();
       }
@@ -207,20 +383,41 @@ export function TimerControls({
         pomodoroCycle: mode === 'pomodoro' && status === 'completed' ? 1 : 0,
         startedAt,
         completedAt: status === 'completed' ? completedAt : undefined,
+        note,
       });
     },
-    [mode, onSessionComplete, playChime, selectedTaskId]
+    [mode, onSessionComplete, playChime, selectedTaskId, sessionNote]
   );
 
-  // Timer tick
+  // Timer tick — conta com âncora de tempo absoluta (não perde tempo com a
+  // app em segundo plano/ecrã bloqueado; continua ao voltar).
   useEffect(() => {
     if (!isRunning) return;
     const interval = setInterval(() => {
+      if (anchor) {
+        const elapsed = Math.max(0, Math.floor((Date.now() - anchor.startedAtMs) / 1000));
+        if (mode === 'pomodoro') {
+          const remaining = Math.max(0, anchor.baseSeconds - elapsed);
+          setSeconds(remaining);
+          if (remaining <= 0) {
+            setIsRunning(false);
+            setAnchor(null);
+            if (selectedTaskId) {
+              void finishSession('completed', POMODORO_SECONDS, selectedTaskId);
+            } else {
+              setShowTaskModal(true);
+            }
+          }
+        } else {
+          setSeconds(anchor.baseSeconds + elapsed);
+        }
+        return;
+      }
       setSeconds((prev) => {
         if (mode === 'pomodoro') {
           if (prev <= 1) {
             if (selectedTaskId) {
-              finishSession('completed', POMODORO_SECONDS, selectedTaskId);
+              void finishSession('completed', POMODORO_SECONDS, selectedTaskId);
             } else {
               setIsRunning(false);
               setShowTaskModal(true);
@@ -233,31 +430,48 @@ export function TimerControls({
       });
     }, 1000);
     return () => clearInterval(interval);
-  }, [isRunning, mode, selectedTaskId, finishSession]);
+  }, [isRunning, mode, selectedTaskId, finishSession, anchor]);
 
   const handleModeChange = (nextMode: 'pomodoro' | 'stopwatch') => {
     if (isRunning || hasActiveSession) return;
     setMode(nextMode);
+    setAnchor(null);
     setSeconds(nextMode === 'pomodoro' ? POMODORO_SECONDS : 0);
   };
 
   const startNewTimer = () => {
-    setSeconds(mode === 'pomodoro' ? POMODORO_SECONDS : 0);
-    startedAtRef.current = new Date().toISOString();
+    const baseSeconds = mode === 'pomodoro' ? POMODORO_SECONDS : 0;
+    const nowMs = Date.now();
+    setSeconds(baseSeconds);
+    startedAtRef.current = new Date(nowMs).toISOString();
+    setAnchor({ baseSeconds, startedAtMs: nowMs });
     setHasActiveSession(true);
     setIsRunning(true);
   };
 
+  const currentDisplaySeconds = () => {
+    if (!isRunning || !anchor) return seconds;
+    const elapsed = Math.max(0, Math.floor((Date.now() - anchor.startedAtMs) / 1000));
+    return mode === 'pomodoro'
+      ? Math.max(0, anchor.baseSeconds - elapsed)
+      : anchor.baseSeconds + elapsed;
+  };
+
   const handlePause = () => {
+    const current = currentDisplaySeconds();
+    setSeconds(current);
+    setAnchor(null);
     setIsRunning(false);
   };
 
   const handleResume = () => {
+    setAnchor({ baseSeconds: seconds, startedAtMs: Date.now() });
     setIsRunning(true);
   };
 
   const getElapsedSeconds = () => {
-    return mode === 'pomodoro' ? Math.max(0, POMODORO_SECONDS - seconds) : seconds;
+    const current = currentDisplaySeconds();
+    return mode === 'pomodoro' ? Math.max(0, POMODORO_SECONDS - current) : current;
   };
 
   const handleStop = () => {
@@ -300,7 +514,8 @@ export function TimerControls({
       taskId,
       new Date(Date.now() - elapsed * 1000).toISOString(),
       elapsed,
-      timer.serverSessionId
+      timer.serverSessionId,
+      timer.note
     );
   };
 
@@ -330,6 +545,14 @@ export function TimerControls({
   };
 
   const activeTask = selectedTaskId ? tasks.find((t) => t.id === selectedTaskId) : undefined;
+  const currentNote = showingTaskTimer ? selectedTaskTimer?.note ?? '' : sessionNote;
+  const handleNoteChange = (value: string) => {
+    if (showingTaskTimer && selectedTaskId) {
+      useTaskTimers.getState().setNote(selectedTaskId, value);
+    } else {
+      setSessionNote(value);
+    }
+  };
 
   const projectOptions = useMemo(
     () => Array.from(new Set(tasks.map((task) => task.projectName).filter(Boolean))).sort((a, b) => a.localeCompare(b)),
@@ -461,6 +684,7 @@ export function TimerControls({
             aria-haspopup="listbox"
             aria-expanded={openMenu === 'face'}
             aria-label={t('timer.face')}
+            ref={faceBtnRef}
             onClick={() => setOpenMenu((prev) => (prev === 'face' ? null : 'face'))}
             className="pill-track rounded-full px-2.5 sm:px-3 py-1.5 inline-flex items-center gap-1.5 font-label text-[11px] leading-none font-medium hover:opacity-85 transition-opacity"
           >
@@ -474,12 +698,7 @@ export function TimerControls({
             />
           </button>
 
-          {openMenu === 'face' && (
-            <div
-              role="listbox"
-              aria-label="Selecionar mostrador"
-              className="menu-surface rounded-md p-1 min-w-[144px] absolute left-1/2 -translate-x-1/2 mt-1.5 z-30 shadow-lg flex flex-col gap-0.5"
-            >
+          <TimerDropdown style={faceMenuStyle} menuRef={faceMenuRef} label="Selecionar mostrador">
               {WATCHFACES.map((face) => {
                 const isSelected = watchface === face.id;
                 return (
@@ -501,8 +720,7 @@ export function TimerControls({
                   </button>
                 );
               })}
-            </div>
-          )}
+          </TimerDropdown>
         </div>
 
         <div className="pill-track rounded-full p-0.5 inline-flex items-center gap-0.5 justify-self-end" role="group" aria-label="Opções rápidas">
@@ -574,6 +792,23 @@ export function TimerControls({
           <div className="flex flex-col items-center gap-0.5">
             <h3 className="font-title text-title-lg">{activeTask.name}</h3>
             <p className="font-body text-body-sm text-muted">{activeTask.projectName}</p>
+          </div>
+        )}
+
+        {/* Nota/descrição da contagem (pesquisa nas notas da tarefa/equipa) */}
+        {sessionActive && (
+          <div className="w-full max-w-md">
+            <HybridCombobox
+              id="timer-session-note"
+              value={currentNote}
+              onChangeText={handleNoteChange}
+              onSelect={(option) => handleNoteChange(option.label)}
+              options={noteOptions.map((noteValue) => ({ value: noteValue, label: noteValue }))}
+              placeholder="Nota / passo desta contagem (opcional)"
+              emptyHint="Usar esta nota"
+              maxResults={8}
+              aria-label="Nota da contagem"
+            />
           </div>
         )}
 
@@ -665,6 +900,7 @@ export function TimerControls({
                 aria-haspopup="listbox"
                 aria-expanded={openMenu === 'project'}
                 aria-label="Filtrar tarefas por projeto"
+                ref={projectBtnRef}
                 onClick={() => setOpenMenu((prev) => (prev === 'project' ? null : 'project'))}
                 className="pill-track rounded-full px-3 py-1.5 inline-flex items-center gap-1.5 font-label text-[11px] leading-none font-medium hover:opacity-85 transition-opacity max-w-[230px]"
               >
@@ -677,12 +913,7 @@ export function TimerControls({
                 />
               </button>
 
-              {openMenu === 'project' && (
-                <div
-                  role="listbox"
-                  aria-label="Selecionar projeto"
-                  className="menu-surface rounded-md p-1 min-w-[190px] max-h-64 overflow-y-auto absolute left-1/2 -translate-x-1/2 mt-1.5 z-30 shadow-lg flex flex-col gap-0.5"
-                >
+              <TimerDropdown style={projectMenuStyle} menuRef={projectMenuRef} label="Selecionar projeto">
                   <button
                     type="button"
                     role="option"
@@ -713,8 +944,7 @@ export function TimerControls({
                       </button>
                     );
                   })}
-                </div>
-              )}
+              </TimerDropdown>
             </div>
 
             {/* Tarefa */}
@@ -724,6 +954,7 @@ export function TimerControls({
                 aria-haspopup="listbox"
                 aria-expanded={openMenu === 'task'}
                 aria-label="Selecionar tarefa"
+                ref={taskBtnRef}
                 onClick={() => setOpenMenu((prev) => (prev === 'task' ? null : 'task'))}
                 className="pill-track rounded-full px-3 py-1.5 inline-flex items-center gap-1.5 font-label text-[11px] leading-none font-medium hover:opacity-85 transition-opacity max-w-[230px]"
               >
@@ -736,12 +967,7 @@ export function TimerControls({
                 />
               </button>
 
-              {openMenu === 'task' && (
-                <div
-                  role="listbox"
-                  aria-label="Selecionar tarefa"
-                  className="menu-surface rounded-md p-1 min-w-[210px] max-h-64 overflow-y-auto absolute left-1/2 -translate-x-1/2 mt-1.5 z-30 shadow-lg flex flex-col gap-0.5"
-                >
+              <TimerDropdown style={taskMenuStyle} menuRef={taskMenuRef} label="Selecionar tarefa">
                   <button
                     type="button"
                     role="option"
@@ -788,8 +1014,7 @@ export function TimerControls({
                       );
                     })
                   )}
-                </div>
-              )}
+              </TimerDropdown>
             </div>
           </div>
         )}
@@ -861,6 +1086,33 @@ export function TimerControls({
     </div>
   );
 }
+function TimerDropdown({
+  style,
+  menuRef,
+  label,
+  children,
+}: {
+  style: AnchoredDropdownStyle | null;
+  menuRef: React.RefObject<HTMLDivElement | null>;
+  label: string;
+  children: React.ReactNode;
+}) {
+  if (!style || typeof document === 'undefined') return null;
+  return createPortal(
+    <div
+      ref={menuRef as React.Ref<HTMLDivElement>}
+      data-timer-menu
+      role="listbox"
+      aria-label={label}
+      style={style}
+      className="menu-surface rounded-md p-1 shadow-lg flex flex-col gap-0.5 overflow-y-auto"
+    >
+      {children}
+    </div>,
+    document.fullscreenElement ?? document.body
+  );
+}
+
 interface ComboOption {
   id: string;
   label: string;
@@ -891,9 +1143,11 @@ function ComboField({
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const [portalReady, setPortalReady] = useState(false);
-  const [rect, setRect] = useState<{ top: number; left: number; width: number } | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
+  const portalTarget = typeof document !== 'undefined'
+    ? document.fullscreenElement ?? document.body
+    : null;
 
   useEffect(() => {
     setPortalReady(true);
@@ -921,20 +1175,17 @@ function ComboField({
 
   const listId = `${id}-listbox`;
   const showList = open && (filtered.length > 0 || Boolean(value.trim()));
-
-  const updateRect = useCallback(() => {
-    const element = inputRef.current;
-    if (!element) return;
-    const box = element.getBoundingClientRect();
-    const width = Math.max(box.width, 240);
-    const left = Math.min(box.left, Math.max(8, window.innerWidth - width - 8));
-    setRect({ top: box.bottom + 6, left, width });
-  }, []);
+  const floatingStyle = useAnchoredDropdown({
+    open: showList,
+    anchorRef: inputRef,
+    menuRef,
+    minWidth: 240,
+    maxHeight: 224,
+    zIndex: 200,
+  });
 
   useEffect(() => {
     if (!open) return;
-    updateRect();
-    const onViewportChange = () => updateRect();
     const onPointerDown = (event: MouseEvent) => {
       const target = event.target as Node | null;
       if (target && (inputRef.current?.contains(target) || menuRef.current?.contains(target))) {
@@ -942,15 +1193,9 @@ function ComboField({
       }
       setOpen(false);
     };
-    window.addEventListener('resize', onViewportChange);
-    window.addEventListener('scroll', onViewportChange, true);
     document.addEventListener('mousedown', onPointerDown);
-    return () => {
-      window.removeEventListener('resize', onViewportChange);
-      window.removeEventListener('scroll', onViewportChange, true);
-      document.removeEventListener('mousedown', onPointerDown);
-    };
-  }, [open, updateRect]);
+    return () => document.removeEventListener('mousedown', onPointerDown);
+  }, [open]);
 
   const pick = (option: ComboOption) => {
     onPick(option.id, option.label);
@@ -979,12 +1224,11 @@ function ComboField({
           setActiveIndex(0);
         }}
         onFocus={() => {
-          updateRect();
           setOpen(true);
           setActiveIndex(0);
+          revealInputOnMobile(inputRef.current);
         }}
         onClick={() => {
-          updateRect();
           setOpen(true);
         }}
         onKeyDown={(event) => {
@@ -1008,14 +1252,14 @@ function ComboField({
         className="w-full mt-1 p-2 rounded-md bg-transparent border border-border-subtle focus:border-[color:var(--accent)] focus:outline-none focus:ring-2 focus:ring-[color:var(--accent)]/30"
       />
 
-      {portalReady && showList && rect && createPortal(
+      {portalReady && portalTarget && showList && floatingStyle && createPortal(
         <div
           ref={menuRef}
           id={listId}
           role="listbox"
           aria-label={label}
-          style={{ position: 'fixed', top: rect.top, left: rect.left, width: rect.width, zIndex: 200 }}
-          className="menu-surface rounded-md p-0.5 shadow-xl max-h-56 overflow-y-auto flex flex-col"
+          style={floatingStyle}
+          className="menu-surface rounded-md p-0.5 shadow-xl overflow-y-auto flex flex-col"
         >
           {filtered.map((option, index) => (
             <button
@@ -1045,7 +1289,7 @@ function ComboField({
             </button>
           )}
         </div>,
-        document.fullscreenElement ?? document.body
+        portalTarget ?? document.body
       )}
     </div>
   );

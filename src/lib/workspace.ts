@@ -54,7 +54,8 @@ interface WorkspaceState {
     durationSeconds: number;
     pomodoroCycle: number;
     sessionId?: string;
-  }) => Promise<{ ok: boolean; code?: string; error?: string }>;
+    note?: string;
+  }) => Promise<{ ok: boolean; code?: string; error?: string; retryable?: boolean }>;
 }
 
 /** Recarrega contagens + limites (após criar/apagar) para atualizar o bloqueio. */
@@ -213,24 +214,37 @@ export const useWorkspaceStore = create<WorkspaceState>()((set, get) => ({
   recordSession: async (input) => {
     set({ error: null });
     try {
-      const res = await fetch('/api/timer-sessions/record', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({
-          taskId: input.taskId,
-          type: input.type === 'pomodoro' ? 'POMODORO' : 'STOPWATCH',
-          startedAt: input.startedAt,
-          completedAt: input.completedAt,
-          durationSeconds: Math.max(0, Math.round(input.durationSeconds)),
-          pomodoroCycle: input.pomodoroCycle,
-          sessionId: input.sessionId,
-        }),
-      });
+      const basePayload = {
+        taskId: input.taskId,
+        type: input.type === 'pomodoro' ? 'POMODORO' : 'STOPWATCH',
+        startedAt: input.startedAt,
+        completedAt: input.completedAt,
+        durationSeconds: Math.max(0, Math.round(input.durationSeconds)),
+        pomodoroCycle: input.pomodoroCycle,
+        note: input.note?.trim() ? input.note.trim() : undefined,
+      };
+      const post = (sessionId?: string) =>
+        fetch('/api/timer-sessions/record', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({ ...basePayload, sessionId }),
+        });
+      let res = await post(input.sessionId);
+      // A sessão RUNNING pode ter sido limpa (ex.: noutro dispositivo).
+      // O registo continua válido sem sessionId, criando uma sessão concluída.
+      if (!res.ok && res.status === 404 && input.sessionId) {
+        res = await post(undefined);
+      }
       if (!res.ok) {
         const info = await readErrorInfo(res, 'Não foi possível guardar o registo de tempo.');
         set({ error: info.error });
-        return { ok: false, code: info.code, error: info.error };
+        return {
+          ok: false,
+          code: info.code,
+          error: info.error,
+          retryable: res.status >= 500 || res.status === 408 || res.status === 429,
+        };
       }
       const data = await res.json();
       const accumulated = data?.task?.accumulatedSeconds as number | undefined;
@@ -244,9 +258,9 @@ export const useWorkspaceStore = create<WorkspaceState>()((set, get) => ({
       return { ok: true };
     } catch (error) {
       console.error('Workspace record session error:', error);
-      const message = 'Não foi possível guardar o registo de tempo.';
+      const message = 'Sem ligação — o registo fica guardado e será sincronizado.';
       set({ error: message });
-      return { ok: false, error: message };
+      return { ok: false, error: message, retryable: true };
     }
   },
 }));

@@ -10,11 +10,14 @@ export const dynamic = 'force-dynamic';
 
 const heartbeatSchema = z.object({
   status: z.enum(['RUNNING', 'PAUSED']).optional(),
+  elapsedSeconds: z.number().int().nonnegative().optional(),
+  note: z.string().trim().max(2000).optional().nullable(),
 });
 
 const editSchema = z.object({
   startedAt: z.string().datetime(),
   completedAt: z.string().datetime(),
+  note: z.string().trim().max(2000).optional().nullable(),
 });
 
 function parseRange(startedAt: string, completedAt: string) {
@@ -71,8 +74,14 @@ export async function PATCH(
         lastHeartbeatAt: now,
         pausedAt:
           status === 'PAUSED' ? existing.pausedAt ?? now : null,
+        ...(parsed.data.elapsedSeconds !== undefined
+          ? { durationSeconds: parsed.data.elapsedSeconds }
+          : {}),
+        ...(parsed.data.note !== undefined
+          ? { note: parsed.data.note ? parsed.data.note.trim() || null : null }
+          : {}),
       },
-      select: { id: true, status: true, lastHeartbeatAt: true },
+      select: { id: true, status: true, lastHeartbeatAt: true, durationSeconds: true },
     });
 
     return NextResponse.json({ session: updated });
@@ -132,6 +141,9 @@ export async function PUT(
           startedAt: range.start,
           completedAt: range.end,
           durationSeconds: range.durationSeconds,
+          ...(parsed.data.note !== undefined
+            ? { note: parsed.data.note ? parsed.data.note.trim() || null : null }
+            : {}),
         },
       });
       let updatedTask = await tx.task.findUnique({
@@ -169,6 +181,7 @@ export async function PUT(
         completedAt: result.updatedSession.completedAt,
         durationSeconds: result.updatedSession.durationSeconds,
         invoiced: result.updatedSession.invoiced,
+        note: result.updatedSession.note ?? '',
       },
       task: { id: task.id, accumulatedSeconds: result.accumulatedSeconds },
     });

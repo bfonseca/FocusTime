@@ -25,6 +25,7 @@ export interface AnonymousTimerSession {
   completedAt?: string;
   durationSeconds: number;
   pomodoroCycle: number;
+  note?: string;
   pomodoroConfig?: {
     work: number;
     shortBreak: number;
@@ -131,7 +132,7 @@ export const useAnonymousStore = create<AnonymousStore>()(
         ...timer,
         id,
         status: 'running',
-        startedAt: new Date().toISOString(),
+        startedAt: timer.startedAt || new Date().toISOString(),
       };
       set((state) => ({
         timerSessions: [...state.timerSessions, newTimer],

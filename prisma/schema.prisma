@@ -225,6 +225,8 @@ model TimerSession {
   completedAt     DateTime?
   /// Batimento de sessões RUNNING/PAUSED para presença em equipa (stale após ~2 min).
   lastHeartbeatAt DateTime?
+  /// Nota/descrição do trabalho feito nesta contagem (passos, contexto).
+  note            String?
   taskId          String?
   task            Task?       @relation(fields: [taskId], references: [id], onDelete: SetNull)
   planBlockId     String?

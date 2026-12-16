@@ -13,6 +13,7 @@ const manualSchema = z.object({
   startedAt: z.string().datetime(),
   completedAt: z.string().datetime(),
   type: z.enum(['STOPWATCH', 'POMODORO']).default('STOPWATCH'),
+  note: z.string().trim().max(2000).optional().nullable(),
 });
 
 // GET /api/timer-sessions?taskId=... — lista registos concluídos de uma tarefa.
@@ -44,6 +45,7 @@ export async function GET(request: NextRequest) {
         invoiced: true,
         invoiceNumber: true,
         invoiceDate: true,
+        note: true,
         createdAt: true,
       },
     });
@@ -110,6 +112,7 @@ export async function POST(request: NextRequest) {
           pomodoroCycle: 0,
           startedAt: start,
           completedAt: end,
+          note: parsed.data.note ? parsed.data.note.trim() || null : null,
           taskId: task.id,
           projectId: task.projectId,
           userId: session.userId,
@@ -123,6 +126,7 @@ export async function POST(request: NextRequest) {
           completedAt: true,
           durationSeconds: true,
           invoiced: true,
+          note: true,
         },
       });
       const updatedTask = await tx.task.update({

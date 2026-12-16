@@ -114,7 +114,7 @@ function TeamSettingsModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-3" role="dialog" aria-modal="true" onClick={onClose}>
-      <div className="surface-card rounded-xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-4 flex flex-col gap-3" onClick={(e) => e.stopPropagation()}>
+      <div className="surface-card rounded-xl w-full max-w-lg max-h-[calc(100dvh-2rem)] overflow-y-auto p-4 flex flex-col gap-3" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-start justify-between gap-2">
           <div>
             <h2 className="font-headline text-headline-md">Definições da equipa</h2>
@@ -556,7 +556,7 @@ export function TeamAgenda({
 
       {advisorOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-3" role="dialog" aria-modal="true" onClick={() => setAdvisorOpen(false)}>
-          <div className="surface-card rounded-xl w-full max-w-3xl max-h-[90vh] overflow-y-auto p-4 flex flex-col gap-3" onClick={(e) => e.stopPropagation()}>
+          <div className="surface-card rounded-xl w-full max-w-3xl max-h-[calc(100dvh-2rem)] overflow-y-auto p-4 flex flex-col gap-3" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-start justify-between gap-2">
               <div>
                 <h2 className="font-headline text-headline-md flex items-center gap-2">

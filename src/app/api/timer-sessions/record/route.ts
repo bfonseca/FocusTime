@@ -14,6 +14,7 @@ const recordSchema = z.object({
   pomodoroCycle: z.number().int().nonnegative().default(0),
   sessionId: z.string().min(1).optional(),
   planBlockId: z.string().min(1).optional().nullable(),
+  note: z.string().trim().max(2000).optional().nullable(),
 });
 
 // POST /api/timer-sessions/record
@@ -89,6 +90,7 @@ export async function POST(request: NextRequest) {
         lastHeartbeatAt: null,
         taskId: task.id,
         planBlockId,
+        note: data.note ? data.note.trim() || null : null,
         projectId: task.projectId,
         userId: session.userId,
         teamId: task.teamId ?? task.project?.teamId ?? null,
@@ -115,6 +117,7 @@ export async function POST(request: NextRequest) {
           completedAt: result.timerSession.completedAt,
           taskId: result.timerSession.taskId,
           planBlockId: result.timerSession.planBlockId,
+          note: result.timerSession.note ?? '',
         },
         task: {
           id: result.task.id,

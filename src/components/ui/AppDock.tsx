@@ -75,7 +75,7 @@ export function AppDock() {
             <div
               role="menu"
               aria-label={t('dock.more')}
-              className="menu-surface rounded-lg p-1.5 mb-2 shadow-lg flex flex-col gap-0.5"
+              className="menu-surface rounded-lg p-1.5 mb-2 shadow-lg flex flex-col gap-0.5 max-h-[60dvh] overflow-y-auto"
             >
               {navPages.map((page) => (
                 <Link
@@ -131,7 +131,7 @@ export function AppDock() {
             <div
               role="menu"
               aria-label={t('dock.account')}
-              className="menu-surface rounded-lg p-1.5 mb-2 shadow-lg flex flex-col gap-0.5"
+              className="menu-surface rounded-lg p-1.5 mb-2 shadow-lg flex flex-col gap-0.5 max-h-[60dvh] overflow-y-auto"
             >
               {user ? (
                 <AccountMenuItems onNavigate={() => setOpen(null)} />

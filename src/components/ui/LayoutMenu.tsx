@@ -136,7 +136,7 @@ export function LayoutMenu({
           aria-label={t('layout.settings')}
           className={`menu-surface rounded-md p-1.5 z-50 shadow-lg flex flex-col gap-1.5 ${
             isUp
-              ? 'fixed left-1/2 -translate-x-1/2 bottom-[calc(5.25rem+var(--safe-area-bottom))] w-[min(280px,calc(100vw-2rem))] max-h-[60vh] overflow-y-auto'
+              ? 'fixed left-1/2 -translate-x-1/2 bottom-[calc(5.25rem+var(--safe-area-bottom))] w-[min(280px,calc(100vw-2rem))] max-h-[60dvh] overflow-y-auto'
               : 'min-w-[214px] absolute right-0 mt-1.5'
           }`}
         >

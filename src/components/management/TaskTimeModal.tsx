@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Clock, Pencil, Plus, Trash2, X, RotateCcw } from 'lucide-react';
 import { apiJson, ApiError, errorMessage, type TaskRecord } from '@/components/management/utils';
 import { ActionButton, Field, Notice, inputClass } from '@/components/management/ui';
+import { HybridCombobox } from '@/components/ui/HybridCombobox';
 
 interface TimeSession {
   id: string;
@@ -14,6 +15,7 @@ interface TimeSession {
   invoiced: boolean;
   invoiceNumber: string | null;
   invoiceDate: string | null;
+  note?: string | null;
 }
 
 interface RecordForm {
@@ -21,6 +23,7 @@ interface RecordForm {
   date: string;
   startTime: string;
   endTime: string;
+  note: string;
 }
 
 function pad(value: number) {
@@ -75,6 +78,7 @@ function defaultForm(): RecordForm {
     date: todayInput(),
     startTime: '09:00',
     endTime: '10:00',
+    note: '',
   };
 }
 
@@ -95,6 +99,7 @@ export function TaskTimeModal({
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [noteOptions, setNoteOptions] = useState<string[]>([]);
   const [completed, setCompleted] = useState(task.completed);
   const [reopenConfirm, setReopenConfirm] = useState(false);
   const [reopenBusy, setReopenBusy] = useState(false);
@@ -121,6 +126,23 @@ export function TaskTimeModal({
   useEffect(() => {
     void loadSessions();
   }, [loadSessions]);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`/api/timer-sessions/notes?taskId=${encodeURIComponent(task.id)}`, {
+      credentials: 'include',
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!cancelled && Array.isArray(data?.notes)) {
+          setNoteOptions(data.notes.filter((n: unknown): n is string => typeof n === 'string'));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [task.id]);
 
   const reopenAnd = async (next: () => void) => {
     setReopenBusy(true);
@@ -163,6 +185,7 @@ export function TaskTimeModal({
       date: localDateInput(session.startedAt),
       startTime: localTimeInput(session.startedAt),
       endTime: localTimeInput(session.completedAt ?? session.startedAt),
+      note: session.note ?? '',
     });
   };
 
@@ -184,13 +207,14 @@ export function TaskTimeModal({
       return;
     }
     setSaving(true);
+    const note = form.note.trim() || undefined;
     try {
       if (form.id) {
         const data = await apiJson<{
           task?: { accumulatedSeconds: number };
         }>(`/api/timer-sessions/${form.id}`, {
           method: 'PUT',
-          body: JSON.stringify({ startedAt, completedAt }),
+          body: JSON.stringify({ startedAt, completedAt, note: note ?? null }),
         });
         if (typeof data.task?.accumulatedSeconds === 'number') {
           onTaskChange(task.id, { accumulatedSeconds: data.task.accumulatedSeconds });
@@ -201,12 +225,17 @@ export function TaskTimeModal({
           task?: { accumulatedSeconds: number };
         }>('/api/timer-sessions', {
           method: 'POST',
-          body: JSON.stringify({ taskId: task.id, startedAt, completedAt }),
+          body: JSON.stringify({ taskId: task.id, startedAt, completedAt, note: note ?? null }),
         });
         if (typeof data.task?.accumulatedSeconds === 'number') {
           onTaskChange(task.id, { accumulatedSeconds: data.task.accumulatedSeconds });
         }
         setNotice('Registo manual adicionado.');
+      }
+      if (note) {
+        setNoteOptions((prev) =>
+          prev.some((item) => item.toLowerCase() === note.toLowerCase()) ? prev : [note, ...prev]
+        );
       }
       setForm(null);
       await loadSessions();
@@ -246,12 +275,12 @@ export function TaskTimeModal({
   };
 
   return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+    <div className="fixed inset-0 z-[80] flex items-start sm:items-center justify-center p-4 bg-black/50 backdrop-blur-sm overflow-y-auto">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="task-time-title"
-        className="menu-surface rounded-lg p-4 w-full max-w-2xl max-h-[88vh] overflow-y-auto flex flex-col gap-3"
+        className="menu-surface rounded-lg p-4 w-full max-w-2xl max-h-[calc(100dvh-2rem)] overflow-y-auto flex flex-col gap-3"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
@@ -376,6 +405,23 @@ export function TaskTimeModal({
                 />
               </Field>
             </div>
+            <Field label="Nota / passo (opcional)">
+              <HybridCombobox
+                id="manual-session-note"
+                value={form.note}
+                onChangeText={(value) =>
+                  setForm((prev) => (prev ? { ...prev, note: value } : prev))
+                }
+                onSelect={(option) =>
+                  setForm((prev) => (prev ? { ...prev, note: option.label } : prev))
+                }
+                options={noteOptions.map((noteValue) => ({ value: noteValue, label: noteValue }))}
+                placeholder="Descreve o passo dado nesta contagem"
+                emptyHint="Usar esta nota"
+                maxResults={8}
+                aria-label="Nota do registo"
+              />
+            </Field>
             <div className="flex flex-wrap gap-2">
               <button
                 type="submit"
@@ -414,6 +460,11 @@ export function TaskTimeModal({
                     {formatDateTime(session.startedAt)} →{' '}
                     {localTimeInput(session.completedAt ?? session.startedAt)}
                   </p>
+                  {session.note && (
+                    <p className="font-body text-[12px] text-muted break-words mt-0.5">
+                      {session.note}
+                    </p>
+                  )}
                   <p className="font-label text-[11px] text-muted flex flex-wrap items-center gap-1.5">
                     <span>{formatDuration(session.durationSeconds)}</span>
                     <span>· {session.type === 'POMODORO' ? 'Pomodoro' : 'Cronómetro'}</span>

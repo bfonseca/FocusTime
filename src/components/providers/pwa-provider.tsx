@@ -1,8 +1,14 @@
 'use client';
 
 import { useEffect } from 'react';
+import { useTaskTimers } from '@/lib/task-timers';
 
 export function PWAProvider({ children }: { children: React.ReactNode }) {
+  useEffect(() => {
+    // Restaura contagens de tarefas guardadas antes de a app fechar/recarregar.
+    useTaskTimers.getState().hydrate();
+  }, []);
+
   useEffect(() => {
     // iOS PWA: a media query (display-mode: standalone) não é fiável em todas as
     // versões do WebKit, por isso marcamos o body também via navigator.standalone.

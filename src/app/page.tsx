@@ -1,7 +1,8 @@
 'use client';
 
-import { useState, useEffect, useMemo, useCallback, Fragment, FormEvent } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef, Fragment, FormEvent } from 'react';
 import Link from 'next/link';
+import { createPortal } from 'react-dom';
 import { Check, Trash2, Play, Square, ChevronDown } from 'lucide-react';
 import { useThemeProvider } from '@/components/providers/theme-provider';
 import { TimerControls, TimerTaskItem } from '@/components/ui/TimerControls';
@@ -21,6 +22,12 @@ import { useI18n } from '@/components/providers/i18n-provider';
 import { useSiteConfig } from '@/components/providers/site-config-provider';
 import { useAnonymousStore, useAnonymousTasks } from '@/lib/anonymous-store';
 import { useWorkspaceStore } from '@/lib/workspace';
+import { useAnchoredDropdown } from '@/lib/use-anchored-dropdown';
+import {
+  enqueuePendingTimeRecord,
+  loadPendingTimeRecords,
+  removePendingTimeRecord,
+} from '@/lib/offline-time-queue';
 import { formatDuration } from '@/lib/utils';
 
 export default function HomePage() {
@@ -149,7 +156,7 @@ export default function HomePage() {
     if (!openPlanFilter) return;
     const onPointerDown = (event: PointerEvent) => {
       const target = event.target as HTMLElement | null;
-      if (target && !target.closest('[data-plan-filter]')) setOpenPlanFilter(null);
+      if (target && !target.closest('[data-plan-filter], [data-plan-menu]')) setOpenPlanFilter(null);
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setOpenPlanFilter(null);
@@ -185,6 +192,15 @@ export default function HomePage() {
     window.addEventListener('focustime:data-changed', onDataChanged);
     return () => window.removeEventListener('focustime:data-changed', onDataChanged);
   }, [isAuthenticated, sessionUser?.id, loadWorkspace]);
+
+  // Depois de hidratar/retomar uma contagem, mostrar automaticamente a tarefa ativa.
+  useEffect(() => {
+    if (selectedTaskId) return;
+    const entries = Object.values(taskTimers);
+    if (entries.length === 0) return;
+    const preferred = entries.find((timer) => timer.isRunning) ?? entries[0];
+    setSelectedTaskId(preferred.taskId);
+  }, [taskTimers, selectedTaskId]);
 
   const planProjects = useMemo(
     () =>
@@ -222,12 +238,13 @@ export default function HomePage() {
       startedAt: string;
       completedAt?: string;
       sessionId?: string;
+      note?: string;
     }) => {
       // Utilizador com sessão: grava o troço na base de dados.
       if (isAuthenticated) {
         if (session.status === 'discarded' || !session.taskId) return;
         if (session.durationSeconds <= 0) return;
-        const result = await useWorkspaceStore.getState().recordSession({
+        const payload = {
           taskId: session.taskId,
           type: session.type,
           startedAt: session.startedAt,
@@ -235,14 +252,30 @@ export default function HomePage() {
           durationSeconds: session.durationSeconds,
           pomodoroCycle: session.pomodoroCycle,
           sessionId: session.sessionId,
-        });
+          note: session.note,
+        };
+        const result = await useWorkspaceStore.getState().recordSession(payload);
         if (!result.ok && result.code === 'TASK_COMPLETED') {
           const taskName =
             useWorkspaceStore.getState().tasks.find((item) => item.id === session.taskId)?.name ??
             'Tarefa';
           setReopenError(null);
           setReopenPrompt({ taskId: session.taskId, taskName, pendingSession: session });
+          return;
         }
+        if (!result.ok && result.retryable) {
+          enqueuePendingTimeRecord(payload, sessionUser?.id);
+          useWorkspaceStore.getState().setError(null);
+          setPlanMessage(
+            'Sem ligação — o registo ficou guardado neste dispositivo e será sincronizado quando voltares a estar online.'
+          );
+          return;
+        }
+        if (!result.ok) {
+          setPlanMessage(result.error ?? 'Não foi possível guardar o registo de tempo.');
+          return;
+        }
+        setPlanMessage(null);
         return;
       }
 
@@ -254,6 +287,7 @@ export default function HomePage() {
         durationSeconds: session.durationSeconds,
         pomodoroCycle: session.pomodoroCycle,
         taskId: session.taskId,
+        note: session.note,
       });
 
       if (session.status === 'completed') {
@@ -298,11 +332,53 @@ export default function HomePage() {
             startedAt: new Date(Date.now() - elapsed * 1000).toISOString(),
             completedAt: new Date().toISOString(),
             sessionId: timer.serverSessionId,
+            note: timer.note,
           });
         }
       }
     },
     [handleSessionComplete]
+  );
+
+  const creatingSessionRef = useRef<Set<string>>(new Set());
+
+  const ensureServerSession = useCallback(
+    async (taskId: string) => {
+      if (!isAuthenticated || creatingSessionRef.current.has(taskId)) return;
+      creatingSessionRef.current.add(taskId);
+      try {
+        const res = await fetch('/api/timer-sessions/start', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({ taskId, type: 'STOPWATCH' }),
+        });
+        const data = await res.json().catch(() => null);
+        if (res.ok && data?.session?.id) {
+          const sessionId = data.session.id as string;
+          // Só liga se a contagem local ainda existe (pode ter sido parada entretanto).
+          if (useTaskTimers.getState().timers[taskId]) {
+            useTaskTimers.getState().attachServerSession(taskId, sessionId);
+          }
+          return;
+        }
+        if (res.status === 409 && data?.code === 'TASK_COMPLETED') {
+          if (useTaskTimers.getState().timers[taskId]) {
+            useTaskTimers.getState().clear(taskId);
+            const taskName =
+              useWorkspaceStore.getState().tasks.find((item) => item.id === taskId)?.name ??
+              'Tarefa';
+            setReopenError(null);
+            setReopenPrompt({ taskId, taskName });
+          }
+        }
+      } catch {
+        // Sem rede: a contagem local continua; o registo será sincronizado depois.
+      } finally {
+        creatingSessionRef.current.delete(taskId);
+      }
+    },
+    [isAuthenticated]
   );
 
   const startTaskTimer = useCallback(
@@ -315,42 +391,17 @@ export default function HomePage() {
         return;
       }
 
-      let serverSessionId: string | undefined;
-      if (isAuthenticated) {
-        try {
-          const res = await fetch('/api/timer-sessions/start', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            credentials: 'include',
-            body: JSON.stringify({ taskId, type: 'STOPWATCH' }),
-          });
-          const data = await res.json().catch(() => null);
-          if (!res.ok) {
-            if (res.status === 409 && data?.code === 'TASK_COMPLETED') {
-              setReopenError(null);
-              setReopenPrompt({
-                taskId,
-                taskName: task?.name ?? 'Tarefa',
-              });
-              return;
-            }
-            useWorkspaceStore
-              .getState()
-              .setError(data?.error || 'Não foi possível iniciar a contagem.');
-            return;
-          }
-          serverSessionId = (data?.session?.id as string | undefined) ?? undefined;
-        } catch {
-          useWorkspaceStore.getState().setError('Erro de ligação ao servidor.');
-          return;
-        }
-      }
-
+      // Arranca já localmente (persistido em localStorage) para que uma quebra
+      // de rede ou fecho da app não impeça a contagem. A sessão de presença no
+      // servidor é criada em segundo plano e ligada quando responder.
       stopOtherTaskTimers(taskId);
-      useTaskTimers.getState().start(taskId, serverSessionId);
+      useTaskTimers.getState().start(taskId);
       setSelectedTaskId(taskId);
+      if (isAuthenticated) {
+        void ensureServerSession(taskId);
+      }
     },
-    [blocked, isAuthenticated, tasks, stopOtherTaskTimers]
+    [blocked, isAuthenticated, tasks, stopOtherTaskTimers, ensureServerSession]
   );
 
   const confirmReopenTask = async () => {
@@ -399,7 +450,13 @@ export default function HomePage() {
   };
 
   const stopTaskTimer = useCallback(
-    (taskId: string, startedAt: string, durationSeconds: number, serverSessionId?: string) => {
+    (
+      taskId: string,
+      startedAt: string,
+      durationSeconds: number,
+      serverSessionId?: string,
+      note?: string
+    ) => {
       const timer = useTaskTimers.getState().timers[taskId];
       useTaskTimers.getState().clear(taskId);
       if (durationSeconds <= 0) return;
@@ -412,6 +469,7 @@ export default function HomePage() {
         startedAt,
         completedAt: new Date().toISOString(),
         sessionId: serverSessionId ?? timer?.serverSessionId,
+        note: note ?? timer?.note,
       });
     },
     [handleSessionComplete]
@@ -428,38 +486,155 @@ export default function HomePage() {
       );
       return;
     }
+    // Se está pausada, retoma o mesmo troço em vez de iniciar outra contagem.
+    if (timer) {
+      useTaskTimers.getState().resume(task.id);
+      setSelectedTaskId(task.id);
+      return;
+    }
     void startTaskTimer(task.id);
   };
 
-  // Heartbeat das sessões em curso no servidor (20s) + sincronizar pausa/retoma.
+  // Heartbeat das sessões em curso no servidor (20s) + sincronizar pausa/retoma,
+  // tempo acumulado e nota. Também cria a sessão se a contagem arrancou offline.
   useEffect(() => {
     if (!isAuthenticated) return;
-    const active = Object.values(taskTimers).filter((timer) => timer.serverSessionId);
-    if (active.length === 0) return;
+    if (Object.keys(taskTimers).length === 0) return;
     let cancelled = false;
     const sync = () => {
       if (cancelled) return;
-      for (const timer of active) {
+      const current = Object.values(useTaskTimers.getState().timers);
+      for (const timer of current) {
+        if (!timer.serverSessionId) {
+          void ensureServerSession(timer.taskId);
+          continue;
+        }
+        const elapsed = taskTimerElapsed(timer, Date.now());
         void fetch(`/api/timer-sessions/${timer.serverSessionId}`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
           credentials: 'include',
-          body: JSON.stringify({ status: timer.isRunning ? 'RUNNING' : 'PAUSED' }),
-        }).catch(() => {});
+          body: JSON.stringify({
+            status: timer.isRunning ? 'RUNNING' : 'PAUSED',
+            elapsedSeconds: elapsed,
+            note: timer.note?.trim() || null,
+          }),
+        })
+          .then((res) => {
+            if (res.status === 404 || res.status === 409) {
+              useTaskTimers.getState().detachServerSession(timer.taskId);
+              void ensureServerSession(timer.taskId);
+            }
+          })
+          .catch(() => {});
       }
     };
-    sync();
+    const timeout = window.setTimeout(sync, 450);
     const interval = window.setInterval(sync, 20_000);
     const onVisibility = () => {
       if (document.visibilityState === 'visible') sync();
     };
+    const onOnline = () => sync();
     document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('online', onOnline);
     return () => {
       cancelled = true;
+      window.clearTimeout(timeout);
       window.clearInterval(interval);
       document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('online', onOnline);
     };
-  }, [taskTimers, isAuthenticated]);
+  }, [taskTimers, isAuthenticated, ensureServerSession]);
+
+  // Retomar contagem noutro dispositivo / se o armazenamento local foi limpo.
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch('/api/timer-sessions/active', { credentials: 'include' });
+        if (!res.ok) return;
+        const data = await res.json();
+        const sessions = Array.isArray(data?.sessions) ? data.sessions : [];
+        for (const remote of sessions) {
+          if (cancelled) return;
+          if (!remote?.taskId || useTaskTimers.getState().timers[remote.taskId]) continue;
+          const elapsed = Math.max(0, Math.floor(Number(remote.elapsedSeconds) || 0));
+          if (remote.isRunning) {
+            useTaskTimers.getState().restore(remote.taskId, {
+              startedAt: new Date(Date.now() - elapsed * 1000).toISOString(),
+              accumulatedSeconds: 0,
+              isRunning: true,
+              serverSessionId: remote.serverSessionId,
+              note: remote.note ?? '',
+            });
+          } else {
+            useTaskTimers.getState().restore(remote.taskId, {
+              startedAt: new Date().toISOString(),
+              accumulatedSeconds: elapsed,
+              isRunning: false,
+              serverSessionId: remote.serverSessionId,
+              note: remote.note ?? '',
+            });
+          }
+        }
+      } catch {
+        // offline ou sem sessão; a hidratação local já tratou do essencial
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated, sessionUser?.id]);
+
+  // Sincronizar registos guardados offline (localStorage) quando há rede.
+  const flushingQueueRef = useRef(false);
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    const flush = async () => {
+      if (flushingQueueRef.current || typeof navigator !== 'undefined' && !navigator.onLine) return;
+      const pending = loadPendingTimeRecords();
+      if (pending.length === 0) return;
+      flushingQueueRef.current = true;
+      let synced = 0;
+      try {
+        for (const item of pending) {
+          if (item.userId && item.userId !== sessionUser?.id) continue;
+          const result = await useWorkspaceStore.getState().recordSession(item.input);
+          if (result.ok) {
+            removePendingTimeRecord(item.key);
+            synced += 1;
+          } else if (!result.retryable) {
+            removePendingTimeRecord(item.key);
+          } else {
+            break;
+          }
+        }
+      } finally {
+        flushingQueueRef.current = false;
+      }
+      if (synced > 0) {
+        await useWorkspaceStore.getState().load(sessionUser?.id ?? null);
+        useWorkspaceStore.getState().setError(null);
+        setPlanMessage(
+          `${synced} registo${synced === 1 ? '' : 's'} de tempo sincronizado${synced === 1 ? '' : 's'}.`
+        );
+      }
+    };
+    void flush();
+    const onOnline = () => void flush();
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') void flush();
+    };
+    const interval = window.setInterval(() => void flush(), 30_000);
+    window.addEventListener('online', onOnline);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener('online', onOnline);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [isAuthenticated, sessionUser?.id]);
 
   const handleCreateTask = async (name: string, projectName: string): Promise<string> => {
     if (isAuthenticated) {
@@ -959,9 +1134,23 @@ function PlanFilter({
   onToggle: () => void;
   onSelect: (value: string | null) => void;
 }) {
+  const buttonRef = useRef<HTMLButtonElement | null>(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
+  const floatingStyle = useAnchoredDropdown({
+    open,
+    anchorRef: buttonRef,
+    menuRef,
+    minWidth: 180,
+    maxHeight: 260,
+    zIndex: 190,
+  });
+  const portalTarget =
+    typeof document !== 'undefined' ? document.fullscreenElement ?? document.body : null;
+
   return (
     <div data-plan-filter className="relative">
       <button
+        ref={buttonRef}
         type="button"
         aria-haspopup="listbox"
         aria-expanded={open}
@@ -978,11 +1167,14 @@ function PlanFilter({
         />
       </button>
 
-      {open && (
+      {open && portalTarget && floatingStyle && createPortal(
         <div
+          ref={menuRef}
+          data-plan-menu
           role="listbox"
           aria-label={label}
-          className="menu-surface rounded-md p-1 min-w-[180px] absolute left-0 mt-1.5 z-30 shadow-lg flex flex-col gap-0.5 max-h-64 overflow-y-auto"
+          style={floatingStyle}
+          className="menu-surface rounded-md p-1 z-30 shadow-lg flex flex-col gap-0.5 overflow-y-auto"
         >
           {[null, ...options].map((option) => {
             const isSelected = value === option;
@@ -1002,7 +1194,8 @@ function PlanFilter({
               </button>
             );
           })}
-        </div>
+        </div>,
+        portalTarget
       )}
     </div>
   );

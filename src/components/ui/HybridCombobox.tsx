@@ -1,8 +1,9 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, ChevronDown } from 'lucide-react';
+import { revealInputOnMobile, useAnchoredDropdown } from '@/lib/use-anchored-dropdown';
 
 export interface HybridOption {
   value: string;
@@ -56,9 +57,11 @@ export function HybridCombobox({
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const [portalReady, setPortalReady] = useState(false);
-  const [rect, setRect] = useState<{ top: number; left: number; width: number } | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
+  const portalTarget = typeof document !== 'undefined'
+    ? document.fullscreenElement ?? document.body
+    : null;
 
   useEffect(() => {
     setPortalReady(true);
@@ -90,20 +93,17 @@ export function HybridCombobox({
   const activeOption = safeIndex >= 0 ? filtered[safeIndex] : undefined;
   const showList = open && !disabled && (filtered.length > 0 || Boolean(value.trim()));
   const listId = `${id ?? 'hybrid-combobox'}-listbox`;
-
-  const updateRect = useCallback(() => {
-    const element = inputRef.current;
-    if (!element) return;
-    const box = element.getBoundingClientRect();
-    const width = Math.max(box.width, 220);
-    const left = Math.min(box.left, Math.max(8, window.innerWidth - width - 8));
-    setRect({ top: box.bottom + 5, left, width });
-  }, []);
+  const floatingStyle = useAnchoredDropdown({
+    open: showList,
+    anchorRef: inputRef,
+    menuRef,
+    minWidth: 220,
+    maxHeight: 224,
+    zIndex: 200,
+  });
 
   useEffect(() => {
     if (!showList) return;
-    updateRect();
-    const onViewportChange = () => updateRect();
     const onPointerDown = (event: MouseEvent) => {
       const target = event.target as Node | null;
       if (target && (inputRef.current?.contains(target) || menuRef.current?.contains(target))) {
@@ -111,15 +111,9 @@ export function HybridCombobox({
       }
       setOpen(false);
     };
-    window.addEventListener('resize', onViewportChange);
-    window.addEventListener('scroll', onViewportChange, true);
     document.addEventListener('mousedown', onPointerDown);
-    return () => {
-      window.removeEventListener('resize', onViewportChange);
-      window.removeEventListener('scroll', onViewportChange, true);
-      document.removeEventListener('mousedown', onPointerDown);
-    };
-  }, [showList, updateRect]);
+    return () => document.removeEventListener('mousedown', onPointerDown);
+  }, [showList]);
 
   const pick = (option: HybridOption) => {
     onSelect(option);
@@ -149,12 +143,11 @@ export function HybridCombobox({
           setActiveIndex(0);
         }}
         onFocus={() => {
-          updateRect();
           setOpen(true);
           setActiveIndex(0);
+          revealInputOnMobile(inputRef.current);
         }}
         onClick={() => {
-          updateRect();
           setOpen(true);
         }}
         onKeyDown={(event) => {
@@ -184,14 +177,14 @@ export function HybridCombobox({
         />
       )}
 
-      {portalReady && showList && rect && createPortal(
+      {portalReady && portalTarget && showList && floatingStyle && createPortal(
         <div
           ref={menuRef}
           id={listId}
           role="listbox"
           aria-label={aria['aria-label']}
-          style={{ position: 'fixed', top: rect.top, left: rect.left, width: rect.width, zIndex: 200 }}
-          className="menu-surface rounded-md p-0.5 shadow-xl max-h-56 overflow-y-auto flex flex-col"
+          style={floatingStyle}
+          className="menu-surface rounded-md p-0.5 shadow-xl overflow-y-auto flex flex-col"
         >
           {filtered.map((option, index) => {
             const selected = selectedValue !== null && option.value === selectedValue;
@@ -225,7 +218,7 @@ export function HybridCombobox({
             </button>
           )}
         </div>,
-        document.fullscreenElement ?? document.body
+        portalTarget ?? document.body
       )}
     </div>
   );

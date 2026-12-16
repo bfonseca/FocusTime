@@ -1324,3 +1324,21 @@ html {
 .content-rich figure[data-type='image-block'][data-align='right'] { margin-left: auto; margin-right: 0; }
 .content-rich figure[data-type='image-block'][data-align='left'] { margin-left: 0; margin-right: auto; }
 
+/* Mobile/tablet: evitar zoom automático do iOS ao focar campos e deixar
+   espaço para o teclado virtual não tapar o campo/dropdown. */
+@media (pointer: coarse) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='color']),
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+  html {
+    scroll-padding-bottom: 45dvh;
+  }
+  input,
+  textarea,
+  select {
+    scroll-margin-bottom: 32dvh;
+  }
+}
+
