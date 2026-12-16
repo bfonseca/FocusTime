@@ -331,8 +331,8 @@ Valida cada proposta (membro da equipa, datas, tarefa da equipa ou título), cri
 | PA-3 | Conselheiro (geração + aplicar) | ✅ |
 | PA-4 | Notificações in-app/email + cron de lembretes + UI | ✅ |
 | PA-5 | UI `/agenda` (pessoal + equipa) e ligação na conta | ✅ |
-| PA-6 | Validação: tsc/build, 40 testes API locais, UI 1280×900/390×844, revisão visual | 🔄 (revisão estática 120B VL em curso) |
-| PA-7 | Deploy Umbrel + timer de lembretes + migração produção | 🔄 (migração aplicada) |
+| PA-6 | Validação: tsc/build, 40 testes API locais, UI 1280×900/390×844, revisão visual | ✅ (revisão estática 120B VL aplicada) |
+| PA-7 | Deploy Umbrel + timer de lembretes + migração produção | ✅ (`30029f6`; timer `focustime-schedule-reminders` ativo; smoke produção OK) |
 
 ## 11. Agentes Nemotron e política de pausa
 

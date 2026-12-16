@@ -143,14 +143,14 @@ fora do âmbito; notificações in-app + email; nome **Planificação & Agenda**
 | PA-6 | P1 | Integração com tarefas (`dueAt` API + UI) e timer/bloco (`planBlockId`) | Prazo editável; iniciar no bloco grava real | M | ✅ 2026-12-16 |
 | PA-7 | P0 | UI `/agenda` (Dia/Semana, Para hoje, timeline, modal de bloco, disponibilidade, revisão do dia) | Funcional desktop/mobile; PT/EN | L | ✅ 2026-12-16 |
 | PA-8 | P1 | UI equipa: agenda por membro, conselheiro editável, privacidade e notificações | Permissões respeitadas; aplicar sugestões | L | ✅ 2026-12-16 |
-| PA-9 | P1 | Validação final: tsc/build, 40 testes API locais, browser 1280×800/390×844, revisão visual | Sem erros; screenshots revistos | M | 🔄 (tsc/build limpos; 40/40 testes API; UI validada; revisão estática 120B VL em curso) |
-| PA-10 | P1 | Deploy Umbrel + migração de produção + timer de lembretes | Health 200; features testadas em produção | M | 🔄 (migração aplicada; deploy em curso) |
+| PA-9 | P1 | Validação final: tsc/build, 40 testes API locais, browser 1280×800/390×844, revisão visual | Sem erros; screenshots revistos | M | ✅ 2026-12-16 (40/40 testes API; UI desktop/mobile + produção; 120B VL revisão estática aplicada — Escape/backdrop, touch targets, overflow semana mobile, copy, aria-label) |
+| PA-10 | P1 | Deploy Umbrel + migração de produção + timer de lembretes | Health 200; features testadas em produção | M | ✅ 2026-12-16 (`30029f6`; migração aplicada; smoke API/UI produção OK; timer systemd `focustime-schedule-reminders` ativo) |
 
 **Agentes Nemotron (pausa 4–10 s entre pedidos via gateway local):**
-- 550B (`nvidia/nemotron-3-ultra-550b-a55b`): APIs de blocos/definições/equipa/privacidade.
-- 120B VL (`nvidia/nemotron-3.5-super-vl-120b-a12b`): revisão visual/acessibilidade da UI.
-- 30B Lightning (`nvidia/nemotron-3.5-lightning-30b-a3b`): notificações e cron.
+- 120B VL (`nvidia/nemotron-3.5-super-vl-120b-a12b`): APIs de blocos/definições (papel A, substituiu o 550B que não respondeu no NIM; também fez revisão estática de UX/acessibilidade).
+- 30B Lightning (`nvidia/nemotron-3.5-lightning-30b-a3b`): notificações, preferências, cron e NotificationBell.
 - 30B Omni reasoning (`nvidia/nemotron-3-nano-omni-30b-a3b-reasoning`): conselheiro de planeamento.
+- `nvidia/nemotron-3-ultra-550b-a55b` consta em `/v1/models` mas não respondeu (timeout >90 s); o 120B apenas texto não existe no catálogo vivo.
 
 ## Sequência ativa
 

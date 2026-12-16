@@ -7,7 +7,7 @@ Produção: `https://focustime.ileve.com.pt` (Umbrel `192.168.1.106`, Docker).
 Repositório: `github.com/bfonseca/FocusTime`. Sandbox de experiências: `bfonseca/FocusTimeLAB`
 (as features chegam aqui por port manual, ver `docs/aistudio-ports.md`).
 
-Última revisão: 2026-12-11.
+Última revisão: 2026-12-16.
 
 ---
 
@@ -18,7 +18,7 @@ Repositório: `github.com/bfonseca/FocusTime`. Sandbox de experiências: `bfonse
 | Cronómetro + pomodoro | ✅ | uma contagem por utilizador (a nova pára a anterior) |
 | Mostradores (4) | ✅ | Digital, Flip, Analógico, Orbital; por defeito Digital/cronómetro |
 | Tarefas + plano do dia | ✅ | linhas compactas, play/stop, filtros por projeto/cliente; prazo (`dueAt`) |
-| Planificação & Agenda | 🔄 | timeline + “Para hoje”, blocos, recorrência, equipa, conselheiro, notificações (ver §3A) |
+| Planificação & Agenda | ✅ | timeline + “Para hoje”, blocos, recorrência, equipa, conselheiro, notificações; `dueAt` (ver §3A) |
 | Sessões de tempo | ✅ | `TimerSession` na BD para contas; local (localStorage) no anonimato |
 | Autenticação | ✅ | email/password + JWT em cookie |
 | Anúncios + gating por tier | 🟡 | lógica pronta; faltam IDs reais do AdSense |
