@@ -15,6 +15,8 @@ import {
   Minimize2,
   ChevronDown,
   Gauge,
+  RotateCcw,
+  Settings2,
 } from 'lucide-react';
 import { useAnonymousStore } from '@/lib/anonymous-store';
 import { useTaskTimers, taskTimerElapsed, useNow, type TaskTimer } from '@/lib/task-timers';
@@ -29,6 +31,12 @@ import {
   unlockAudio,
 } from '@/lib/feedback';
 import { startAmbientAudio, stopAmbientAudio } from '@/lib/ambient-audio';
+import {
+  DEFAULT_POMODORO_SETTINGS,
+  getPomodoroSettings,
+  savePomodoroSettings,
+  type PomodoroSettings,
+} from '@/lib/pomodoro-settings';
 import {
   WATCHFACES,
   WatchfaceId,
@@ -70,9 +78,10 @@ interface TimerControlsProps {
   onTaskTimerStop?: (taskId: string, startedAt: string, durationSeconds: number, serverSessionId?: string, note?: string) => void;
   /** Inicia a contagem de uma tarefa (o pai garante que só há uma a correr) */
   onStartTaskTimer?: (taskId: string) => void;
+  /** Descarta uma contagem de tarefa sem gravar tempo */
+  onTaskTimerDiscard?: (taskId: string, serverSessionId?: string) => void;
 }
 
-const POMODORO_SECONDS = 25 * 60;
 const MAIN_TIMER_STORAGE_KEY = 'ft_main_timer_v1';
 
 interface MainTimerSnapshot {
@@ -85,6 +94,8 @@ interface MainTimerSnapshot {
   hasActiveSession: boolean;
   startedAt: string | null;
   note: string;
+  /** Fase do pomodoro (foco ou descanso) */
+  phase?: 'focus' | 'break';
 }
 
 export function TimerControls({
@@ -97,6 +108,7 @@ export function TimerControls({
   onToggleFullscreen,
   onTaskTimerStop,
   onStartTaskTimer,
+  onTaskTimerDiscard,
 }: TimerControlsProps) {
   const { setTimerRunning } = useThemeProvider();
   const { t } = useI18n();
@@ -110,6 +122,18 @@ export function TimerControls({
   const tasks = propTasks ?? (mounted ? anonTasks : []);
 
   const [mode, setMode] = useState<'pomodoro' | 'stopwatch'>('stopwatch');
+  const [phase, setPhase] = useState<'focus' | 'break'>('focus');
+  const [pomodoroSettings, setPomodoroSettings] = useState<PomodoroSettings>(
+    DEFAULT_POMODORO_SETTINGS
+  );
+  const [showPomodoroSettings, setShowPomodoroSettings] = useState(false);
+  const [focusInput, setFocusInput] = useState(String(DEFAULT_POMODORO_SETTINGS.focusMinutes));
+  const [breakInput, setBreakInput] = useState(String(DEFAULT_POMODORO_SETTINGS.breakMinutes));
+  const completedPomodoroRef = useRef(false);
+  const focusSeconds = pomodoroSettings.focusMinutes * 60;
+  const breakSeconds = pomodoroSettings.breakMinutes * 60;
+  const phaseSeconds = phase === 'break' ? breakSeconds : focusSeconds;
+  const onBreak = mode === 'pomodoro' && phase === 'break';
   const [watchface, setWatchface] = useState<WatchfaceId>(() => {
     if (typeof window === 'undefined') return 'digital';
     const saved = window.localStorage.getItem('tempo_studio_watchface');
@@ -217,17 +241,27 @@ export function TimerControls({
   const now = useNow();
   const selectedTaskTimer = selectedTaskId ? taskTimers[selectedTaskId] : undefined;
   const anyTaskTimerRunning = Object.values(taskTimers).some((timer) => timer.isRunning);
-  const showingTaskTimer = Boolean(selectedTaskTimer) && !hasActiveSession;
-  const displayIsRunning = showingTaskTimer ? Boolean(selectedTaskTimer?.isRunning) : isRunning;
+  const showingTaskTimer = Boolean(selectedTaskTimer) && !hasActiveSession && !onBreak;
+  const displayIsRunning = onBreak
+    ? isRunning
+    : showingTaskTimer
+      ? Boolean(selectedTaskTimer?.isRunning)
+      : isRunning;
   const displaySeconds = showingTaskTimer
     ? selectedTaskTimer
       ? taskTimerElapsed(selectedTaskTimer, now)
       : seconds
     : seconds;
-  const sessionActive = hasActiveSession || Boolean(selectedTaskTimer);
+  const sessionActive = hasActiveSession || Boolean(selectedTaskTimer) || onBreak;
 
   useEffect(() => {
     setMounted(true);
+    const storedSettings = getPomodoroSettings();
+    setPomodoroSettings(storedSettings);
+    setFocusInput(String(storedSettings.focusMinutes));
+    setBreakInput(String(storedSettings.breakMinutes));
+    const storedFocusSeconds = storedSettings.focusMinutes * 60;
+    const storedBreakSeconds = storedSettings.breakMinutes * 60;
     // Restaurar contagem principal (cronómetro/pomodoro) guardada antes de
     // fechar a app. A âncora permite continuar o tempo decorrido com a app fechada.
     try {
@@ -236,7 +270,10 @@ export function TimerControls({
       const saved = JSON.parse(raw) as Partial<MainTimerSnapshot>;
       const savedMode: 'pomodoro' | 'stopwatch' =
         saved.mode === 'pomodoro' ? 'pomodoro' : 'stopwatch';
+      const savedPhase: 'focus' | 'break' =
+        savedMode === 'pomodoro' && saved.phase === 'break' ? 'break' : 'focus';
       setMode(savedMode);
+      setPhase(savedPhase);
       setSessionNote(typeof saved.note === 'string' ? saved.note : '');
       setHasActiveSession(Boolean(saved.hasActiveSession));
       const savedAnchor =
@@ -258,12 +295,18 @@ export function TimerControls({
           saved.startedAt ?? new Date(savedAnchor.startedAtMs).toISOString();
       } else {
         const idleSeconds =
-          savedMode === 'pomodoro' ? POMODORO_SECONDS : 0;
+          savedMode === 'pomodoro'
+            ? savedPhase === 'break'
+              ? storedBreakSeconds
+              : storedFocusSeconds
+            : 0;
         const savedSeconds =
           typeof saved.seconds === 'number' && Number.isFinite(saved.seconds)
             ? saved.seconds
             : idleSeconds;
-        setSeconds(saved.hasActiveSession ? savedSeconds : idleSeconds);
+        const preserveSeconds =
+          saved.hasActiveSession || (savedMode === 'pomodoro' && savedPhase === 'break');
+        setSeconds(preserveSeconds ? savedSeconds : idleSeconds);
         setAnchor(null);
         setIsRunning(false);
         startedAtRef.current = saved.startedAt ?? null;
@@ -284,6 +327,7 @@ export function TimerControls({
       hasActiveSession,
       startedAt: startedAtRef.current,
       note: sessionNote,
+      phase,
     };
     mainSnapshotRef.current = snapshot;
     const keyVal = JSON.stringify(
@@ -296,7 +340,7 @@ export function TimerControls({
     } catch {
       // localStorage indisponível
     }
-  }, [mounted, mode, isRunning, seconds, anchor, hasActiveSession, selectedTaskId, sessionNote]);
+  }, [mounted, mode, isRunning, seconds, anchor, hasActiveSession, selectedTaskId, sessionNote, phase]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -434,11 +478,24 @@ export function TimerControls({
     }
   }, [activeTaskId]);
 
+  const startBreakPhase = useCallback(() => {
+    const nowMs = Date.now();
+    setPhase('break');
+    setSeconds(breakSeconds);
+    setAnchor({ baseSeconds: breakSeconds, startedAtMs: nowMs });
+    setHasActiveSession(false);
+    setShowTaskModal(false);
+    startedAtRef.current = null;
+    completedPomodoroRef.current = false;
+    setIsRunning(true);
+  }, [breakSeconds]);
+
   const finishSession = useCallback(
     async (
       status: 'completed' | 'discarded',
       elapsedSeconds: number,
-      taskIdOverride?: string | null
+      taskIdOverride?: string | null,
+      options?: { startBreak?: boolean; silent?: boolean }
     ) => {
       const startedAt = startedAtRef.current || new Date().toISOString();
       const completedAt = new Date().toISOString();
@@ -448,10 +505,20 @@ export function TimerControls({
       setAnchor(null);
       setHasActiveSession(false);
       startedAtRef.current = null;
-      setSeconds(mode === 'pomodoro' ? POMODORO_SECONDS : 0);
+      if (mode === 'pomodoro') {
+        if (status === 'completed' && options?.startBreak) {
+          startBreakPhase();
+        } else {
+          setPhase('focus');
+          setSeconds(focusSeconds);
+        }
+      } else {
+        setPhase('focus');
+        setSeconds(0);
+      }
       const note = sessionNote.trim() || undefined;
       setSessionNote('');
-      if (status === 'completed') {
+      if (status === 'completed' && !options?.silent) {
         playChime();
       }
 
@@ -466,8 +533,31 @@ export function TimerControls({
         note,
       });
     },
-    [mode, onSessionComplete, playChime, selectedTaskId, sessionNote]
+    [mode, onSessionComplete, playChime, selectedTaskId, sessionNote, focusSeconds, startBreakPhase]
   );
+
+  const handleBreakComplete = useCallback(() => {
+    setIsRunning(false);
+    setAnchor(null);
+    setPhase('focus');
+    setSeconds(focusSeconds);
+    setHasActiveSession(false);
+    startedAtRef.current = null;
+    playChime();
+  }, [focusSeconds, playChime]);
+
+  const handleFocusComplete = useCallback(() => {
+    if (selectedTaskId) {
+      void finishSession('completed', focusSeconds, selectedTaskId, { startBreak: true });
+      return;
+    }
+    setIsRunning(false);
+    setAnchor(null);
+    setSeconds(0);
+    completedPomodoroRef.current = true;
+    setShowTaskModal(true);
+    playChime();
+  }, [finishSession, focusSeconds, playChime, selectedTaskId]);
 
   // Timer tick — conta com âncora de tempo absoluta (não perde tempo com a
   // app em segundo plano/ecrã bloqueado; continua ao voltar).
@@ -482,10 +572,10 @@ export function TimerControls({
           if (remaining <= 0) {
             setIsRunning(false);
             setAnchor(null);
-            if (selectedTaskId) {
-              void finishSession('completed', POMODORO_SECONDS, selectedTaskId);
+            if (phase === 'break') {
+              handleBreakComplete();
             } else {
-              setShowTaskModal(true);
+              handleFocusComplete();
             }
           }
         } else {
@@ -496,11 +586,10 @@ export function TimerControls({
       setSeconds((prev) => {
         if (mode === 'pomodoro') {
           if (prev <= 1) {
-            if (selectedTaskId) {
-              void finishSession('completed', POMODORO_SECONDS, selectedTaskId);
+            if (phase === 'break') {
+              handleBreakComplete();
             } else {
-              setIsRunning(false);
-              setShowTaskModal(true);
+              handleFocusComplete();
             }
             return 0;
           }
@@ -510,23 +599,27 @@ export function TimerControls({
       });
     }, 1000);
     return () => clearInterval(interval);
-  }, [isRunning, mode, selectedTaskId, finishSession, anchor]);
+  }, [isRunning, mode, phase, anchor, handleFocusComplete, handleBreakComplete]);
 
   const handleModeChange = (nextMode: 'pomodoro' | 'stopwatch') => {
-    if (isRunning || hasActiveSession) return;
+    if (isRunning || hasActiveSession || onBreak) return;
     setMode(nextMode);
+    setPhase('focus');
     setAnchor(null);
-    setSeconds(nextMode === 'pomodoro' ? POMODORO_SECONDS : 0);
+    setSeconds(nextMode === 'pomodoro' ? focusSeconds : 0);
+    completedPomodoroRef.current = false;
   };
 
   const startNewTimer = () => {
     unlockAudio();
-    const baseSeconds = mode === 'pomodoro' ? POMODORO_SECONDS : 0;
+    const baseSeconds = mode === 'pomodoro' ? focusSeconds : 0;
     const nowMs = Date.now();
+    setPhase('focus');
     setSeconds(baseSeconds);
     startedAtRef.current = new Date(nowMs).toISOString();
     setAnchor({ baseSeconds, startedAtMs: nowMs });
     setHasActiveSession(true);
+    completedPomodoroRef.current = false;
     setIsRunning(true);
   };
 
@@ -553,12 +646,23 @@ export function TimerControls({
 
   const getElapsedSeconds = () => {
     const current = currentDisplaySeconds();
-    return mode === 'pomodoro' ? Math.max(0, POMODORO_SECONDS - current) : current;
+    if (mode !== 'pomodoro') return current;
+    const total = anchor?.baseSeconds ?? phaseSeconds;
+    return Math.max(0, total - current);
   };
 
   const handleStop = () => {
+    // Descanso: terminar o descanso e voltar ao foco.
+    if (onBreak) {
+      setIsRunning(false);
+      setAnchor(null);
+      setPhase('focus');
+      setSeconds(focusSeconds);
+      setHasActiveSession(false);
+      startedAtRef.current = null;
+      return;
+    }
     // Contagem de tarefa (iniciada na lista/seletor): pára e grava o tempo.
-    // Antes isto não fazia nada porque só olhava para hasActiveSession.
     if (showingTaskTimer && selectedTaskId) {
       stopTaskTimer(selectedTaskId);
       return;
@@ -574,8 +678,111 @@ export function TimerControls({
 
   const handleDiscard = () => {
     setShowTaskModal(false);
+    completedPomodoroRef.current = false;
+    if (onBreak) {
+      setIsRunning(false);
+      setAnchor(null);
+      setPhase('focus');
+      setSeconds(focusSeconds);
+      setHasActiveSession(false);
+      return;
+    }
+    if (showingTaskTimer && selectedTaskId) {
+      if (onTaskTimerDiscard) {
+        onTaskTimerDiscard(selectedTaskId, selectedTaskTimer?.serverSessionId);
+      } else {
+        useTaskTimers.getState().clear(selectedTaskId);
+      }
+      return;
+    }
+    if (!hasActiveSession) return;
     finishSession('discarded', getElapsedSeconds(), null);
   };
+
+  const handleRestart = () => {
+    setShowTaskModal(false);
+    completedPomodoroRef.current = false;
+    const nowMs = Date.now();
+    if (onBreak) {
+      setSeconds(breakSeconds);
+      setAnchor({ baseSeconds: breakSeconds, startedAtMs: nowMs });
+      setIsRunning(true);
+      setHasActiveSession(false);
+      return;
+    }
+    if (showingTaskTimer && selectedTaskId) {
+      const serverSessionId = selectedTaskTimer?.serverSessionId;
+      if (onTaskTimerDiscard) {
+        onTaskTimerDiscard(selectedTaskId, serverSessionId);
+      } else {
+        useTaskTimers.getState().clear(selectedTaskId);
+      }
+      if (onStartTaskTimer) {
+        onStartTaskTimer(selectedTaskId);
+      } else {
+        useTaskTimers.getState().start(selectedTaskId);
+      }
+      return;
+    }
+    if (!hasActiveSession) return;
+    const baseSeconds = mode === 'pomodoro' ? focusSeconds : 0;
+    setPhase('focus');
+    setSeconds(baseSeconds);
+    setAnchor({ baseSeconds, startedAtMs: nowMs });
+    setHasActiveSession(true);
+    startedAtRef.current = new Date(nowMs).toISOString();
+    setIsRunning(true);
+  };
+
+  const handleCloseTaskModal = () => {
+    setShowTaskModal(false);
+    completedPomodoroRef.current = false;
+    setNewTaskName('');
+    setNewTaskProject('');
+  };
+
+  const openPomodoroSettings = () => {
+    setFocusInput(String(pomodoroSettings.focusMinutes));
+    setBreakInput(String(pomodoroSettings.breakMinutes));
+    setShowPomodoroSettings(true);
+  };
+
+  const applyPomodoroSettings = () => {
+    const next = savePomodoroSettings({
+      focusMinutes: Number(focusInput),
+      breakMinutes: Number(breakInput),
+    });
+    setPomodoroSettings(next);
+    setFocusInput(String(next.focusMinutes));
+    setBreakInput(String(next.breakMinutes));
+    if (mode === 'pomodoro' && phase === 'focus' && !isRunning && !hasActiveSession) {
+      setSeconds(next.focusMinutes * 60);
+    }
+    setShowPomodoroSettings(false);
+  };
+
+  useEffect(() => {
+    if (!showPomodoroSettings) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowPomodoroSettings(false);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [showPomodoroSettings]);
+
+  useEffect(() => {
+    if (!showTaskModal) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setShowTaskModal(false);
+        completedPomodoroRef.current = false;
+        setNewTaskName('');
+        setNewTaskProject('');
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [showTaskModal]);
 
   const startTaskTimer = (taskId: string) => {
     if (onStartTaskTimer) {
@@ -602,10 +809,17 @@ export function TimerControls({
   };
 
   const handleAssignTask = async (taskId: string) => {
+    const fromCompleted = completedPomodoroRef.current;
+    completedPomodoroRef.current = false;
     setSelectedTaskId(taskId);
     setShowTaskModal(false);
     onTaskSelect?.(taskId);
-    await finishSession('completed', getElapsedSeconds(), taskId);
+    await finishSession(
+      'completed',
+      getElapsedSeconds(),
+      taskId,
+      fromCompleted ? { startBreak: true, silent: true } : undefined
+    );
   };
 
   const handleCreateAndAssign = async () => {
@@ -817,7 +1031,7 @@ export function TimerControls({
             role="tab"
             aria-selected={mode === 'stopwatch'}
             onClick={() => handleModeChange('stopwatch')}
-            disabled={isRunning || hasActiveSession}
+            disabled={isRunning || hasActiveSession || onBreak}
             className={`px-2 sm:px-2.5 py-1.5 rounded-full font-label text-[10.5px] sm:text-[11px] leading-none font-medium transition-colors ${
               mode === 'stopwatch' ? 'btn-accent' : 'text-muted hover:opacity-85'
             }`}
@@ -829,7 +1043,7 @@ export function TimerControls({
             role="tab"
             aria-selected={mode === 'pomodoro'}
             onClick={() => handleModeChange('pomodoro')}
-            disabled={isRunning || hasActiveSession}
+            disabled={isRunning || hasActiveSession || onBreak}
             className={`px-2 sm:px-2.5 py-1.5 rounded-full font-label text-[10.5px] sm:text-[11px] leading-none font-medium transition-colors ${
               mode === 'pomodoro' ? 'btn-accent' : 'text-muted hover:opacity-85'
             }`}
@@ -924,7 +1138,7 @@ export function TimerControls({
             {watchface === 'analog' && (
               <AnalogWatchface
                 seconds={displaySeconds}
-                totalSeconds={POMODORO_SECONDS}
+                totalSeconds={phaseSeconds}
                 mode={mode}
               />
             )}
@@ -932,40 +1146,52 @@ export function TimerControls({
             {watchface === 'orbital' && (
               <OrbitalWatchface
                 seconds={displaySeconds}
-                totalSeconds={POMODORO_SECONDS}
+                totalSeconds={phaseSeconds}
                 mode={mode}
               />
             )}
           </div>
         </div>
 
-        {/* Current Task Display */}
-        {activeTask && (
-          <div className="flex flex-col items-center gap-0.5">
-            <h3 className="font-title text-title-lg">{activeTask.name}</h3>
-            <p className="font-body text-body-sm text-muted">{activeTask.projectName}</p>
-          </div>
-        )}
+        {/* Tarefa + nota na mesma linha */}
+        {(activeTask || sessionActive) && (
+          <div className="flex items-center justify-center gap-2 w-full min-w-0 max-w-lg">
+            {onBreak ? (
+              <div className="flex flex-col items-end min-w-0 max-w-[55%]">
+                <h3 className="font-title text-title-lg truncate max-w-full">{t('timer.break')}</h3>
+                {activeTask && (
+                  <p className="font-body text-body-sm text-muted truncate max-w-full">{activeTask.name}</p>
+                )}
+              </div>
+            ) : activeTask ? (
+              <div className="flex flex-col items-end min-w-0 max-w-[55%]">
+                <h3 className="font-title text-title-lg truncate max-w-full">{activeTask.name}</h3>
+                <p className="font-body text-body-sm text-muted truncate max-w-full">{activeTask.projectName}</p>
+              </div>
+            ) : null}
 
-        {/* Nota/descrição da contagem (pesquisa nas notas da tarefa/equipa) */}
-        {sessionActive && (
-          <div className="w-full max-w-md">
-            <HybridCombobox
-              id="timer-session-note"
-              value={currentNote}
-              onChangeText={handleNoteChange}
-              onSelect={(option) => handleNoteChange(option.label)}
-              options={noteOptions.map((noteValue) => ({ value: noteValue, label: noteValue }))}
-              placeholder="Nota / passo desta contagem (opcional)"
-              emptyHint="Usar esta nota"
-              maxResults={8}
-              aria-label="Nota da contagem"
-            />
+            {sessionActive && !onBreak && (
+              <div className="w-[180px] max-w-[52vw] shrink-0">
+                <HybridCombobox
+                  id="timer-session-note"
+                  value={currentNote}
+                  onChangeText={handleNoteChange}
+                  onSelect={(option) => handleNoteChange(option.label)}
+                  options={noteOptions.map((noteValue) => ({ value: noteValue, label: noteValue }))}
+                  placeholder={t('timer.note')}
+                  emptyHint="Usar esta nota"
+                  maxResults={8}
+                  aria-label={t('timer.noteAria')}
+                  className="w-full"
+                  inputClassName="w-full min-w-0 pl-2.5 pr-7 py-1 rounded-full bg-transparent border border-[color:var(--border-subtle)] font-body text-[11px] leading-[1.2] text-text-main placeholder:text-muted outline-none focus:border-[color:var(--accent)] focus:ring-2 focus:ring-[color:var(--accent)]/30"
+                />
+              </div>
+            )}
           </div>
         )}
 
         {/* Controls */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center justify-center flex-wrap gap-2 sm:gap-3">
           {displayIsRunning ? (
             <button
               type="button"
@@ -981,7 +1207,7 @@ export function TimerControls({
             >
               <Pause className="w-5 h-5" />
             </button>
-          ) : showingTaskTimer || hasActiveSession ? (
+          ) : showingTaskTimer || hasActiveSession || onBreak ? (
             <button
               type="button"
               aria-label={t('timer.resume')}
@@ -1020,26 +1246,45 @@ export function TimerControls({
           )}
 
           {sessionActive && (
-            <button
-              type="button"
-              aria-label={t('timer.stop')}
-              onClick={handleStop}
-              className="pill-track px-6 py-3 rounded-full font-label text-label-lg transition-opacity hover:opacity-80"
-            >
-              <Square className="w-5 h-5" />
-            </button>
+            <>
+              <button
+                type="button"
+                aria-label={onBreak ? t('timer.endBreak') : t('timer.stop')}
+                title={onBreak ? t('timer.endBreak') : t('timer.stop')}
+                onClick={handleStop}
+                className="pill-track p-3 rounded-full font-label text-label-lg transition-opacity hover:opacity-80"
+              >
+                <Square className="w-5 h-5" />
+              </button>
+              <button
+                type="button"
+                aria-label={t('timer.restart')}
+                title={t('timer.restart')}
+                onClick={handleRestart}
+                className="pill-track p-3 rounded-full font-label text-label-lg transition-opacity hover:opacity-80"
+              >
+                <RotateCcw className="w-5 h-5" />
+              </button>
+              <button
+                type="button"
+                aria-label={t('timer.discard')}
+                title={t('timer.discard')}
+                onClick={handleDiscard}
+                className="pill-track p-3 rounded-full font-label text-label-lg transition-opacity hover:opacity-80"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </>
           )}
-
-          {hasActiveSession && !showingTaskTimer && (
-            <button
-              type="button"
-              aria-label={t('timer.discard')}
-              onClick={handleDiscard}
-              className="pill-track px-6 py-3 rounded-full font-label text-label-lg transition-opacity hover:opacity-80"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          )}
+          <button
+            type="button"
+            aria-label={t('timer.pomodoroSettings')}
+            title={t('timer.pomodoroSettings')}
+            onClick={openPomodoroSettings}
+            className="pill-track p-3 rounded-full font-label text-label-lg transition-opacity hover:opacity-80"
+          >
+            <Settings2 className="w-5 h-5" />
+          </button>
         </div>
 
         {/* Projeto + Tarefa (mesmo padrão visual do seletor de mostrador) */}
@@ -1172,13 +1417,101 @@ export function TimerControls({
         )}
       </div>
 
+      {/* Pomodoro Settings Modal */}
+      {mounted &&
+        showPomodoroSettings &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
+            onMouseDown={(e) => {
+              if (e.target === e.currentTarget) setShowPomodoroSettings(false);
+            }}
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label={t('timer.pomodoroSettings')}
+              className="surface-card rounded-lg p-5 w-full max-w-xs animate-fade-in"
+            >
+              <div className="flex items-center justify-between gap-3 mb-4">
+                <h2 className="font-headline text-headline-md">{t('timer.pomodoroSettings')}</h2>
+                <button
+                  type="button"
+                  onClick={() => setShowPomodoroSettings(false)}
+                  aria-label={t('timer.close')}
+                  title={t('timer.close')}
+                  className="pill-track p-1.5 rounded-full inline-flex items-center justify-center hover:opacity-80 transition-opacity"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); applyPomodoroSettings(); }}>
+                <label className="flex flex-col gap-1.5 font-label text-[11px] text-muted">
+                  {t('timer.focusMinutes')}
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={180}
+                    step={1}
+                    value={focusInput}
+                    onChange={(e) => setFocusInput(e.target.value)}
+                    className="w-full rounded-md px-3 py-2 bg-transparent border border-[color:var(--border-subtle)] font-body text-body-sm text-text-main outline-none focus:border-[color:var(--accent)] focus:ring-2 focus:ring-[color:var(--accent)]/30"
+                  />
+                </label>
+                <label className="flex flex-col gap-1.5 font-label text-[11px] text-muted">
+                  {t('timer.breakMinutes')}
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={60}
+                    step={1}
+                    value={breakInput}
+                    onChange={(e) => setBreakInput(e.target.value)}
+                    className="w-full rounded-md px-3 py-2 bg-transparent border border-[color:var(--border-subtle)] font-body text-body-sm text-text-main outline-none focus:border-[color:var(--accent)] focus:ring-2 focus:ring-[color:var(--accent)]/30"
+                  />
+                </label>
+                <div className="flex gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setShowPomodoroSettings(false)}
+                    className="flex-1 pill-track py-2 rounded-full font-label text-label-lg"
+                  >
+                    {t('timer.cancel')}
+                  </button>
+                  <button
+                    type="submit"
+                    className="flex-1 btn-accent py-2 rounded-full font-label text-label-lg"
+                  >
+                    {t('timer.save')}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>,
+          document.fullscreenElement ?? document.body
+        )}
+
       {/* Task Assignment Modal */}
       {showTaskModal && mounted && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
           <div className="surface-card rounded-lg p-6 w-full max-w-md animate-fade-in">
-            <h2 className="font-headline text-headline-md mb-4">
-              Associar tempo a uma tarefa
-            </h2>
+            <div className="flex items-start justify-between gap-3 mb-4">
+              <h2 className="font-headline text-headline-md">
+                Associar tempo a uma tarefa
+              </h2>
+              <button
+                type="button"
+                onClick={handleCloseTaskModal}
+                aria-label={t('timer.close')}
+                title={t('timer.close')}
+                className="pill-track p-1.5 rounded-full inline-flex items-center justify-center hover:opacity-80 transition-opacity shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
 
             <p className="font-body text-body-md text-muted mb-6">
               O temporizador parou sem tarefa associada. Escreve o nome — sugerimos as tuas tarefas —

@@ -477,6 +477,22 @@ export default function HomePage() {
     [handleSessionComplete]
   );
 
+  /** Descarta uma contagem de tarefa sem gravar tempo (limpa local + sessão no servidor). */
+  const discardTaskTimer = useCallback(
+    (taskId: string, serverSessionId?: string) => {
+      const timer = useTaskTimers.getState().timers[taskId];
+      useTaskTimers.getState().clear(taskId);
+      const id = serverSessionId ?? timer?.serverSessionId;
+      if (id) {
+        void fetch(`/api/timer-sessions/${id}`, {
+          method: 'DELETE',
+          credentials: 'include',
+        }).catch(() => {});
+      }
+    },
+    []
+  );
+
   const handleRowTimer = (task: TimerTaskItem) => {
     const timer = taskTimers[task.id];
     if (timer?.isRunning) {
@@ -821,6 +837,7 @@ export default function HomePage() {
                   isFullscreen={isFullscreen}
                   onToggleFullscreen={handleToggleFullscreen}
                   onTaskTimerStop={stopTaskTimer}
+                  onTaskTimerDiscard={discardTaskTimer}
                   onStartTaskTimer={startTaskTimer}
                 />
               )}
