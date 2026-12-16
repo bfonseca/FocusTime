@@ -38,7 +38,6 @@ export function EstimateProgressBar({
     excessPercent,
     estimateSeconds,
     trackedSeconds,
-    creditedSeconds,
   } = metrics;
   const hasExcess = redWidth > 0.0001;
   const pctLabel = formatProgressPercent(percent);
@@ -70,7 +69,7 @@ export function EstimateProgressBar({
       aria-valuenow={ariaValue}
       aria-valuetext={ariaText}
       aria-label={projectMode ? 'Progresso do projeto' : 'Progresso da tarefa'}
-      title={`${detail}${creditedSeconds > 0 && projectMode ? '' : ''}`}
+      title={detail}
       className={`relative w-full ${heightClass} rounded-full bg-black/10 overflow-hidden`}
     >
       {hasExcess ? (
