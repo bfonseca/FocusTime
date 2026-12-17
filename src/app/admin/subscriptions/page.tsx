@@ -16,8 +16,6 @@ export default async function AdminSubscriptionsPage() {
     return (
       <div
         className="admin-root min-h-screen flex items-center justify-center px-4"
-        data-study="essencial"
-        data-theme="dark"
       >
         <div className="surface-card rounded-lg p-6 max-w-md text-center flex flex-col gap-3">
           <h1 className="font-headline text-headline-md">Área reservada</h1>
@@ -34,7 +32,7 @@ export default async function AdminSubscriptionsPage() {
   }
 
   return (
-    <div data-study="essencial" data-theme="dark" className="admin-root min-h-screen">
+    <div className="admin-root min-h-screen">
       <AdminSubscriptions adminEmail={user.email} />
     </div>
   );

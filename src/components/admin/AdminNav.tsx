@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useAdminOptional } from '@/components/admin/ui/AdminShell';
 
 const LINKS = [
   { href: '/admin', label: 'Conteúdo' },
@@ -17,8 +18,14 @@ const LINKS = [
   { href: '/admin/settings', label: 'Definições' },
 ];
 
+/**
+ * Navegação legacy do backoffice. Quando existe AdminShell (layout novo),
+ * não renderiza nada para evitar navegação duplicada durante a migração.
+ */
 export function AdminNav({ current }: { current?: string }) {
   const pathname = usePathname();
+  const adminShell = useAdminOptional();
+  if (adminShell) return null;
   const active = current ?? pathname;
   return (
     <nav className="flex flex-wrap gap-1.5 mb-5" aria-label="Administração">

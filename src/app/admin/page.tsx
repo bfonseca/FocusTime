@@ -14,7 +14,7 @@ export default async function AdminPage() {
 
   if (!user) {
     return (
-      <div className="admin-root min-h-screen flex items-center justify-center px-4" data-study="essencial" data-theme="dark">
+      <div className="admin-root min-h-screen flex items-center justify-center px-4">
         <div className="surface-card rounded-lg p-6 max-w-md text-center flex flex-col gap-3">
           <h1 className="font-headline text-headline-md">Área reservada</h1>
           <p className="font-body text-body-sm text-muted">
@@ -30,7 +30,7 @@ export default async function AdminPage() {
   }
 
   return (
-    <div data-study="essencial" data-theme="dark" className="admin-root min-h-screen">
+    <div className="admin-root min-h-screen">
       <AdminDashboard adminEmail={user.email} />
     </div>
   );

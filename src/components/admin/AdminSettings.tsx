@@ -79,7 +79,7 @@ export function AdminSettings({ adminEmail }: AdminSettingsProps) {
 
   if (loading) {
     return (
-      <div className="min-h-screen w-full px-4 py-6 md:px-8" data-study="essencial" data-theme="dark">
+      <div className="min-h-screen w-full px-4 py-6 md:px-8">
         <AdminNav current="/admin/settings" />
         <div className="surface-card rounded-lg p-8 text-center">
           <p className="font-body text-body-sm text-muted">A carregar diagnóstico…</p>
@@ -90,7 +90,7 @@ export function AdminSettings({ adminEmail }: AdminSettingsProps) {
 
   if (error) {
     return (
-      <div className="min-h-screen w-full px-4 py-6 md:px-8" data-study="essencial" data-theme="dark">
+      <div className="min-h-screen w-full px-4 py-6 md:px-8">
         <AdminNav current="/admin/settings" />
         <div className="surface-card rounded-lg p-8 text-center">
           <p className="font-body text-body-sm text-accent">{error}</p>
@@ -115,7 +115,7 @@ export function AdminSettings({ adminEmail }: AdminSettingsProps) {
   );
 
   return (
-    <div className="min-h-screen w-full px-4 py-6 md:px-8" data-study="essencial" data-theme="dark">
+    <div className="min-h-screen w-full px-4 py-6 md:px-8">
       <AdminNav current="/admin/settings" />
 
       <header className="flex flex-wrap items-center justify-between gap-3 mb-6">
