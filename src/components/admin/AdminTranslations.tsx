@@ -3,6 +3,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Check, Pencil, RotateCcw, Search, X } from 'lucide-react';
 import { localeLabels, type Locale } from '@/i18n/config';
+import {
+  AdminToolbar,
+  ConfirmDialog,
+  EmptyState,
+  Notice,
+  StatusBadge,
+} from '@/components/admin/ui';
 
 interface TranslationItem {
   key: string;
@@ -17,6 +24,11 @@ interface TranslationsResponse {
 
 interface EditingCell {
   key: string;
+  locale: Locale;
+}
+
+interface ResetTarget {
+  item: TranslationItem;
   locale: Locale;
 }
 
@@ -43,6 +55,7 @@ export function AdminTranslations() {
   const [editing, setEditing] = useState<EditingCell | null>(null);
   const [draft, setDraft] = useState('');
   const [savingCell, setSavingCell] = useState<string | null>(null);
+  const [resetTarget, setResetTarget] = useState<ResetTarget | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -153,13 +166,6 @@ export function AdminTranslations() {
   };
 
   const reset = async (item: TranslationItem, locale: Locale) => {
-    if (
-      !window.confirm(
-        `Repor o texto original de "${item.key}" (${locale.toUpperCase()})?`
-      )
-    ) {
-      return;
-    }
     const cellId = `${item.key}:${locale}`;
     setSavingCell(cellId);
     setError(null);
@@ -185,120 +191,131 @@ export function AdminTranslations() {
       setError(err instanceof Error ? err.message : 'Não foi possível repor.');
     } finally {
       setSavingCell(null);
+      setResetTarget(null);
     }
   };
 
   const tableMinWidth = 220 + locales.length * 260;
 
   return (
-    <section className="surface-card rounded-lg p-4 flex flex-col gap-4">
+    <section className="surface-card rounded-lg p-4 flex flex-col gap-4 min-w-0">
       <div className="flex flex-col gap-1">
         <h2 className="font-headline text-headline-md">Traduções da interface</h2>
         <p className="font-body text-body-sm text-muted">
-          {items.length} chaves nos dicionários base. Cada idioma tem a sua coluna; as
-          alterações ficam na base de dados e aplicam-se sem deploy. As células{' '}
-          <span className="text-amber-600 font-medium">sem tradução</span> aparecem
+          {items.length} chaves nos dicionários base. Cada idioma tem a sua coluna; as alterações
+          ficam na base de dados e aplicam-se sem deploy. As células{' '}
+          <span className="text-[color:var(--warn)] font-medium">sem tradução</span> aparecem
           destacadas e os termos em falta ficam no topo.
         </p>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {locales.map((locale) => (
-            <span
-              key={locale}
-              className={`rounded-full px-2.5 py-1 font-label text-[11px] ${
-                missingByLocale[locale] > 0
-                  ? 'bg-amber-500/15 text-amber-700'
-                  : 'pill-track text-muted'
-              }`}
-            >
-              {localeLabels[locale] ?? locale} ({locale})
-              {missingByLocale[locale] > 0
-                ? ` · ${missingByLocale[locale]} em falta`
-                : ' · completo'}
-            </span>
-          ))}
-        </div>
-        <span className="font-label text-[11px] text-muted ml-auto">
-          {incompleteKeys > 0
-            ? `${incompleteKeys} chave${incompleteKeys === 1 ? '' : 's'} incompleta${
-                incompleteKeys === 1 ? '' : 's'
-              } · `
-            : ''}
-          {filtered.length} resultado{filtered.length === 1 ? '' : 's'}
-        </span>
+        {locales.map((locale) => (
+          <StatusBadge
+            key={locale}
+            tone={missingByLocale[locale] > 0 ? 'warn' : 'ok'}
+            dot
+          >
+            {localeLabels[locale] ?? locale} ({locale})
+            {missingByLocale[locale] > 0
+              ? ` · ${missingByLocale[locale]} em falta`
+              : ' · completo'}
+          </StatusBadge>
+        ))}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <label className="flex flex-1 min-w-[200px] items-center gap-2 rounded-full pill-track px-3 py-2">
-          <Search className="w-4 h-4 text-muted shrink-0" aria-hidden="true" />
-          <input
-            value={query}
-            onChange={(event) => {
-              setQuery(event.target.value);
-              setLimit(PAGE_SIZE);
-            }}
-            placeholder="Pesquisar por chave ou texto…"
-            className="w-full bg-transparent outline-none font-body text-body-sm"
-          />
-          {query && (
+      <AdminToolbar
+        search={
+          <div className="relative w-full min-w-0">
+            <Search
+              className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted"
+              aria-hidden="true"
+            />
+            <input
+              value={query}
+              onChange={(event) => {
+                setQuery(event.target.value);
+                setLimit(PAGE_SIZE);
+              }}
+              placeholder="Pesquisar por chave ou texto…"
+              aria-label="Pesquisar traduções"
+              className="admin-input pl-9 pr-9"
+            />
+            {query && (
+              <button
+                type="button"
+                onClick={() => setQuery('')}
+                aria-label="Limpar pesquisa"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:opacity-80"
+              >
+                <X className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        }
+        filters={
+          <>
             <button
               type="button"
-              onClick={() => setQuery('')}
-              aria-label="Limpar pesquisa"
-              className="text-muted hover:opacity-80"
+              onClick={() => {
+                setOnlyMissing((prev) => !prev);
+                setLimit(PAGE_SIZE);
+              }}
+              className={`admin-btn admin-btn--sm ${onlyMissing ? 'admin-btn--primary' : ''}`}
+              aria-pressed={onlyMissing}
             >
-              <X className="w-3.5 h-3.5" aria-hidden="true" />
+              <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
+              {onlyMissing
+                ? 'A mostrar só incompletos'
+                : `Só incompletos${incompleteKeys > 0 ? ` (${incompleteKeys})` : ''}`}
             </button>
-          )}
-        </label>
-        <button
-          type="button"
-          onClick={() => {
-            setOnlyMissing((prev) => !prev);
-            setLimit(PAGE_SIZE);
-          }}
-          className={`rounded-full px-3 py-1.5 font-label text-[11px] inline-flex items-center gap-1.5 ${
-            onlyMissing ? 'btn-accent' : 'pill-track text-muted'
-          }`}
-        >
-          <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
-          {onlyMissing
-            ? 'A mostrar só incompletos'
-            : `Só incompletos${incompleteKeys > 0 ? ` (${incompleteKeys})` : ''}`}
-        </button>
-        <button
-          type="button"
-          onClick={() => setMissingFirst((prev) => !prev)}
-          className={`rounded-full px-3 py-1.5 font-label text-[11px] ${
-            missingFirst ? 'btn-accent' : 'pill-track text-muted'
-          }`}
-          title="Alternar ordenação"
-        >
-          {missingFirst ? 'Em falta primeiro' : 'Ordem A–Z'}
-        </button>
-      </div>
+            <button
+              type="button"
+              onClick={() => setMissingFirst((prev) => !prev)}
+              className={`admin-btn admin-btn--sm ${missingFirst ? 'admin-btn--primary' : ''}`}
+              title="Alternar ordenação"
+              aria-pressed={missingFirst}
+            >
+              {missingFirst ? 'Em falta primeiro' : 'Ordem A–Z'}
+            </button>
+          </>
+        }
+        meta={
+          <span className="font-label text-[11px] text-muted">
+            {incompleteKeys > 0
+              ? `${incompleteKeys} chave${incompleteKeys === 1 ? '' : 's'} incompleta${
+                  incompleteKeys === 1 ? '' : 's'
+                } · `
+              : ''}
+            {filtered.length} resultado{filtered.length === 1 ? '' : 's'}
+          </span>
+        }
+      />
 
-      {error && <p className="font-body text-body-sm text-accent">{error}</p>}
+      {error && (
+        <Notice tone="error" onDismiss={() => setError(null)}>
+          {error}
+        </Notice>
+      )}
       {notice && (
-        <p className="font-body text-body-sm text-[color:var(--success,var(--accent))]">
+        <Notice tone="success" onDismiss={() => setNotice(null)}>
           {notice}
-        </p>
+        </Notice>
       )}
 
       {loading ? (
         <p className="font-body text-body-sm text-muted py-6">A carregar traduções…</p>
       ) : visible.length === 0 ? (
-        <p className="font-body text-body-sm text-muted py-6">
-          Nenhuma tradução corresponde aos filtros.
-        </p>
+        <EmptyState
+          title="Sem traduções"
+          description="Nenhuma tradução corresponde aos filtros."
+        />
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-[color:var(--border-subtle)]">
+        <div className="overflow-x-auto rounded-lg border border-[color:var(--border-subtle)] max-w-full">
           <table className="w-full border-collapse text-left" style={{ minWidth: tableMinWidth }}>
             <thead>
               <tr className="border-b border-[color:var(--border-subtle)]">
-                <th className="p-2.5 font-label text-[11px] text-muted align-bottom sticky left-0 z-10 bg-[color:var(--surface-card,var(--background))]">
+                <th className="p-2.5 font-label text-[11px] text-muted align-bottom sticky left-0 z-10 bg-[color:var(--bg-card)]">
                   Chave
                 </th>
                 {locales.map((locale) => (
@@ -310,14 +327,12 @@ export function AdminTranslations() {
                       <span>{localeLabels[locale] ?? locale}</span>
                       <span className="text-[10px] font-mono text-muted">{locale}</span>
                     </div>
-                    <div
-                      className={`font-body text-[11px] font-normal mt-0.5 ${
-                        missingByLocale[locale] > 0 ? 'text-amber-600' : 'text-muted'
-                      }`}
-                    >
-                      {missingByLocale[locale] > 0
-                        ? `${missingByLocale[locale]} em falta`
-                        : 'Completo'}
+                    <div className="mt-0.5">
+                      <StatusBadge tone={missingByLocale[locale] > 0 ? 'warn' : 'ok'}>
+                        {missingByLocale[locale] > 0
+                          ? `${missingByLocale[locale]} em falta`
+                          : 'Completo'}
+                      </StatusBadge>
                     </div>
                   </th>
                 ))}
@@ -329,20 +344,20 @@ export function AdminTranslations() {
                 return (
                   <tr
                     key={item.key}
-                    className={`border-b border-[color:var(--border-subtle)] last:border-b-0 align-top ${
-                      rowMissing.length > 0 ? 'bg-amber-500/[0.045]' : ''
-                    }`}
+                    className="border-b border-[color:var(--border-subtle)] last:border-b-0 align-top"
                   >
-                    <td className="p-2.5 align-top sticky left-0 z-10 bg-[color:var(--surface-card,var(--background))]">
+                    <td className="p-2.5 align-top sticky left-0 z-10 bg-[color:var(--bg-card)]">
                       <div className="flex flex-col gap-1 min-w-[150px]">
                         <code className="font-mono text-[11px] text-accent break-all">
                           {item.key}
                         </code>
                         {rowMissing.length > 0 && (
-                          <span className="inline-flex w-fit items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 font-label text-[10px] text-amber-700">
-                            <AlertTriangle className="w-2.5 h-2.5" aria-hidden="true" />
+                          <StatusBadge
+                            tone="warn"
+                            icon={<AlertTriangle className="w-2.5 h-2.5" aria-hidden="true" />}
+                          >
                             {rowMissing.length} em falta
-                          </span>
+                          </StatusBadge>
                         )}
                       </div>
                     </td>
@@ -358,7 +373,9 @@ export function AdminTranslations() {
                       return (
                         <td
                           key={locale}
-                          className={`p-2 align-top ${missing ? 'bg-amber-500/10' : ''}`}
+                          className={`p-2 align-top ${
+                            missing ? 'bg-[color:var(--warn-bg)]' : ''
+                          }`}
                         >
                           {isEditing ? (
                             <div className="flex flex-col gap-1.5">
@@ -371,14 +388,14 @@ export function AdminTranslations() {
                                 value={draft}
                                 onChange={(event) => setDraft(event.target.value)}
                                 placeholder="Escrever tradução…"
-                                className="w-full p-2 rounded-md bg-transparent border border-border-subtle font-body text-body-sm"
+                                className="admin-textarea font-body text-body-sm"
                               />
                               <div className="flex flex-wrap gap-1.5">
                                 <button
                                   type="button"
                                   onClick={() => void save(item, locale)}
                                   disabled={isSaving}
-                                  className="btn-accent rounded-full px-3 py-1.5 font-label text-[11px] inline-flex items-center gap-1 disabled:opacity-60"
+                                  className="admin-btn admin-btn--primary admin-btn--sm"
                                 >
                                   <Check className="w-3 h-3" aria-hidden="true" />
                                   {isSaving ? 'A guardar…' : 'Guardar'}
@@ -387,7 +404,7 @@ export function AdminTranslations() {
                                   type="button"
                                   onClick={() => setEditing(null)}
                                   disabled={isSaving}
-                                  className="pill-track rounded-full px-3 py-1.5 font-label text-[11px]"
+                                  className="admin-btn admin-btn--sm"
                                 >
                                   Cancelar
                                 </button>
@@ -403,7 +420,7 @@ export function AdminTranslations() {
                                   title="Editar tradução"
                                 >
                                   {missing ? (
-                                    <span className="italic text-amber-700">
+                                    <span className="italic text-[color:var(--warn)]">
                                       Sem tradução
                                     </span>
                                   ) : (
@@ -412,27 +429,25 @@ export function AdminTranslations() {
                                 </button>
                                 <div className="flex items-center gap-1 shrink-0">
                                   {override && (
-                                    <span className="rounded-full pill-track px-1.5 py-0.5 font-label text-[9px] text-accent">
-                                      Alterada
-                                    </span>
+                                    <StatusBadge tone="info">Alterada</StatusBadge>
                                   )}
                                   <button
                                     type="button"
                                     onClick={() => startEdit(item, locale)}
                                     aria-label={`Editar ${item.key} (${locale})`}
                                     title="Editar"
-                                    className="pill-track rounded-full p-1"
+                                    className="admin-btn admin-btn--icon admin-btn--sm"
                                   >
                                     <Pencil className="w-3 h-3" aria-hidden="true" />
                                   </button>
                                   {override && (
                                     <button
                                       type="button"
-                                      onClick={() => void reset(item, locale)}
+                                      onClick={() => setResetTarget({ item, locale })}
                                       disabled={isSaving}
                                       aria-label={`Repor original ${item.key} (${locale})`}
                                       title="Repor original"
-                                      className="pill-track rounded-full p-1 disabled:opacity-50"
+                                      className="admin-btn admin-btn--icon admin-btn--sm"
                                     >
                                       <RotateCcw className="w-3 h-3" aria-hidden="true" />
                                     </button>
@@ -445,7 +460,7 @@ export function AdminTranslations() {
                                 </p>
                               )}
                               {missing && (
-                                <span className="font-body text-[10px] text-amber-700">
+                                <span className="font-body text-[10px] text-[color:var(--warn)]">
                                   Clique para adicionar este texto.
                                 </span>
                               )}
@@ -466,11 +481,32 @@ export function AdminTranslations() {
         <button
           type="button"
           onClick={() => setLimit((prev) => prev + PAGE_SIZE)}
-          className="pill-track rounded-full px-4 py-2 font-label text-[11px] self-start"
+          className="admin-btn self-start"
         >
           Mostrar mais ({filtered.length - visible.length})
         </button>
       )}
+
+      <ConfirmDialog
+        open={Boolean(resetTarget)}
+        title="Repor texto original"
+        description={
+          resetTarget
+            ? `Repor o texto original de "${resetTarget.item.key}" (${resetTarget.locale.toUpperCase()})?`
+            : ''
+        }
+        confirmLabel="Repor"
+        loading={Boolean(
+          resetTarget &&
+            savingCell === `${resetTarget.item.key}:${resetTarget.locale}`
+        )}
+        onConfirm={() => {
+          if (resetTarget) void reset(resetTarget.item, resetTarget.locale);
+        }}
+        onCancel={() => {
+          if (!savingCell) setResetTarget(null);
+        }}
+      />
     </section>
   );
 }
