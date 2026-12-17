@@ -272,8 +272,8 @@ async function updateHandler(
       }
       if (data.projectId === undefined) projectId = task.projectId;
     }
-    if (data.projectId && !data.taskId) {
-      const project = await prisma.project.findUnique({ where: { id: data.projectId } });
+    if (projectId) {
+      const project = await prisma.project.findUnique({ where: { id: projectId } });
       if (project && isProjectLocked(limitCheck.access, project)) {
         return paywallResponse('projects');
       }

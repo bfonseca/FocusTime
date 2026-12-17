@@ -343,8 +343,8 @@ export async function POST(request: NextRequest) {
       if (!projectId) projectId = task.projectId;
       if (!teamId) teamId = task.teamId ?? task.project?.teamId ?? null;
     }
-    if (data.projectId && !data.taskId) {
-      const project = await prisma.project.findUnique({ where: { id: data.projectId } });
+    if (projectId) {
+      const project = await prisma.project.findUnique({ where: { id: projectId } });
       if (project && isProjectLocked(access, project)) return paywallResponse('projects');
     }
 

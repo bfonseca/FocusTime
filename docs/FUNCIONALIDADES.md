@@ -31,7 +31,7 @@ Repositório: `github.com/bfonseca/FocusTime`. Sandbox de experiências: `bfonse
 | Anúncios + gating por tier | 🟡 | lógica pronta; faltam IDs reais do AdSense |
 | Stripe / planos pagos | 🟡 | 5 planos definidos e editáveis; falta o checkout |
 | Relatórios | ❌ | página inexistente |
-| Clientes / equipas | 🟡 | clientes e projetos na BD; equipas sem UI |
+| Clientes / equipas | 🟡 | clientes na BD com NIF, morada de faturação e contactos opcionais; equipas sem UI |
 | Templates / Conta | ❌ | entradas de menu desactivadas |
 | PWA / iOS | ✅ | safe areas, install prompt, ícones |
 | Design system (3 estudos × 2 temas) | ✅ | tokens + menu de layout unificado |
@@ -40,7 +40,7 @@ Repositório: `github.com/bfonseca/FocusTime`. Sandbox de experiências: `bfonse
 | Páginas públicas | ✅ | funcionalidades, blog, preços, suporte |
 | Migrations + backup da BD | ✅ | baseline versionada e dump diário no Umbrel |
 | Importação de dados locais | ✅ | modal ao entrar: adicionar aos existentes ou criar novos |
-| Limites de plano | ✅ | verificação no servidor + bloqueio do cronómetro acima do limite |
+| Limites de plano | ✅ | totais por conta na BD; criação/importação livres; itens acima do limite (IDs mais altos) bloqueados com paywall |
 
 Legenda: ✅ feito · 🟡 parcial · ❌ não iniciado.
 
@@ -51,24 +51,27 @@ Legenda: ✅ feito · 🟡 parcial · ❌ não iniciado.
 | Nível | Registo | Publicidade | Notas |
 |---|---|---|---|
 | Anónimo | não | sim | Experimenta tudo; os registos vivem no dispositivo (localStorage) e só entram na conta se o utilizador aceitar |
-| Grátis | sim | sim | 3 tarefas, 1 projeto, 1 cliente |
-| Pessoal | sim | **não** | Tarefas/projetos/clientes ilimitados, relatórios, templates |
+| Grátis | sim | sim | 3 tarefas, 1 projeto, 1 cliente (totais da conta) |
+| Pessoal | sim | **não** | 5 tarefas, 5 projetos, 5 clientes, relatórios |
 | Pessoal+ | sim | **não** | + exportação e faturação por cliente |
 | Equipas | sim | **não** | + até 5 membros e relatórios de equipa |
 | Equipas+ | sim | **não** | + membros ilimitados e permissões |
 
-Limites (fonte única em `src/lib/tiers.ts`; editáveis no **Admin → Preços** sem rebuild):
+Limites (fonte única na BD: **Admin → Preços**, `ContentItem` type `pricing`, campos `limits.*`;
+`src/lib/tiers.ts` é apenas fallback de emergência):
 
-- O servidor continua a usar `tierLimits()` de `tiers.ts` (fallback se a BD falhar).
-- O Admin → Preços guarda os limites na BD (`ContentItem` type `pricing`, campo `limits`).
-- `/api/tiers/limits?tier=X` devolve os limites da BD (ou fallback).
-- O cliente usa `fetchTierLimits(tier)` com cache 30s; `invalidateTierLimitsCache()` após importação.
+- O servidor lê os limites por `resolveTierLimits()` (`src/lib/tier-limits.ts`, cache 10 s,
+  invalidado em cada escrita de conteúdos no admin).
+- `/api/tiers/limits?tier=X` e `/api/pricing` também leem a BD.
+- O cliente usa `fetchTierLimits(tier)` com cache 10 s; `invalidateTierLimitsCache()` após importação.
+- **Tarefas e projetos são totais por conta** (não por projeto nem por cliente); clientes também são
+  total por conta.
 
 | Limite | Grátis | Pessoal | Pessoal+ | Equipas | Equipas+ |
 |---|---|---|---|---|---|
-| Tarefas | 3 | ∞ | ∞ | ∞ | ∞ |
-| Projetos | 1 | ∞ | ∞ | ∞ | ∞ |
-| Clientes | 1 | ∞ | ∞ | ∞ | ∞ |
+| Tarefas (total da conta) | 3 | 5 | ∞ | ∞ | ∞ |
+| Projetos (total da conta) | 1 | 5 | ∞ | ∞ | ∞ |
+| Clientes (total da conta) | 1 | 5 | ∞ | ∞ | ∞ |
 | Membros | — | — | — | 5 | ∞ |
 | Relatórios | ❌ | ✅ | ✅ | ✅ | ✅ |
 | Templates | ❌ | ✅ | ✅ | ✅ | ✅ |
@@ -84,9 +87,14 @@ do cartão é escondido (modo de foco imersivo).
 Tiers no schema (`UserTier`): `FREE`, `PERSONAL`, `PERSONAL_PLUS`, `TEAM`, `TEAM_PLUS`
 (migração `5_tiers_plus`). Stripe está previsto nas envs mas o checkout ainda não foi feito.
 
-**Acima do limite:** se a conta ficar com mais tarefas/projetos/clientes do que o plano permite
-(por exemplo depois de importar), o cronómetro fica bloqueado com um aviso — apagar os excedentes
-ou mudar de plano liberta logo o acesso.
+**Acima do limite:** é sempre permitido criar clientes, projetos e tarefas e importar dados, mesmo
+que o total ultrapasse o plano. Quando o total de um tipo excede o limite, ficam **bloqueados os IDs
+mais altos** (os itens mais recentes), mantendo-se acessíveis os IDs mais baixos até perfazer o
+limite. Um item bloqueado não pode ser acedido, alterado, eliminado, usado em contagens de tempo
+nem colocado em blocos da agenda: qualquer tentativa devolve `402 OVER_LIMIT_PAYWALL` e abre o modal
+de paywall. Apagar itens dentro do limite (ou mudar de plano) desbloqueia imediatamente os restantes.
+O cronómetro livre continua utilizável; o aviso de excesso aparece como faixa informativa com
+ligação a `/pricing`.
 
 ---
 
@@ -164,6 +172,13 @@ Cada sessão guarda `startedAt`, `completedAt`, `durationSeconds`, `taskId`, `us
 (`stopwatch`/`pomodoro`), `status` (`running`/`paused`/`completed`/`discarded`) e `pomodoroCycle`.
 O `accumulatedSeconds` da tarefa é um atalho de leitura para a UI, mas a fonte de verdade são as
 sessões (necessário para relatórios por período e por cliente).
+
+**Clientes (dados de faturação):** além do nome, a tabela `Client` tem campos opcionais
+`taxId` (NIF/NIPC/VAT), `billingAddress` (morada completa de faturação), `email`, `phone` e
+`socialNetworks`; só o nome é obrigatório. Editáveis no formulário de cliente (`/clients`).
+
+**Nota da contagem:** o campo opcional de nota fica ao lado do seletor de tarefas (dropdown
+“Tarefa”), em ecrã normal e em fullscreen, com dimensão compacta.
 
 ---
 
@@ -441,10 +456,10 @@ modal **“Guardar os teus registos?”**:
 4. Em qualquer dos casos há **Agora não**: os dados ficam no dispositivo e a app mostra os da conta.
 
 A importação **não aplica os limites do plano**. Se o resultado ficar acima do limite
-(ex.: 5 tarefas num plano de 3), os dados entram na mesma e a conta fica **bloqueada**: o cartão do
-cronómetro é substituído por um aviso com os excedentes (`tarefas: 5 / 3`), ligação a `/pricing` e a
-indicação de que as tarefas se apagam no plano do dia. Apagar até ficar dentro do limite desbloqueia
-automaticamente (o cliente atualiza as contagens em `GET /api/account/usage` após cada remoção).
+(ex.: 4 tarefas num plano de 3), os dados entram todos; os itens com IDs mais altos ficam bloqueados
+num estado `overLimit` (não acedidos, não editáveis, sem contagens de tempo e fora da agenda) e a
+interface mostra o paywall ao tentar usá-los. Apagar itens dentro do limite ou mudar de plano
+desbloqueia automaticamente (contagens atualizadas em `GET /api/account/usage`).
 
 ---
 
@@ -459,6 +474,13 @@ automaticamente (o cliente atualiza as contagens em `GET /api/account/usage` ap�
 ---
 
 ## 18. Registo de alterações
+
+- **2026-12-16** — limites passam a ser totais por conta (tarefas/projetos/clientes); criação e
+  importação deixam de ser bloqueadas; em overlimit ficam bloqueados os IDs mais altos (acesso,
+  alteração, eliminação, contagens de tempo e agenda devolvem paywall 402); novo modal global de
+  paywall; clientes com NIF, morada completa de faturação e contactos opcionais (migração
+  `13_client_billing_fields`); nota da contagem compacta ao lado do dropdown de tarefas no ecrã
+  principal e fullscreen; rotas do servidor liam limites do código em vez da BD — corrigido.
 
 - **2026-12-12 (2)** — planos Pessoal+ e Equipas+ (enum, migração `5_tiers_plus`, preços e cartões);
   limites de plano numa fonte única (`src/lib/tiers.ts`); modal de importação só com registos,

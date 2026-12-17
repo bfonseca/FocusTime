@@ -678,6 +678,10 @@ export default function HomePage() {
         projectName,
         estimatedSeconds: 25 * 60,
       });
+      if (created?.locked) {
+        notifyPaywall();
+        return '';
+      }
       return created?.id ?? '';
     }
     return addTask({

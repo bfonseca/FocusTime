@@ -812,6 +812,11 @@ export function TimerControls({
   };
 
   const handleAssignTask = async (taskId: string) => {
+    const target = tasks.find((task) => task.id === taskId);
+    if (target?.locked) {
+      notifyPaywall();
+      return;
+    }
     const fromCompleted = completedPomodoroRef.current;
     completedPomodoroRef.current = false;
     setSelectedTaskId(taskId);

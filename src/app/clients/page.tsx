@@ -441,6 +441,17 @@ export default function ClientsPage() {
                         {formatRate(client.hourlyRate)} ·{' '}
                         {plural(client._count?.projects ?? 0, 'projeto', 'projetos')}
                       </p>
+                      {(client.taxId || client.email || client.phone) && (
+                        <p className="font-body text-[11px] text-muted break-words">
+                          {[
+                            client.taxId ? `NIF ${client.taxId}` : null,
+                            client.email,
+                            client.phone,
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </p>
+                      )}
                     </div>
                   </div>
 
