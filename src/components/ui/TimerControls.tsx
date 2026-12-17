@@ -1360,7 +1360,8 @@ export function TimerControls({
               </TimerDropdown>
             </div>
 
-            {/* Tarefa */}
+            {/* Tarefa + nota ao lado do dropdown da tarefa */}
+            <div className="flex items-center gap-2 min-w-0">
             <div data-menu-root className="relative">
               <button
                 type="button"
@@ -1433,11 +1434,9 @@ export function TimerControls({
                   )}
               </TimerDropdown>
             </div>
-            </>
-            )}
 
             {sessionActive && !onBreak && (
-              <div className="w-[150px] max-w-[46vw] shrink-0">
+              <div className="w-[112px] sm:w-[150px] max-w-[42vw] shrink-0">
                 <HybridCombobox
                   id="timer-session-note"
                   value={currentNote}
@@ -1452,6 +1451,9 @@ export function TimerControls({
                   inputClassName="w-full min-w-0 pl-2 pr-6 py-0.5 rounded-full bg-transparent border border-[color:var(--border-subtle)] font-body text-[10.5px] leading-[1.15] text-text-main placeholder:text-muted outline-none focus:border-[color:var(--accent)] focus:ring-2 focus:ring-[color:var(--accent)]/30"
                 />
               </div>
+            )}
+            </div>
+            </>
             )}
           </div>
         )}
