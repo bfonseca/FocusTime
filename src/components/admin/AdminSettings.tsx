@@ -1,7 +1,18 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { AdminNav } from '@/components/admin/AdminNav';
+import Link from 'next/link';
+import {
+  AdminPageHeader,
+  AdminToolbar,
+  StatusBadge,
+  EmptyState,
+  Notice,
+  AdminField,
+  AdminFormSection,
+} from '@/components/admin/ui';
+import { type AdminBreadcrumbItem } from '@/components/admin/ui/AdminPageHeader';
+import { useAdmin } from '@/components/admin/ui/AdminShell';
 
 interface SettingsData {
   smtp: {
@@ -33,7 +44,8 @@ interface AdminSettingsProps {
   adminEmail: string;
 }
 
-export function AdminSettings({ adminEmail }: AdminSettingsProps) {
+export function AdminSettings() {
+  const { adminEmail } = useAdmin();
   const [data, setData] = useState<SettingsData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -79,10 +91,17 @@ export function AdminSettings({ adminEmail }: AdminSettingsProps) {
 
   if (loading) {
     return (
-      <div className="min-h-screen w-full px-4 py-6 md:px-8">
-        <AdminNav current="/admin/settings" />
-        <div className="surface-card rounded-lg p-8 text-center">
-          <p className="font-body text-body-sm text-muted">A carregar diagnóstico…</p>
+      <div className="admin-page">
+        <AdminPageHeader
+          breadcrumb={[
+            { label: 'Administração', href: '/admin' },
+            { label: 'Diagnóstico e Definições' },
+          ]}
+          title="Diagnóstico e Definições"
+          description={`${adminEmail} · estado de configuração do sistema`}
+        />
+        <div className="surface-card rounded-lg p-8 text-center font-body text-body-sm text-muted">
+          A carregar diagnóstico…
         </div>
       </div>
     );
@@ -90,61 +109,80 @@ export function AdminSettings({ adminEmail }: AdminSettingsProps) {
 
   if (error) {
     return (
-      <div className="min-h-screen w-full px-4 py-6 md:px-8">
-        <AdminNav current="/admin/settings" />
-        <div className="surface-card rounded-lg p-8 text-center">
-          <p className="font-body text-body-sm text-accent">{error}</p>
-          <button
-            onClick={() => window.location.reload()}
-            className="btn-accent rounded-full px-4 py-2 font-label text-[11px] mt-3"
-          >
-            Tentar novamente
-          </button>
-        </div>
+      <div className="admin-page">
+        <AdminPageHeader
+          breadcrumb={[
+            { label: 'Administração', href: '/admin' },
+            { label: 'Diagnóstico e Definições' },
+          ]}
+          title="Diagnóstico e Definições"
+          description={`${adminEmail} · estado de configuração do sistema`}
+        />
+        <Notice tone="error" onDismiss={() => window.location.reload()}>
+          <div className="flex flex-col gap-3">
+            <p>{error}</p>
+            <button className="admin-btn admin-btn--primary self-start" onClick={() => window.location.reload()}>
+              Tentar novamente
+            </button>
+          </div>
+        </Notice>
       </div>
     );
   }
 
   if (!data) return null;
 
-  const statusBadge = (ok: boolean, label: string) => (
-    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-label text-[10px] ${ok ? 'bg-green-500/15 text-green-400' : 'bg-red-500/15 text-red-400'}`}>
-      <span className={`w-1.5 h-1.5 rounded-full ${ok ? 'bg-green-400' : 'bg-red-400'}`} />
-      {label}
-    </span>
+  const breadcrumb: AdminBreadcrumbItem[] = [
+    { label: 'Administração', href: '/admin' },
+    { label: 'Diagnóstico e Definições' },
+  ];
+
+  const renderStatusBadge = (ok: boolean, label: string) => (
+    <StatusBadge tone={ok ? 'ok' : 'danger'} dot>{label}</StatusBadge>
   );
 
-  return (
-    <div className="min-h-screen w-full px-4 py-6 md:px-8">
-      <AdminNav current="/admin/settings" />
+  const renderModeBadge = (mode: 'test' | 'live' | 'unknown') => {
+    switch (mode) {
+      case 'test':
+        return (
+          <StatusBadge tone="warn" dot>
+            Teste (sk_test_...)
+          </StatusBadge>
+        );
+      case 'live':
+        return (
+          <StatusBadge tone="ok" dot>
+            Produção (sk_live_...)
+          </StatusBadge>
+        );
+      default:
+        return <span className="text-muted">Desconhecido</span>;
+    }
+  };
 
-      <header className="flex flex-wrap items-center justify-between gap-3 mb-6">
-        <div>
-          <h1 className="font-display text-display-lg-mobile lg:text-display-lg">Diagnóstico e Definições</h1>
-          <p className="font-body text-body-sm text-muted">
-            Sessão de {adminEmail} · estado de configuração do sistema
-          </p>
-        </div>
-        <a href="/" className="btn-accent rounded-full px-3 py-2 font-label text-[11px]">
-          Voltar à app
-        </a>
-      </header>
+  return (
+    <div className="admin-page">
+      <AdminPageHeader
+        breadcrumb={breadcrumb}
+        title="Diagnóstico e Definições"
+        description={`${adminEmail} · estado de configuração do sistema`}
+        actions={
+          <Link href="/" className="admin-btn admin-btn--sm admin-btn--primary">
+            Voltar à app
+          </Link>
+        }
+      />
 
       {/* SMTP Section */}
-      <section className="surface-card rounded-lg p-4 mb-6" aria-label="Configuração SMTP">
-        <div className="flex items-center justify-between gap-4 mb-4">
-          <div>
-            <h2 className="font-headline text-headline-sm">SMTP (Email)</h2>
-            <p className="font-body text-body-sm text-muted">
-              Configuração de envio de emails (confirmações, recuperação, newsletters).
-            </p>
-          </div>
+      <AdminFormSection title="SMTP (Email)" description="Configuração de envio de emails (confirmações, recuperação, newsletters)." id="smtp">
+        <div className="flex items-center justify-between gap-4">
+          <div />
           {data.smtp.configured && (
             <button
               type="button"
               onClick={handleTestEmail}
               disabled={testEmailLoading}
-              className="btn-accent rounded-full px-3 py-1.5 font-label text-[11px] disabled:opacity-60"
+              className="admin-btn admin-btn--sm admin-btn--primary"
             >
               {testEmailLoading ? 'A enviar…' : 'Enviar email de teste'}
             </button>
@@ -152,191 +190,161 @@ export function AdminSettings({ adminEmail }: AdminSettingsProps) {
         </div>
 
         {testEmailResult && (
-          <div className={`mb-4 p-3 rounded-md font-body text-body-sm ${testEmailResult.ok ? 'bg-green-500/10 text-green-400 border border-green-500/20' : 'bg-red-500/10 text-red-400 border border-red-500/20'}`}>
+          <Notice tone={testEmailResult.ok ? 'success' : 'error'} onDismiss={() => setTestEmailResult(null)}>
             {testEmailResult.message}
-          </div>
+          </Notice>
         )}
 
-        <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+        <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <dt className="font-label text-[11px] text-muted mb-1">Estado</dt>
-            <dd className="font-body text-body-sm">
-              {statusBadge(data.smtp.configured, data.smtp.configured ? 'Configurado' : 'Não configurado')}
-            </dd>
+            <AdminField label="Estado">
+              {renderStatusBadge(data.smtp.configured, data.smtp.configured ? 'Configurado' : 'Não configurado')}
+            </AdminField>
           </div>
           <div>
-            <dt className="font-label text-[11px] text-muted mb-1">Host</dt>
-            <dd className="font-mono text-[12px] text-muted">{data.smtp.host ?? '—'}</dd>
+            <AdminField label="Host">
+              <dd className="font-mono text-[12px] text-muted">{data.smtp.host ?? '—'}</dd>
+            </AdminField>
           </div>
           <div>
-            <dt className="font-label text-[11px] text-muted mb-1">Porta</dt>
-            <dd className="font-mono text-[12px] text-muted">{data.smtp.port?.toString() ?? '—'}</dd>
+            <AdminField label="Porta">
+              <dd className="font-mono text-[12px] text-muted">{data.smtp.port?.toString() ?? '—'}</dd>
+            </AdminField>
           </div>
           <div>
-            <dt className="font-label text-[11px] text-muted mb-1">Remetente (From)</dt>
-            <dd className="font-mono text-[12px] text-muted">{data.smtp.from ?? '—'}</dd>
+            <AdminField label="Remetente (From)">
+              <dd className="font-mono text-[12px] text-muted">{data.smtp.from ?? '—'}</dd>
+            </AdminField>
           </div>
         </dl>
-      </section>
+      </AdminFormSection>
 
       {/* Stripe Section */}
-      <section className="surface-card rounded-lg p-4 mb-6" aria-label="Configuração Stripe">
-        <div className="flex items-center justify-between gap-4 mb-4">
-          <div>
-            <h2 className="font-headline text-headline-sm">Stripe (Pagamentos)</h2>
-            <p className="font-body text-body-sm text-muted">
-              Chaves de API, webhooks e modo de operação.
-            </p>
-          </div>
+      <AdminFormSection title="Stripe (Pagamentos)" description="Chaves de API, webhooks e modo de operação." id="stripe">
+        <div className="flex items-center justify-between gap-4">
+          <div />
           <a
             href="https://dashboard.stripe.com"
             target="_blank"
             rel="noreferrer"
-            className="pill-track rounded-full px-3 py-1.5 font-label text-[11px] hover:btn-accent transition-colors"
+            className="admin-btn admin-btn--sm"
           >
             Abrir Stripe Dashboard
           </a>
         </div>
 
-        <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+        <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <dt className="font-label text-[11px] text-muted mb-1">Estado</dt>
-            <dd className="font-body text-body-sm">
-              {statusBadge(data.stripe.configured, data.stripe.configured ? 'Configurado' : 'Não configurado')}
-            </dd>
+            <AdminField label="Estado">
+              {renderStatusBadge(data.stripe.configured, data.stripe.configured ? 'Configurado' : 'Não configurado')}
+            </AdminField>
           </div>
           <div>
-            <dt className="font-label text-[11px] text-muted mb-1">Modo</dt>
-            <dd className="font-body text-body-sm">
-              {data.stripe.mode === 'test' ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-label text-[10px] bg-yellow-500/15 text-yellow-400">
-                  <span className="w-1.5 h-1.5 rounded-full bg-yellow-400" />
-                  Teste (sk_test_...)
-                </span>
-              ) : data.stripe.mode === 'live' ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-label text-[10px] bg-green-500/15 text-green-400">
-                  <span className="w-1.5 h-1.5 rounded-full bg-green-400" />
-                  Produção (sk_live_...)
-                </span>
-              ) : (
-                <span className="text-muted">Desconhecido</span>
-              )}
-            </dd>
+            <AdminField label="Modo">
+              {renderModeBadge(data.stripe.mode)}
+            </AdminField>
           </div>
           <div>
-            <dt className="font-label text-[11px] text-muted mb-1">Webhook</dt>
-            <dd className="font-body text-body-sm">
-              {statusBadge(data.stripe.webhookConfigured, data.stripe.webhookConfigured ? 'Configurado' : 'Não configurado')}
-            </dd>
+            <AdminField label="Webhook">
+              {renderStatusBadge(data.stripe.webhookConfigured, data.stripe.webhookConfigured ? 'Configurado' : 'Não configurado')}
+            </AdminField>
           </div>
           <div>
-            <dt className="font-label text-[11px] text-muted mb-1">Chave pública (publishable)</dt>
-            <dd className="font-body text-body-sm">
-              {statusBadge(data.stripe.publishableConfigured, data.stripe.publishableConfigured ? 'Presente' : 'Ausente')}
-            </dd>
+            <AdminField label="Chave pública (publishable)">
+              {renderStatusBadge(data.stripe.publishableConfigured, data.stripe.publishableConfigured ? 'Presente' : 'Ausente')}
+            </AdminField>
           </div>
         </dl>
-      </section>
+      </AdminFormSection>
 
       {/* Turnstile Section */}
-      <section className="surface-card rounded-lg p-4 mb-6" aria-label="Configuração Turnstile">
-        <h2 className="font-headline text-headline-sm mb-2">Cloudflare Turnstile (Anti-bot)</h2>
-        <p className="font-body text-body-sm text-muted mb-4">
-          Verificação invisível de formulários (registo, login, recuperação).
-        </p>
-
-        <dl className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
+      <AdminFormSection title="Cloudflare Turnstile (Anti-bot)" description="Verificação invisível de formulários (registo, login, recuperação)." id="turnstile">
+        <dl className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
-            <dt className="font-label text-[11px] text-muted mb-1">Site Key</dt>
-            <dd className="font-body text-body-sm">
-              {statusBadge(data.turnstile.siteKeyConfigured, data.turnstile.siteKeyConfigured ? 'Presente' : 'Ausente')}
-            </dd>
+            <AdminField label="Site Key">
+              {renderStatusBadge(data.turnstile.siteKeyConfigured, data.turnstile.siteKeyConfigured ? 'Presente' : 'Ausente')}
+            </AdminField>
           </div>
           <div>
-            <dt className="font-label text-[11px] text-muted mb-1">Secret Key</dt>
-            <dd className="font-body text-body-sm">
-              {statusBadge(data.turnstile.secretConfigured, data.turnstile.secretConfigured ? 'Presente' : 'Ausente')}
-            </dd>
+            <AdminField label="Secret Key">
+              {renderStatusBadge(data.turnstile.secretConfigured, data.turnstile.secretConfigured ? 'Presente' : 'Ausente')}
+            </AdminField>
           </div>
           <div>
-            <dt className="font-label text-[11px] text-muted mb-1">Hostnames permitidos</dt>
-            <dd className="font-body text-body-sm">
-              {statusBadge(data.turnstile.hostnamesConfigured, data.turnstile.hostnamesConfigured ? 'Configurados' : 'Não configurados')}
-            </dd>
+            <AdminField label="Hostnames permitidos">
+              {renderStatusBadge(data.turnstile.hostnamesConfigured, data.turnstile.hostnamesConfigured ? 'Configurados' : 'Não configurados')}
+            </AdminField>
           </div>
         </dl>
-      </section>
+      </AdminFormSection>
 
       {/* Admin Emails Section */}
-      <section className="surface-card rounded-lg p-4 mb-6" aria-label="Emails de administrador">
-        <h2 className="font-headline text-headline-sm mb-2">Emails de Administrador (ADMIN_EMAILS)</h2>
-        <p className="font-body text-body-sm text-muted mb-4">
-          Apenas estes emails têm acesso à área de administração. Definidos na variável de ambiente <code className="mx-1 px-1 rounded bg-black/30 font-mono text-[11px]">ADMIN_EMAILS</code> (separados por vírgula).
-        </p>
+      <AdminFormSection
+        title="Emails de Administrador (ADMIN_EMAILS)"
+        description={
+          <>
+            Apenas estes emails têm acesso à área de administração. Definidos na variável de ambiente{' '}
+            <code className="admin-code">ADMIN_EMAILS</code> (separados por vírgula).
+          </>
+        }
+        id="admin-emails"
+      >
         <div className="flex flex-wrap gap-2">
           {data.adminEmails.length > 0 ? (
             data.adminEmails.map((email, idx) => (
-              <span key={idx} className="pill-track rounded-full px-3 py-1.5 font-mono text-[11px]">
+              <span key={idx} className="admin-badge admin-badge--neutral">
                 {email}
               </span>
             ))
           ) : (
-            <span className="pill-track rounded-full px-3 py-1.5 font-label text-[11px] text-muted">Nenhum email configurado</span>
+            <span className="admin-badge admin-badge--neutral text-muted">Nenhum email configurado</span>
           )}
         </div>
-      </section>
+      </AdminFormSection>
 
       {/* APP_URL Section */}
-      <section className="surface-card rounded-lg p-4 mb-6" aria-label="URL da aplicação">
-        <h2 className="font-headline text-headline-sm mb-2">URL da Aplicação (APP_URL)</h2>
-        <p className="font-body text-body-sm text-muted mb-4">
-          Base URL usada para links em emails (recuperação de password, confirmações), callbacks Stripe, etc.
-        </p>
+      <AdminFormSection
+        title="URL da Aplicação (APP_URL)"
+        description="Base URL usada para links em emails (recuperação de password, confirmações), callbacks Stripe, etc."
+        id="app-url"
+      >
         <div className="font-mono text-[13px] text-muted">{data.appUrl ?? 'Não configurado (usa fallback)'}</div>
-      </section>
+      </AdminFormSection>
 
       {/* Database Section */}
-      <section className="surface-card rounded-lg p-4 mb-6" aria-label="Estado da base de dados">
-        <h2 className="font-headline text-headline-sm mb-2">Base de Dados</h2>
-        <p className="font-body text-body-sm text-muted mb-4">
-          Verificação de conectividade e latência simples.
-        </p>
-        <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+      <AdminFormSection title="Base de Dados" description="Verificação de conectividade e latência simples." id="database">
+        <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <dt className="font-label text-[11px] text-muted mb-1">Ligação</dt>
-            <dd className="font-body text-body-sm">
-              {statusBadge(data.database.connected, data.database.connected ? 'Conectado' : 'Falha')}
-            </dd>
+            <AdminField label="Ligação">
+              {renderStatusBadge(data.database.connected, data.database.connected ? 'Conectado' : 'Falha')}
+            </AdminField>
           </div>
           <div>
-            <dt className="font-label text-[11px] text-muted mb-1">Latência</dt>
-            <dd className="font-mono text-[12px] text-muted">
-              {data.database.latencyMs !== null ? `${data.database.latencyMs} ms` : '—'}
-            </dd>
+            <AdminField label="Latência">
+              <dd className="font-mono text-[12px] text-muted">
+                {data.database.latencyMs !== null ? `${data.database.latencyMs} ms` : '—'}
+              </dd>
+            </AdminField>
           </div>
         </dl>
-      </section>
+      </AdminFormSection>
 
       {/* Links úteis */}
-      <section className="surface-card rounded-lg p-4" aria-label="Links úteis">
-        <h2 className="font-headline text-headline-sm mb-3">Links úteis</h2>
+      <AdminFormSection title="Links úteis" id="useful-links">
         <div className="flex flex-wrap gap-2">
           <a
             href="https://dashboard.stripe.com"
             target="_blank"
             rel="noreferrer"
-            className="pill-track rounded-full px-3 py-1.5 font-label text-[11px] hover:btn-accent transition-colors"
+            className="admin-btn admin-btn--sm"
           >
             Stripe Dashboard
           </a>
-          <a
-            href="/admin/archive"
-            className="pill-track rounded-full px-3 py-1.5 font-label text-[11px] hover:btn-accent transition-colors"
-          >
+          <Link href="/admin/archive" className="admin-btn admin-btn--sm">
             Arquivo de contas
-          </a>
+          </Link>
         </div>
-      </section>
+      </AdminFormSection>
     </div>
   );
 }

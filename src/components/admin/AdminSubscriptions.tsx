@@ -2,7 +2,20 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { AdminNav } from '@/components/admin/AdminNav';
+import {
+  AdminPageHeader,
+  AdminToolbar,
+  AdminTable,
+  StatusBadge,
+  ConfirmDialog,
+  EmptyState,
+  Notice,
+  AdminField,
+  AdminFormSection,
+} from '@/components/admin/ui';
+import { type AdminBreadcrumbItem } from '@/components/admin/ui/AdminPageHeader';
+import { useAdmin } from '@/components/admin/ui/AdminShell';
+import { Select } from '@/components/ui/Select';
 
 interface SubscriptionLive {
   id: string;
@@ -44,6 +57,16 @@ const STATUS_LABELS: Record<string, string> = {
   INCOMPLETE: 'Incompleta',
 };
 
+const STATUS_TONES: Record<string, 'ok' | 'warn' | 'danger' | 'info' | 'neutral'> = {
+  ACTIVE: 'ok',
+  TRIALING: 'info',
+  PAST_DUE: 'warn',
+  CANCELED: 'neutral',
+  INCOMPLETE: 'warn',
+  'incomplete_expired': 'danger',
+  canceled: 'neutral',
+};
+
 function formatDate(value: string | null | undefined): string {
   if (!value) return '—';
   const date = new Date(value);
@@ -66,13 +89,15 @@ function formatAmount(amount: number, currency: string | null): string {
   }
 }
 
-export function AdminSubscriptions({ adminEmail }: { adminEmail: string }) {
+export function AdminSubscriptions() {
+  const { adminEmail } = useAdmin();
   const [items, setItems] = useState<AdminSubscription[]>([]);
   const [stripeConfigured, setStripeConfigured] = useState(true);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [confirmDialog, setConfirmDialog] = useState<{ userId: string; action: 'cancel' | 'reactivate' } | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -97,15 +122,13 @@ export function AdminSubscriptions({ adminEmail }: { adminEmail: string }) {
     void load();
   }, [load]);
 
-  const act = async (userId: string, action: 'cancel' | 'reactivate') => {
-    if (
-      action === 'cancel' &&
-      !window.confirm(
-        'Cancelar esta subscrição no fim do período atual? O cliente mantém o acesso até lá.'
-      )
-    ) {
-      return;
-    }
+  const handleAction = async (userId: string, action: 'cancel' | 'reactivate') => {
+    setConfirmDialog({ userId, action });
+  };
+
+  const executeAction = async () => {
+    if (!confirmDialog) return;
+    const { userId, action } = confirmDialog;
     setBusyId(userId);
     setError(null);
     setStatus(null);
@@ -130,155 +153,256 @@ export function AdminSubscriptions({ adminEmail }: { adminEmail: string }) {
       setError('Sem ligação ao servidor.');
     } finally {
       setBusyId(null);
+      setConfirmDialog(null);
     }
   };
 
-  return (
-    <div className="min-h-screen w-full px-4 py-6 md:px-8">
-      <header className="flex flex-wrap items-center justify-between gap-3 mb-6">
-        <div>
-          <h1 className="font-display text-display-lg-mobile lg:text-display-lg">Subscrições</h1>
-          <p className="font-body text-body-sm text-muted">
-            Sessão de {adminEmail} · clientes com faturação Stripe
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => void load()}
-            disabled={loading}
-            className="pill-track rounded-full px-3 py-2 font-label text-[11px] disabled:opacity-60"
-          >
-            {loading ? 'A atualizar…' : 'Atualizar'}
-          </button>
-          <Link href="/admin" className="pill-track rounded-full px-3 py-2 font-label text-[11px]">
-            Administração
-          </Link>
-          <Link href="/" className="btn-accent rounded-full px-3 py-2 font-label text-[11px]">
-            Voltar à app
-          </Link>
-        </div>
-      </header>
+  const breadcrumb: AdminBreadcrumbItem[] = [
+    { label: 'Administração', href: '/admin' },
+    { label: 'Subscrições' },
+  ];
 
-      <AdminNav current="/admin/subscriptions" />
+  const handleRefresh = () => {
+    void load();
+  };
+
+  return (
+    <div className="admin-page">
+      <AdminPageHeader
+        breadcrumb={breadcrumb}
+        title="Subscrições"
+        description={`${adminEmail} · clientes com faturação Stripe`}
+        actions={
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleRefresh}
+              disabled={loading}
+              className="admin-btn admin-btn--sm"
+            >
+              {loading ? 'A atualizar…' : 'Atualizar'}
+            </button>
+            <Link href="/admin" className="admin-btn admin-btn--sm">
+              Administração
+            </Link>
+            <Link href="/" className="admin-btn admin-btn--sm admin-btn--primary">
+              Voltar à app
+            </Link>
+          </div>
+        }
+      />
+
+      <AdminToolbar
+        filters={
+          <div className="flex items-center gap-2">
+            <label className="font-label text-[11px] text-muted">Estado:</label>
+            <Select
+              size="sm"
+              className="w-auto"
+              value={status ?? 'all'}
+              onChange={(next) => setStatus(next === 'all' ? null : next)}
+              options={[
+                { value: 'all', label: 'Todos' },
+                { value: 'ACTIVE', label: 'Ativa' },
+                { value: 'TRIALING', label: 'Experimental' },
+                { value: 'PAST_DUE', label: 'Em atraso' },
+                { value: 'CANCELED', label: 'Cancelada' },
+                { value: 'INCOMPLETE', label: 'Incompleta' },
+              ]}
+            />
+          </div>
+        }
+      />
 
       {!stripeConfigured && (
-        <p className="surface-card rounded-lg p-3 mb-4 font-body text-body-sm text-accent">
+        <Notice tone="info">
           A Stripe não está configurada — só é possível ver o estado guardado na base de dados.
-        </p>
+        </Notice>
       )}
-      {status && (
-        <p className="surface-card rounded-lg p-3 mb-4 font-body text-body-sm text-accent">{status}</p>
-      )}
-      {error && (
-        <p className="surface-card rounded-lg p-3 mb-4 font-body text-body-sm text-accent">{error}</p>
-      )}
+      {status && <Notice tone="success" onDismiss={() => setStatus(null)}>{status}</Notice>}
+      {error && <Notice tone="error" onDismiss={() => setError(null)}>{error}</Notice>}
 
       {loading && items.length === 0 ? (
-        <p className="font-body text-body-sm text-muted py-4">A carregar…</p>
+        <div className="surface-card rounded-lg p-8 text-center font-body text-body-sm text-muted">
+          A carregar…
+        </div>
       ) : items.length === 0 ? (
-        <section className="surface-card rounded-lg p-4">
-          <p className="font-body text-body-sm text-muted">
-            Ainda não existem subscrições de clientes.
-          </p>
-        </section>
+        <EmptyState
+          title="Sem subscrições"
+          description="Ainda não existem subscrições de clientes."
+        />
       ) : (
-        <ul className="flex flex-col gap-3">
-          {items.map((item) => {
-            const liveStatus = item.live?.status ?? item.subscriptionStatus;
-            const canceled =
-              item.subscriptionStatus === 'CANCELED' ||
-              liveStatus === 'canceled' ||
-              liveStatus === 'incomplete_expired';
-            const pendingCancel = Boolean(item.live?.cancelAtPeriodEnd);
-            const busy = busyId === item.id;
-            const canCancel = Boolean(item.stripeSubscriptionId) && !canceled && !pendingCancel;
-            const canReactivate = Boolean(item.stripeSubscriptionId) && !canceled && pendingCancel;
-            const periodEnd = item.live?.currentPeriodEnd ?? item.subscriptionPeriodEnd;
-
-            return (
-              <li key={item.id} className="surface-card rounded-lg p-4 flex flex-col gap-3">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="font-title text-title-md truncate">{item.name || item.email}</p>
-                    <p className="font-body text-body-sm text-muted truncate">{item.email}</p>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="pill-track rounded-full px-2.5 py-1 font-label text-[10px]">
-                      {TIER_LABELS[item.tier] ?? item.tier}
-                    </span>
-                    <span className="pill-track rounded-full px-2.5 py-1 font-label text-[10px]">
-                      {canceled
-                        ? 'Cancelada'
-                        : pendingCancel
-                          ? 'Cancela no fim do período'
-                          : STATUS_LABELS[item.subscriptionStatus ?? ''] ?? item.subscriptionStatus ?? '—'}
-                    </span>
-                  </div>
+        <AdminTable<AdminSubscription>
+          rows={items}
+          columns={[
+            {
+              key: 'customer',
+              header: 'Cliente',
+              cardLabel: 'Cliente',
+              className: 'min-w-[200px]',
+              render: (row) => (
+                <div className="min-w-0">
+                  <p className="font-title text-title-sm truncate">{row.name || row.email}</p>
+                  <p className="font-body text-body-xs text-muted truncate">{row.email}</p>
                 </div>
+              ),
+            },
+            {
+              key: 'tier',
+              header: 'Plano',
+              cardLabel: 'Plano',
+              render: (row) => (
+                <StatusBadge tone="neutral">{TIER_LABELS[row.tier] ?? row.tier}</StatusBadge>
+              ),
+            },
+            {
+              key: 'status',
+              header: 'Estado',
+              cardLabel: 'Estado',
+              render: (row) => {
+                const liveStatus = row.live?.status ?? row.subscriptionStatus;
+                const canceled =
+                  row.subscriptionStatus === 'CANCELED' ||
+                  liveStatus === 'canceled' ||
+                  liveStatus === 'incomplete_expired';
+                const pendingCancel = Boolean(row.live?.cancelAtPeriodEnd);
+                const displayStatus = canceled
+                  ? 'Cancelada'
+                  : pendingCancel
+                  ? 'Cancela no fim do período'
+                  : STATUS_LABELS[row.subscriptionStatus ?? ''] ?? row.subscriptionStatus ?? '—';
+                const tone = canceled
+                  ? 'neutral'
+                  : pendingCancel
+                  ? 'warn'
+                  : STATUS_TONES[row.subscriptionStatus ?? ''] ?? 'neutral';
+                return (
+                  <StatusBadge tone={tone}>{displayStatus}</StatusBadge>
+                );
+              },
+            },
+            {
+              key: 'periodEnd',
+              header: 'Período termina',
+              cardLabel: 'Período termina',
+              render: (row) => {
+                const periodEnd = row.live?.currentPeriodEnd ?? row.subscriptionPeriodEnd;
+                return <span className="whitespace-nowrap">{formatDate(periodEnd)}</span>;
+              },
+            },
+            {
+              key: 'stripeStatus',
+              header: 'Stripe',
+              cardLabel: 'Stripe',
+              hideBelow: 'md',
+              render: (row) => {
+                const liveStatus = row.live?.status ?? row.subscriptionStatus;
+                return <span className="truncate max-w-xs" title={liveStatus ?? '—'}>{liveStatus ?? '—'}</span>;
+              },
+            },
+            {
+              key: 'amount',
+              header: 'Valor',
+              cardLabel: 'Valor',
+              className: 'text-right',
+              render: (row) => {
+                if (row.live?.amount !== null && row.live?.amount !== undefined) {
+                  const interval = row.live.interval === 'year' ? ' / ano' : row.live.interval === 'month' ? ' / mês' : '';
+                  return (
+                    <span className="font-metric text-metric-sm tabular-nums">
+                      {formatAmount(row.live.amount, row.live.currency)}{interval}
+                    </span>
+                  );
+                }
+                return <span className="text-muted">—</span>;
+              },
+            },
+            {
+              key: 'subscriptionId',
+              header: 'Subscrição',
+              cardLabel: 'Subscrição',
+              hideBelow: 'lg',
+              className: 'text-right',
+              render: (row) => (
+                <span className="font-mono text-xs truncate max-w-xs" title={row.stripeSubscriptionId ?? ''}>
+                  {row.stripeSubscriptionId ?? '—'}
+                </span>
+              ),
+            },
+            {
+              key: 'actions',
+              header: 'Ações',
+              cardLabel: 'Ações',
+              className: 'text-right',
+              render: (row) => {
+                const liveStatus = row.live?.status ?? row.subscriptionStatus;
+                const canceled =
+                  row.subscriptionStatus === 'CANCELED' ||
+                  liveStatus === 'canceled' ||
+                  liveStatus === 'incomplete_expired';
+                const pendingCancel = Boolean(row.live?.cancelAtPeriodEnd);
+                const busy = busyId === row.id;
+                const canCancel = Boolean(row.stripeSubscriptionId) && !canceled && !pendingCancel;
+                const canReactivate = Boolean(row.stripeSubscriptionId) && !canceled && pendingCancel;
 
-                <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-2 border-t border-[color:var(--border-subtle)] pt-3">
-                  <div className="flex flex-col gap-0.5 min-w-0">
-                    <dt className="font-label text-[10px] uppercase tracking-wider text-muted">Período termina</dt>
-                    <dd className="font-body text-body-sm">{formatDate(periodEnd)}</dd>
+                return (
+                  <div className="flex flex-wrap items-center justify-end gap-2">
+                    {canCancel && (
+                      <button
+                        type="button"
+                        onClick={() => handleAction(row.id, 'cancel')}
+                        disabled={busy}
+                        className="admin-btn admin-btn--sm"
+                      >
+                        {busy ? 'A processar…' : 'Cancelar no fim do período'}
+                      </button>
+                    )}
+                    {canReactivate && (
+                      <button
+                        type="button"
+                        onClick={() => handleAction(row.id, 'reactivate')}
+                        disabled={busy}
+                        className="admin-btn admin-btn--sm admin-btn--primary"
+                      >
+                        {busy ? 'A processar…' : 'Reativar subscrição'}
+                      </button>
+                    )}
+                    {!row.stripeSubscriptionId && (
+                      <span className="font-label text-[10px] text-muted">Sem subscrição Stripe</span>
+                    )}
                   </div>
-                  <div className="flex flex-col gap-0.5 min-w-0">
-                    <dt className="font-label text-[10px] uppercase tracking-wider text-muted">Stripe</dt>
-                    <dd className="font-body text-body-sm truncate" title={item.live?.status ?? '—'}>
-                      {liveStatus ?? '—'}
-                    </dd>
-                  </div>
-                  <div className="flex flex-col gap-0.5 min-w-0">
-                    <dt className="font-label text-[10px] uppercase tracking-wider text-muted">Valor</dt>
-                    <dd className="font-body text-body-sm">
-                      {item.live?.amount !== null && item.live?.amount !== undefined
-                        ? `${formatAmount(item.live.amount, item.live.currency)}${
-                            item.live.interval === 'year'
-                              ? ' / ano'
-                              : item.live.interval === 'month'
-                                ? ' / mês'
-                                : ''
-                          }`
-                        : '—'}
-                    </dd>
-                  </div>
-                  <div className="flex flex-col gap-0.5 min-w-0">
-                    <dt className="font-label text-[10px] uppercase tracking-wider text-muted">Subscrição</dt>
-                    <dd className="font-body text-body-sm truncate" title={item.stripeSubscriptionId ?? ''}>
-                      {item.stripeSubscriptionId ?? '—'}
-                    </dd>
-                  </div>
-                </dl>
+                );
+              },
+            },
+          ]}
+          rowKey={(row) => row.id}
+          loading={loading}
+          empty={
+            <EmptyState
+              title="Sem subscrições"
+              description="Ainda não existem subscrições de clientes."
+            />
+          }
+          cardBreakpoint="md"
+        />
+      )}
 
-                <div className="flex flex-wrap items-center gap-2">
-                  {canCancel && (
-                    <button
-                      type="button"
-                      onClick={() => void act(item.id, 'cancel')}
-                      disabled={busy}
-                      className="pill-track rounded-full px-3 py-1.5 font-label text-[11px] disabled:opacity-60"
-                    >
-                      {busy ? 'A processar…' : 'Cancelar no fim do período'}
-                    </button>
-                  )}
-                  {canReactivate && (
-                    <button
-                      type="button"
-                      onClick={() => void act(item.id, 'reactivate')}
-                      disabled={busy}
-                      className="btn-accent rounded-full px-3 py-1.5 font-label text-[11px] disabled:opacity-60"
-                    >
-                      {busy ? 'A processar…' : 'Reativar subscrição'}
-                    </button>
-                  )}
-                  {!item.stripeSubscriptionId && (
-                    <span className="font-label text-[10px] text-muted">Sem subscrição Stripe associada</span>
-                  )}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+      {confirmDialog && (
+        <ConfirmDialog
+          open={true}
+          title={confirmDialog.action === 'cancel' ? 'Cancelar subscrição' : 'Reativar subscrição'}
+          description={
+            confirmDialog.action === 'cancel'
+              ? 'Cancelar esta subscrição no fim do período atual? O cliente mantém o acesso até lá.'
+              : 'Tem a certeza de que pretende reativar esta subscrição?'
+          }
+          confirmLabel={confirmDialog.action === 'cancel' ? 'Cancelar no fim do período' : 'Reativar'}
+          cancelLabel="Cancelar"
+          tone={confirmDialog.action === 'cancel' ? 'danger' : 'primary'}
+          loading={busyId === confirmDialog.userId}
+          onConfirm={executeAction}
+          onCancel={() => setConfirmDialog(null)}
+        />
       )}
     </div>
   );

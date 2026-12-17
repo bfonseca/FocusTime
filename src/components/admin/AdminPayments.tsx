@@ -2,7 +2,17 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { AdminNav } from '@/components/admin/AdminNav';
+import {
+  AdminPageHeader,
+  AdminToolbar,
+  AdminTable,
+  StatusBadge,
+  EmptyState,
+  Notice,
+  AdminFormSection,
+} from '@/components/admin/ui';
+import { type AdminBreadcrumbItem } from '@/components/admin/ui/AdminPageHeader';
+import { useAdmin } from '@/components/admin/ui/AdminShell';
 import { Select } from '@/components/ui/Select';
 
 interface SummaryData {
@@ -70,6 +80,26 @@ const STATUS_LABELS_PAYMENT: Record<string, string> = {
   requires_capture: 'Captura necessária',
 };
 
+const INVOICE_STATUS_TONES: Record<string, 'ok' | 'warn' | 'danger' | 'info' | 'neutral'> = {
+  paid: 'ok',
+  open: 'warn',
+  draft: 'info',
+  uncollectible: 'danger',
+  void: 'neutral',
+};
+
+const PAYMENT_STATUS_TONES: Record<string, 'ok' | 'warn' | 'danger' | 'info' | 'neutral'> = {
+  succeeded: 'ok',
+  pending: 'warn',
+  processing: 'info',
+  requires_action: 'warn',
+  requires_payment_method: 'warn',
+  requires_confirmation: 'warn',
+  requires_capture: 'warn',
+  failed: 'danger',
+  canceled: 'neutral',
+};
+
 const PERIOD_OPTIONS = [
   { value: '7d', label: '7 dias' },
   { value: '30d', label: '30 dias' },
@@ -133,7 +163,8 @@ function getUniqueStatuses<T extends { status: string }>(items: T[]): string[] {
   return Array.from(set).sort();
 }
 
-export function AdminPayments({ adminEmail }: { adminEmail: string }) {
+export function AdminPayments() {
+  const { adminEmail } = useAdmin();
   const [data, setData] = useState<ApiResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -166,13 +197,28 @@ export function AdminPayments({ adminEmail }: { adminEmail: string }) {
 
   if (!data) {
     return (
-      <div className="min-h-screen w-full px-4 py-6 md:px-8">
-        <AdminNav current="/admin/payments" />
-        {loading ? (
-          <p className="font-body text-body-sm text-muted py-4">A carregar…</p>
-        ) : (
-          <p className="font-body text-body-sm text-muted py-4">A carregar…</p>
-        )}
+      <div className="admin-page">
+        <AdminPageHeader
+          breadcrumb={[
+            { label: 'Administração', href: '/admin' },
+            { label: 'Pagamentos e Faturação' },
+          ]}
+          title="Pagamentos e Faturação"
+          description={`${adminEmail} · visão geral de faturação Stripe`}
+          actions={
+            <button
+              type="button"
+              onClick={() => void load()}
+              disabled={loading}
+              className="admin-btn admin-btn--sm"
+            >
+              {loading ? 'A atualizar…' : 'Atualizar'}
+            </button>
+          }
+        />
+        <div className="surface-card rounded-lg p-8 text-center font-body text-body-sm text-muted">
+          A carregar…
+        </div>
       </div>
     );
   }
@@ -184,167 +230,199 @@ export function AdminPayments({ adminEmail }: { adminEmail: string }) {
   const invoiceStatuses = getUniqueStatuses(invoices);
   const paymentStatuses = getUniqueStatuses(payments);
 
-  return (
-    <div className="min-h-screen w-full px-4 py-6 md:px-8">
-      <AdminNav current="/admin/payments" />
+  const breadcrumb: AdminBreadcrumbItem[] = [
+    { label: 'Administração', href: '/admin' },
+    { label: 'Pagamentos e Faturação' },
+  ];
 
-      <header className="flex flex-wrap items-center justify-between gap-3 mb-6">
-        <div>
-          <h1 className="font-display text-display-lg-mobile lg:text-display-lg">Pagamentos e Faturação</h1>
-          <p className="font-body text-body-sm text-muted">
-            Sessão de {adminEmail} · visão geral de faturação Stripe
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => void load()}
-            disabled={loading}
-            className="pill-track rounded-full px-3 py-2 font-label text-[11px] disabled:opacity-60"
-          >
-            {loading ? 'A atualizar…' : 'Atualizar'}
-          </button>
-          <Link href="/admin" className="pill-track rounded-full px-3 py-2 font-label text-[11px]">
-            Administração
-          </Link>
-          <Link href="/" className="btn-accent rounded-full px-3 py-2 font-label text-[11px]">
-            Voltar à app
-          </Link>
-        </div>
-      </header>
+  const handleRefresh = () => {
+    void load();
+  };
+
+  return (
+    <div className="admin-page">
+      <AdminPageHeader
+        breadcrumb={breadcrumb}
+        title="Pagamentos e Faturação"
+        description={`${adminEmail} · visão geral de faturação Stripe`}
+        actions={
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleRefresh}
+              disabled={loading}
+              className="admin-btn admin-btn--sm"
+            >
+              {loading ? 'A atualizar…' : 'Atualizar'}
+            </button>
+            <Link href="/admin" className="admin-btn admin-btn--sm">
+              Administração
+            </Link>
+            <Link href="/" className="admin-btn admin-btn--sm admin-btn--primary">
+              Voltar à app
+            </Link>
+          </div>
+        }
+      />
 
       {!configured && (
-        <p className="surface-card rounded-lg p-3 mb-4 font-body text-body-sm text-accent">
-          A Stripe não está configurada — configure <code className="mx-1 px-1 rounded bg-black/30">STRIPE_SECRET_KEY</code> nas variáveis de ambiente para ver os dados de faturação.
-        </p>
+        <Notice tone="info">
+          A Stripe não está configurada — configure <code className="admin-code">STRIPE_SECRET_KEY</code> nas variáveis de ambiente para ver os dados de faturação.
+        </Notice>
       )}
 
-      {status && (
-        <p className="surface-card rounded-lg p-3 mb-4 font-body text-body-sm text-accent">{status}</p>
-      )}
-      {error && (
-        <p className="surface-card rounded-lg p-3 mb-4 font-body text-body-sm text-accent">{error}</p>
-      )}
+      {status && <Notice tone="success" onDismiss={() => setStatus(null)}>{status}</Notice>}
+      {error && <Notice tone="error" onDismiss={() => setError(null)}>{error}</Notice>}
 
       {configured && summary && (
-        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
-          <div className="surface-metric rounded-lg p-4">
-            <dt className="font-label text-[10px] uppercase tracking-wider text-muted">MRR</dt>
-            <dd className="font-metric text-metric-lg mt-1">{formatLargeAmount(summary.mrrCents, summary.currency)}</dd>
-            <p className="font-body text-body-xs text-muted mt-0.5">Receita mensal recorrente</p>
+        <AdminFormSection title="Resumo de faturação" collapsibleOnMobile={false}>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="surface-metric rounded-lg p-4">
+              <dt className="font-label text-[10px] uppercase tracking-wider text-muted">MRR</dt>
+              <dd className="font-metric text-metric-lg mt-1">{formatLargeAmount(summary.mrrCents, summary.currency)}</dd>
+              <p className="font-body text-body-xs text-muted mt-0.5">Receita mensal recorrente</p>
+            </div>
+            <div className="surface-metric rounded-lg p-4">
+              <dt className="font-label text-[10px] uppercase tracking-wider text-muted">ARR</dt>
+              <dd className="font-metric text-metric-lg mt-1">{formatLargeAmount(summary.arrCents, summary.currency)}</dd>
+              <p className="font-body text-body-xs text-muted mt-0.5">Receita anual recorrente</p>
+            </div>
+            <div className="surface-metric rounded-lg p-4">
+              <dt className="font-label text-[10px] uppercase tracking-wider text-muted">Subscrições ativas</dt>
+              <dd className="font-metric text-metric-lg mt-1">{summary.activeSubscriptions + summary.trialingSubscriptions}</dd>
+              <p className="font-body text-body-xs text-muted mt-0.5">
+                {summary.activeSubscriptions} ativas · {summary.trialingSubscriptions} em trial
+              </p>
+            </div>
+            <div className="surface-metric rounded-lg p-4">
+              <dt className="font-label text-[10px] uppercase tracking-wider text-muted">Em atraso</dt>
+              <dd className="font-metric text-metric-lg mt-1 text-[color:var(--warn)]">{summary.pastDueSubscriptions}</dd>
+              <p className="font-body text-body-xs text-muted mt-0.5">Past due</p>
+            </div>
           </div>
-          <div className="surface-metric rounded-lg p-4">
-            <dt className="font-label text-[10px] uppercase tracking-wider text-muted">ARR</dt>
-            <dd className="font-metric text-metric-lg mt-1">{formatLargeAmount(summary.arrCents, summary.currency)}</dd>
-            <p className="font-body text-body-xs text-muted mt-0.5">Receita anual recorrente</p>
-          </div>
-          <div className="surface-metric rounded-lg p-4">
-            <dt className="font-label text-[10px] uppercase tracking-wider text-muted">Subscrições ativas</dt>
-            <dd className="font-metric text-metric-lg mt-1">{summary.activeSubscriptions + summary.trialingSubscriptions}</dd>
-            <p className="font-body text-body-xs text-muted mt-0.5">
-              {summary.activeSubscriptions} ativas · {summary.trialingSubscriptions} em trial
-            </p>
-          </div>
-          <div className="surface-metric rounded-lg p-4">
-            <dt className="font-label text-[10px] uppercase tracking-wider text-muted">Em atraso</dt>
-            <dd className="font-metric text-metric-lg mt-1 text-accent">{summary.pastDueSubscriptions}</dd>
-            <p className="font-body text-body-xs text-muted mt-0.5">Past due</p>
-          </div>
-        </section>
+        </AdminFormSection>
       )}
 
-      <section className="mb-6">
-        <h2 className="font-headline text-headline-sm mb-3">Pagamentos recentes</h2>
+      <AdminFormSection title="Pagamentos recentes" collapsibleOnMobile={false}>
         {!configured ? (
-          <p className="surface-card rounded-lg p-4 font-body text-body-sm text-muted">
-            Configure a Stripe para ver os pagamentos.
-          </p>
+          <EmptyState title="Stripe não configurada" description="Configure a Stripe para ver os pagamentos." />
         ) : payments.length === 0 ? (
-          <p className="surface-card rounded-lg p-4 font-body text-body-sm text-muted">
-            Ainda não existem pagamentos registados.
-          </p>
+          <EmptyState title="Sem pagamentos" description="Ainda não existem pagamentos registados." />
         ) : (
-          <div className="surface-card rounded-lg overflow-hidden">
-            <div className="flex flex-wrap items-center gap-2 p-3 border-b border-[color:var(--border-subtle)]">
-              <label className="font-label text-[11px] text-muted">Período:</label>
-              <Select
-                size="sm"
-                className="w-auto"
-                value={periodFilter}
-                onChange={(next) => setPeriodFilter(next as PeriodValue)}
-                options={PERIOD_OPTIONS.map((opt) => ({ value: opt.value, label: opt.label }))}
-              />
-              <label className="font-label text-[11px] text-muted ml-4">Estado:</label>
-              <Select
-                size="sm"
-                className="w-auto"
-                value={paymentStatusFilter ?? 'all'}
-                onChange={(next) => setPaymentStatusFilter(next === 'all' ? null : next)}
-                options={[
-                  { value: 'all', label: 'Todos' },
-                  ...paymentStatuses.map((s) => ({ value: s, label: STATUS_LABELS_PAYMENT[s] ?? s })),
-                ]}
-              />
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left" role="table">
-                <thead>
-                  <tr className="border-b border-[color:var(--border-subtle)]">
-                    <th className="p-3 font-label text-[10px] uppercase tracking-wider text-muted">Data</th>
-                    <th className="p-3 font-label text-[10px] uppercase tracking-wider text-muted">Cliente</th>
-                    <th className="p-3 font-label text-[10px] uppercase tracking-wider text-muted">Valor</th>
-                    <th className="p-3 font-label text-[10px] uppercase tracking-wider text-muted">Estado</th>
-                    <th className="p-3 font-label text-[10px] uppercase tracking-wider text-muted">Descrição</th>
-                    <th className="p-3 font-label text-[10px] uppercase tracking-wider text-muted">Recibo</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredPayments.map((payment) => (
-                    <tr key={payment.id} className="border-b border-[color:var(--border-subtle)] last:border-0">
-                      <td className="p-3 font-body text-body-sm whitespace-nowrap">{formatDate(payment.created)}</td>
-                      <td className="p-3 font-body text-body-sm">
-                        <div>{payment.customerName ?? payment.customerEmail ?? '—'}</div>
-                        {payment.customerEmail && payment.customerName && (
-                          <div className="font-body text-body-xs text-muted">{payment.customerEmail}</div>
-                        )}
-                      </td>
-                      <td className="p-3 font-metric text-metric-sm tabular-nums">
-                        {formatAmount(payment.amount, payment.currency)}
-                        {payment.refunded && <span className="ml-1 font-label text-[10px] text-accent">(reembolsado)</span>}
-                      </td>
-                      <td className="p-3">
-                        <span className="pill-track rounded-full px-2 py-0.5 font-label text-[10px]">
-                          {STATUS_LABELS_PAYMENT[payment.status] ?? payment.status}
-                        </span>
-                      </td>
-                      <td className="p-3 font-body text-body-sm text-muted truncate max-w-xs" title={payment.description ?? ''}>
-                        {payment.description ?? '—'}
-                      </td>
-                      <td className="p-3">
-                        {payment.receiptUrl && (
-                          <a
-                            href={payment.receiptUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="pill-track rounded-full px-2.5 py-1 font-label text-[10px] hover:underline"
-                          >
-                            Ver recibo
-                          </a>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                  {filteredPayments.length === 0 && (
-                    <tr>
-                      <td colSpan={6} className="p-4 text-center font-body text-body-sm text-muted">
-                        Nenhum pagamento para os filtros selecionados.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-            <div className="p-3 border-t border-[color:var(--border-subtle)] flex items-center justify-between">
+          <>
+            <AdminToolbar
+              filters={
+                <div className="flex flex-wrap items-center gap-2">
+                  <label className="font-label text-[11px] text-muted">Período:</label>
+                  <Select
+                    size="sm"
+                    className="w-auto"
+                    value={periodFilter}
+                    onChange={(next) => setPeriodFilter(next as PeriodValue)}
+                    options={PERIOD_OPTIONS.map((opt) => ({ value: opt.value, label: opt.label }))}
+                  />
+                  <label className="font-label text-[11px] text-muted">Estado:</label>
+                  <Select
+                    size="sm"
+                    className="w-auto"
+                    value={paymentStatusFilter ?? 'all'}
+                    onChange={(next) => setPaymentStatusFilter(next === 'all' ? null : next)}
+                    options={[
+                      { value: 'all', label: 'Todos' },
+                      ...paymentStatuses.map((s) => ({ value: s, label: STATUS_LABELS_PAYMENT[s] ?? s })),
+                    ]}
+                  />
+                </div>
+              }
+            />
+
+            <AdminTable<NormalizedPayment>
+              rows={filteredPayments}
+              columns={[
+                {
+                  key: 'created',
+                  header: 'Data',
+                  cardLabel: 'Data',
+                  render: (row) => <span className="whitespace-nowrap">{formatDate(row.created)}</span>,
+                },
+                {
+                  key: 'customer',
+                  header: 'Cliente',
+                  cardLabel: 'Cliente',
+                  render: (row) => (
+                    <div className="min-w-0">
+                      <div>{row.customerName ?? row.customerEmail ?? '—'}</div>
+                      {row.customerEmail && row.customerName && (
+                        <div className="font-body text-body-xs text-muted">{row.customerEmail}</div>
+                      )}
+                    </div>
+                  ),
+                },
+                {
+                  key: 'amount',
+                  header: 'Valor',
+                  cardLabel: 'Valor',
+                  className: 'text-right',
+                  render: (row) => (
+                    <span className="font-metric text-metric-sm tabular-nums">
+                      {formatAmount(row.amount, row.currency)}
+                      {row.refunded && <span className="ml-1 font-label text-[10px] text-[color:var(--warn)]">(reembolsado)</span>}
+                    </span>
+                  ),
+                },
+                {
+                  key: 'status',
+                  header: 'Estado',
+                  cardLabel: 'Estado',
+                  render: (row) => (
+                    <StatusBadge tone={PAYMENT_STATUS_TONES[row.status] ?? 'neutral'}>
+                      {STATUS_LABELS_PAYMENT[row.status] ?? row.status}
+                    </StatusBadge>
+                  ),
+                },
+                {
+                  key: 'description',
+                  header: 'Descrição',
+                  cardLabel: 'Descrição',
+                  className: 'max-w-xs',
+                  render: (row) => (
+                    <span className="text-muted truncate max-w-xs" title={row.description ?? ''}>
+                      {row.description ?? '—'}
+                    </span>
+                  ),
+                },
+                {
+                  key: 'receipt',
+                  header: 'Recibo',
+                  cardLabel: 'Recibo',
+                  className: 'text-right',
+                  render: (row) =>
+                    row.receiptUrl ? (
+                      <a
+                        href={row.receiptUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="admin-btn admin-btn--sm"
+                      >
+                        Ver recibo
+                      </a>
+                    ) : (
+                      <span className="text-muted">—</span>
+                    ),
+                },
+              ]}
+              rowKey={(row) => row.id}
+              loading={loading}
+              empty={
+                <EmptyState
+                  title="Sem pagamentos"
+                  description="Nenhum pagamento para os filtros selecionados."
+                />
+              }
+              cardBreakpoint="md"
+            />
+
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[color:var(--border-subtle)]">
               <p className="font-body text-body-xs text-muted">
                 A mostrar {filteredPayments.length} de {payments.length} pagamentos
               </p>
@@ -353,119 +431,150 @@ export function AdminPayments({ adminEmail }: { adminEmail: string }) {
                   href="https://dashboard.stripe.com/payments"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="pill-track rounded-full px-3 py-1.5 font-label text-[11px]"
+                  className="admin-btn admin-btn--sm"
                 >
                   Ver no Dashboard Stripe
                 </a>
               </div>
             </div>
-          </div>
+          </>
         )}
-      </section>
+      </AdminFormSection>
 
-      <section>
-        <h2 className="font-headline text-headline-sm mb-3">Faturas recentes</h2>
+      <AdminFormSection title="Faturas recentes" collapsibleOnMobile={false}>
         {!configured ? (
-          <p className="surface-card rounded-lg p-4 font-body text-body-sm text-muted">
-            Configure a Stripe para ver as faturas.
-          </p>
+          <EmptyState title="Stripe não configurada" description="Configure a Stripe para ver as faturas." />
         ) : invoices.length === 0 ? (
-          <p className="surface-card rounded-lg p-4 font-body text-body-sm text-muted">
-            Ainda não existem faturas emitidas.
-          </p>
+          <EmptyState title="Sem faturas" description="Ainda não existem faturas emitidas." />
         ) : (
-          <div className="surface-card rounded-lg overflow-hidden">
-            <div className="flex flex-wrap items-center gap-2 p-3 border-b border-[color:var(--border-subtle)]">
-              <label className="font-label text-[11px] text-muted">Período:</label>
-              <Select
-                size="sm"
-                className="w-auto"
-                value={periodFilter}
-                onChange={(next) => setPeriodFilter(next as PeriodValue)}
-                options={PERIOD_OPTIONS.map((opt) => ({ value: opt.value, label: opt.label }))}
-              />
-              <label className="font-label text-[11px] text-muted ml-4">Estado:</label>
-              <Select
-                size="sm"
-                className="w-auto"
-                value={invoiceStatusFilter ?? 'all'}
-                onChange={(next) => setInvoiceStatusFilter(next === 'all' ? null : next)}
-                options={[
-                  { value: 'all', label: 'Todos' },
-                  ...invoiceStatuses.map((s) => ({ value: s, label: STATUS_LABELS_INVOICE[s] ?? s })),
-                ]}
-              />
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left" role="table">
-                <thead>
-                  <tr className="border-b border-[color:var(--border-subtle)]">
-                    <th className="p-3 font-label text-[10px] uppercase tracking-wider text-muted">Data</th>
-                    <th className="p-3 font-label text-[10px] uppercase tracking-wider text-muted">Número</th>
-                    <th className="p-3 font-label text-[10px] uppercase tracking-wider text-muted">Cliente</th>
-                    <th className="p-3 font-label text-[10px] uppercase tracking-wider text-muted">Devido</th>
-                    <th className="p-3 font-label text-[10px] uppercase tracking-wider text-muted">Pago</th>
-                    <th className="p-3 font-label text-[10px] uppercase tracking-wider text-muted">Estado</th>
-                    <th className="p-3 font-label text-[10px] uppercase tracking-wider text-muted">Ações</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredInvoices.map((invoice) => (
-                    <tr key={invoice.id} className="border-b border-[color:var(--border-subtle)] last:border-0">
-                      <td className="p-3 font-body text-body-sm whitespace-nowrap">{formatDate(invoice.created)}</td>
-                      <td className="p-3 font-body text-body-sm font-mono text-xs">{invoice.number ?? '—'}</td>
-                      <td className="p-3 font-body text-body-sm">
-                        <div>{invoice.customerName ?? invoice.customerEmail ?? '—'}</div>
-                        {invoice.customerEmail && invoice.customerName && (
-                          <div className="font-body text-body-xs text-muted">{invoice.customerEmail}</div>
-                        )}
-                      </td>
-                      <td className="p-3 font-metric text-metric-sm tabular-nums">{formatAmount(invoice.amountDue, invoice.currency)}</td>
-                      <td className="p-3 font-metric text-metric-sm tabular-nums">{formatAmount(invoice.amountPaid, invoice.currency)}</td>
-                      <td className="p-3">
-                        <span className="pill-track rounded-full px-2 py-0.5 font-label text-[10px]">
-                          {STATUS_LABELS_INVOICE[invoice.status] ?? invoice.status}
-                        </span>
-                      </td>
-                      <td className="p-3">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          {invoice.hostedInvoiceUrl && (
-                            <a
-                              href={invoice.hostedInvoiceUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="pill-track rounded-full px-2.5 py-1 font-label text-[10px]"
-                              title="Ver fatura alojada na Stripe"
-                            >
-                              Fatura
-                            </a>
-                          )}
-                          {invoice.invoicePdf && (
-                            <a
-                              href={invoice.invoicePdf}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="pill-track rounded-full px-2.5 py-1 font-label text-[10px]"
-                              title="Descarregar PDF da fatura"
-                            >
-                              PDF
-                            </a>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                  {filteredInvoices.length === 0 && (
-                    <tr>
-                      <td colSpan={7} className="p-4 text-center font-body text-body-sm text-muted">
-                        Nenhuma fatura para os filtros selecionados.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-            <div className="p-3 border-t border-[color:var(--border-subtle)] flex items-center justify-between">
+          <>
+            <AdminToolbar
+              filters={
+                <div className="flex flex-wrap items-center gap-2">
+                  <label className="font-label text-[11px] text-muted">Período:</label>
+                  <Select
+                    size="sm"
+                    className="w-auto"
+                    value={periodFilter}
+                    onChange={(next) => setPeriodFilter(next as PeriodValue)}
+                    options={PERIOD_OPTIONS.map((opt) => ({ value: opt.value, label: opt.label }))}
+                  />
+                  <label className="font-label text-[11px] text-muted">Estado:</label>
+                  <Select
+                    size="sm"
+                    className="w-auto"
+                    value={invoiceStatusFilter ?? 'all'}
+                    onChange={(next) => setInvoiceStatusFilter(next === 'all' ? null : next)}
+                    options={[
+                      { value: 'all', label: 'Todos' },
+                      ...invoiceStatuses.map((s) => ({ value: s, label: STATUS_LABELS_INVOICE[s] ?? s })),
+                    ]}
+                  />
+                </div>
+              }
+            />
+
+            <AdminTable<NormalizedInvoice>
+              rows={filteredInvoices}
+              columns={[
+                {
+                  key: 'created',
+                  header: 'Data',
+                  cardLabel: 'Data',
+                  render: (row) => <span className="whitespace-nowrap">{formatDate(row.created)}</span>,
+                },
+                {
+                  key: 'number',
+                  header: 'Número',
+                  cardLabel: 'Número',
+                  render: (row) => <span className="font-mono text-xs">{row.number ?? '—'}</span>,
+                },
+                {
+                  key: 'customer',
+                  header: 'Cliente',
+                  cardLabel: 'Cliente',
+                  render: (row) => (
+                    <div className="min-w-0">
+                      <div>{row.customerName ?? row.customerEmail ?? '—'}</div>
+                      {row.customerEmail && row.customerName && (
+                        <div className="font-body text-body-xs text-muted">{row.customerEmail}</div>
+                      )}
+                    </div>
+                  ),
+                },
+                {
+                  key: 'amountDue',
+                  header: 'Devido',
+                  cardLabel: 'Devido',
+                  className: 'text-right',
+                  render: (row) => (
+                    <span className="font-metric text-metric-sm tabular-nums">{formatAmount(row.amountDue, row.currency)}</span>
+                  ),
+                },
+                {
+                  key: 'amountPaid',
+                  header: 'Pago',
+                  cardLabel: 'Pago',
+                  className: 'text-right',
+                  render: (row) => (
+                    <span className="font-metric text-metric-sm tabular-nums">{formatAmount(row.amountPaid, row.currency)}</span>
+                  ),
+                },
+                {
+                  key: 'status',
+                  header: 'Estado',
+                  cardLabel: 'Estado',
+                  render: (row) => (
+                    <StatusBadge tone={INVOICE_STATUS_TONES[row.status] ?? 'neutral'}>
+                      {STATUS_LABELS_INVOICE[row.status] ?? row.status}
+                    </StatusBadge>
+                  ),
+                },
+                {
+                  key: 'actions',
+                  header: 'Ações',
+                  cardLabel: 'Ações',
+                  className: 'text-right',
+                  render: (row) => (
+                    <div className="flex flex-wrap items-center justify-end gap-1.5">
+                      {row.hostedInvoiceUrl && (
+                        <a
+                          href={row.hostedInvoiceUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="admin-btn admin-btn--sm"
+                          title="Ver fatura alojada na Stripe"
+                        >
+                          Fatura
+                        </a>
+                      )}
+                      {row.invoicePdf && (
+                        <a
+                          href={row.invoicePdf}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="admin-btn admin-btn--sm"
+                          title="Descarregar PDF da fatura"
+                        >
+                          PDF
+                        </a>
+                      )}
+                    </div>
+                  ),
+                },
+              ]}
+              rowKey={(row) => row.id}
+              loading={loading}
+              empty={
+                <EmptyState
+                  title="Sem faturas"
+                  description="Nenhuma fatura para os filtros selecionados."
+                />
+              }
+              cardBreakpoint="md"
+            />
+
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[color:var(--border-subtle)]">
               <p className="font-body text-body-xs text-muted">
                 A mostrar {filteredInvoices.length} de {invoices.length} faturas
               </p>
@@ -474,15 +583,15 @@ export function AdminPayments({ adminEmail }: { adminEmail: string }) {
                   href="https://dashboard.stripe.com/invoices"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="pill-track rounded-full px-3 py-1.5 font-label text-[11px]"
+                  className="admin-btn admin-btn--sm"
                 >
                   Ver no Dashboard Stripe
                 </a>
               </div>
             </div>
-          </div>
+          </>
         )}
-      </section>
+      </AdminFormSection>
     </div>
   );
 }

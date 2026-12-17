@@ -1,7 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { AdminNav } from '@/components/admin/AdminNav';
+import Link from 'next/link';
+import { AdminPageHeader, AdminToolbar, AdminTable, StatusBadge, ConfirmDialog, EmptyState, Notice, AdminField, AdminFormSection } from '@/components/admin/ui';
+import { type AdminBreadcrumbItem } from '@/components/admin/ui/AdminPageHeader';
+import { useAdmin } from '@/components/admin/ui/AdminShell';
 
 interface Ticket {
   id: string;
@@ -17,7 +20,14 @@ const STATUS_LABELS: Record<string, string> = {
   closed: 'Fechado',
 };
 
-export default function AdminSupport({ adminEmail }: { adminEmail: string }) {
+const STATUS_TONES: Record<string, 'ok' | 'warn' | 'danger' | 'info' | 'neutral'> = {
+  new: 'info',
+  open: 'warn',
+  closed: 'ok',
+};
+
+export default function AdminSupport() {
+  const { adminEmail } = useAdmin();
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [counts, setCounts] = useState({ all: 0, new: 0, open: 0, closed: 0 });
   const [total, setTotal] = useState(0);
@@ -106,172 +116,226 @@ export default function AdminSupport({ adminEmail }: { adminEmail: string }) {
 
   const pages = Math.max(1, Math.ceil(total / pageSize));
 
+  const breadcrumb: AdminBreadcrumbItem[] = [
+    { label: 'Administração', href: '/admin' },
+    { label: 'Suporte' },
+  ];
+
+  const handleRefresh = () => {
+    void load();
+  };
+
+  const statusFilters = (['all', 'new', 'open', 'closed'] as const).map((key) => ({
+    value: key,
+    label: key === 'all' ? 'Todos' : STATUS_LABELS[key],
+    count: counts[key],
+  }));
+
   return (
-    <div className="min-h-screen w-full px-4 py-6 md:px-8">
-      <header className="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <div>
-          <h1 className="font-display text-display-lg-mobile lg:text-display-lg">Suporte</h1>
-          <p className="font-body text-body-sm text-muted">Sessão de {adminEmail} · tickets de suporte</p>
-        </div>
-        <button type="button" onClick={() => void load()} disabled={loading} className="pill-track rounded-full px-3 py-2 font-label text-[11px] disabled:opacity-60">
-          {loading ? 'A atualizar…' : 'Atualizar'}
-        </button>
-      </header>
-      <AdminNav current="/admin/support" />
-
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
-        {(['all', 'new', 'open', 'closed'] as const).map((key) => (
+    <div className="admin-page">
+      <AdminPageHeader
+        breadcrumb={breadcrumb}
+        title="Suporte"
+        description={`Sessão de ${adminEmail} · tickets de suporte`}
+        actions={
           <button
-            key={key}
             type="button"
-            onClick={() => {
-              setStatus(key);
-              setPage(1);
-            }}
-            className={`surface-card rounded-lg p-3 text-left ${status === key ? 'border border-[color:var(--accent)]' : ''}`}
+            onClick={handleRefresh}
+            disabled={loading}
+            className="admin-btn admin-btn--sm"
           >
-            <p className="font-label text-[10px] uppercase text-muted">{key === 'all' ? 'Total' : STATUS_LABELS[key]}</p>
-            <p className="font-headline text-headline-md">{counts[key]}</p>
+            {loading ? 'A atualizar…' : 'Atualizar'}
           </button>
-        ))}
-      </div>
+        }
+      />
 
-      <div className="flex flex-wrap items-end gap-2 mb-4">
-        <label className="flex flex-col gap-1">
-          <span className="font-label text-[10px] text-muted">Pesquisar</span>
-          <input
-            value={q}
-            onChange={(event) => {
-              setQ(event.target.value);
-              setPage(1);
-            }}
-            placeholder="email, assunto ou mensagem…"
-            className="pill-track rounded-md px-3 py-2 font-body text-body-sm"
-          />
-        </label>
-        <div className="flex items-center gap-2 pb-1">
-          <button type="button" disabled={page <= 1} onClick={() => setPage((p) => p - 1)} className="pill-track rounded-full px-3 py-1.5 font-label text-[10px] disabled:opacity-40">
-            Anterior
-          </button>
-          <span className="font-label text-[10px] text-muted">
-            {page} / {pages}
-          </span>
-          <button type="button" disabled={page >= pages} onClick={() => setPage((p) => p + 1)} className="pill-track rounded-full px-3 py-1.5 font-label text-[10px] disabled:opacity-40">
-            Próxima
-          </button>
-        </div>
-      </div>
+      <AdminToolbar
+        search={
+          <AdminField
+            label="Pesquisar"
+            htmlFor="support-search"
+            hint="email, assunto ou mensagem…"
+          >
+            <input
+              id="support-search"
+              type="search"
+              value={q}
+              onChange={(event) => {
+                setQ(event.target.value);
+                setPage(1);
+              }}
+              placeholder="email, assunto ou mensagem…"
+              className="admin-input w-full sm:w-64"
+            />
+          </AdminField>
+        }
+        filters={
+          <div className="flex flex-wrap items-center gap-2">
+            {statusFilters.map((filter) => (
+              <button
+                key={filter.value}
+                type="button"
+                onClick={() => {
+                  setStatus(filter.value);
+                  setPage(1);
+                }}
+                className={`admin-btn admin-btn--sm ${status === filter.value ? 'admin-btn--primary' : ''}`}
+              >
+                {filter.label} <span className="ml-1 font-metric text-metric-xs">{filter.count}</span>
+              </button>
+            ))}
+          </div>
+        }
+        meta={
+          <div className="flex items-center gap-2 font-label text-[10px] text-muted">
+            <button
+              type="button"
+              disabled={page <= 1}
+              onClick={() => setPage((p) => p - 1)}
+              className="admin-btn admin-btn--sm admin-btn--icon"
+              aria-label="Página anterior"
+            >
+              ‹
+            </button>
+            <span>{page} / {pages}</span>
+            <button
+              type="button"
+              disabled={page >= pages}
+              onClick={() => setPage((p) => p + 1)}
+              className="admin-btn admin-btn--sm admin-btn--icon"
+              aria-label="Próxima página"
+            >
+              ›
+            </button>
+          </div>
+        }
+      />
 
-      {error && <p className="font-body text-body-sm text-[color:var(--accent)] mb-3">{error}</p>}
-      {notice && <p className="font-body text-body-sm text-accent mb-3">{notice}</p>}
+      {error && <Notice tone="error" onDismiss={() => setError(null)}>{error}</Notice>}
+      {notice && <Notice tone="success" onDismiss={() => setNotice(null)}>{notice}</Notice>}
 
       {loading ? (
-        <p className="font-body text-body-sm text-muted">A carregar…</p>
-      ) : tickets.length === 0 ? (
-        <p className="font-body text-body-sm text-muted">Sem tickets.</p>
-      ) : (
-        <div className="surface-card rounded-lg overflow-x-auto">
-          <table className="w-full text-left font-body text-body-sm">
-            <thead className="font-label text-[10px] text-muted">
-              <tr>
-                <th className="p-3">Data</th>
-                <th className="p-3">Email</th>
-                <th className="p-3">Assunto</th>
-                <th className="p-3">Estado</th>
-                <th className="p-3">Ações</th>
-              </tr>
-            </thead>
-            <tbody>
-              {tickets.map((ticket) => (
-                <tr
-                  key={ticket.id}
-                  className="border-t border-[color:var(--border-subtle)] cursor-pointer hover:bg-[color:var(--bg-card-subtle)]"
-                  onClick={() => {
-                    setSelected(ticket);
-                    setReply('');
-                    setNotice(null);
-                    setError(null);
-                  }}
-                >
-                  <td className="p-3 text-muted">{new Date(ticket.createdAt).toLocaleString('pt-PT')}</td>
-                  <td className="p-3">{ticket.data.email}</td>
-                  <td className="p-3">{ticket.data.subject}</td>
-                  <td className="p-3">{STATUS_LABELS[ticket.data.status] ?? ticket.data.status}</td>
-                  <td className="p-3" onClick={(event) => event.stopPropagation()}>
-                    <div className="flex flex-wrap gap-1.5">
-                      {(['new', 'open', 'closed'] as const).map((st) => (
-                        <button
-                          key={st}
-                          type="button"
-                          disabled={busy}
-                          onClick={() => void setTicketStatus(ticket, st)}
-                          className="pill-track rounded-full px-2.5 py-1 font-label text-[10px] disabled:opacity-50"
-                        >
-                          {STATUS_LABELS[st]}
-                        </button>
-                      ))}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="surface-card rounded-lg p-8 text-center font-body text-body-sm text-muted">
+          A carregar…
         </div>
+      ) : tickets.length === 0 ? (
+        <EmptyState
+          title="Sem tickets"
+          description={q || status !== 'all' ? 'Nenhum ticket corresponde aos filtros atuais.' : 'Ainda não existem tickets de suporte.'}
+        />
+      ) : (
+        <AdminTable<Ticket>
+          rows={tickets}
+          columns={[
+            {
+              key: 'createdAt',
+              header: 'Data',
+              cardLabel: 'Data',
+              render: (row) => (
+                <span className="text-muted whitespace-nowrap">
+                  {new Date(row.createdAt).toLocaleString('pt-PT')}
+                </span>
+              ),
+            },
+            {
+              key: 'email',
+              header: 'Email',
+              cardLabel: 'Email',
+              render: (row) => <span>{row.data.email}</span>,
+            },
+            {
+              key: 'subject',
+              header: 'Assunto',
+              cardLabel: 'Assunto',
+              render: (row) => <span>{row.data.subject}</span>,
+            },
+            {
+              key: 'status',
+              header: 'Estado',
+              cardLabel: 'Estado',
+              render: (row) => (
+                <StatusBadge tone={STATUS_TONES[row.data.status] ?? 'neutral'}>
+                  {STATUS_LABELS[row.data.status] ?? row.data.status}
+                </StatusBadge>
+              ),
+            },
+            {
+              key: 'actions',
+              header: 'Ações',
+              cardLabel: 'Ações',
+              className: 'text-right',
+              render: (row) => (
+                <div className="flex flex-wrap items-center justify-end gap-1.5">
+                  {(['new', 'open', 'closed'] as const).map((st) => (
+                    <button
+                      key={st}
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void setTicketStatus(row, st)}
+                      className={`admin-btn admin-btn--sm ${row.data.status === st ? 'admin-btn--primary' : ''}`}
+                    >
+                      {STATUS_LABELS[st]}
+                    </button>
+                  ))}
+                </div>
+              ),
+            },
+          ]}
+          rowKey={(row) => row.id}
+          onRowClick={(ticket) => {
+            setSelected(ticket);
+            setReply('');
+            setNotice(null);
+            setError(null);
+          }}
+          loading={loading}
+          empty={
+            <EmptyState
+              title="Sem tickets"
+              description={q || status !== 'all' ? 'Nenhum ticket corresponde aos filtros atuais.' : 'Ainda não existem tickets de suporte.'}
+            />
+          }
+          cardBreakpoint="md"
+        />
       )}
 
       {selected && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center px-4"
-        >
-          <button type="button" aria-label="Fechar" onClick={() => setSelected(null)} className="absolute inset-0 bg-black/50" />
-          <div className="surface-card rounded-lg p-4 w-full max-w-lg relative z-10 flex flex-col gap-3">
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <h2 className="font-headline text-headline-md">{selected.data.subject}</h2>
-                <p className="font-body text-body-sm text-muted">
-                  {selected.data.email} · {new Date(selected.createdAt).toLocaleString('pt-PT')}
-                </p>
-              </div>
-              <button type="button" onClick={() => setSelected(null)} className="pill-track rounded-full px-3 py-1.5 font-label text-[10px]">
-                Fechar
-              </button>
+        <ConfirmDialog
+          open={true}
+          title={selected.data.subject}
+          description={
+            <div className="space-y-3">
+              <p className="font-body text-body-sm text-muted">
+                {selected.data.email} · {new Date(selected.createdAt).toLocaleString('pt-PT')}
+              </p>
+              <p className="font-body text-body-sm whitespace-pre-wrap">{selected.data.message}</p>
+              <AdminFormSection title="Resposta" collapsibleOnMobile={false}>
+                <AdminField label="Resposta" htmlFor="reply-textarea">
+                  <textarea
+                    id="reply-textarea"
+                    value={reply}
+                    onChange={(event) => setReply(event.target.value)}
+                    rows={4}
+                    className="admin-textarea"
+                    placeholder="Escreva a sua resposta…"
+                  />
+                </AdminField>
+                {error && <Notice tone="error">{error}</Notice>}
+              </AdminFormSection>
             </div>
-            <p className="font-body text-body-sm whitespace-pre-wrap">{selected.data.message}</p>
-            <div className="flex gap-2">
-              {(['new', 'open', 'closed'] as const).map((st) => (
-                <button
-                  key={st}
-                  type="button"
-                  disabled={busy}
-                  onClick={() => void setTicketStatus(selected, st)}
-                  className={`rounded-full px-3 py-1.5 font-label text-[10px] ${selected.data.status === st ? 'btn-accent' : 'pill-track'}`}
-                >
-                  {STATUS_LABELS[st]}
-                </button>
-              ))}
-            </div>
-            <label className="flex flex-col gap-1">
-              <span className="font-label text-[11px] text-muted">Resposta</span>
-              <textarea
-                value={reply}
-                onChange={(event) => setReply(event.target.value)}
-                rows={4}
-                className="pill-track rounded-md px-3 py-2 font-body text-body-sm"
-              />
-            </label>
-            {error && <p className="font-body text-body-sm text-[color:var(--accent)]">{error}</p>}
-            <button
-              type="button"
-              disabled={busy || reply.trim().length < 2}
-              onClick={() => void sendReply()}
-              className="btn-accent rounded-full px-4 py-2 font-label text-[12px] disabled:opacity-50"
-            >
-              {busy ? 'A enviar…' : 'Responder e fechar'}
-            </button>
-          </div>
-        </div>
+          }
+          confirmLabel="Responder e fechar"
+          cancelLabel="Fechar"
+          tone="primary"
+          loading={busy || reply.trim().length < 2}
+          onConfirm={sendReply}
+          onCancel={() => {
+            setSelected(null);
+            setReply('');
+            setError(null);
+            setNotice(null);
+          }}
+        />
       )}
     </div>
   );
