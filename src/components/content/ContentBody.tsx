@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AdUnit } from '@/components/ads/AdUnit';
 import { useI18n } from '@/components/providers/i18n-provider';
 import { localizeHref } from '@/i18n/routing';
+import { transformContentAccordion } from '@/lib/content-accordion';
 
 export interface AdSlotConfig {
   clientId?: string;
@@ -16,6 +17,8 @@ interface ContentBodyProps {
   adSlot?: AdSlotConfig;
   /** top-bottom = topo e fundo; all = topo, meio e fundo */
   adsMode?: 'none' | 'top-bottom' | 'all';
+  /** 'faq': conteúdo FAQ legado (H3 = pergunta) sem H4/H5. */
+  accordionMode?: 'h4' | 'faq';
   className?: string;
 }
 
@@ -49,7 +52,14 @@ function localizeHtmlLinks(html: string, locale: 'pt' | 'en'): string {
   });
 }
 
-export function ContentBody({ body, showAds, adSlot, adsMode = 'none', className }: ContentBodyProps) {
+export function ContentBody({
+  body,
+  showAds,
+  adSlot,
+  adsMode = 'none',
+  accordionMode = 'h4',
+  className,
+}: ContentBodyProps) {
   const { locale } = useI18n();
   const showBanners = showAds && (adsMode === 'top-bottom' || adsMode === 'all');
   const contentRef = useRef<HTMLDivElement | null>(null);
@@ -166,13 +176,16 @@ export function ContentBody({ body, showAds, adSlot, adsMode = 'none', className
 
   // Conteúdo rico (HTML produzido pelo editor WYSIWYG)
   if (looksLikeHtml(body)) {
+    const html = transformContentAccordion(localizeHtmlLinks(scrub(body), locale), {
+      faqLegacy: accordionMode === 'faq',
+    });
     return (
       <div className={wrapperClass}>
         {showBanners && ad('ad-top')}
         <div
           className="content-rich"
           ref={contentRef}
-          dangerouslySetInnerHTML={{ __html: localizeHtmlLinks(scrub(body), locale) }}
+          dangerouslySetInnerHTML={{ __html: html }}
         />
         {showBanners && ad('ad-bottom')}
       </div>

@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Check } from 'lucide-react';
 import { PageShell } from '@/components/ui/PageShell';
 import { useI18n } from '@/components/providers/i18n-provider';
 import { localizeHref } from '@/i18n/routing';
@@ -23,7 +22,6 @@ interface Plan {
   priceYear?: number;
   currency: string;
   interval: 'month' | 'year';
-  features: string[];
   highlight?: boolean;
   tier?: string;
   limits?: {
@@ -67,7 +65,6 @@ export default function PricingPage() {
       price: 0,
       currency: 'EUR',
       interval: 'month',
-      features: [t('pricing.f1'), t('pricing.f2'), t('pricing.f3')],
       tier: 'FREE',
       limits: { tasks: 3, projects: 1, clients: 1, teamMembers: 0, reports: false, customReports: false, templates: false, exportData: false, invoicing: false, ads: true },
     },
@@ -78,7 +75,6 @@ export default function PricingPage() {
       priceYear: 30,
       currency: 'EUR',
       interval: 'month',
-      features: [t('pricing.f8'), t('pricing.pPersonalTasks'), t('pricing.f4'), t('pricing.f7')],
       tier: 'PERSONAL',
       limits: { tasks: 5, projects: 5, clients: 5, teamMembers: 0, reports: true, customReports: false, templates: false, exportData: false, invoicing: false, ads: false },
     },
@@ -89,7 +85,6 @@ export default function PricingPage() {
       priceYear: 59,
       currency: 'EUR',
       interval: 'month',
-      features: [t('pricing.f1'), t('pricing.f2'), t('pricing.f4'), t('pricing.f5')],
       highlight: true,
       tier: 'PERSONAL_PLUS',
       limits: { tasks: -1, projects: -1, clients: -1, teamMembers: 0, reports: true, customReports: true, templates: true, exportData: true, invoicing: true, ads: false },
@@ -101,7 +96,6 @@ export default function PricingPage() {
       priceYear: 100,
       currency: 'EUR',
       interval: 'month',
-      features: [t('pricing.f1'), t('pricing.f2'), t('pricing.f6')],
       tier: 'TEAM',
       limits: { tasks: -1, projects: -1, clients: -1, teamMembers: 5, reports: true, customReports: true, templates: true, exportData: true, invoicing: true, ads: false },
     },
@@ -112,7 +106,6 @@ export default function PricingPage() {
       priceYear: 149,
       currency: 'EUR',
       interval: 'month',
-      features: [t('pricing.f1'), t('pricing.f2'), t('pricing.f6'), t('pricing.f5')],
       tier: 'TEAM_PLUS',
       limits: { tasks: -1, projects: -1, clients: -1, teamMembers: -1, reports: true, customReports: true, templates: true, exportData: true, invoicing: true, ads: false },
     },
@@ -196,15 +189,6 @@ export default function PricingPage() {
                 )}
               </div>
 
-              <ul className="flex flex-col gap-1.5 mt-1">
-                {plan.features.map((feature) => (
-                  <li key={feature} className="font-body text-body-sm flex items-start gap-2">
-                    <Check className="w-3.5 h-3.5 mt-0.5 text-accent shrink-0" aria-hidden="true" />
-                    <span>{feature}</span>
-                  </li>
-                ))}
-              </ul>
-
               {plan.limits && (
                 <details className="group mt-3 border-t border-[color:var(--border-subtle)] pt-3">
                   <summary className="font-label text-[11px] text-muted flex items-center gap-1 cursor-pointer list-none">
@@ -215,10 +199,10 @@ export default function PricingPage() {
                   </summary>
                   <ul className="font-label text-[11px] text-muted mt-2 grid grid-cols-2 gap-1.5">
                     {plan.limits.tasks !== undefined && (
-                      <li>{plan.limits.tasks === -1 ? '∞' : plan.limits.tasks} tarefas / projeto</li>
+                      <li>{plan.limits.tasks === -1 ? '∞' : plan.limits.tasks} tarefas</li>
                     )}
                     {plan.limits.projects !== undefined && (
-                      <li>{plan.limits.projects === -1 ? '∞' : plan.limits.projects} projetos / cliente</li>
+                      <li>{plan.limits.projects === -1 ? '∞' : plan.limits.projects} projetos</li>
                     )}
                     {plan.limits.clients !== undefined && (
                       <li>

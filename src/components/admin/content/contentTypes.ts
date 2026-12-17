@@ -132,7 +132,7 @@ export const CONTENT_TYPES: TypeSpec[] = [
         name: 'body',
         label: 'Perguntas e respostas',
         type: 'richtext',
-        help: 'Usa H2 para os grupos e H3 para cada pergunta. O texto abaixo de cada H3 é a resposta.',
+        help: 'Usa H2 para os grupos. Para perguntas expansíveis usa H4 na pergunta, seguido de H5 como marcador invisível do início da resposta; o texto a seguir é a resposta. Na FAQ, H3 também continua a funcionar como pergunta (compatibilidade).',
       },
     ],
   },
@@ -250,9 +250,6 @@ export const CONTENT_TYPES: TypeSpec[] = [
       { name: 'stripeProductId', label: 'Stripe Product ID', type: 'text', colSpan: 2 },
       { name: 'stripePriceMonthly', label: 'Stripe Price mensal', type: 'text', colSpan: 2 },
       { name: 'stripePriceYearly', label: 'Stripe Price anual', type: 'text', colSpan: 2 },
-
-      /* --- Vantagens (marketing) --- */
-      { name: 'features', label: 'Vantagens (uma por linha)', type: 'lines', colSpan: 6 },
     ],
   },
   {

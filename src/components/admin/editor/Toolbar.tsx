@@ -12,6 +12,8 @@ import {
   Code,
   Heading2,
   Heading3,
+  Heading4,
+  Heading5,
   Pilcrow,
   List,
   ListOrdered,
@@ -163,6 +165,20 @@ export function Toolbar({ editor, onAIContinue }: { editor: Editor | null; onAIC
         onClick={() => chain().toggleHeading({ level: 3 }).run()}
       >
         <Heading3 size={15} />
+      </Btn>
+      <Btn
+        title="Título 4 (pergunta expansível)"
+        active={editor.isActive('heading', { level: 4 })}
+        onClick={() => chain().toggleHeading({ level: 4 }).run()}
+      >
+        <Heading4 size={15} />
+      </Btn>
+      <Btn
+        title="Título 5 (marcador invisível do início da resposta)"
+        active={editor.isActive('heading', { level: 5 })}
+        onClick={() => chain().toggleHeading({ level: 5 }).run()}
+      >
+        <Heading5 size={15} />
       </Btn>
       <Btn title="Parágrafo" active={editor.isActive('paragraph')} onClick={() => chain().setParagraph().run()}>
         <Pilcrow size={15} />

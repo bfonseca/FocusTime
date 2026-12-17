@@ -377,12 +377,16 @@ de a página ser apagada da base de dados.
   |---|---|
   | Blocos da UI | ligar/desligar header, hero, mostradores, plano, anúncios, convite, dock |
   | Publicidade | `clientId`/`slotId` por zona (banner, sidebar) e ligar/desligar |
-  | Preços | planos com preço, periodicidade, tier e vantagens |
+  | Preços | planos com preço, periodicidade e tier (limites automáticos; sem lista manual de vantagens) |
   | Campanhas | faixa promocional com datas de início/fim |
   | Páginas | mini CMS de páginas próprias |
   | Blog | artigos (slug, título, resumo, corpo) |
   | FAQ | perguntas frequentes da página de suporte |
   | Traduções | sobreposição de qualquer chave por idioma |
+- **Conteúdo expansível (FAQ):** em qualquer página, artigo ou FAQ, `H4` é uma pergunta
+  clicável e `H5` é o marcador invisível do início da resposta; o conteúdo entre o `H5` e o
+  próximo `H2`/`H3`/`H4` fica escondido até abrir. Na FAQ, o conteúdo legado com `H2` de grupo e
+  `H3` de pergunta continua a ser convertido automaticamente em acordeão.
 - **Suporte** e **Newsletter** deixaram o gestor de conteúdo e têm páginas próprias em
   `/admin/support` e `/admin/newsletter`: o Suporte responde/fecha tickets no diálogo de detalhe;
   a Newsletter gere subscritores, campanhas (criar/editar/apagar) e envia campanhas com
@@ -452,8 +456,9 @@ Cinco cartões (`sm:2 · lg:3 · xl:5`), valores atuais:
 | Equipas | 9,90 € | 100 € | — |
 | Equipas+ | 14,90 € | 149 € | — |
 
-As funcionalidades ainda não implementadas estão marcadas *(em breve)* no cartão — ver
-[`ROADMAP.md`](./ROADMAP.md).
+Os cartões mostram apenas a lista automática de limites definida em Admin → Preços
+(`limits.*`); a lista manual de vantagens (`features`) foi removida da página e do formulário.
+Os rótulos refletem os totais por conta (tarefas, projetos, clientes, membros).
 
 ---
 

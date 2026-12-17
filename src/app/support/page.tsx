@@ -138,16 +138,21 @@ export default function SupportPage() {
         <section className="order-1 md:col-span-8 surface-card rounded-lg p-4 flex flex-col gap-3">
           <h2 className="font-title text-title-sm">{faqData?.title || t('support.faqTitle')}</h2>
           {faqData ? (
-            <ContentBody body={faqData.body} showAds={false} />
+            <ContentBody body={faqData.body} showAds={false} accordionMode="faq" />
           ) : (
-            <dl className="flex flex-col gap-2.5">
+            <div className="flex flex-col gap-2">
               {fallbackFaq.map((item) => (
-                <div key={item.q} className="flex flex-col gap-0.5">
-                  <dt className="font-label text-[11px]">{t(item.q)}</dt>
-                  <dd className="font-body text-body-sm text-muted">{t(item.a)}</dd>
-                </div>
+                <details key={item.q} className="content-accordion">
+                  <summary className="content-accordion-trigger">
+                    <span className="content-accordion-title">{t(item.q)}</span>
+                    <span className="content-accordion-icon" aria-hidden="true"></span>
+                  </summary>
+                  <div className="content-accordion-panel font-body text-body-sm text-muted">
+                    {t(item.a)}
+                  </div>
+                </details>
               ))}
-            </dl>
+            </div>
           )}
         </section>
       </div>

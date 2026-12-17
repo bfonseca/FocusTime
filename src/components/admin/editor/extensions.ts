@@ -13,7 +13,7 @@ import { AdBlock } from './AdBlock';
 export function createExtensions(placeholder: string) {
   return [
     StarterKit.configure({
-      heading: { levels: [2, 3] },
+      heading: { levels: [2, 3, 4, 5] },
       link: {
         openOnClick: false,
         autolink: true,
