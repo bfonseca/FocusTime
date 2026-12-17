@@ -5,7 +5,7 @@ import { getUsageCounts } from '@/lib/usage';
 import { resolveTierLimits } from '@/lib/tier-limits';
 import type { OverLimitInfo, TierId, TierLimits, UsageCounts } from '@/lib/tiers';
 
-export type LimitedResource = 'clients' | 'projects' | 'tasks';
+export type LimitedResource = 'clients' | 'projects' | 'tasks' | 'templates';
 
 export const PAYWALL_CODE = 'OVER_LIMIT_PAYWALL';
 export const PAYWALL_ERROR =
@@ -13,9 +13,13 @@ export const PAYWALL_ERROR =
 
 /** Resposta 402 usada quando se tenta aceder/alterar um item bloqueado por excesso de plano. */
 export function paywallResponse(resource?: LimitedResource) {
+  const error =
+    resource === 'templates'
+      ? 'O teu plano não inclui modelos de projetos. Faz upgrade para aceder, alterar ou usar modelos.'
+      : PAYWALL_ERROR;
   return NextResponse.json(
     {
-      error: PAYWALL_ERROR,
+      error,
       code: PAYWALL_CODE,
       paywall: true,
       ...(resource ? { resource } : {}),
@@ -33,6 +37,8 @@ export interface AccountLimitAccess {
   blockedClients: Set<string>;
   blockedProjects: Set<string>;
   blockedTasks: Set<string>;
+  /** O plano efetivo inclui modelos de projetos (limite sim/não). */
+  templatesUnlocked: boolean;
 }
 
 /**
@@ -116,6 +122,7 @@ export async function getAccountLimitAccess(userId: string): Promise<AccountLimi
     blockedClients,
     blockedProjects,
     blockedTasks,
+    templatesUnlocked: Boolean(limits.templates),
   };
 }
 
@@ -144,4 +151,8 @@ export function isTaskLocked(
   const clientId = task.project?.clientId ?? null;
   if (clientId && access.blockedClients.has(clientId)) return true;
   return false;
+}
+
+export function isTemplateLocked(access: AccountLimitAccess): boolean {
+  return !access.templatesUnlocked;
 }

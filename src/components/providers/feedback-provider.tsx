@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import { useThemeProvider } from '@/components/providers/theme-provider';
-import { playClickSound, triggerHaptic } from '@/lib/feedback';
+import { unlockAudio, resumeAudio, playClickSound, triggerHaptic } from '@/lib/feedback';
 
 const INTERACTIVE_SELECTOR =
   'button, a[href], [role="button"], [role="option"], [role="menuitem"]';
@@ -13,6 +13,29 @@ const INTERACTIVE_SELECTOR =
  */
 export function FeedbackProvider({ children }: { children: React.ReactNode }) {
   const { clickSoundEnabled } = useThemeProvider();
+
+  useEffect(() => {
+    // Qualquer toque/clique (mesmo com o som de clique desligado) renova o
+    // AudioContext. No iPhone o contexto fica 'interrupted'/'suspended' depois
+    // de bloquear o ecrã ou entrar noutra app e só volta dentro de um gesto.
+    const renewOnGesture = () => {
+      unlockAudio();
+    };
+    document.addEventListener('pointerdown', renewOnGesture, { passive: true, capture: true });
+
+    const renewOnForeground = () => {
+      if (document.visibilityState === 'visible') resumeAudio();
+    };
+    document.addEventListener('visibilitychange', renewOnForeground);
+    window.addEventListener('pageshow', resumeAudio);
+    window.addEventListener('focus', resumeAudio);
+    return () => {
+      document.removeEventListener('pointerdown', renewOnGesture, { capture: true });
+      document.removeEventListener('visibilitychange', renewOnForeground);
+      window.removeEventListener('pageshow', resumeAudio);
+      window.removeEventListener('focus', resumeAudio);
+    };
+  }, []);
 
   useEffect(() => {
     const onPointerDown = (event: PointerEvent) => {

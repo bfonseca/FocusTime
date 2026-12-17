@@ -40,7 +40,10 @@ export function PaywallDialog() {
         try {
           const data = await res.clone().json();
           if (data?.paywall || data?.code === 'OVER_LIMIT_PAYWALL') {
-            notifyPaywall({ message: data.error, resource: data.resource });
+            notifyPaywall({
+              message: data.resource === 'templates' ? undefined : data.error,
+              resource: data.resource,
+            });
           }
         } catch {
           // resposta sem JSON: o chamador trata do erro
@@ -89,7 +92,8 @@ export function PaywallDialog() {
             </h2>
           </div>
           <p className="font-body text-body-md text-muted">
-            {detail.message || t('paywall.body')}
+            {detail.message ||
+              (detail.resource === 'templates' ? t('paywall.templatesBody') : t('paywall.body'))}
           </p>
           <div className="flex items-center justify-end gap-2 pt-1">
             <button

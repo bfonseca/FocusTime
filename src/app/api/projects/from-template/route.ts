@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSession } from '@/lib/auth';
-import { resolveTierLimits } from '@/lib/tier-limits';
 import {
   getAccountLimitAccess,
   isClientLocked,
   isProjectLocked,
+  isTemplateLocked,
   paywallResponse,
 } from '@/lib/account-access';
 import { z } from 'zod';
@@ -20,19 +20,6 @@ export async function POST(request: NextRequest) {
   try {
     const session = await getSession();
     if (!session) return NextResponse.json({ error: 'Não autenticado' }, { status: 401 });
-
-    // Modelos exigem um plano que os inclua (Pessoal+, Equipas, Equipas+).
-    const user = await prisma.user.findUnique({
-      where: { id: session.userId },
-      select: { tier: true },
-    });
-    const limits = await resolveTierLimits(user?.tier);
-    if (!limits.templates) {
-      return NextResponse.json(
-        { error: 'O plano atual não inclui modelos de projetos' },
-        { status: 403 }
-      );
-    }
 
     const body = await request.json();
     const data = createFromTemplateSchema.parse(body);
@@ -50,6 +37,8 @@ export async function POST(request: NextRequest) {
     if (!template) {
       return NextResponse.json({ error: 'Template não encontrado' }, { status: 404 });
     }
+    const access = await getAccountLimitAccess(session.userId);
+    if (isTemplateLocked(access)) return paywallResponse('templates');
 
     const templateData = template.data as {
       project: {
@@ -86,7 +75,6 @@ export async function POST(request: NextRequest) {
       if (!client) {
         return NextResponse.json({ error: 'Cliente não encontrado' }, { status: 404 });
       }
-      const access = await getAccountLimitAccess(session.userId);
       if (isClientLocked(access, client)) return paywallResponse('clients');
     }
 
@@ -121,7 +109,6 @@ export async function POST(request: NextRequest) {
       return project;
     });
 
-    const access = await getAccountLimitAccess(session.userId);
     return NextResponse.json(
       { project: { ...result, locked: isProjectLocked(access, result) } },
       { status: 201 }

@@ -1,5 +1,7 @@
 'use client';
 
+import { OverLimitDialog } from '@/components/ui/OverLimitDialog';
+
 import { useState, useEffect, useMemo, useCallback, useRef, Fragment, FormEvent } from 'react';
 import Link from 'next/link';
 import { createPortal } from 'react-dom';
@@ -845,30 +847,7 @@ export default function HomePage() {
                   : 'contents'
               }
             >
-              {overLimit && (
-                <div className="flex flex-col gap-2 rounded-lg pill-track p-3 mb-1">
-                  <h2 className="font-headline text-headline-sm">{t('limit.title')}</h2>
-                  <p className="font-body text-body-sm text-muted">
-                    {t('limit.body', { tier: overLimit.tier })}
-                  </p>
-                  <ul className="font-label text-[11px] text-muted flex flex-wrap gap-x-3 gap-y-1">
-                    {overLimit.exceeded.map((key) => (
-                      <li key={key}>
-                        {t(`limit.${key}`)}: {overLimit.counts[key]} / {overLimit.limits[key]}
-                      </li>
-                    ))}
-                  </ul>
-                  <div className="flex flex-wrap items-center gap-3">
-                    <p className="font-label text-[11px] text-muted">{t('limit.deleteHint')}</p>
-                    <Link
-                      href={localizeHref('/pricing', locale)}
-                      className="btn-accent rounded-full px-3 py-1.5 font-label text-[11px]"
-                    >
-                      {t('limit.plans')}
-                    </Link>
-                  </div>
-                </div>
-              )}
+              <OverLimitDialog overLimit={overLimit} />
 
               <TimerControls
                 tasks={tasks}

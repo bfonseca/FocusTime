@@ -1,6 +1,6 @@
 'use client';
 
-import { getAudioOutput } from '@/lib/feedback';
+import { getAudioOutput, onAudioContextCreated } from '@/lib/feedback';
 
 interface Mood {
   name: string;
@@ -440,45 +440,28 @@ function buildSession(ctx: AudioContext, master: GainNode): AmbientSession {
   return s;
 }
 
-/** Arranca o ambiente generativo (Web Audio API) ligado ao master partilhado. */
-export function startAmbientAudio() {
-  if (typeof window === 'undefined' || session) return;
-  const audio = getAudioOutput();
-  if (!audio) return;
-  const { ctx, master } = audio;
-  try {
-    if (ctx.state === 'suspended') {
-      void ctx.resume().catch(() => {});
-    }
-    const s = buildSession(ctx, master);
-    session = s;
-    s.out.gain.setTargetAtTime(1, ctx.currentTime, 0.8);
-    tick(s);
-    startTimer(s);
-    // Se o contexto ainda estiver suspenso (retoma automática sem gesto),
-    // o primeiro toque/clique em qualquer sítio desbloqueia o áudio.
-    if (ctx.state === 'suspended') {
-      const resume = () => {
-        void ctx.resume().catch(() => {});
-      };
-      s.resumeHandler = resume;
-      document.addEventListener('pointerdown', resume, { once: true });
-    }
-  } catch {
-    stopAmbientAudio();
-  }
-}
-
-/** Para o ambiente com fade suave e liberta os nós/temporizadores. */
-export function stopAmbientAudio() {
-  const s = session;
-  if (!s) return;
-  session = null;
+/** Liberta os nós e temporizadores de uma sessão de ambiente. */
+function disposeSession(s: AmbientSession, fade: boolean) {
   s.playing = false;
   stopTimer(s);
   if (s.resumeHandler) {
     document.removeEventListener('pointerdown', s.resumeHandler);
     s.resumeHandler = null;
+  }
+  if (!fade) {
+    for (const stop of s.noiseStops) {
+      try {
+        stop();
+      } catch {
+        // já parado
+      }
+    }
+    try {
+      s.out.disconnect();
+    } catch {
+      // já desligado
+    }
+    return;
   }
   try {
     s.out.gain.setTargetAtTime(0, s.ctx.currentTime, 0.35);
@@ -503,6 +486,67 @@ export function stopAmbientAudio() {
   }, 1500);
 }
 
+/** Arranca o ambiente generativo (Web Audio API) ligado ao master partilhado. */
+export function startAmbientAudio() {
+  if (typeof window === 'undefined') return;
+  const audio = getAudioOutput();
+  if (!audio) return;
+  // O contexto pode ter sido recriado pelo unlockAudio (ex.: iOS fechou o
+  // contexto antigo); nesse caso a sessão antiga está ligada a um contexto morto.
+  if (session) {
+    if (session.ctx === audio.ctx && session.ctx.state !== 'closed') return;
+    disposeSession(session, false);
+    session = null;
+  }
+  // Um listener de recriação pode já ter construído a sessão nova.
+  if (session) return;
+  const { ctx, master } = audio;
+  try {
+    if (ctx.state !== 'running') {
+      void ctx.resume().catch(() => {});
+    }
+    const s = buildSession(ctx, master);
+    session = s;
+    s.out.gain.setTargetAtTime(1, ctx.currentTime, 0.8);
+    tick(s);
+    startTimer(s);
+    // Se o contexto ainda não estiver a correr, qualquer toque/clique em
+    // qualquer sítio (inclusive depois de uma interrupção do iOS) retoma-o.
+    if (ctx.state !== 'running') {
+      const resume = () => {
+        if (ctx.state === 'closed') {
+          startAmbientAudio();
+          return;
+        }
+        void ctx.resume().catch(() => {});
+      };
+      s.resumeHandler = resume;
+      document.addEventListener('pointerdown', resume);
+    }
+  } catch {
+    stopAmbientAudio();
+  }
+}
+
+/** Para o ambiente com fade suave e liberta os nós/temporizadores. */
+export function stopAmbientAudio() {
+  const s = session;
+  if (!s) return;
+  session = null;
+  disposeSession(s, true);
+}
+
 export function isAmbientAudioPlaying(): boolean {
   return session !== null;
 }
+
+// Se o AudioContext for recriado (ficou 'closed' e o próximo gesto criou outro),
+// reconstrói o ambiente no contexto novo enquanto a contagem ainda o pede.
+onAudioContextCreated(() => {
+  const s = session;
+  if (!s) return;
+  const wasPlaying = s.playing;
+  session = null;
+  disposeSession(s, false);
+  if (wasPlaying) startAmbientAudio();
+});

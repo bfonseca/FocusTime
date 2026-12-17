@@ -186,6 +186,8 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
     'paywall.cta': 'Ver planos',
     'paywall.close': 'Fechar',
     'paywall.locked': 'Bloqueado',
+    'paywall.templatesBody':
+      'O teu plano não inclui modelos de projetos. Podes criar modelos, mas ficam bloqueados até mudares de plano.',
 
     'auth.signIn': 'Entrar',
     'auth.signUp': 'Criar conta',
@@ -442,6 +444,8 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
     'paywall.cta': 'See plans',
     'paywall.close': 'Close',
     'paywall.locked': 'Locked',
+    'paywall.templatesBody':
+      'Your plan does not include project templates. You can create templates, but they stay locked until you change plan.',
     'auth.signIn': 'Sign in',
     'auth.signUp': 'Create account',
     'auth.signInDesc': 'Access your tasks and reports.',

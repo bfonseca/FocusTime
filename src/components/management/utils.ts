@@ -8,7 +8,13 @@ export interface ClientRecord {
   color: string | null;
   hourlyRate: number | null;
   taxId?: string | null;
-  billingAddress?: string | null;
+  addressLine1?: string | null;
+  addressLine2?: string | null;
+  postalCode?: string | null;
+  locality?: string | null;
+  city?: string | null;
+  district?: string | null;
+  country?: string | null;
   email?: string | null;
   phone?: string | null;
   socialNetworks?: string | null;
@@ -81,6 +87,7 @@ export interface TemplateRecord {
   };
   userId: string | null;
   teamId: string | null;
+  locked?: boolean;
   sourceProject?: { id: string; name: string } | null;
   createdAt: string;
   updatedAt: string;

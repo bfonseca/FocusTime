@@ -5,6 +5,7 @@ import {
   Copy,
   Edit2,
   FileText,
+  Lock,
   Plus,
   Save,
   Trash2,
@@ -15,6 +16,7 @@ import { PageShell } from '@/components/ui/PageShell';
 import { HybridCombobox } from '@/components/ui/HybridCombobox';
 import { QuickCreateModal } from '@/components/ui/QuickCreateModal';
 import { useSessionUser } from '@/lib/use-session';
+import { notifyPaywall } from '@/lib/paywall';
 import {
   apiJson,
   errorMessage,
@@ -113,6 +115,10 @@ export default function TemplatesClient() {
   };
 
   const openEdit = (template: TemplateRecord) => {
+    if (template.locked) {
+      notifyPaywall({ resource: 'templates' });
+      return;
+    }
     setFormError(null);
     setActionError(null);
     setNotice(null);
@@ -235,6 +241,10 @@ export default function TemplatesClient() {
   };
 
   const openUseTemplate = (template: TemplateRecord) => {
+    if (template.locked) {
+      notifyPaywall({ resource: 'templates' });
+      return;
+    }
     setUseTemplateError(null);
     setUseTemplateForm({
       templateId: template.id,
@@ -251,6 +261,11 @@ export default function TemplatesClient() {
 
   const persistUseTemplate = async (clientId: string | null) => {
     if (!useTemplateForm) return;
+    const selectedTemplate = templates.find((item) => item.id === useTemplateForm.templateId);
+    if (selectedTemplate?.locked) {
+      notifyPaywall({ resource: 'templates' });
+      return;
+    }
     const projectName = useTemplateForm.projectName.trim();
     setUseTemplateSubmitting(true);
     setUseTemplateError(null);
@@ -307,6 +322,10 @@ export default function TemplatesClient() {
   };
 
   const remove = async (template: TemplateRecord) => {
+    if (template.locked) {
+      notifyPaywall({ resource: 'templates' });
+      return;
+    }
     if (!window.confirm(`Eliminar o modelo "${template.name}"?`)) return;
     setDeletingId(template.id);
     setActionError(null);
@@ -543,7 +562,9 @@ export default function TemplatesClient() {
                 return (
                   <li
                     key={template.id}
-                    className="surface-card rounded-lg p-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"
+                    className={`surface-card rounded-lg p-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between ${
+                      template.locked ? 'opacity-70' : ''
+                    }`}
                   >
                     <div className="flex items-start gap-3 min-w-0">
                       <div
@@ -555,6 +576,12 @@ export default function TemplatesClient() {
                       <div className="min-w-0 flex flex-col gap-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <p className="font-title text-title-sm break-words">{template.name}</p>
+                          {template.locked && (
+                            <span className="pill-track rounded-full px-2 py-0.5 font-label text-[10px] text-accent inline-flex items-center gap-1">
+                              <Lock className="w-3 h-3" aria-hidden="true" />
+                              Bloqueado
+                            </span>
+                          )}
                           {isTeam && (
                             <span className="pill-track rounded-full px-2 py-0.5 font-label text-[10px] text-muted">
                               <Users className="w-3 h-3" aria-hidden="true" />

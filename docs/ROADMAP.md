@@ -8,7 +8,7 @@ Esforço: **S** (≤1 dia) · **M** (2–4 dias) · **L** (semana+).
 
 ## Decisões fechadas (2026-12-14)
 
-- **Limites:** tarefas por projeto; projetos por cliente; clientes por conta. Matriz canónica: Grátis 3/1/1, Pessoal 5/5/5, Pessoal+ ilimitado, Equipas ilimitado + 5 membros (admin incluído), Equipas+ membros ilimitados.
+- **Limites:** tarefas, projetos e clientes são totais por conta (não por projeto/cliente). Matriz canónica: Grátis 3/1/1, Pessoal 5/5/5, Pessoal+ ilimitado, Equipas ilimitado + 5 membros (admin incluído), Equipas+ membros ilimitados. Criação/importação livres; acima do limite bloqueiam os IDs mais altos (paywall 402). Modelos: `limits.templates` é sim/não; criar livre, planos sem modelos têm todos os modelos bloqueados.
 - **Relatórios:** cabeçalho com 3 cartões (Tarefas | Projetos | Clientes), cada um com horas e valor (A). É o único relatório das contas grátis; contas pagas veem detalhe por tarefa/projeto/cliente (cliente só com totais, sem listagem de registos); personalizáveis (Pessoal+) permitem período, filtros, profundidade e agrupamento. Grátis vê as opções com paywall.
 - **Exportação:** CSV/PDF em todos os relatórios; botões visíveis para todos, paywall para quem não tem `exportData`.
 - **Valor/hora:** precedência Cliente → Projeto → Tarefa → Equipa → Utilizador (utilizador ganha a tudo). O valor apresentado é o cobrado (IVA incluído); o resto é despesa.

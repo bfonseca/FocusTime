@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { Eye, EyeOff, Lock, Pencil, Trash2 } from 'lucide-react';
 import { PageShell } from '@/components/ui/PageShell';
 import { Select } from '@/components/ui/Select';
+import { AddressFields, EMPTY_ADDRESS, addressFromRecord, type AddressValue } from '@/components/management/address-fields';
+import { postalCodeError } from '@/lib/location';
 import { useSessionUser } from '@/lib/use-session';
 import { notifyPaywall } from '@/lib/paywall';
 import {
@@ -32,13 +34,12 @@ import {
   inputClass,
 } from '@/components/management/ui';
 
-interface ClientForm {
+interface ClientForm extends AddressValue {
   id: string | null;
   name: string;
   color: string;
   rate: string;
   taxId: string;
-  billingAddress: string;
   email: string;
   phone: string;
   socialNetworks: string;
@@ -57,6 +58,7 @@ export default function ClientsPage() {
 
   const [form, setForm] = useState<ClientForm | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  const [addressErrors, setAddressErrors] = useState<Partial<Record<keyof AddressValue, string>>>({});
   const [submitting, setSubmitting] = useState(false);
 
   const [notice, setNotice] = useState<string | null>(null);
@@ -117,6 +119,7 @@ export default function ClientsPage() {
 
   const openCreate = () => {
     setFormError(null);
+    setAddressErrors({});
     setActionError(null);
     setNotice(null);
     setForm({
@@ -125,10 +128,10 @@ export default function ClientsPage() {
       color: DEFAULT_COLOR,
       rate: '',
       taxId: '',
-      billingAddress: '',
       email: '',
       phone: '',
       socialNetworks: '',
+      ...EMPTY_ADDRESS,
     });
   };
 
@@ -138,6 +141,7 @@ export default function ClientsPage() {
       return;
     }
     setFormError(null);
+    setAddressErrors({});
     setActionError(null);
     setNotice(null);
     setForm({
@@ -146,16 +150,17 @@ export default function ClientsPage() {
       color: client.color ?? DEFAULT_COLOR,
       rate: centsToEuroInput(client.hourlyRate),
       taxId: client.taxId ?? '',
-      billingAddress: client.billingAddress ?? '',
       email: client.email ?? '',
       phone: client.phone ?? '',
       socialNetworks: client.socialNetworks ?? '',
+      ...addressFromRecord(client),
     });
   };
 
   const closeForm = () => {
     setForm(null);
     setFormError(null);
+    setAddressErrors({});
   };
 
   const submit = async () => {
@@ -175,16 +180,29 @@ export default function ClientsPage() {
       setFormError(parsed.error);
       return;
     }
+    const postalError = postalCodeError(form.country, form.postalCode);
+    if (postalError) {
+      setAddressErrors({ postalCode: postalError });
+      setFormError(postalError);
+      return;
+    }
+    setAddressErrors({});
 
     const payload = {
       name,
       color,
       hourlyRate: parsed.cents,
       taxId: form.taxId.trim(),
-      billingAddress: form.billingAddress.trim(),
       email: form.email.trim(),
       phone: form.phone.trim(),
       socialNetworks: form.socialNetworks.trim(),
+      addressLine1: form.addressLine1.trim(),
+      addressLine2: form.addressLine2.trim(),
+      postalCode: form.postalCode.trim(),
+      locality: form.locality.trim(),
+      city: form.city.trim(),
+      district: form.district.trim(),
+      country: form.country.trim(),
       teamId: selectedTeamId || null,
     };
     setSubmitting(true);
@@ -386,20 +404,19 @@ export default function ClientsPage() {
                     className={inputClass}
                   />
                 </Field>
-                <Field label="Morada completa de faturação" className="md:col-span-2">
-                  <textarea
-                    value={form.billingAddress}
-                    onChange={(event) =>
-                      setForm((prev) =>
-                        prev ? { ...prev, billingAddress: event.target.value } : prev
-                      )
-                    }
-                    placeholder="Opcional"
-                    rows={2}
-                    maxLength={2000}
-                    className={`${inputClass} resize-y`}
+                <div className="md:col-span-2">
+                  <AddressFields
+                    idPrefix="client-address"
+                    value={form}
+                    errors={addressErrors}
+                    onChange={(patch) => {
+                      setForm((prev) => (prev ? { ...prev, ...patch } : prev));
+                      if (patch.postalCode !== undefined || patch.country !== undefined) {
+                        setAddressErrors({});
+                      }
+                    }}
                   />
-                </Field>
+                </div>
               </div>
             </FormCard>
           )}
@@ -447,6 +464,7 @@ export default function ClientsPage() {
                             client.taxId ? `NIF ${client.taxId}` : null,
                             client.email,
                             client.phone,
+                            [client.locality, client.city].filter(Boolean).join(', ') || null,
                           ]
                             .filter(Boolean)
                             .join(' · ')}

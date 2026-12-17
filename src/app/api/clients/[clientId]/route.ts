@@ -9,6 +9,7 @@ import {
   paywallResponse,
 } from '@/lib/account-access';
 import { logAudit } from '@/lib/audit';
+import { normalizePostalCode, postalCodeError } from '@/lib/location';
 import { z } from 'zod';
 
 const optionalText = (max: number) =>
@@ -19,7 +20,13 @@ const updateClientSchema = z.object({
   color: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
   hourlyRate: z.number().int().min(0).optional().nullable(),
   taxId: optionalText(100),
-  billingAddress: optionalText(2000),
+  addressLine1: optionalText(200),
+  addressLine2: optionalText(200),
+  postalCode: optionalText(20),
+  locality: optionalText(120),
+  city: optionalText(120),
+  district: optionalText(120),
+  country: optionalText(2),
   email: optionalText(200),
   phone: optionalText(80),
   socialNetworks: optionalText(1000),
@@ -82,6 +89,14 @@ export async function PUT(
     const access = await getAccountLimitAccess(session.userId);
     if (isClientLocked(access, client)) return paywallResponse('clients');
 
+    if (data.postalCode !== undefined && data.postalCode !== null && data.postalCode.trim() !== '') {
+      const country = data.country !== undefined ? data.country : client.country;
+      const postalError = postalCodeError(country ?? null, data.postalCode);
+      if (postalError) {
+        return NextResponse.json({ error: postalError }, { status: 400 });
+      }
+    }
+
     const needsEdit = Object.keys(data).some((key) => key !== 'hidden' && data[key as keyof typeof data] !== undefined);
     if (needsEdit && !(await canActOnResource(session.userId, client, 'clients.edit'))) {
       return NextResponse.json({ error: 'Sem permissão para editar este cliente' }, { status: 403 });
@@ -96,8 +111,29 @@ export async function PUT(
         ...data,
         ...(data.name !== undefined ? { name: data.name.trim() } : {}),
         ...(data.taxId !== undefined ? { taxId: emptyToNull(data.taxId) } : {}),
-        ...(data.billingAddress !== undefined
-          ? { billingAddress: emptyToNull(data.billingAddress) }
+        ...(data.addressLine1 !== undefined
+          ? { addressLine1: emptyToNull(data.addressLine1) }
+          : {}),
+        ...(data.addressLine2 !== undefined
+          ? { addressLine2: emptyToNull(data.addressLine2) }
+          : {}),
+        ...(data.postalCode !== undefined
+          ? {
+              postalCode: data.postalCode
+                ? emptyToNull(
+                    normalizePostalCode(
+                      data.country !== undefined ? data.country : client.country,
+                      data.postalCode
+                    )
+                  )
+                : null,
+            }
+          : {}),
+        ...(data.locality !== undefined ? { locality: emptyToNull(data.locality) } : {}),
+        ...(data.city !== undefined ? { city: emptyToNull(data.city) } : {}),
+        ...(data.district !== undefined ? { district: emptyToNull(data.district) } : {}),
+        ...(data.country !== undefined
+          ? { country: emptyToNull(data.country?.toUpperCase()) }
           : {}),
         ...(data.email !== undefined ? { email: emptyToNull(data.email) } : {}),
         ...(data.phone !== undefined ? { phone: emptyToNull(data.phone) } : {}),

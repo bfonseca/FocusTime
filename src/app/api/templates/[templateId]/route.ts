@@ -1,8 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSession, requireAuth } from '@/lib/auth';
-import { resolveTierLimits } from '@/lib/tier-limits';
-import { getEffectiveTier } from '@/lib/resource-access';
+import {
+  getAccountLimitAccess,
+  isTemplateLocked,
+  paywallResponse,
+} from '@/lib/account-access';
 import { hasPermission } from '@/lib/permissions';
 import { z } from 'zod';
 
@@ -29,18 +32,6 @@ const updateTemplateSchema = z.object({
     })),
   }).optional(),
 });
-
-async function checkTemplatesAccess(session: { userId: string; tier?: string | null }) {
-  const tier = await getEffectiveTier(session.userId);
-  const limits = await resolveTierLimits(tier);
-  if (!limits.templates) {
-    return NextResponse.json(
-      { error: 'O plano atual não inclui modelos de projetos' },
-      { status: 403 }
-    );
-  }
-  return null;
-}
 
 async function findTemplateWithAccess(templateId: string, userId: string) {
   return prisma.template.findFirst({
@@ -88,8 +79,10 @@ export async function GET(
     if (!template) {
       return NextResponse.json({ error: 'Template não encontrado' }, { status: 404 });
     }
+    const access = await getAccountLimitAccess(session.userId);
+    if (isTemplateLocked(access)) return paywallResponse('templates');
 
-    return NextResponse.json({ template });
+    return NextResponse.json({ template: { ...template, locked: false } });
   } catch (error) {
     console.error('Get template error:', error);
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 });
@@ -103,9 +96,6 @@ export async function PUT(
   try {
     const session = await requireAuth();
 
-    const accessError = await checkTemplatesAccess(session);
-    if (accessError) return accessError;
-
     const { templateId } = await params;
     const body = await request.json();
     const data = updateTemplateSchema.parse(body);
@@ -115,6 +105,8 @@ export async function PUT(
     if (!template) {
       return NextResponse.json({ error: 'Template não encontrado' }, { status: 404 });
     }
+    const access = await getAccountLimitAccess(session.userId);
+    if (isTemplateLocked(access)) return paywallResponse('templates');
 
     const updatedTemplate = await prisma.template.update({
       where: { id: templateId },
@@ -124,7 +116,7 @@ export async function PUT(
       },
     });
 
-    return NextResponse.json({ template: updatedTemplate });
+    return NextResponse.json({ template: { ...updatedTemplate, locked: false } });
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json({ error: error.errors[0].message }, { status: 400 });
@@ -141,9 +133,6 @@ export async function DELETE(
   try {
     const session = await requireAuth();
 
-    const accessError = await checkTemplatesAccess(session);
-    if (accessError) return accessError;
-
     const { templateId } = await params;
 
     const template = await findTemplateWithAccess(templateId, session.userId);
@@ -151,6 +140,8 @@ export async function DELETE(
     if (!template) {
       return NextResponse.json({ error: 'Template não encontrado' }, { status: 404 });
     }
+    const access = await getAccountLimitAccess(session.userId);
+    if (isTemplateLocked(access)) return paywallResponse('templates');
 
     const canDelete = await canDeleteTemplate(template, session);
     if (!canDelete) {

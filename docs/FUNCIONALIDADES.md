@@ -20,7 +20,7 @@ Repositório: `github.com/bfonseca/FocusTime`. Sandbox de experiências: `bfonse
 | Continuidade offline/PWA | ✅ | contagens persistidas (localStorage + sessão no servidor), retomada noutro dispositivo, fila de registos offline |
 | Dropdowns/teclado mobile | ✅ | menus em portal/fixed com flip e VisualViewport; modais `dvh`; inputs 16px (sem zoom iOS) |
 | Progresso por estimativa | ✅ | barras em tarefas/projetos (gradiente → verde sólido aos 100%; vermelho proporcional acima da estimativa); estimativa do projeto com fallback para a soma das tarefas |
-| Som e volume | ✅ | ambiente generativo completo (acordes, baixo, melodia pentatónica, reverb, eco, ruído) só enquanto o cronómetro/pomodoro/timer de tarefa está a contar e com som ligado; para ao pausar/parar; ícone abre barra vertical de volume (0–100%, `ft_sound_volume`); master gain/compressor/lowpass, curva `vol²` e `setTargetAtTime`; em fullscreen som + sair ficam no canto superior direito |
+| Som e volume | ✅ | ambiente generativo completo (acordes, baixo, melodia pentatónica, reverb, eco, ruído) só enquanto o cronómetro/pomodoro/timer de tarefa está a contar e com som ligado; para ao pausar/parar; ícone abre barra vertical de volume (0–100%, `ft_sound_volume`); master gain/compressor/lowpass, curva `vol²` e `setTargetAtTime`; em fullscreen som + sair ficam no canto superior direito; recuperação de AudioContext no iOS (`suspended`/`interrupted`/`closed`) em cada gesto, `visibilitychange`, `pageshow` e `focus` |
 | SEO, pesquisa e IA | ✅ | `robots.txt`, `sitemap.xml`, `llms.txt`, JSON-LD (Organization/WebSite/SoftwareApplication/BlogPosting/WebPage), OG/Twitter, canonical e blog renderizado no servidor |
 | Agenda mobile | ✅ | arrasto de tarefas por toque (manter premido + auto-scroll), filtro por projeto na lista, modais em portal com rodapé de ações sempre visível e campos início/fim lado a lado |
 | Mostradores (4) | ✅ | Digital, Flip, Analógico, Orbital; por defeito Digital/cronómetro |
@@ -93,8 +93,14 @@ mais altos** (os itens mais recentes), mantendo-se acessíveis os IDs mais baixo
 limite. Um item bloqueado não pode ser acedido, alterado, eliminado, usado em contagens de tempo
 nem colocado em blocos da agenda: qualquer tentativa devolve `402 OVER_LIMIT_PAYWALL` e abre o modal
 de paywall. Apagar itens dentro do limite (ou mudar de plano) desbloqueia imediatamente os restantes.
-O cronómetro livre continua utilizável; o aviso de excesso aparece como faixa informativa com
-ligação a `/pricing`.
+O cronómetro livre continua utilizável; o aviso de excesso aparece numa **modal fechável** (com
+ligação a `/pricing`), no máximo **8 vezes por dia local** por dispositivo (`ft_overlimit_modal_v1`
+em `localStorage`).
+
+**Modelos:** o campo `limits.templates` é sim/não. Criar modelos é sempre permitido. Se o plano
+efetivo não incluir modelos, todos os modelos existentes ficam bloqueados (paywall ao tentar abrir,
+usar, editar ou eliminar) e os novos nascem bloqueados; ao mudar para um plano com modelos ficam
+automaticamente acessíveis.
 
 ---
 
@@ -173,9 +179,16 @@ Cada sessão guarda `startedAt`, `completedAt`, `durationSeconds`, `taskId`, `us
 O `accumulatedSeconds` da tarefa é um atalho de leitura para a UI, mas a fonte de verdade são as
 sessões (necessário para relatórios por período e por cliente).
 
-**Clientes (dados de faturação):** além do nome, a tabela `Client` tem campos opcionais
-`taxId` (NIF/NIPC/VAT), `billingAddress` (morada completa de faturação), `email`, `phone` e
-`socialNetworks`; só o nome é obrigatório. Editáveis no formulário de cliente (`/clients`).
+**Clientes (dados de faturação):** além do nome, a tabela `Client` tem campos opcionais `taxId`
+(NIF/NIPC/VAT), morada estruturada (`addressLine1`, `addressLine2`, `postalCode`, `locality`,
+`city`, `district`, `country`), `email`, `phone` e `socialNetworks`; só o nome é obrigatório.
+País em dropdown (lista ISO completa, Portugal por omissão), distrito em dropdown quando o país é
+Portugal, validação de código postal PT (`0000-000`) e genérica nos restantes. A morada legacy
+`billingAddress` foi migrada para as duas linhas (`14_client_user_billing_fields`).
+
+**Utilizador:** o perfil (`/account`) tem os mesmos campos opcionais de identificação fiscal
+(`taxId`), contactos (`phone`, `socialNetworks`; o email é o da conta) e morada fiscal estruturada
+(os mesmos sete campos de morada), com o mesmo componente de morada e validação.
 
 **Nota da contagem:** o campo opcional de nota fica ao lado do seletor de tarefas (dropdown
 “Tarefa”), em ecrã normal e em fullscreen, com dimensão compacta.
@@ -474,6 +487,14 @@ desbloqueia automaticamente (contagens atualizadas em `GET /api/account/usage`).
 ---
 
 ## 18. Registo de alterações
+
+- **2026-12-17** — bloqueio paywall aplicado aos modelos (planos sem `limits.templates`: criar
+  livre, todos os modelos bloqueados; planos com modelos ficam ilimitados); modal informativa de
+  excesso de plano fechável, no máximo 8×/dia por dispositivo; morada de cliente estruturada com
+  dropdown de país/distrito e validação de código postal (migração `14_client_user_billing_fields`);
+  perfil de utilizador com NIF, telefone, redes sociais e morada fiscal opcionais; recuperação
+  robusta do áudio no iOS (contexto `interrupted`/`closed`, unlock global em cada gesto,
+  visibilitychange/pageshow/focus e reconstrução do ambiente sonoro se o contexto for recriado).
 
 - **2026-12-16** — limites passam a ser totais por conta (tarefas/projetos/clientes); criação e
   importação deixam de ser bloqueadas; em overlimit ficam bloqueados os IDs mais altos (acesso,

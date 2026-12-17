@@ -72,6 +72,19 @@ model User {
   avatarUrl             String?
   tier                  UserTier            @default(FREE)
   hourlyRate            Int? // valor/hora por omissão, em cêntimos (precedência máxima)
+  /// Identificação fiscal (NIF/NIPC/VAT), opcional.
+  taxId                 String?
+  /// Contactos opcionais do utilizador.
+  phone                 String?
+  socialNetworks        String?
+  /// Morada fiscal estruturada, opcional.
+  addressLine1          String?
+  addressLine2          String?
+  postalCode            String?
+  locality              String?
+  city                  String?
+  district              String?
+  country               String?
   emailVerified         Boolean             @default(false)
   verificationCode      String?
   verificationExpires   DateTime?
@@ -147,8 +160,14 @@ model Client {
   hourlyRate Int? // valor/hora do cliente, em cêntimos (precedência mais baixa)
   /// Identificação fiscal (NIF/NIPC/VAT), opcional.
   taxId      String?
-  /// Morada completa de faturação, opcional.
-  billingAddress String?
+  /// Morada de faturação estruturada (todos opcionais).
+  addressLine1 String?
+  addressLine2 String?
+  postalCode   String?
+  locality     String?
+  city         String?
+  district     String?
+  country      String?
   email      String?
   phone      String?
   /// Contactos em redes sociais (texto livre), opcional.

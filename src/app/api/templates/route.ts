@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { getSession, requireAuth } from '@/lib/auth';
-import { resolveTierLimits } from '@/lib/tier-limits';
-import { getEffectiveTier } from '@/lib/resource-access';
+import { requireAuth } from '@/lib/auth';
+import { getAccountLimitAccess, isProjectLocked, paywallResponse } from '@/lib/account-access';
 import { z } from 'zod';
 
 const templateSchema = z.object({
@@ -32,38 +31,34 @@ const templateSchema = z.object({
   }),
 });
 
-async function checkTemplatesAccess(session: { userId: string; tier?: string | null }) {
-  const tier = await getEffectiveTier(session.userId);
-  const limits = await resolveTierLimits(tier);
-  if (!limits.templates) {
-    return NextResponse.json(
-      { error: 'O plano atual não inclui modelos de projetos' },
-      { status: 403 }
-    );
-  }
-  return null;
-}
-
 export async function GET(request: NextRequest) {
   try {
     const session = await requireAuth();
 
-    const templates = await prisma.template.findMany({
-      where: {
-        OR: [
-          { userId: session.userId },
-          { team: { members: { some: { userId: session.userId } } } },
-        ],
-      },
-      include: {
-        sourceProject: {
-          select: { id: true, name: true },
+    const [access, templates] = await Promise.all([
+      getAccountLimitAccess(session.userId),
+      prisma.template.findMany({
+        where: {
+          OR: [
+            { userId: session.userId },
+            { team: { members: { some: { userId: session.userId } } } },
+          ],
         },
-      },
-      orderBy: { createdAt: 'desc' },
-    });
+        include: {
+          sourceProject: {
+            select: { id: true, name: true },
+          },
+        },
+        orderBy: { createdAt: 'desc' },
+      }),
+    ]);
 
-    return NextResponse.json({ templates });
+    return NextResponse.json({
+      templates: templates.map((template) => ({
+        ...template,
+        locked: !access.templatesUnlocked,
+      })),
+    });
   } catch (error) {
     console.error('Get templates error:', error);
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 });
@@ -73,9 +68,6 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const session = await requireAuth();
-
-    const accessError = await checkTemplatesAccess(session);
-    if (accessError) return accessError;
 
     const body = await request.json();
     const data = templateSchema.parse(body);
@@ -94,6 +86,8 @@ export async function POST(request: NextRequest) {
       if (!project) {
         return NextResponse.json({ error: 'Projeto de origem não encontrado' }, { status: 404 });
       }
+      const access = await getAccountLimitAccess(session.userId);
+      if (isProjectLocked(access, project)) return paywallResponse('projects');
     }
 
     const template = await prisma.template.create({
@@ -104,7 +98,11 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    return NextResponse.json({ template }, { status: 201 });
+    const access = await getAccountLimitAccess(session.userId);
+    return NextResponse.json(
+      { template: { ...template, locked: !access.templatesUnlocked } },
+      { status: 201 }
+    );
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json({ error: error.errors[0].message }, { status: 400 });
