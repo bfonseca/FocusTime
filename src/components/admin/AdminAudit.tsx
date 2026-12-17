@@ -1,7 +1,14 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { AdminNav } from '@/components/admin/AdminNav';
+import {
+  AdminPageHeader,
+  AdminToolbar,
+  AdminTable,
+  EmptyState,
+  Notice,
+  useAdmin,
+} from '@/components/admin/ui';
 
 interface AuditLog {
   id: string;
@@ -13,7 +20,8 @@ interface AuditLog {
   actor: { email: string; name: string | null } | null;
 }
 
-export default function AdminAudit({ adminEmail }: { adminEmail: string }) {
+export default function AdminAudit() {
+  const { adminEmail } = useAdmin();
   const [logs, setLogs] = useState<AuditLog[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -64,85 +72,188 @@ export default function AdminAudit({ adminEmail }: { adminEmail: string }) {
 
   const pages = Math.max(1, Math.ceil(total / pageSize));
 
+  const handleSearchChange = (field: string, value: string) => {
+    switch (field) {
+      case 'action':
+        setAction(value);
+        break;
+      case 'actor':
+        setActor(value);
+        break;
+      case 'entityType':
+        setEntityType(value);
+        break;
+      case 'from':
+        setFrom(value);
+        break;
+      case 'to':
+        setTo(value);
+        break;
+    }
+    setPage(1);
+  };
+
   return (
-    <div className="min-h-screen w-full px-4 py-6 md:px-8">
-      <header className="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <div>
-          <h1 className="font-display text-display-lg-mobile lg:text-display-lg">Auditoria</h1>
-          <p className="font-body text-body-sm text-muted">Sessão de {adminEmail} · registos de ações</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <a href={`/api/admin/audit?${csvParams.toString()}`} className="pill-track rounded-full px-3 py-2 font-label text-[11px]">
-            Exportar CSV
-          </a>
-          <button type="button" onClick={() => void load()} disabled={loading} className="pill-track rounded-full px-3 py-2 font-label text-[11px] disabled:opacity-60">
-            {loading ? 'A atualizar…' : 'Atualizar'}
-          </button>
-        </div>
-      </header>
-      <AdminNav current="/admin/audit" />
+    <div className="admin-page">
+      <AdminPageHeader
+        breadcrumb={[{ label: 'Sistema', href: '/admin/overview' }, { label: 'Auditoria', href: '/admin/audit' }]}
+        title="Auditoria"
+        description={`Sessão de ${adminEmail} · registos de ações`}
+        actions={
+          <>
+            <a href={`/api/admin/audit?${csvParams.toString()}`} className="admin-btn">
+              Exportar CSV
+            </a>
+            <button type="button" onClick={() => void load()} disabled={loading} className="admin-btn">
+              {loading ? 'A atualizar…' : 'Atualizar'}
+            </button>
+          </>
+        }
+      />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 mb-4">
-        <input value={action} onChange={(e) => { setAction(e.target.value); setPage(1); }} placeholder="Ação" className="pill-track rounded-md px-3 py-2 font-body text-body-sm" />
-        <input value={actor} onChange={(e) => { setActor(e.target.value); setPage(1); }} placeholder="Ator (email/nome)" className="pill-track rounded-md px-3 py-2 font-body text-body-sm" />
-        <input value={entityType} onChange={(e) => { setEntityType(e.target.value); setPage(1); }} placeholder="Entidade" className="pill-track rounded-md px-3 py-2 font-body text-body-sm" />
-        <input type="date" value={from} onChange={(e) => { setFrom(e.target.value); setPage(1); }} className="pill-track rounded-md px-3 py-2 font-body text-body-sm" />
-        <input type="date" value={to} onChange={(e) => { setTo(e.target.value); setPage(1); }} className="pill-track rounded-md px-3 py-2 font-body text-body-sm" />
-      </div>
+      <AdminToolbar
+        filters={
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
+            <input
+              value={action}
+              onChange={(e) => handleSearchChange('action', e.target.value)}
+              placeholder="Ação"
+              className="admin-input"
+            />
+            <input
+              value={actor}
+              onChange={(e) => handleSearchChange('actor', e.target.value)}
+              placeholder="Ator (email/nome)"
+              className="admin-input"
+            />
+            <input
+              value={entityType}
+              onChange={(e) => handleSearchChange('entityType', e.target.value)}
+              placeholder="Entidade"
+              className="admin-input"
+            />
+            <input
+              type="date"
+              value={from}
+              onChange={(e) => handleSearchChange('from', e.target.value)}
+              className="admin-input"
+            />
+            <input
+              type="date"
+              value={to}
+              onChange={(e) => handleSearchChange('to', e.target.value)}
+              className="admin-input"
+            />
+          </div>
+        }
+        meta={
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={page <= 1}
+              onClick={() => setPage((p) => p - 1)}
+              className="admin-btn admin-btn--sm"
+            >
+              Anterior
+            </button>
+            <span className="font-label text-[10px] text-muted">
+              {page} / {pages} · {total} registo(s)
+            </span>
+            <button
+              type="button"
+              disabled={page >= pages}
+              onClick={() => setPage((p) => p + 1)}
+              className="admin-btn admin-btn--sm"
+            >
+              Próxima
+            </button>
+          </div>
+        }
+      />
 
-      <div className="flex items-center gap-2 mb-3">
-        <button type="button" disabled={page <= 1} onClick={() => setPage((p) => p - 1)} className="pill-track rounded-full px-3 py-1.5 font-label text-[10px] disabled:opacity-40">
-          Anterior
-        </button>
-        <span className="font-label text-[10px] text-muted">
-          {page} / {pages} · {total} registo(s)
-        </span>
-        <button type="button" disabled={page >= pages} onClick={() => setPage((p) => p + 1)} className="pill-track rounded-full px-3 py-1.5 font-label text-[10px] disabled:opacity-40">
-          Próxima
-        </button>
-      </div>
+      {error && <Notice tone="error" onDismiss={() => setError(null)}>{error}</Notice>}
 
-      {error && <p className="font-body text-body-sm text-[color:var(--accent)] mb-3">{error}</p>}
-      {loading ? (
-        <p className="font-body text-body-sm text-muted">A carregar…</p>
-      ) : logs.length === 0 ? (
-        <p className="font-body text-body-sm text-muted">Sem registos.</p>
-      ) : (
-        <div className="surface-card rounded-lg overflow-x-auto">
-          <table className="w-full text-left font-body text-body-sm">
-            <thead className="font-label text-[10px] text-muted">
-              <tr>
-                <th className="p-3">Data</th>
-                <th className="p-3">Ator</th>
-                <th className="p-3">Ação</th>
-                <th className="p-3">Entidade</th>
-                <th className="p-3">Detalhes</th>
-              </tr>
-            </thead>
-            <tbody>
-              {logs.map((log) => (
-                <tr key={log.id} className="border-t border-[color:var(--border-subtle)] align-top">
-                  <td className="p-3 text-muted whitespace-nowrap">
-                    {new Date(log.createdAt).toLocaleString('pt-PT')}
-                  </td>
-                  <td className="p-3">{log.actor?.email ?? '—'}</td>
-                  <td className="p-3 font-label text-[11px]">{log.action}</td>
-                  <td className="p-3 text-muted">
-                    {log.entityType}
-                    <br />
-                    <span className="font-label text-[10px]">{log.entityId.slice(0, 18)}</span>
-                  </td>
-                  <td className="p-3">
-                    <code className="font-label text-[10px] text-muted break-all">
-                      {log.metadata ? JSON.stringify(log.metadata).slice(0, 240) : '—'}
-                    </code>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      <AdminTable
+        rows={logs}
+        columns={[
+          {
+            key: 'createdAt',
+            header: 'Data',
+            render: (row) => (
+              <span className="font-body text-body-sm text-muted whitespace-nowrap">
+                {new Date(row.createdAt).toLocaleString('pt-PT')}
+              </span>
+            ),
+            cardLabel: 'Data',
+          },
+          {
+            key: 'actor',
+            header: 'Ator',
+            render: (row) => <span className="font-body text-body-sm">{row.actor?.email ?? '—'}</span>,
+            cardLabel: 'Ator',
+          },
+          {
+            key: 'action',
+            header: 'Ação',
+            render: (row) => <span className="font-label text-[11px]">{row.action}</span>,
+            cardLabel: 'Ação',
+          },
+          {
+            key: 'entityType',
+            header: 'Entidade',
+            render: (row) => (
+              <span className="font-body text-body-sm text-muted">
+                {row.entityType}
+                <br />
+                <span className="font-label text-[10px]">{row.entityId.slice(0, 18)}</span>
+              </span>
+            ),
+            cardLabel: 'Entidade',
+          },
+          {
+            key: 'metadata',
+            header: 'Detalhes',
+            render: (row) => (
+              <code className="font-label text-[10px] text-muted break-all admin-code">
+                {row.metadata ? JSON.stringify(row.metadata).slice(0, 240) : '—'}
+              </code>
+            ),
+            cardLabel: 'Detalhes',
+          },
+        ]}
+        rowKey={(row) => row.id}
+        loading={loading}
+        empty={
+          <EmptyState
+            title="Sem registos"
+            description="Não foram encontrados registos de auditoria com os filtros atuais."
+          />
+        }
+        pagination={
+          <div className="flex items-center justify-between">
+            <button
+              type="button"
+              disabled={page <= 1}
+              onClick={() => setPage((p) => p - 1)}
+              className="admin-btn admin-btn--sm"
+            >
+              Anterior
+            </button>
+            <span className="font-label text-[10px] text-muted">
+              {page} / {pages} · {total} registo(s)
+            </span>
+            <button
+              type="button"
+              disabled={page >= pages}
+              onClick={() => setPage((p) => p + 1)}
+              className="admin-btn admin-btn--sm"
+            >
+              Próxima
+            </button>
+          </div>
+        }
+        cardBreakpoint="md"
+      />
     </div>
   );
 }

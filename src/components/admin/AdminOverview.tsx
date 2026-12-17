@@ -2,7 +2,14 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { AdminNav } from '@/components/admin/AdminNav';
+import {
+  AdminPageHeader,
+  AdminTable,
+  StatusBadge,
+  EmptyState,
+  Notice,
+  useAdmin,
+} from '@/components/admin/ui';
 
 interface OverviewData {
   users: {
@@ -53,11 +60,8 @@ interface OverviewData {
   };
 }
 
-interface AdminOverviewProps {
-  adminEmail: string;
-}
-
-export function AdminOverview({ adminEmail }: AdminOverviewProps) {
+export function AdminOverview() {
+  const { adminEmail } = useAdmin();
   const [data, setData] = useState<OverviewData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -77,7 +81,9 @@ export function AdminOverview({ adminEmail }: AdminOverviewProps) {
       }
     }
     fetchData();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const formatCurrency = (cents: number) => {
@@ -109,8 +115,12 @@ export function AdminOverview({ adminEmail }: AdminOverviewProps) {
 
   if (loading) {
     return (
-      <div className="min-h-screen w-full px-4 py-6 md:px-8">
-        <AdminNav current="/admin/overview" />
+      <div className="admin-page">
+        <AdminPageHeader
+          breadcrumb={[{ label: 'Sistema', href: '/admin/overview' }]}
+          title="Visão geral"
+          description={`Sessão de ${adminEmail} · métricas globais da plataforma`}
+        />
         <div className="surface-card rounded-lg p-8 text-center">
           <p className="font-body text-body-sm text-muted">A carregar visão geral…</p>
         </div>
@@ -120,36 +130,36 @@ export function AdminOverview({ adminEmail }: AdminOverviewProps) {
 
   if (error) {
     return (
-      <div className="min-h-screen w-full px-4 py-6 md:px-8">
-        <AdminNav current="/admin/overview" />
-        <div className="surface-card rounded-lg p-8 text-center">
-          <p className="font-body text-body-sm text-accent">{error}</p>
-          <button
-            onClick={() => window.location.reload()}
-            className="btn-accent rounded-full px-4 py-2 font-label text-[11px] mt-3"
-          >
-            Tentar novamente
-          </button>
-        </div>
+      <div className="admin-page">
+        <AdminPageHeader
+          breadcrumb={[{ label: 'Sistema', href: '/admin/overview' }]}
+          title="Visão geral"
+          description={`Sessão de ${adminEmail} · métricas globais da plataforma`}
+        />
+        <Notice tone="error">{error}</Notice>
+        <EmptyState
+          title="Erro ao carregar"
+          description="Não foi possível obter os dados da visão geral."
+          action={
+            <button onClick={() => window.location.reload()} className="admin-btn admin-btn--primary">
+              Tentar novamente
+            </button>
+          }
+        />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen w-full px-4 py-6 md:px-8">
-      <AdminNav current="/admin/overview" />
-
-      <header className="flex flex-wrap items-center justify-between gap-3 mb-6">
-        <div>
-          <h1 className="font-display text-display-lg-mobile lg:text-display-lg">Visão geral</h1>
-          <p className="font-body text-body-sm text-muted">
-            Sessão de {adminEmail} · métricas globais da plataforma
-          </p>
-        </div>
-      </header>
+    <div className="admin-page">
+      <AdminPageHeader
+        breadcrumb={[{ label: 'Sistema', href: '/admin/overview' }]}
+        title="Visão geral"
+        description={`Sessão de ${adminEmail} · métricas globais da plataforma`}
+      />
 
       {/* KPI Grid */}
-      <section className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 mb-6" aria-label="Indicadores principais">
+      <section aria-label="Indicadores principais" className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 mb-6">
         {kpiCards.map((kpi, idx) => (
           <Link
             key={`${kpi.label}-${idx}`}
@@ -162,79 +172,65 @@ export function AdminOverview({ adminEmail }: AdminOverviewProps) {
         ))}
       </section>
 
-      {/* Shortcuts */}
-      <section className="surface-panel rounded-lg p-4 mb-6" aria-label="Atalhos de navegação">
-        <h2 className="font-headline text-headline-sm mb-3">Atalhos</h2>
-        <div className="flex flex-wrap gap-2">
-          <Link href="/admin/users" className="pill-track rounded-full px-3 py-1.5 font-label text-[11px] hover:btn-accent transition-colors">
-            Utilizadores
-          </Link>
-          <Link href="/admin/subscriptions" className="pill-track rounded-full px-3 py-1.5 font-label text-[11px] hover:btn-accent transition-colors">
-            Subscrições
-          </Link>
-          <Link href="/admin/payments" className="pill-track rounded-full px-3 py-1.5 font-label text-[11px] hover:btn-accent transition-colors">
-            Pagamentos
-          </Link>
-          <Link href="/admin/audit" className="pill-track rounded-full px-3 py-1.5 font-label text-[11px] hover:btn-accent transition-colors">
-            Auditoria
-          </Link>
-          <Link href="/admin/support" className="pill-track rounded-full px-3 py-1.5 font-label text-[11px] hover:btn-accent transition-colors">
-            Suporte
-          </Link>
-        </div>
-      </section>
-
       {/* Recent Audit Logs */}
-      <section className="surface-card rounded-lg" aria-label="Registos de auditoria recentes">
-        <div className="p-4 border-b border-[color:var(--border-subtle)]">
-          <h2 className="font-headline text-headline-sm">Últimos registos de auditoria</h2>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left" role="table">
-            <thead>
-              <tr className="border-b border-[color:var(--border-subtle)]">
-                <th className="p-3 font-label text-[11px] text-muted uppercase tracking-wider">Ação</th>
-                <th className="p-3 font-label text-[11px] text-muted uppercase tracking-wider">Entidade</th>
-                <th className="p-3 font-label text-[11px] text-muted uppercase tracking-wider">ID</th>
-                <th className="p-3 font-label text-[11px] text-muted uppercase tracking-wider">Ator</th>
-                <th className="p-3 font-label text-[11px] text-muted uppercase tracking-wider">Data</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data?.audit.recent.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="p-4 text-center font-body text-body-sm text-muted">
-                    Sem registos de auditoria
-                  </td>
-                </tr>
-              ) : (
-                data?.audit.recent.map((log) => (
-                  <tr key={log.id} className="border-b border-[color:var(--border-subtle)] last:border-0 hover:bg-[color:var(--bg-card)] transition-colors">
-                    <td className="p-3 font-body text-body-sm">{log.action}</td>
-                    <td className="p-3 font-body text-body-sm text-muted">{log.entityType}</td>
-                    <td className="p-3 font-mono text-[11px] text-muted">{log.entityId.slice(0, 12)}…</td>
-                    <td className="p-3 font-body text-body-sm">{log.actorEmail ?? '—'}</td>
-                    <td className="p-3 font-body text-body-sm text-muted">
-                      {new Date(log.createdAt).toLocaleString('pt-PT', {
-                        day: '2-digit',
-                        month: '2-digit',
-                        year: 'numeric',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-        <div className="p-3 border-t border-[color:var(--border-subtle)] text-right">
-          <Link href="/admin/audit" className="pill-track rounded-full px-3 py-1.5 font-label text-[11px] hover:btn-accent transition-colors">
-            Ver todos
-          </Link>
-        </div>
-      </section>
+      <AdminTable
+        rows={data?.audit.recent ?? []}
+        columns={[
+          {
+            key: 'action',
+            header: 'Ação',
+            render: (row) => <span className="font-body text-body-sm">{row.action}</span>,
+            cardLabel: 'Ação',
+          },
+          {
+            key: 'entityType',
+            header: 'Entidade',
+            render: (row) => <span className="font-body text-body-sm text-muted">{row.entityType}</span>,
+            cardLabel: 'Entidade',
+          },
+          {
+            key: 'entityId',
+            header: 'ID',
+            render: (row) => <span className="font-mono text-[11px] text-muted">{row.entityId.slice(0, 12)}…</span>,
+            cardLabel: 'ID',
+          },
+          {
+            key: 'actorEmail',
+            header: 'Ator',
+            render: (row) => <span className="font-body text-body-sm">{row.actorEmail ?? '—'}</span>,
+            cardLabel: 'Ator',
+          },
+          {
+            key: 'createdAt',
+            header: 'Data',
+            render: (row) => (
+              <span className="font-body text-body-sm text-muted">
+                {new Date(row.createdAt).toLocaleString('pt-PT', {
+                  day: '2-digit',
+                  month: '2-digit',
+                  year: 'numeric',
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })}
+              </span>
+            ),
+            cardLabel: 'Data',
+          },
+        ]}
+        rowKey={(row) => row.id}
+        empty={
+          <EmptyState
+            title="Sem registos de auditoria"
+            description="Não há atividade recente para mostrar."
+            action={
+              <Link href="/admin/audit" className="admin-btn admin-btn--primary">
+                Ver auditoria completa
+              </Link>
+            }
+          />
+        }
+        cardBreakpoint="md"
+      />
 
       {/* Support tickets breakdown */}
       {data && Object.keys(data.support.byStatus).length > 0 && (
@@ -245,10 +241,10 @@ export function AdminOverview({ adminEmail }: AdminOverviewProps) {
           <div className="p-4 flex flex-wrap gap-4">
             {Object.entries(data.support.byStatus).map(([status, count]) => (
               <div key={status} className="surface-metric rounded-lg p-3 flex flex-col items-center gap-1 min-w-[80px]">
-                <span className="font-headline text-headline-md tabular-nums">{count}</span>
-                <span className="font-label text-[10px] text-muted capitalize">
+                <StatusBadge tone={status === 'new' ? 'info' : status === 'open' ? 'warn' : 'ok'} dot>
                   {status === 'new' ? 'Novos' : status === 'open' ? 'Em curso' : 'Fechados'}
-                </span>
+                </StatusBadge>
+                <span className="font-headline text-headline-md tabular-nums">{count}</span>
               </div>
             ))}
             <Link

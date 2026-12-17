@@ -1,7 +1,16 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { AdminNav } from '@/components/admin/AdminNav';
+import {
+  AdminPageHeader,
+  AdminToolbar,
+  AdminTable,
+  StatusBadge,
+  ConfirmDialog,
+  EmptyState,
+  Notice,
+  useAdmin,
+} from '@/components/admin/ui';
 
 interface ArchiveItem {
   id: string;
@@ -13,7 +22,8 @@ interface ArchiveItem {
   sizeBytes: number;
 }
 
-export function AdminArchive({ adminEmail }: { adminEmail: string }) {
+export function AdminArchive() {
+  const { adminEmail } = useAdmin();
   const [items, setItems] = useState<ArchiveItem[]>([]);
   const [total, setTotal] = useState(0);
   const [configured, setConfigured] = useState(true);
@@ -23,6 +33,9 @@ export function AdminArchive({ adminEmail }: { adminEmail: string }) {
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [confirm, setConfirm] = useState<{ item: ArchiveItem; action: 'restore' | 'purge' } | null>(
+    null
+  );
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -52,8 +65,6 @@ export function AdminArchive({ adminEmail }: { adminEmail: string }) {
   }, [load]);
 
   const act = async (item: ArchiveItem, action: 'restore' | 'purge') => {
-    const label = action === 'purge' ? 'eliminar definitivamente' : 'restaurar';
-    if (!window.confirm(`Tens a certeza que queres ${label} a conta ${item.email}?`)) return;
     setBusy(item.id);
     setError(null);
     setStatus(null);
@@ -74,109 +85,184 @@ export function AdminArchive({ adminEmail }: { adminEmail: string }) {
       setError('Sem ligação ao servidor.');
     } finally {
       setBusy(null);
+      setConfirm(null);
     }
   };
 
   const fmt = (value: string | null) =>
-    value ? new Intl.DateTimeFormat('pt-PT', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(value)) : '—';
+    value
+      ? new Intl.DateTimeFormat('pt-PT', { dateStyle: 'short', timeStyle: 'short' }).format(
+          new Date(value)
+        )
+      : '—';
+
+  const confirmLabel =
+    confirm?.action === 'purge' ? 'eliminar definitivamente' : 'restaurar';
 
   return (
-    <div className="min-h-screen w-full px-4 py-6 md:px-8">
-      <header className="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <div>
-          <h1 className="font-display text-display-lg-mobile lg:text-display-lg">Arquivo de contas</h1>
-          <p className="font-body text-body-sm text-muted">
-            Sessão de {adminEmail} · contas eliminadas guardadas 12 meses (apenas metadados visíveis aqui)
-          </p>
-        </div>
-        <button type="button" onClick={() => void load()} disabled={loading} className="pill-track rounded-full px-3 py-2 font-label text-[11px] disabled:opacity-60">
-          {loading ? 'A atualizar…' : 'Atualizar'}
-        </button>
-      </header>
-      <AdminNav current="/admin/archive" />
+    <div className="admin-page">
+      <AdminPageHeader
+        breadcrumb={[
+          { label: 'Sistema', href: '/admin/overview' },
+          { label: 'Arquivo', href: '/admin/archive' },
+        ]}
+        title="Arquivo de contas"
+        description={`Sessão de ${adminEmail} · contas eliminadas guardadas 12 meses (apenas metadados visíveis aqui)`}
+        actions={
+          <button
+            type="button"
+            onClick={() => void load()}
+            disabled={loading}
+            className="admin-btn"
+          >
+            {loading ? 'A atualizar…' : 'Atualizar'}
+          </button>
+        }
+      />
 
       {!configured && (
-        <p className="surface-card rounded-lg p-4 font-body text-body-sm text-muted">
+        <Notice tone="info" className="mb-3">
           O arquivo de contas não está configurado neste ambiente.
-        </p>
+        </Notice>
+      )}
+      {error && (
+        <Notice tone="error" className="mb-3" onDismiss={() => setError(null)}>
+          {error}
+        </Notice>
+      )}
+      {status && (
+        <Notice tone="success" className="mb-3" onDismiss={() => setStatus(null)}>
+          {status}
+        </Notice>
       )}
 
-      <div className="flex flex-wrap items-end gap-2 mb-4">
-        <label className="flex flex-col gap-1">
-          <span className="font-label text-[10px] text-muted">Email</span>
+      <AdminToolbar
+        search={
           <input
             value={q}
             onChange={(event) => setQ(event.target.value)}
-            placeholder="procurar…"
-            className="pill-track rounded-md px-3 py-2 font-body text-body-sm"
+            placeholder="Procurar por email…"
+            aria-label="Procurar por email"
+            className="admin-input"
           />
-        </label>
-        <label className="flex items-center gap-2 font-label text-[11px] text-muted pb-2">
-          <input type="checkbox" checked={includeRestored} onChange={(event) => setIncludeRestored(event.target.checked)} />
-          Mostrar restauradas
-        </label>
-        <span className="font-label text-[10px] text-muted pb-2">{total} registo(s)</span>
-      </div>
+        }
+        filters={
+          <label className="flex items-center gap-2 min-h-[44px] font-label text-[11px] text-muted">
+            <input
+              type="checkbox"
+              checked={includeRestored}
+              onChange={(event) => setIncludeRestored(event.target.checked)}
+              className="w-4 h-4 accent-[color:var(--accent)]"
+            />
+            Mostrar restauradas
+          </label>
+        }
+        meta={
+          <span className="font-body text-body-sm text-muted">{total} registo(s)</span>
+        }
+      />
 
-      {error && <p className="font-body text-body-sm text-[color:var(--accent)] mb-3">{error}</p>}
-      {status && <p className="font-body text-body-sm text-accent mb-3">{status}</p>}
+      <AdminTable
+        rows={items}
+        columns={[
+          {
+            key: 'email',
+            header: 'Email',
+            cardLabel: 'Email',
+            render: (item) => (
+              <div className="flex flex-col gap-0.5 min-w-0">
+                <span className="font-label text-[11px] break-all">{item.email}</span>
+                {item.restoredAt && (
+                  <StatusBadge tone="info">restaurada {fmt(item.restoredAt)}</StatusBadge>
+                )}
+              </div>
+            ),
+          },
+          {
+            key: 'deletedAt',
+            header: 'Eliminada',
+            cardLabel: 'Eliminada',
+            render: (item) => (
+              <span className="font-body text-body-sm text-muted">{fmt(item.deletedAt)}</span>
+            ),
+          },
+          {
+            key: 'purgeAfter',
+            header: 'Expira',
+            cardLabel: 'Expira',
+            render: (item) => (
+              <span className="font-body text-body-sm text-muted">{fmt(item.purgeAfter)}</span>
+            ),
+          },
+          {
+            key: 'size',
+            header: 'Tamanho',
+            cardLabel: 'Tamanho',
+            render: (item) => (
+              <span className="font-body text-body-sm text-muted">
+                {(item.sizeBytes / 1024).toFixed(1)} KB
+              </span>
+            ),
+          },
+          {
+            key: 'actions',
+            header: 'Ações',
+            cardLabel: 'Ações',
+            render: (item) =>
+              item.restoredAt ? (
+                <span className="font-body text-body-sm text-muted">—</span>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    disabled={busy === item.id}
+                    onClick={() => setConfirm({ item, action: 'restore' })}
+                    className="admin-btn admin-btn--primary admin-btn--sm"
+                  >
+                    Restaurar
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy === item.id}
+                    onClick={() => setConfirm({ item, action: 'purge' })}
+                    className="admin-btn admin-btn--danger admin-btn--sm"
+                  >
+                    Eliminar agora
+                  </button>
+                </div>
+              ),
+          },
+        ]}
+        rowKey={(item) => item.id}
+        loading={loading}
+        loadingLabel="A carregar arquivo…"
+        empty={
+          <EmptyState
+            title="Sem contas arquivadas"
+            description="Não existem contas eliminadas guardadas com os filtros atuais."
+          />
+        }
+        cardBreakpoint="md"
+      />
 
-      {loading ? (
-        <p className="font-body text-body-sm text-muted">A carregar…</p>
-      ) : items.length === 0 ? (
-        <p className="font-body text-body-sm text-muted">Sem contas arquivadas.</p>
-      ) : (
-        <div className="surface-card rounded-lg overflow-x-auto">
-          <table className="w-full text-left font-body text-body-sm">
-            <thead className="font-label text-[10px] text-muted">
-              <tr>
-                <th className="p-3">Email</th>
-                <th className="p-3">Eliminada</th>
-                <th className="p-3">Expira</th>
-                <th className="p-3">Tamanho</th>
-                <th className="p-3">Ações</th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((item) => (
-                <tr key={item.id} className="border-t border-[color:var(--border-subtle)]">
-                  <td className="p-3 font-label text-[11px]">
-                    {item.email}
-                    {item.restoredAt && (
-                      <span className="ml-2 text-muted">restaurada {fmt(item.restoredAt)}</span>
-                    )}
-                  </td>
-                  <td className="p-3 text-muted">{fmt(item.deletedAt)}</td>
-                  <td className="p-3 text-muted">{fmt(item.purgeAfter)}</td>
-                  <td className="p-3 text-muted">{(item.sizeBytes / 1024).toFixed(1)} KB</td>
-                  <td className="p-3">
-                    {!item.restoredAt && (
-                      <div className="flex flex-wrap gap-2">
-                        <button
-                          type="button"
-                          disabled={busy === item.id}
-                          onClick={() => void act(item, 'restore')}
-                          className="btn-accent rounded-full px-3 py-1.5 font-label text-[10px] disabled:opacity-60"
-                        >
-                          Restaurar
-                        </button>
-                        <button
-                          type="button"
-                          disabled={busy === item.id}
-                          onClick={() => void act(item, 'purge')}
-                          className="pill-track rounded-full px-3 py-1.5 font-label text-[10px] disabled:opacity-60"
-                        >
-                          Eliminar agora
-                        </button>
-                      </div>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      <ConfirmDialog
+        open={Boolean(confirm)}
+        title={confirm?.action === 'purge' ? 'Eliminar definitivamente' : 'Restaurar conta'}
+        description={
+          confirm
+            ? `Tens a certeza que queres ${confirmLabel} a conta ${confirm.item.email}?`
+            : ''
+        }
+        confirmLabel={confirm?.action === 'purge' ? 'Eliminar' : 'Restaurar'}
+        tone={confirm?.action === 'purge' ? 'danger' : 'primary'}
+        loading={Boolean(confirm && busy === confirm.item.id)}
+        onConfirm={() => {
+          if (confirm) void act(confirm.item, confirm.action);
+        }}
+        onCancel={() => {
+          if (!busy) setConfirm(null);
+        }}
+      />
     </div>
   );
 }

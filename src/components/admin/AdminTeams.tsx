@@ -1,7 +1,16 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { AdminNav } from '@/components/admin/AdminNav';
+import {
+  AdminPageHeader,
+  AdminToolbar,
+  AdminTable,
+  StatusBadge,
+  ConfirmDialog,
+  EmptyState,
+  Notice,
+  useAdmin,
+} from '@/components/admin/ui';
 
 interface Team {
   id: string;
@@ -9,11 +18,25 @@ interface Team {
   hourlyRate: number | null;
   createdAt: string;
   owner: { id: string; email: string; name: string | null; tier: string };
-  members: Array<{ id: string; userId: string; email: string; name: string | null; role: string; joinedAt: string }>;
+  members: Array<{
+    id: string;
+    userId: string;
+    email: string;
+    name: string | null;
+    role: string;
+    joinedAt: string;
+  }>;
   _count: { projects: number; clients: number; tasks: number; timerSessions: number };
 }
 
-export default function AdminTeams({ adminEmail }: { adminEmail: string }) {
+interface MemberRef {
+  teamId: string;
+  memberId: string;
+  email: string;
+}
+
+export default function AdminTeams() {
+  const { adminEmail } = useAdmin();
   const [teams, setTeams] = useState<Team[]>([]);
   const [q, setQ] = useState('');
   const [loading, setLoading] = useState(true);
@@ -21,6 +44,7 @@ export default function AdminTeams({ adminEmail }: { adminEmail: string }) {
   const [expanded, setExpanded] = useState<string | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [confirmRemove, setConfirmRemove] = useState<MemberRef | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -43,9 +67,6 @@ export default function AdminTeams({ adminEmail }: { adminEmail: string }) {
   }, [q]);
 
   const removeMember = useCallback(async (teamId: string, memberId: string, memberEmail: string) => {
-    const confirmMsg = `Tem a certeza que quer remover ${memberEmail} desta equipa?`;
-    if (!window.confirm(confirmMsg)) return;
-
     setRemoving(memberId);
     setError(null);
     setMessage(null);
@@ -59,11 +80,12 @@ export default function AdminTeams({ adminEmail }: { adminEmail: string }) {
         return;
       }
       setMessage(`Membro ${memberEmail} removido com sucesso.`);
-      void load();
+      await load();
     } catch {
       setError('Sem ligação ao servidor.');
     } finally {
       setRemoving(null);
+      setConfirmRemove(null);
     }
   }, [load]);
 
@@ -72,105 +94,187 @@ export default function AdminTeams({ adminEmail }: { adminEmail: string }) {
   }, [load]);
 
   return (
-    <div className="min-h-screen w-full px-4 py-6 md:px-8">
-      <header className="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <div>
-          <h1 className="font-display text-display-lg-mobile lg:text-display-lg">Equipas</h1>
-          <p className="font-body text-body-sm text-muted">Sessão de {adminEmail} · visão global das equipas</p>
-        </div>
-        <button type="button" onClick={() => void load()} disabled={loading} className="pill-track rounded-full px-3 py-2 font-label text-[11px] disabled:opacity-60">
-          {loading ? 'A atualizar…' : 'Atualizar'}
-        </button>
-      </header>
-      <AdminNav current="/admin/teams" />
+    <div className="admin-page">
+      <AdminPageHeader
+        breadcrumb={[
+          { label: 'Pessoas e receita', href: '/admin/users' },
+          { label: 'Equipas', href: '/admin/teams' },
+        ]}
+        title="Equipas"
+        description={`Sessão de ${adminEmail} · visão global das equipas`}
+        actions={
+          <button
+            type="button"
+            onClick={() => void load()}
+            disabled={loading}
+            className="admin-btn"
+          >
+            {loading ? 'A atualizar…' : 'Atualizar'}
+          </button>
+        }
+      />
 
-      <div className="flex flex-wrap items-end gap-2 mb-4">
-        <label className="flex flex-col gap-1">
-          <span className="font-label text-[10px] text-muted">Pesquisar</span>
+      {error && (
+        <Notice tone="error" className="mb-3" onDismiss={() => setError(null)}>
+          {error}
+        </Notice>
+      )}
+      {message && (
+        <Notice tone="success" className="mb-3" onDismiss={() => setMessage(null)}>
+          {message}
+        </Notice>
+      )}
+
+      <AdminToolbar
+        search={
           <input
             value={q}
             onChange={(event) => setQ(event.target.value)}
             placeholder="equipa, dono ou membro…"
-            className="pill-track rounded-md px-3 py-2 font-body text-body-sm"
+            aria-label="Pesquisar equipas"
+            className="admin-input"
           />
-        </label>
-        <span className="font-label text-[10px] text-muted pb-2">{teams.length} equipa(s)</span>
-      </div>
+        }
+        meta={<span className="font-body text-body-sm text-muted">{teams.length} equipa(s)</span>}
+      />
 
-      {error && <p className="font-body text-body-sm text-[color:var(--accent)] mb-3">{error}</p>}
-      {message && <p className="font-body text-body-sm text-[color:var(--success)] mb-3">{message}</p>}
       {loading ? (
-        <p className="font-body text-body-sm text-muted">A carregar…</p>
+        <p className="font-body text-body-sm text-muted py-6">A carregar equipas…</p>
       ) : teams.length === 0 ? (
-        <p className="font-body text-body-sm text-muted">Sem equipas.</p>
+        <EmptyState title="Sem equipas" description="Não existem equipas com os filtros atuais." />
       ) : (
         <div className="flex flex-col gap-3">
           {teams.map((team) => (
-            <section key={team.id} className="surface-card rounded-lg p-4 flex flex-col gap-3">
+            <section key={team.id} className="surface-card rounded-lg p-4 flex flex-col gap-3 min-w-0">
               <div className="flex flex-wrap items-start justify-between gap-2">
-                <div>
-                  <h2 className="font-headline text-headline-md">{team.name}</h2>
-                  <p className="font-body text-body-sm text-muted">
-                    Dono: {team.owner.email} · plano {team.owner.tier} · {team.members.length} membro(s)
-                    {team.hourlyRate !== null ? ` · valor/hora equipa ${(team.hourlyRate / 100).toFixed(2)} €` : ''}
+                <div className="min-w-0">
+                  <h2 className="font-headline text-headline-md break-words">{team.name}</h2>
+                  <p className="font-body text-body-sm text-muted break-words">
+                    Dono: {team.owner.email} · plano {team.owner.tier} · {team.members.length}{' '}
+                    membro(s)
+                    {team.hourlyRate !== null
+                      ? ` · valor/hora equipa ${(team.hourlyRate / 100).toFixed(2)} €`
+                      : ''}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setExpanded(expanded === team.id ? null : team.id)}
-                  className="pill-track rounded-full px-3 py-1.5 font-label text-[10px]"
+                  className="admin-btn admin-btn--sm"
+                  aria-expanded={expanded === team.id}
                 >
                   {expanded === team.id ? 'Esconder membros' : 'Ver membros'}
                 </button>
               </div>
-              <div className="flex flex-wrap gap-3 font-label text-[10px] text-muted">
-                <span>{team._count.clients} clientes</span>
-                <span>{team._count.projects} projetos</span>
-                <span>{team._count.tasks} tarefas</span>
-                <span>{team._count.timerSessions} registos</span>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <StatusBadge tone="neutral">{team.owner.tier}</StatusBadge>
+                <span className="font-label text-[10px] text-muted">
+                  {team._count.clients} clientes
+                </span>
+                <span className="font-label text-[10px] text-muted">
+                  {team._count.projects} projetos
+                </span>
+                <span className="font-label text-[10px] text-muted">
+                  {team._count.tasks} tarefas
+                </span>
+                <span className="font-label text-[10px] text-muted">
+                  {team._count.timerSessions} registos
+                </span>
               </div>
               {expanded === team.id && (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left font-body text-body-sm">
-                    <thead className="font-label text-[10px] text-muted">
-                      <tr>
-                        <th className="p-2">Membro</th>
-                        <th className="p-2">Papel</th>
-                        <th className="p-2">Desde</th>
-                        <th className="p-2">Ações</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {team.members.map((member) => (
-                        <tr key={member.id} className="border-t border-[color:var(--border-subtle)]">
-                          <td className="p-2">
-                            {member.email}
-                            {member.name ? <span className="text-muted"> · {member.name}</span> : null}
-                          </td>
-                          <td className="p-2">{member.role}</td>
-                          <td className="p-2 text-muted">{new Date(member.joinedAt).toLocaleDateString('pt-PT')}</td>
-                          <td className="p-2">
-                            {member.role !== 'OWNER' && (
-                              <button
-                                type="button"
-                                onClick={() => removeMember(team.id, member.id, member.email)}
-                                disabled={removing === member.id || loading}
-                                className="pill-track rounded-full px-2.5 py-1 font-label text-[10px] text-[color:var(--accent)] hover:bg-[color:var(--accent)] hover:text-white disabled:opacity-40"
-                              >
-                                {removing === member.id ? 'A remover…' : 'Remover'}
-                              </button>
-                            )}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                <AdminTable
+                  rows={team.members}
+                  columns={[
+                    {
+                      key: 'member',
+                      header: 'Membro',
+                      cardLabel: 'Membro',
+                      render: (member) => (
+                        <span className="font-body text-body-sm break-all">
+                          {member.email}
+                          {member.name ? (
+                            <span className="text-muted"> · {member.name}</span>
+                          ) : null}
+                        </span>
+                      ),
+                    },
+                    {
+                      key: 'role',
+                      header: 'Papel',
+                      cardLabel: 'Papel',
+                      render: (member) => (
+                        <StatusBadge tone={member.role === 'OWNER' ? 'info' : 'neutral'}>
+                          {member.role}
+                        </StatusBadge>
+                      ),
+                    },
+                    {
+                      key: 'joinedAt',
+                      header: 'Desde',
+                      cardLabel: 'Desde',
+                      render: (member) => (
+                        <span className="font-body text-body-sm text-muted">
+                          {new Date(member.joinedAt).toLocaleDateString('pt-PT')}
+                        </span>
+                      ),
+                    },
+                    {
+                      key: 'actions',
+                      header: 'Ações',
+                      cardLabel: 'Ações',
+                      render: (member) =>
+                        member.role !== 'OWNER' ? (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setConfirmRemove({
+                                teamId: team.id,
+                                memberId: member.id,
+                                email: member.email,
+                              })
+                            }
+                            disabled={removing === member.id || loading}
+                            className="admin-btn admin-btn--danger admin-btn--sm"
+                          >
+                            {removing === member.id ? 'A remover…' : 'Remover'}
+                          </button>
+                        ) : (
+                          <span className="font-body text-body-sm text-muted">—</span>
+                        ),
+                    },
+                  ]}
+                  rowKey={(member) => member.id}
+                  cardBreakpoint="md"
+                />
               )}
             </section>
           ))}
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(confirmRemove)}
+        title="Remover membro"
+        description={
+          confirmRemove
+            ? `Tem a certeza que quer remover ${confirmRemove.email} desta equipa?`
+            : ''
+        }
+        confirmLabel="Remover"
+        loading={Boolean(confirmRemove && removing === confirmRemove.memberId)}
+        onConfirm={() => {
+          if (confirmRemove) {
+            void removeMember(
+              confirmRemove.teamId,
+              confirmRemove.memberId,
+              confirmRemove.email
+            );
+          }
+        }}
+        onCancel={() => {
+          if (!removing) setConfirmRemove(null);
+        }}
+      />
     </div>
   );
 }
