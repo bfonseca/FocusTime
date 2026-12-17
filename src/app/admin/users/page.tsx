@@ -1,4 +1,3 @@
-import { getAdminUser } from '@/lib/admin';
 import { AdminUsers } from '@/components/admin/AdminUsers';
 
 export const dynamic = 'force-dynamic';
@@ -9,28 +8,5 @@ export const metadata = {
 };
 
 export default async function AdminUsersPage() {
-  const user = await getAdminUser();
-
-  if (!user) {
-    return (
-      <div className="admin-root min-h-screen flex items-center justify-center px-4">
-        <div className="surface-card rounded-lg p-6 max-w-md text-center flex flex-col gap-3">
-          <h1 className="font-headline text-headline-md">Área reservada</h1>
-          <p className="font-body text-body-sm text-muted">
-            Esta área é só para administração. Entra com a tua conta (o email tem de estar em
-            <code className="mx-1 px-1 rounded bg-black/30">ADMIN_EMAILS</code>).
-          </p>
-          <a href="/" className="btn-accent rounded-full px-4 py-2 font-label text-[11px]">
-            Voltar à app
-          </a>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="admin-root min-h-screen">
-      <AdminUsers adminEmail={user.email} />
-    </div>
-  );
+  return <AdminUsers />;
 }

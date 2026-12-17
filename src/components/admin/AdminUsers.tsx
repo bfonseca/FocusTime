@@ -1,33 +1,37 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
-  Search,
-  ChevronLeft,
-  ChevronRight,
-  User,
-  Shield,
   AlertCircle,
   CheckCircle,
-  XCircle,
-  Mail,
-  Edit,
-  Save,
-  Loader2,
-  Users,
-  Briefcase,
-  ClipboardList,
-  Activity,
-  Settings,
-  Eye,
   Download,
+  Eye,
+  Loader2,
+  Mail,
+  Search,
+  Settings,
+  User as UserIcon,
+  Users as UsersIcon,
+  XCircle,
 } from 'lucide-react';
-import { AdminNav } from '@/components/admin/AdminNav';
 import { Select } from '@/components/ui/Select';
+import {
+  AdminField,
+  AdminPageHeader,
+  AdminTable,
+  AdminToolbar,
+  ConfirmDialog,
+  EmptyState,
+  Notice,
+  SaveBar,
+  StatusBadge,
+  useAdmin,
+} from '@/components/admin/ui';
 
 type UserTier = 'FREE' | 'PERSONAL' | 'PERSONAL_PLUS' | 'TEAM' | 'TEAM_PLUS';
 type UserStatus = 'all' | 'active' | 'suspended' | 'verified' | 'unverified' | 'subscribed';
+type ConfirmVariant = 'destructive' | 'primary';
 
 interface UserSummary {
   id: string;
@@ -115,19 +119,14 @@ function formatDate(dateString: string): string {
   });
 }
 
-function formatDateTime(dateString: string): string {
-  return new Date(dateString).toLocaleString('pt-PT', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
-
 function centsToEuro(cents: number | null): string {
   if (cents === null || cents === undefined) return '—';
-  return (cents / 100).toLocaleString('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+  return (
+    (cents / 100).toLocaleString('pt-PT', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }) + ' €'
+  );
 }
 
 function euroToCents(euro: string): number | null {
@@ -136,129 +135,76 @@ function euroToCents(euro: string): number | null {
   return Math.round(num * 100);
 }
 
-function SubscriptionBadge({ status, periodEnd }: { status: string | null; periodEnd: string | null }) {
+function SubscriptionBadge({
+  status,
+  periodEnd,
+}: {
+  status: string | null;
+  periodEnd: string | null;
+}) {
   if (!status) return <span className="text-muted">—</span>;
-
-  const labels: Record<string, { label: string; className: string }> = {
-    ACTIVE: { label: 'Ativa', className: 'bg-green-500/20 text-green-400' },
-    TRIALING: { label: 'Trial', className: 'bg-blue-500/20 text-blue-400' },
-    CANCELED: { label: 'Cancelada', className: 'bg-gray-500/20 text-gray-400' },
-    PAST_DUE: { label: 'Atrasada', className: 'bg-red-500/20 text-red-400' },
-    INCOMPLETE: { label: 'Incompleta', className: 'bg-yellow-500/20 text-yellow-400' },
+  const toneMap: Record<string, 'ok' | 'info' | 'danger' | 'warn' | 'neutral'> = {
+    ACTIVE: 'ok',
+    TRIALING: 'info',
+    CANCELED: 'neutral',
+    PAST_DUE: 'danger',
+    INCOMPLETE: 'warn',
   };
-
-  const info = labels[status] ?? { label: status, className: 'bg-gray-500/20 text-gray-400' };
+  const labelMap: Record<string, string> = {
+    ACTIVE: 'Ativa',
+    TRIALING: 'Trial',
+    CANCELED: 'Cancelada',
+    PAST_DUE: 'Atrasada',
+    INCOMPLETE: 'Incompleta',
+  };
   return (
-    <span className={`rounded-full px-2 py-0.5 font-label text-[10px] ${info.className}`}>
-      {info.label}
-      {periodEnd && <span className="ml-1.5 opacity-70">até {formatDate(periodEnd)}</span>}
-    </span>
+    <StatusBadge tone={toneMap[status] ?? 'neutral'} dot>
+      {labelMap[status] ?? status}
+      {periodEnd && <span className="ml-1 opacity-70">até {formatDate(periodEnd)}</span>}
+    </StatusBadge>
   );
 }
 
-function StatusBadge({ suspendedAt, emailVerified }: { suspendedAt: string | null; emailVerified: boolean }) {
+function AccountStatusBadge({ suspendedAt }: { suspendedAt: string | null }) {
   if (suspendedAt) {
     return (
-      <span className="flex items-center gap-1 rounded-full px-2 py-0.5 font-label text-[10px] bg-red-500/20 text-red-400">
-        <AlertCircle className="w-3 h-3" />
+      <StatusBadge tone="danger" icon={<AlertCircle className="w-3 h-3" aria-hidden="true" />}>
         Suspenso
-      </span>
+      </StatusBadge>
     );
   }
   return (
-    <span className="flex items-center gap-1 rounded-full px-2 py-0.5 font-label text-[10px] bg-green-500/20 text-green-400">
-      <CheckCircle className="w-3 h-3" />
+    <StatusBadge tone="ok" icon={<CheckCircle className="w-3 h-3" aria-hidden="true" />}>
       Ativo
-    </span>
+    </StatusBadge>
   );
 }
 
-function VerifiedBadge({ verified }: { verified: boolean }) {
-  return (
-    <span className="flex items-center gap-1 rounded-full px-2 py-0.5 font-label text-[10px]" title={verified ? 'Email verificado' : 'Email não verificado'}>
-      {verified ? (
-        <>
-          <CheckCircle className="w-3 h-3 text-green-400" />
-          <span className="text-green-400">Verificado</span>
-        </>
-      ) : (
-        <>
-          <XCircle className="w-3 h-3 text-yellow-400" />
-          <span className="text-yellow-400">Não verificado</span>
-        </>
-      )}
-    </span>
+function EmailVerifiedBadge({ verified }: { verified: boolean }) {
+  return verified ? (
+    <StatusBadge tone="ok" icon={<CheckCircle className="w-3 h-3" aria-hidden="true" />}>
+      Verificado
+    </StatusBadge>
+  ) : (
+    <StatusBadge tone="warn" icon={<XCircle className="w-3 h-3" aria-hidden="true" />}>
+      Não verificado
+    </StatusBadge>
   );
 }
 
 function TierBadge({ tier }: { tier: UserTier }) {
-  const colors: Record<UserTier, string> = {
-    FREE: 'bg-gray-500/20 text-gray-400',
-    PERSONAL: 'bg-blue-500/20 text-blue-400',
-    PERSONAL_PLUS: 'bg-indigo-500/20 text-indigo-400',
-    TEAM: 'bg-purple-500/20 text-purple-400',
-    TEAM_PLUS: 'bg-pink-500/20 text-pink-400',
+  const tones: Record<UserTier, 'neutral' | 'info' | 'ok'> = {
+    FREE: 'neutral',
+    PERSONAL: 'info',
+    PERSONAL_PLUS: 'info',
+    TEAM: 'ok',
+    TEAM_PLUS: 'ok',
   };
-  return (
-    <span className={`rounded-full px-2 py-0.5 font-label text-[10px] ${colors[tier]}`}>
-      {TIER_LABELS[tier]}
-    </span>
-  );
+  return <StatusBadge tone={tones[tier]}>{TIER_LABELS[tier]}</StatusBadge>;
 }
 
-function ConfirmModal({
-  open,
-  onClose,
-  onConfirm,
-  title,
-  message,
-  confirmLabel = 'Confirmar',
-  variant = 'destructive',
-  loading = false,
-}: {
-  open: boolean;
-  onClose: () => void;
-  onConfirm: () => void;
-  title: string;
-  message: string;
-  confirmLabel?: string;
-  variant?: 'destructive' | 'primary';
-  loading?: boolean;
-}) {
-  if (!open) return null;
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
-      <div
-        className="surface-card rounded-lg p-5 max-w-md w-full"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <h3 className="font-headline text-headline-sm mb-2">{title}</h3>
-        <p className="font-body text-body-sm text-muted mb-4">{message}</p>
-        <div className="flex justify-end gap-2">
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={loading}
-            className="pill-track rounded-full px-4 py-2 font-label text-[11px]"
-          >
-            Cancelar
-          </button>
-          <button
-            type="button"
-            onClick={onConfirm}
-            disabled={loading}
-            className={`rounded-full px-4 py-2 font-label text-[11px] ${variant === 'destructive' ? 'bg-red-500/20 text-red-400 hover:bg-red-500/30' : 'btn-accent'}`}
-          >
-            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : confirmLabel}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-export function AdminUsers({ adminEmail }: { adminEmail: string }) {
+export function AdminUsers() {
+  const { adminEmail } = useAdmin();
   const [users, setUsers] = useState<UserSummary[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -284,7 +230,7 @@ export function AdminUsers({ adminEmail }: { adminEmail: string }) {
   const [confirmAction, setConfirmAction] = useState<() => void>(() => () => {});
   const [confirmTitle, setConfirmTitle] = useState('');
   const [confirmMessage, setConfirmMessage] = useState('');
-  const [confirmVariant, setConfirmVariant] = useState<'destructive' | 'primary'>('destructive');
+  const [confirmVariant, setConfirmVariant] = useState<ConfirmVariant>('destructive');
   const [confirmLabel, setConfirmLabel] = useState('Confirmar');
   const [confirmLoading, setConfirmLoading] = useState(false);
 
@@ -323,7 +269,7 @@ export function AdminUsers({ adminEmail }: { adminEmail: string }) {
   }, [q]);
 
   useEffect(() => {
-    load();
+    void load();
   }, [load]);
 
   const loadDetail = useCallback(async (userId: string) => {
@@ -343,34 +289,34 @@ export function AdminUsers({ adminEmail }: { adminEmail: string }) {
     }
   }, []);
 
-  const handleSelect = useCallback((user: UserSummary) => {
-    loadDetail(user.id);
-  }, [loadDetail]);
-
-  const exportUser = useCallback(
-    async (userId: string, email: string) => {
-      try {
-        const res = await fetch(`/api/admin/users/${userId}/export`, { credentials: 'include' });
-        if (!res.ok) {
-          const body = await res.json().catch(() => ({}));
-          setSaveError(body?.error ?? 'Não foi possível exportar os dados.');
-          return;
-        }
-        const blob = await res.blob();
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = `focustime-export-${email.replace(/[^a-z0-9._-]+/gi, '_')}.json`;
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        URL.revokeObjectURL(url);
-      } catch {
-        setSaveError('Sem ligação ao servidor.');
-      }
+  const handleSelect = useCallback(
+    (user: UserSummary) => {
+      void loadDetail(user.id);
     },
-    []
+    [loadDetail]
   );
+
+  const exportUser = useCallback(async (userId: string, email: string) => {
+    try {
+      const res = await fetch(`/api/admin/users/${userId}/export`, { credentials: 'include' });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        setSaveError(body?.error ?? 'Não foi possível exportar os dados.');
+        return;
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `focustime-export-${email.replace(/[^a-z0-9._-]+/gi, '_')}.json`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    } catch {
+      setSaveError('Sem ligação ao servidor.');
+    }
+  }, []);
 
   const loadDeletionRequests = useCallback(async () => {
     setDeletionLoading(true);
@@ -395,10 +341,8 @@ export function AdminUsers({ adminEmail }: { adminEmail: string }) {
     setSaveError(null);
     setSaveStatus(null);
 
-    const formData = new FormData();
-    // We'll use JSON instead
     const hourlyRateInput = (
-      document.getElementById('hourlyRateInput') as HTMLInputElement
+      document.getElementById('hourlyRateInput') as HTMLInputElement | null
     )?.value;
     const hourlyRate = hourlyRateInput ? euroToCents(hourlyRateInput) : selectedUser.hourlyRate;
 
@@ -407,16 +351,17 @@ export function AdminUsers({ adminEmail }: { adminEmail: string }) {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          name: (document.getElementById('nameInput') as HTMLInputElement)?.value || null,
+          name: (document.getElementById('nameInput') as HTMLInputElement | null)?.value || null,
           tier: editTier,
           hourlyRate,
-          emailVerified: (document.getElementById('emailVerifiedInput') as HTMLInputElement)?.checked,
+          emailVerified: (
+            document.getElementById('emailVerifiedInput') as HTMLInputElement | null
+          )?.checked,
         }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Falhou ao guardar');
       setSaveStatus('Guardado com sucesso.');
-      // Refresh list and detail
       await load();
       await loadDetail(selectedUser.id);
     } catch (err) {
@@ -497,7 +442,7 @@ export function AdminUsers({ adminEmail }: { adminEmail: string }) {
       action: () => void,
       title: string,
       message: string,
-      variant: 'destructive' | 'primary' = 'destructive',
+      variant: ConfirmVariant = 'destructive',
       label = 'Confirmar'
     ) => {
       setConfirmAction(action);
@@ -513,338 +458,378 @@ export function AdminUsers({ adminEmail }: { adminEmail: string }) {
   const totalPages = Math.ceil(total / pageSize) || 1;
 
   return (
-    <div className="min-h-screen w-full px-4 py-6 md:px-8">
-      <header className="flex flex-wrap items-center justify-between gap-3 mb-6">
-        <div>
-          <h1 className="font-display text-display-lg-mobile lg:text-display-lg">Utilizadores</h1>
-          <p className="font-body text-body-sm text-muted">
-            Sessão de {adminEmail} · gestão de contas e permissões
-          </p>
-        </div>
-        <Link href="/admin/subscriptions" className="pill-track rounded-full px-3 py-2 font-label text-[11px] flex items-center gap-1.5">
-          <Settings className="w-3.5 h-3.5" />
-          Subscrições
-        </Link>
-      </header>
+    <div className="admin-page">
+      <AdminPageHeader
+        breadcrumb={[
+          { label: 'Pessoas e receita', href: '/admin/users' },
+          { label: 'Utilizadores', href: '/admin/users' },
+        ]}
+        title="Utilizadores"
+        description={`Sessão de ${adminEmail} · gestão de contas e permissões`}
+        actions={
+          <Link href="/admin/subscriptions" className="admin-btn">
+            <Settings className="w-3.5 h-3.5" aria-hidden="true" />
+            Subscrições
+          </Link>
+        }
+      />
 
-      <AdminNav current="/admin/users" />
+      {error && (
+        <Notice tone="error" className="mb-3" onDismiss={() => setError(null)}>
+          {error}
+        </Notice>
+      )}
 
-      {/* Filters and Search */}
-      <section className="surface-card rounded-lg p-4 mb-5">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="relative flex-1 min-w-[200px] max-w-md">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" />
+      <AdminToolbar
+        search={
+          <div className="relative w-full min-w-0">
+            <Search
+              className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted"
+              aria-hidden="true"
+            />
             <input
               type="search"
               value={q}
-              onChange={(e) => setQ(e.target.value)}
+              onChange={(event) => setQ(event.target.value)}
               placeholder="Procurar por email ou nome…"
-              className="w-full pl-9 pr-4 py-2 rounded-md bg-transparent border border-border-subtle"
+              className="admin-input pl-9"
               aria-label="Procurar utilizadores"
             />
           </div>
-
-          <Select
-            className="w-full sm:w-auto sm:min-w-[150px]"
-            value={tier}
-            onChange={(next) => setTier(next as UserTier | '')}
-            options={[
-              { value: '', label: 'Todos os planos' },
-              ...TIER_OPTIONS.map((opt) => ({ value: opt.value, label: opt.label })),
-            ]}
-          />
-
-          <Select
-            className="w-full sm:w-auto sm:min-w-[160px]"
-            value={status}
-            onChange={(next) => setStatus(next as UserStatus)}
-            options={STATUS_OPTIONS.map((opt) => ({ value: opt.value, label: opt.label }))}
-          />
-
-          <Select
-            className="w-full sm:w-auto sm:min-w-[100px]"
-            value={String(pageSize)}
-            onChange={(next) => {
-              setPageSize(Number(next));
-              setPage(1);
-            }}
-            options={[
-              { value: '10', label: '10 por página' },
-              { value: '20', label: '20 por página' },
-              { value: '50', label: '50 por página' },
-            ]}
-          />
-        </div>
-      </section>
-
-      {/* Users Table / List */}
-      <section className="surface-card rounded-lg overflow-hidden">
-        {loading ? (
-          <div className="flex items-center justify-center py-10">
-            <Loader2 className="w-6 h-6 animate-spin text-accent" />
-          </div>
-        ) : users.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-10 px-4 text-center">
-            <Users className="w-10 h-10 text-muted mb-2" />
-            <p className="font-headline text-headline-sm">Nenhum utilizador encontrado</p>
-            <p className="font-body text-body-sm text-muted">
-              {debouncedQ || tier || status !== 'all'
-                ? 'Tente ajustar os filtros ou a pesquisa.'
-                : 'Ainda não há utilizadores registados.'}
-            </p>
-          </div>
-        ) : (
+        }
+        filters={
           <>
-            {/* Desktop Table */}
-            <div className="hidden lg:block overflow-x-auto">
-              <table className="w-full" role="grid">
-                <thead>
-                  <tr className="border-b border-border-subtle">
-                    <th className="text-left px-4 py-3 font-label text-[11px] uppercase tracking-wider text-muted">Utilizador</th>
-                    <th className="text-left px-4 py-3 font-label text-[11px] uppercase tracking-wider text-muted">Plano</th>
-                    <th className="text-left px-4 py-3 font-label text-[11px] uppercase tracking-wider text-muted hidden md:table-cell">Estado</th>
-                    <th className="text-left px-4 py-3 font-label text-[11px] uppercase tracking-wider text-muted hidden lg:table-cell">Verificado</th>
-                    <th className="text-left px-4 py-3 font-label text-[11px] uppercase tracking-wider text-muted hidden xl:table-cell">Subscrição</th>
-                    <th className="text-left px-4 py-3 font-label text-[11px] uppercase tracking-wider text-muted">Criado</th>
-                    <th className="text-right px-4 py-3 font-label text-[11px] uppercase tracking-wider text-muted">Ações</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {users.map((user) => (
-                    <tr
-                      key={user.id}
-                      onClick={() => handleSelect(user)}
-                      className={`cursor-pointer transition-colors ${
-                        selectedUser?.id === user.id ? 'bg-accent/5' : 'hover:bg-white/[0.02]'
-                      }`}
-                    >
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 rounded-full bg-accent/20 flex items-center justify-center">
-                            <User className="w-4 h-4 text-accent" />
-                          </div>
-                          <div>
-                            <p className="font-body text-body-sm">{user.email}</p>
-                            {user.name && (
-                              <p className="font-body text-body-xs text-muted">{user.name}</p>
-                            )}
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-4 py-3"><TierBadge tier={user.tier} /></td>
-                      <td className="px-4 py-3 hidden md:table-cell"><StatusBadge suspendedAt={user.suspendedAt} emailVerified={user.emailVerified} /></td>
-                      <td className="px-4 py-3 hidden lg:table-cell"><VerifiedBadge verified={user.emailVerified} /></td>
-                      <td className="px-4 py-3 hidden xl:table-cell"><SubscriptionBadge status={user.subscriptionStatus} periodEnd={user.subscriptionPeriodEnd} /></td>
-                      <td className="px-4 py-3 font-body text-body-sm text-muted">{formatDate(user.createdAt)}</td>
-                      <td className="px-4 py-3 text-right">
-                        <button
-                          onClick={(e) => { e.stopPropagation(); handleSelect(user); }}
-                          className="pill-track rounded-full px-3 py-1.5 font-label text-[11px] flex items-center gap-1.5"
-                          aria-label={`Ver detalhes de ${user.email}`}
-                        >
-                          <Eye className="w-3.5 h-3.5" />
-                          Ver
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            {/* Mobile List */}
-            <div className="lg:hidden">
-              {users.map((user) => (
-                <button
-                  key={user.id}
-                  onClick={() => handleSelect(user)}
-                  className={`w-full text-left p-4 border-b border-border-subtle/50 transition-colors ${
-                    selectedUser?.id === user.id ? 'bg-accent/5' : 'hover:bg-white/[0.02]'
-                  }`}
-                >
-                  <div className="flex items-start gap-3">
-                    <div className="w-8 h-8 rounded-full bg-accent/20 flex items-center justify-center flex-shrink-0">
-                      <User className="w-4 h-4 text-accent" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <p className="font-body text-body-sm truncate">{user.email}</p>
-                        <TierBadge tier={user.tier} />
-                        <StatusBadge suspendedAt={user.suspendedAt} emailVerified={user.emailVerified} />
-                      </div>
-                      {user.name && (
-                        <p className="font-body text-body-xs text-muted mt-0.5">{user.name}</p>
-                      )}
-                      <div className="flex items-center gap-3 mt-2 text-muted font-body text-body-xs">
-                        <span className="flex items-center gap-1"><Activity className="w-3 h-3" /> {user._count.timerSessions} sessões</span>
-                        <span className="flex items-center gap-1"><ClipboardList className="w-3 h-3" /> {user._count.tasks} tarefas</span>
-                        <span className="flex items-center gap-1"><Briefcase className="w-3 h-3" /> {user._count.projects} projetos</span>
-                      </div>
-                      <p className="font-body text-body-xs text-muted mt-1">Criado em {formatDate(user.createdAt)}</p>
-                    </div>
-                  </div>
-                </button>
-              ))}
-            </div>
+            <Select
+              className="w-full sm:w-auto sm:min-w-[150px]"
+              value={tier}
+              onChange={(next) => setTier(next as UserTier | '')}
+              options={[
+                { value: '', label: 'Todos os planos' },
+                ...TIER_OPTIONS.map((opt) => ({ value: opt.value, label: opt.label })),
+              ]}
+            />
+            <Select
+              className="w-full sm:w-auto sm:min-w-[160px]"
+              value={status}
+              onChange={(next) => setStatus(next as UserStatus)}
+              options={STATUS_OPTIONS.map((opt) => ({ value: opt.value, label: opt.label }))}
+            />
+            <Select
+              className="w-full sm:w-auto sm:min-w-[140px]"
+              value={String(pageSize)}
+              onChange={(next) => {
+                setPageSize(Number(next));
+                setPage(1);
+              }}
+              options={[
+                { value: '10', label: '10 por página' },
+                { value: '20', label: '20 por página' },
+                { value: '50', label: '50 por página' },
+              ]}
+            />
           </>
-        )}
+        }
+        meta={
+          <span className="font-body text-body-sm text-muted">
+            {total} utilizador{total !== 1 ? 'es' : ''}
+          </span>
+        }
+      />
 
-        {/* Pagination */}
-        {totalPages > 1 && (
-          <div className="flex items-center justify-between px-4 py-3 border-t border-border-subtle">
-            <p className="font-body text-body-sm text-muted">
-              Página {page} de {totalPages} · {total} utilizador{total !== 1 ? 'es' : ''}
-            </p>
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                disabled={page === 1}
-                className="pill-track rounded-full p-2 disabled:opacity-40"
-                aria-label="Página anterior"
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-              <button
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                disabled={page === totalPages}
-                className="pill-track rounded-full p-2 disabled:opacity-40"
-                aria-label="Página seguinte"
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        )}
-      </section>
-
-      {/* Detail Panel */}
-      {selectedUser && (
-        <section className="mt-5 surface-card rounded-lg overflow-hidden" aria-label="Detalhes do utilizador">
-          <div className="p-4 border-b border-border-subtle flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-accent/20 flex items-center justify-center">
-                <User className="w-5 h-5 text-accent" />
+      <AdminTable
+        rows={users}
+        columns={[
+          {
+            key: 'user',
+            header: 'Utilizador',
+            cardLabel: 'Utilizador',
+            render: (user) => (
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-8 h-8 rounded-full bg-[color:var(--bg-card-subtle)] flex items-center justify-center shrink-0">
+                  <UserIcon className="w-4 h-4 text-accent" aria-hidden="true" />
+                </div>
+                <div className="min-w-0">
+                  <p className="font-body text-body-sm break-all">{user.email}</p>
+                  {user.name && (
+                    <p className="font-body text-[11px] text-muted break-words">{user.name}</p>
+                  )}
+                </div>
               </div>
-              <div>
-                <h2 className="font-headline text-headline-sm">{selectedUser.email}</h2>
-                <p className="font-body text-body-xs text-muted">{selectedUser.name || 'Sem nome'}</p>
+            ),
+          },
+          {
+            key: 'tier',
+            header: 'Plano',
+            cardLabel: 'Plano',
+            render: (user) => <TierBadge tier={user.tier} />,
+          },
+          {
+            key: 'status',
+            header: 'Estado',
+            cardLabel: 'Estado',
+            render: (user) => <AccountStatusBadge suspendedAt={user.suspendedAt} />,
+          },
+          {
+            key: 'verified',
+            header: 'Verificado',
+            cardLabel: 'Verificado',
+            render: (user) => <EmailVerifiedBadge verified={user.emailVerified} />,
+          },
+          {
+            key: 'subscription',
+            header: 'Subscrição',
+            cardLabel: 'Subscrição',
+            hideBelow: 'lg',
+            render: (user) => (
+              <SubscriptionBadge
+                status={user.subscriptionStatus}
+                periodEnd={user.subscriptionPeriodEnd}
+              />
+            ),
+          },
+          {
+            key: 'activity',
+            header: 'Atividade',
+            cardLabel: 'Atividade',
+            hideBelow: 'xl',
+            render: (user) => (
+              <span className="font-body text-[11px] text-muted">
+                {user._count.timerSessions} sessões · {user._count.tasks} tarefas ·{' '}
+                {user._count.projects} projetos
+              </span>
+            ),
+          },
+          {
+            key: 'createdAt',
+            header: 'Criado',
+            cardLabel: 'Criado',
+            render: (user) => (
+              <span className="font-body text-body-sm text-muted">
+                {formatDate(user.createdAt)}
+              </span>
+            ),
+          },
+          {
+            key: 'actions',
+            header: 'Ações',
+            cardLabel: 'Ações',
+            render: (user) => (
+              <button
+                type="button"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  handleSelect(user);
+                }}
+                className="admin-btn admin-btn--sm"
+                aria-label={`Ver detalhes de ${user.email}`}
+              >
+                <Eye className="w-3.5 h-3.5" aria-hidden="true" />
+                Ver
+              </button>
+            ),
+          },
+        ]}
+        rowKey={(user) => user.id}
+        onRowClick={handleSelect}
+        selectedRowKey={selectedUser?.id ?? null}
+        loading={loading}
+        loadingLabel="A carregar utilizadores…"
+        empty={
+          <EmptyState
+            icon={<UsersIcon className="w-8 h-8" aria-hidden="true" />}
+            title="Nenhum utilizador encontrado"
+            description={
+              debouncedQ || tier || status !== 'all'
+                ? 'Tente ajustar os filtros ou a pesquisa.'
+                : 'Ainda não há utilizadores registados.'
+            }
+          />
+        }
+        pagination={
+          totalPages > 1 ? (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="font-body text-body-sm text-muted">
+                Página {page} de {totalPages} · {total} utilizador{total !== 1 ? 'es' : ''}
+              </p>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  disabled={page === 1}
+                  className="admin-btn admin-btn--sm"
+                  aria-label="Página anterior"
+                >
+                  Anterior
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  disabled={page === totalPages}
+                  className="admin-btn admin-btn--sm"
+                  aria-label="Página seguinte"
+                >
+                  Próxima
+                </button>
+              </div>
+            </div>
+          ) : undefined
+        }
+        cardBreakpoint="md"
+      />
+
+      {selectedUser && (
+        <section
+          className="mt-4 surface-card rounded-lg p-4 min-w-0"
+          aria-label="Detalhes do utilizador"
+        >
+          <div className="flex items-center justify-between gap-3 border-b border-[color:var(--border-subtle)] pb-3 mb-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-full bg-[color:var(--bg-card-subtle)] flex items-center justify-center shrink-0">
+                <UserIcon className="w-5 h-5 text-accent" aria-hidden="true" />
+              </div>
+              <div className="min-w-0">
+                <h2 className="font-headline text-headline-sm break-all">{selectedUser.email}</h2>
+                <p className="font-body text-[11px] text-muted">{selectedUser.name || 'Sem nome'}</p>
               </div>
             </div>
             <button
+              type="button"
               onClick={() => setSelectedUser(null)}
-              className="pill-track rounded-full p-2"
+              className="admin-btn admin-btn--icon admin-btn--sm shrink-0"
               aria-label="Fechar painel"
             >
-              <XCircle className="w-4 h-4 text-muted" />
+              <XCircle className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
 
           {detailLoading ? (
             <div className="flex items-center justify-center py-10">
-              <Loader2 className="w-6 h-6 animate-spin text-accent" />
+              <Loader2 className="w-6 h-6 animate-spin text-accent" aria-hidden="true" />
             </div>
           ) : (
-            <div className="p-4">
+            <>
+              {saveError && (
+                <Notice tone="error" className="mb-3" onDismiss={() => setSaveError(null)}>
+                  {saveError}
+                </Notice>
+              )}
+              {saveStatus && (
+                <Notice tone="success" className="mb-3" onDismiss={() => setSaveStatus(null)}>
+                  {saveStatus}
+                </Notice>
+              )}
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-                {/* Form */}
-                <div className="lg:col-span-2 space-y-4">
-                  <div>
-                    <label className="flex flex-col gap-1">
-                      <span className="font-label text-[11px] text-muted">Nome</span>
+                <div className="lg:col-span-2 min-w-0 flex flex-col gap-3">
+                  <AdminField label="Nome" htmlFor="nameInput">
+                    <input
+                      key={`${selectedUser.id}-name`}
+                      id="nameInput"
+                      type="text"
+                      defaultValue={selectedUser.name || ''}
+                      className="admin-input"
+                      placeholder="Nome do utilizador"
+                    />
+                  </AdminField>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <AdminField label="Plano" htmlFor="tierInput">
+                      <Select
+                        value={editTier}
+                        onChange={(next) => setEditTier(next as UserTier)}
+                        options={TIER_OPTIONS.map((opt) => ({ value: opt.value, label: opt.label }))}
+                      />
+                    </AdminField>
+                    <AdminField label="Valor/hora (€)" htmlFor="hourlyRateInput">
                       <input
-                        id="nameInput"
+                        key={`${selectedUser.id}-hourly`}
+                        id="hourlyRateInput"
                         type="text"
-                        defaultValue={selectedUser.name || ''}
-                        className="w-full p-2 rounded-md bg-transparent border border-border-subtle"
-                        placeholder="Nome do utilizador"
+                        defaultValue={
+                          selectedUser.hourlyRate !== null
+                            ? centsToEuro(selectedUser.hourlyRate).replace(' €', '')
+                            : ''
+                        }
+                        className="admin-input"
+                        placeholder="Ex: 75.00"
                       />
+                    </AdminField>
+                  </div>
+
+                  <div className="flex items-center gap-2 min-h-[44px]">
+                    <input
+                      key={`${selectedUser.id}-verified`}
+                      id="emailVerifiedInput"
+                      type="checkbox"
+                      defaultChecked={selectedUser.emailVerified}
+                      className="w-4 h-4 accent-[color:var(--accent)]"
+                    />
+                    <label htmlFor="emailVerifiedInput" className="font-body text-body-sm">
+                      Email verificado
                     </label>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="flex flex-col gap-1">
-                        <span className="font-label text-[11px] text-muted">Plano</span>
-                        <Select
-                          value={editTier}
-                          onChange={(next) => setEditTier(next as UserTier)}
-                          options={TIER_OPTIONS.map((opt) => ({ value: opt.value, label: opt.label }))}
-                        />
-                      </label>
-                    </div>
-
-                    <div>
-                      <label className="flex flex-col gap-1">
-                        <span className="font-label text-[11px] text-muted">Valor/hora (€)</span>
-                        <input
-                          id="hourlyRateInput"
-                          type="text"
-                          defaultValue={selectedUser.hourlyRate !== null ? centsToEuro(selectedUser.hourlyRate).replace(' €', '') : ''}
-                          className="w-full p-2 rounded-md bg-transparent border border-border-subtle"
-                          placeholder="Ex: 75.00"
-                        />
-                      </label>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-3">
-                    <label className="flex items-center gap-2 cursor-pointer">
-                      <input
-                        id="emailVerifiedInput"
-                        type="checkbox"
-                        defaultChecked={selectedUser.emailVerified}
-                        className="w-4 h-4 accent-accent"
-                      />
-                      <span className="font-body text-body-sm">Email verificado</span>
-                    </label>
-                  </div>
-
-                  <div className="flex items-center gap-2 pt-2 border-t border-border-subtle">
-                    <button
-                      onClick={handleSave}
-                      disabled={saving}
-                      className="btn-accent rounded-full px-4 py-2 font-label text-[11px] disabled:opacity-60"
-                    >
-                      {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Guardar alterações'}
-                    </button>
-                    {saveStatus && <span className="font-body text-body-sm text-green-400">{saveStatus}</span>}
-                    {saveError && <span className="font-body text-body-sm text-red-400">{saveError}</span>}
-                  </div>
+                  <SaveBar
+                    onCancel={() => setSelectedUser(null)}
+                    onSave={() => void handleSave()}
+                    saving={saving}
+                    saveLabel="Guardar alterações"
+                    status={selectedUser.email}
+                  />
                 </div>
 
-                {/* Info & Actions */}
-                <div className="space-y-4">
+                <div className="min-w-0 flex flex-col gap-3">
                   <button
                     type="button"
                     onClick={() => void exportUser(selectedUser.id, selectedUser.email)}
-                    className="pill-track rounded-full px-3 py-2 font-label text-[11px] w-full flex items-center justify-center gap-1.5"
+                    className="admin-btn w-full"
                   >
-                    <Download className="w-3.5 h-3.5" /> Exportar dados (RGPD / JSON)
+                    <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                    Exportar dados (RGPD / JSON)
                   </button>
 
-                  <div className="surface-panel rounded-lg p-3 space-y-2">
-                    <h3 className="font-label text-[10px] uppercase tracking-wider text-muted">Contagens</h3>
+                  <div className="surface-card rounded-lg p-3 flex flex-col gap-2">
+                    <h3 className="font-label text-[10px] uppercase tracking-wider text-muted">
+                      Contagens
+                    </h3>
                     <dl className="space-y-1.5 font-body text-body-sm">
-                      <div className="flex justify-between"><dt className="text-muted">Clientes</dt><dd>{selectedUser._count.clients}</dd></div>
-                      <div className="flex justify-between"><dt className="text-muted">Projetos</dt><dd>{selectedUser._count.projects}</dd></div>
-                      <div className="flex justify-between"><dt className="text-muted">Tarefas</dt><dd>{selectedUser._count.tasks}</dd></div>
-                      <div className="flex justify-between"><dt className="text-muted">Sessões de timer</dt><dd>{selectedUser._count.timerSessions}</dd></div>
-                      <div className="flex justify-between"><dt className="text-muted">Membro de equipas</dt><dd>{selectedUser._count.teamMemberships}</dd></div>
-                      <div className="flex justify-between"><dt className="text-muted">Equipas como dono</dt><dd>{selectedUser._count.ownedTeams}</dd></div>
+                      <div className="flex justify-between">
+                        <dt className="text-muted">Clientes</dt>
+                        <dd>{selectedUser._count.clients}</dd>
+                      </div>
+                      <div className="flex justify-between">
+                        <dt className="text-muted">Projetos</dt>
+                        <dd>{selectedUser._count.projects}</dd>
+                      </div>
+                      <div className="flex justify-between">
+                        <dt className="text-muted">Tarefas</dt>
+                        <dd>{selectedUser._count.tasks}</dd>
+                      </div>
+                      <div className="flex justify-between">
+                        <dt className="text-muted">Sessões de timer</dt>
+                        <dd>{selectedUser._count.timerSessions}</dd>
+                      </div>
+                      <div className="flex justify-between">
+                        <dt className="text-muted">Membro de equipas</dt>
+                        <dd>{selectedUser._count.teamMemberships}</dd>
+                      </div>
+                      <div className="flex justify-between">
+                        <dt className="text-muted">Equipas como dono</dt>
+                        <dd>{selectedUser._count.ownedTeams}</dd>
+                      </div>
                     </dl>
                   </div>
 
                   {selectedUser.teamMemberships.length > 0 && (
-                    <div className="surface-panel rounded-lg p-3 space-y-2">
+                    <div className="surface-card rounded-lg p-3 flex flex-col gap-2">
                       <h3 className="font-label text-[10px] uppercase tracking-wider text-muted flex items-center gap-1.5">
-                        <Users className="w-3.5 h-3.5" />
+                        <UsersIcon className="w-3.5 h-3.5" aria-hidden="true" />
                         Equipas (membro)
                       </h3>
                       <ul className="space-y-1 font-body text-body-sm">
                         {selectedUser.teamMemberships.map((m) => (
-                          <li key={m.team.id} className="flex items-center justify-between">
+                          <li key={m.team.id} className="flex items-center justify-between gap-2">
                             <span>{m.team.name}</span>
-                            <span className="pill-track rounded-full px-2 py-0.5 font-label text-[10px]">{m.role}</span>
+                            <StatusBadge tone="neutral">{m.role}</StatusBadge>
                           </li>
                         ))}
                       </ul>
@@ -852,14 +837,14 @@ export function AdminUsers({ adminEmail }: { adminEmail: string }) {
                   )}
 
                   {selectedUser.ownedTeams.length > 0 && (
-                    <div className="surface-panel rounded-lg p-3 space-y-2">
+                    <div className="surface-card rounded-lg p-3 flex flex-col gap-2">
                       <h3 className="font-label text-[10px] uppercase tracking-wider text-muted flex items-center gap-1.5">
-                        <Shield className="w-3.5 h-3.5" />
+                        <Settings className="w-3.5 h-3.5" aria-hidden="true" />
                         Equipas (dono)
                       </h3>
                       <ul className="space-y-1 font-body text-body-sm">
                         {selectedUser.ownedTeams.map((t) => (
-                          <li key={t.id} className="flex items-center justify-between">
+                          <li key={t.id} className="flex items-center justify-between gap-2">
                             <span>{t.name}</span>
                             <span className="text-muted">{formatDate(t.createdAt)}</span>
                           </li>
@@ -868,8 +853,10 @@ export function AdminUsers({ adminEmail }: { adminEmail: string }) {
                     </div>
                   )}
 
-                  <div className="surface-panel rounded-lg p-3 space-y-2">
-                    <h3 className="font-label text-[10px] uppercase tracking-wider text-muted">Ações</h3>
+                  <div className="surface-card rounded-lg p-3 flex flex-col gap-2">
+                    <h3 className="font-label text-[10px] uppercase tracking-wider text-muted">
+                      Ações
+                    </h3>
                     <div className="flex flex-col gap-2">
                       {selectedUser.suspendedAt ? (
                         <button
@@ -883,9 +870,10 @@ export function AdminUsers({ adminEmail }: { adminEmail: string }) {
                               'Reativar'
                             )
                           }
-                          className="btn-accent rounded-full px-3 py-2 font-label text-[11px] w-full"
+                          className="admin-btn admin-btn--primary w-full"
                         >
-                          <CheckCircle className="w-3.5 h-3.5 mr-1.5" /> Reativar conta
+                          <CheckCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                          Reativar conta
                         </button>
                       ) : (
                         <button
@@ -899,9 +887,10 @@ export function AdminUsers({ adminEmail }: { adminEmail: string }) {
                               'Suspender'
                             )
                           }
-                          className="bg-red-500/20 text-red-400 hover:bg-red-500/30 rounded-full px-3 py-2 font-label text-[11px] w-full flex items-center justify-center gap-1.5"
+                          className="admin-btn admin-btn--danger w-full"
                         >
-                          <AlertCircle className="w-3.5 h-3.5" /> Suspender conta
+                          <AlertCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                          Suspender conta
                         </button>
                       )}
 
@@ -916,38 +905,58 @@ export function AdminUsers({ adminEmail }: { adminEmail: string }) {
                             'Enviar'
                           )
                         }
-                        className="pill-track rounded-full px-3 py-2 font-label text-[11px] w-full flex items-center justify-center gap-1.5"
+                        className="admin-btn w-full"
                       >
-                        <Mail className="w-3.5 h-3.5" /> Enviar reset de password
+                        <Mail className="w-3.5 h-3.5" aria-hidden="true" />
+                        Enviar reset de password
                       </button>
                     </div>
                   </div>
 
-                  <div className="surface-panel rounded-lg p-3 space-y-1.5">
-                    <h3 className="font-label text-[10px] uppercase tracking-wider text-muted">Subscrição (Stripe)</h3>
+                  <div className="surface-card rounded-lg p-3 flex flex-col gap-2">
+                    <h3 className="font-label text-[10px] uppercase tracking-wider text-muted">
+                      Subscrição (Stripe)
+                    </h3>
                     <dl className="font-body text-body-sm space-y-1">
-                      <div className="flex justify-between"><dt className="text-muted">Estado</dt><dd><SubscriptionBadge status={selectedUser.subscriptionStatus} periodEnd={selectedUser.subscriptionPeriodEnd} /></dd></div>
+                      <div className="flex justify-between gap-2">
+                        <dt className="text-muted">Estado</dt>
+                        <dd>
+                          <SubscriptionBadge
+                            status={selectedUser.subscriptionStatus}
+                            periodEnd={selectedUser.subscriptionPeriodEnd}
+                          />
+                        </dd>
+                      </div>
                       {selectedUser.stripeCustomerId && (
-                        <div className="flex justify-between"><dt className="text-muted">Cliente</dt><dd className="font-mono text-[11px] truncate max-w-[140px]">{selectedUser.stripeCustomerId}</dd></div>
+                        <div className="flex justify-between gap-2">
+                          <dt className="text-muted">Cliente</dt>
+                          <dd className="font-mono text-[11px] truncate max-w-[160px]">
+                            {selectedUser.stripeCustomerId}
+                          </dd>
+                        </div>
                       )}
                       {selectedUser.stripeSubscriptionId && (
-                        <div className="flex justify-between"><dt className="text-muted">Subscrição</dt><dd className="font-mono text-[11px] truncate max-w-[140px]">{selectedUser.stripeSubscriptionId}</dd></div>
+                        <div className="flex justify-between gap-2">
+                          <dt className="text-muted">Subscrição</dt>
+                          <dd className="font-mono text-[11px] truncate max-w-[160px]">
+                            {selectedUser.stripeSubscriptionId}
+                          </dd>
+                        </div>
                       )}
                     </dl>
                   </div>
                 </div>
               </div>
-            </div>
+            </>
           )}
         </section>
       )}
 
-      {/* GDPR: deletion requests */}
-      <section className="mt-5 surface-card rounded-lg p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+      <section className="mt-4 min-w-0 flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="font-headline text-headline-sm">Pedidos de eliminação (RGPD)</h2>
-            <p className="font-body text-body-xs text-muted">
+            <p className="font-body text-[11px] text-muted">
               Histórico de eliminações de conta e retenção no arquivo durante 12 meses.
             </p>
           </div>
@@ -955,56 +964,79 @@ export function AdminUsers({ adminEmail }: { adminEmail: string }) {
             type="button"
             onClick={() => void loadDeletionRequests()}
             disabled={deletionLoading}
-            className="pill-track rounded-full px-3 py-1.5 font-label text-[11px] disabled:opacity-50"
+            className="admin-btn admin-btn--sm"
           >
             {deletionLoading ? 'A carregar…' : 'Atualizar'}
           </button>
         </div>
-        {deletionRequests.length === 0 ? (
-          <p className="font-body text-body-sm text-muted">Sem pedidos de eliminação registados.</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left font-body text-body-sm">
-              <thead className="font-label text-[10px] uppercase text-muted">
-                <tr>
-                  <th className="p-2">Data</th>
-                  <th className="p-2">Email</th>
-                  <th className="p-2">Purga após</th>
-                  <th className="p-2">Arquivo</th>
-                </tr>
-              </thead>
-              <tbody>
-                {deletionRequests.map((request) => (
-                  <tr key={request.id} className="border-t border-border-subtle">
-                    <td className="p-2 whitespace-nowrap">
-                      {new Date(request.createdAt).toLocaleString('pt-PT')}
-                    </td>
-                    <td className="p-2">{request.email ?? '—'}</td>
-                    <td className="p-2 whitespace-nowrap">
-                      {request.purgeAfter ? new Date(request.purgeAfter).toLocaleDateString('pt-PT') : '—'}
-                    </td>
-                    <td className="p-2 font-mono text-[10px] text-muted">{request.archiveId ?? '—'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+        <AdminTable
+          rows={deletionRequests}
+          columns={[
+            {
+              key: 'createdAt',
+              header: 'Data',
+              cardLabel: 'Data',
+              render: (request) => (
+                <span className="font-body text-body-sm whitespace-nowrap">
+                  {new Date(request.createdAt).toLocaleString('pt-PT')}
+                </span>
+              ),
+            },
+            {
+              key: 'email',
+              header: 'Email',
+              cardLabel: 'Email',
+              render: (request) => (
+                <span className="font-body text-body-sm break-all">{request.email ?? '—'}</span>
+              ),
+            },
+            {
+              key: 'purgeAfter',
+              header: 'Purga após',
+              cardLabel: 'Purga após',
+              render: (request) => (
+                <span className="font-body text-body-sm whitespace-nowrap">
+                  {request.purgeAfter
+                    ? new Date(request.purgeAfter).toLocaleDateString('pt-PT')
+                    : '—'}
+                </span>
+              ),
+            },
+            {
+              key: 'archiveId',
+              header: 'Arquivo',
+              cardLabel: 'Arquivo',
+              render: (request) => (
+                <span className="font-mono text-[11px] text-muted break-all">
+                  {request.archiveId ?? '—'}
+                </span>
+              ),
+            },
+          ]}
+          rowKey={(request) => request.id}
+          loading={deletionLoading}
+          loadingLabel="A carregar pedidos…"
+          empty={
+            <EmptyState
+              title="Sem pedidos de eliminação"
+              description="Não existem pedidos de eliminação registados."
+            />
+          }
+          cardBreakpoint="md"
+        />
       </section>
 
-      {/* Confirm Modal */}
-      <ConfirmModal
+      <ConfirmDialog
         open={confirmOpen}
-        onClose={() => setConfirmOpen(false)}
-        onConfirm={() => {
-          confirmAction();
-          setConfirmOpen(false);
-        }}
         title={confirmTitle}
-        message={confirmMessage}
+        description={confirmMessage}
         confirmLabel={confirmLabel}
-        variant={confirmVariant}
+        tone={confirmVariant === 'destructive' ? 'danger' : 'primary'}
         loading={confirmLoading}
+        onConfirm={() => confirmAction()}
+        onCancel={() => {
+          if (!confirmLoading) setConfirmOpen(false);
+        }}
       />
     </div>
   );
