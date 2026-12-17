@@ -1,8 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSession, requireAuth } from '@/lib/auth';
-import { getEffectiveTier, canActOnResource } from '@/lib/resource-access';
-import { resolveTierLimits } from '@/lib/tier-limits';
+import { canActOnResource } from '@/lib/resource-access';
+import {
+  getAccountLimitAccess,
+  isProjectLocked,
+  isTaskLocked,
+  paywallResponse,
+} from '@/lib/account-access';
 import { z } from 'zod';
 
 const taskSchema = z.object({
@@ -26,7 +31,12 @@ export async function GET(
     // Verify project access
     const project = await prisma.project.findUnique({ where: { id: projectId } });
 
-    if (!project || !(await canActOnResource(session.userId, project, 'tasks.view'))) {
+    if (!project) {
+      return NextResponse.json({ error: 'Projeto não encontrado' }, { status: 404 });
+    }
+    const access = await getAccountLimitAccess(session.userId);
+    if (isProjectLocked(access, project)) return paywallResponse('projects');
+    if (!(await canActOnResource(session.userId, project, 'tasks.view'))) {
       return NextResponse.json({ error: 'Projeto não encontrado' }, { status: 404 });
     }
 
@@ -37,8 +47,12 @@ export async function GET(
         _count: { select: { timerSessions: true } },
       },
     });
+    const enrichedTasks = tasks.map((task) => ({
+      ...task,
+      locked: isTaskLocked(access, task),
+    }));
 
-    return NextResponse.json({ tasks });
+    return NextResponse.json({ tasks: enrichedTasks });
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json({ error: error.errors[0].message }, { status: 400 });
@@ -61,23 +75,13 @@ export async function POST(
     // Verify project access
     const project = await prisma.project.findUnique({ where: { id: projectId } });
 
-    if (!project || !(await canActOnResource(session.userId, project, 'tasks.create'))) {
+    if (!project) {
       return NextResponse.json({ error: 'Projeto não encontrado' }, { status: 404 });
     }
-
-    // Check tier limits for task creation
-    const tier = await getEffectiveTier(session.userId);
-    const limit = (await resolveTierLimits(tier)).tasks;
-    if (limit !== -1) {
-      const taskCount = await prisma.task.count({
-        where: { projectId },
-      });
-      if (taskCount >= limit) {
-        return NextResponse.json(
-          { error: `Limite de ${limit} tarefas por projeto atingido no plano atual` },
-          { status: 403 }
-        );
-      }
+    const access = await getAccountLimitAccess(session.userId);
+    if (isProjectLocked(access, project)) return paywallResponse('projects');
+    if (!(await canActOnResource(session.userId, project, 'tasks.create'))) {
+      return NextResponse.json({ error: 'Projeto não encontrado' }, { status: 404 });
     }
 
     // Get max position
@@ -98,7 +102,11 @@ export async function POST(
       },
     });
 
-    return NextResponse.json({ task }, { status: 201 });
+    const after = await getAccountLimitAccess(session.userId);
+    return NextResponse.json(
+      { task: { ...task, locked: isTaskLocked(after, task) } },
+      { status: 201 }
+    );
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json({ error: error.errors[0].message }, { status: 400 });

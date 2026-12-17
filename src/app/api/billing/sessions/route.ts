@@ -4,6 +4,7 @@ import { getSession } from '@/lib/auth';
 import { z } from 'zod';
 import { resolveHourlyRate, valueCentsForSeconds } from '@/lib/hourly-rate';
 import { accessibleTeamIds } from '@/lib/resource-access';
+import { getAccountLimitAccess } from '@/lib/account-access';
 
 const querySchema = z.object({
   status: z.enum(['unbilled', 'invoiced', 'all']).default('unbilled'),
@@ -192,11 +193,23 @@ export async function GET(request: NextRequest) {
       take: 2000,
     });
 
+    // Recursos bloqueados por excesso de plano não são acedidos na faturação.
+    const access = await getAccountLimitAccess(session.userId);
+    const allowedSessions = allSessions.filter((s) => {
+      const task = s.task;
+      const project = s.project ?? task?.project ?? null;
+      const client = project?.client ?? task?.project?.client ?? null;
+      if (task && access.blockedTasks.has(task.id)) return false;
+      if (project && access.blockedProjects.has(project.id)) return false;
+      if (client && access.blockedClients.has(client.id)) return false;
+      return true;
+    });
+
     // Calcular totais para toda a coleção filtrada
     let totalSeconds = 0;
     let totalValueCents = 0;
 
-    for (const s of allSessions) {
+    for (const s of allowedSessions) {
       totalSeconds += s.durationSeconds;
       const task = s.task;
       const project = s.project ?? task?.project ?? null;
@@ -213,7 +226,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Página para resposta (limite do utilizador)
-    const sessions = allSessions.slice(0, limit);
+    const sessions = allowedSessions.slice(0, limit);
 
     const data = sessions.map((s) => {
       const task = s.task;
@@ -254,7 +267,7 @@ export async function GET(request: NextRequest) {
       sessions: data,
       totals: {
         seconds: totalSeconds,
-        count: allSessions.length,
+        count: allowedSessions.length,
         valueCents: totalValueCents,
       },
     });

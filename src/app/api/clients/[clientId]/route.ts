@@ -3,15 +3,33 @@ import { prisma } from '@/lib/prisma';
 import { getSession, requireAuth } from '@/lib/auth';
 import { clientHasInvoicedSessions } from '@/lib/billing';
 import { canActOnResource } from '@/lib/resource-access';
+import {
+  getAccountLimitAccess,
+  isClientLocked,
+  paywallResponse,
+} from '@/lib/account-access';
 import { logAudit } from '@/lib/audit';
 import { z } from 'zod';
 
+const optionalText = (max: number) =>
+  z.string().trim().max(max).optional().nullable();
+
 const updateClientSchema = z.object({
-  name: z.string().min(1).max(200).optional(),
+  name: z.string().trim().min(1).max(200).optional(),
   color: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
   hourlyRate: z.number().int().min(0).optional().nullable(),
+  taxId: optionalText(100),
+  billingAddress: optionalText(2000),
+  email: optionalText(200),
+  phone: optionalText(80),
+  socialNetworks: optionalText(1000),
   hidden: z.boolean().optional(),
 });
+
+function emptyToNull(value: string | null | undefined) {
+  const trimmed = value?.trim();
+  return trimmed ? trimmed : null;
+}
 
 export async function GET(
   request: NextRequest,
@@ -30,7 +48,12 @@ export async function GET(
       },
     });
 
-    if (!client || !(await canActOnResource(session.userId, client, 'clients.view'))) {
+    if (!client) {
+      return NextResponse.json({ error: 'Cliente não encontrado' }, { status: 404 });
+    }
+    const access = await getAccountLimitAccess(session.userId);
+    if (isClientLocked(access, client)) return paywallResponse('clients');
+    if (!(await canActOnResource(session.userId, client, 'clients.view'))) {
       return NextResponse.json({ error: 'Cliente não encontrado' }, { status: 404 });
     }
 
@@ -56,6 +79,8 @@ export async function PUT(
     if (!client) {
       return NextResponse.json({ error: 'Cliente não encontrado' }, { status: 404 });
     }
+    const access = await getAccountLimitAccess(session.userId);
+    if (isClientLocked(access, client)) return paywallResponse('clients');
 
     const needsEdit = Object.keys(data).some((key) => key !== 'hidden' && data[key as keyof typeof data] !== undefined);
     if (needsEdit && !(await canActOnResource(session.userId, client, 'clients.edit'))) {
@@ -67,7 +92,19 @@ export async function PUT(
 
     const updatedClient = await prisma.client.update({
       where: { id: clientId },
-      data,
+      data: {
+        ...data,
+        ...(data.name !== undefined ? { name: data.name.trim() } : {}),
+        ...(data.taxId !== undefined ? { taxId: emptyToNull(data.taxId) } : {}),
+        ...(data.billingAddress !== undefined
+          ? { billingAddress: emptyToNull(data.billingAddress) }
+          : {}),
+        ...(data.email !== undefined ? { email: emptyToNull(data.email) } : {}),
+        ...(data.phone !== undefined ? { phone: emptyToNull(data.phone) } : {}),
+        ...(data.socialNetworks !== undefined
+          ? { socialNetworks: emptyToNull(data.socialNetworks) }
+          : {}),
+      },
     });
 
     if (data.hidden !== undefined) {
@@ -99,7 +136,12 @@ export async function DELETE(
 
     const client = await prisma.client.findUnique({ where: { id: clientId } });
 
-    if (!client || !(await canActOnResource(session.userId, client, 'clients.delete'))) {
+    if (!client) {
+      return NextResponse.json({ error: 'Cliente não encontrado' }, { status: 404 });
+    }
+    const access = await getAccountLimitAccess(session.userId);
+    if (isClientLocked(access, client)) return paywallResponse('clients');
+    if (!(await canActOnResource(session.userId, client, 'clients.delete'))) {
       return NextResponse.json({ error: 'Cliente não encontrado' }, { status: 404 });
     }
 

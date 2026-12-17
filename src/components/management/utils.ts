@@ -7,7 +7,13 @@ export interface ClientRecord {
   name: string;
   color: string | null;
   hourlyRate: number | null;
+  taxId?: string | null;
+  billingAddress?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  socialNetworks?: string | null;
   hidden: boolean;
+  locked?: boolean;
   _count?: { projects: number };
 }
 
@@ -19,6 +25,7 @@ export interface ProjectRecord {
   hourlyRate: number | null;
   estimatedSeconds?: number | null;
   hidden: boolean;
+  locked?: boolean;
   clientId: string | null;
   client?: { id: string; name: string; color: string | null } | null;
   tasks?: Array<{
@@ -39,6 +46,7 @@ export interface TaskRecord {
   hourlyRate: number | null;
   hidden: boolean;
   completed: boolean;
+  locked?: boolean;
   accumulatedSeconds?: number;
   projectId: string;
   position?: number;

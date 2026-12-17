@@ -12,6 +12,7 @@ export interface AnonymousTask {
   accumulatedSeconds: number;
   position: number;
   completed?: boolean;
+  locked?: boolean;
 }
 
 export interface AnonymousTimerSession {

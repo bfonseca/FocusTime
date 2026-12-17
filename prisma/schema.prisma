@@ -145,6 +145,14 @@ model Client {
   name       String
   color      String?  @default("#6366f1")
   hourlyRate Int? // valor/hora do cliente, em cêntimos (precedência mais baixa)
+  /// Identificação fiscal (NIF/NIPC/VAT), opcional.
+  taxId      String?
+  /// Morada completa de faturação, opcional.
+  billingAddress String?
+  email      String?
+  phone      String?
+  /// Contactos em redes sociais (texto livre), opcional.
+  socialNetworks String?
   hidden     Boolean  @default(false)
   userId     String?
   user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)

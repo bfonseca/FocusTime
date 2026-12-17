@@ -4,6 +4,7 @@ import { resolveHourlyRate, valueCentsForSeconds } from '@/lib/hourly-rate';
 import { type TierLimits } from '@/lib/tiers';
 import { resolveTierLimits } from '@/lib/tier-limits';
 import { accessibleTeamIds, getEffectiveTier } from '@/lib/resource-access';
+import { getAccountLimitAccess } from '@/lib/account-access';
 import { z } from 'zod';
 import type {
   ReportApiResponse,
@@ -233,7 +234,10 @@ async function loadSessions(userId: string, filters: EffectiveFilters): Promise<
   if (filters.from) startedAtFilter.gte = dateStart(filters.from);
   if (filters.to) startedAtFilter.lte = dateEnd(filters.to);
 
-  const teamIds = await accessibleTeamIds(userId, 'reports.view');
+  const [teamIds, access] = await Promise.all([
+    accessibleTeamIds(userId, 'reports.view'),
+    getAccountLimitAccess(userId),
+  ]);
   const rows: SessionRow[] = await prisma.timerSession.findMany({
     where: {
       status: 'COMPLETED',
@@ -256,6 +260,11 @@ async function loadSessions(userId: string, filters: EffectiveFilters): Promise<
     const taskProject = task?.project ?? null;
     const project = row.project ?? taskProject;
     const client = project?.client ?? taskProject?.client ?? null;
+
+    // Recursos bloqueados por excesso de plano não entram em relatórios.
+    if (task && access.blockedTasks.has(task.id)) continue;
+    if (project && access.blockedProjects.has(project.id)) continue;
+    if (client && access.blockedClients.has(client.id)) continue;
 
     // Ignorar sessões/tarefas/projetos/clientes escondidos.
     if (task?.hidden) continue;
@@ -600,7 +609,10 @@ function resolveGrouping(
 /* ------------------------------------------------------------------ */
 
 async function loadFilterOptions(userId: string): Promise<ReportFilterOptions> {
-  const teamIds = await accessibleTeamIds(userId, 'reports.view');
+  const [teamIds, access] = await Promise.all([
+    accessibleTeamIds(userId, 'reports.view'),
+    getAccountLimitAccess(userId),
+  ]);
   const scope = [
     { userId },
     ...(teamIds.length > 0 ? [{ teamId: { in: teamIds } }] : []),
@@ -638,8 +650,10 @@ async function loadFilterOptions(userId: string): Promise<ReportFilterOptions> {
         hidden: true,
         project: {
           select: {
+            id: true,
             hidden: true,
-            client: { select: { hidden: true } },
+            clientId: true,
+            client: { select: { id: true, hidden: true } },
           },
         },
       },
@@ -649,14 +663,26 @@ async function loadFilterOptions(userId: string): Promise<ReportFilterOptions> {
 
   return {
     clients: clients
-      .filter((client) => !client.hidden)
+      .filter((client) => !client.hidden && !access.blockedClients.has(client.id))
       .map((client) => ({ id: client.id, name: client.name })),
     projects: projects
-      .filter((project) => !project.hidden && !project.client?.hidden)
+      .filter(
+        (project) =>
+          !project.hidden &&
+          !project.client?.hidden &&
+          !access.blockedProjects.has(project.id) &&
+          !(project.clientId && access.blockedClients.has(project.clientId))
+      )
       .map((project) => ({ id: project.id, name: project.name, clientId: project.clientId })),
     tasks: tasks
       .filter(
-        (task) => !task.hidden && !task.project.hidden && !task.project.client?.hidden
+        (task) =>
+          !task.hidden &&
+          !task.project.hidden &&
+          !task.project.client?.hidden &&
+          !access.blockedTasks.has(task.id) &&
+          !access.blockedProjects.has(task.projectId) &&
+          !(task.project.client?.id && access.blockedClients.has(task.project.client.id))
       )
       .map((task) => ({ id: task.id, name: task.name, projectId: task.projectId })),
   };
@@ -666,7 +692,10 @@ async function resolveFilterLabels(
   userId: string,
   filters: { clientId?: string; projectId?: string; taskId?: string }
 ): Promise<{ clientName: string | null; projectName: string | null; taskName: string | null }> {
-  const teamIds = await accessibleTeamIds(userId, 'reports.view');
+  const [teamIds, access] = await Promise.all([
+    accessibleTeamIds(userId, 'reports.view'),
+    getAccountLimitAccess(userId),
+  ]);
   const scope = [{ userId }, ...(teamIds.length > 0 ? [{ teamId: { in: teamIds } }] : [])];
 
   const [client, project, task] = await Promise.all([
@@ -698,9 +727,11 @@ async function resolveFilterLabels(
   ]);
 
   return {
-    clientName: client?.name ?? null,
-    projectName: project?.name ?? null,
-    taskName: task?.name ?? null,
+    clientName:
+      client && !access.blockedClients.has(filters.clientId ?? '') ? client.name : null,
+    projectName:
+      project && !access.blockedProjects.has(filters.projectId ?? '') ? project.name : null,
+    taskName: task && !access.blockedTasks.has(filters.taskId ?? '') ? task.name : null,
   };
 }
 

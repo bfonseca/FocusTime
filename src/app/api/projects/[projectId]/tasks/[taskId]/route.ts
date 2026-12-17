@@ -3,6 +3,12 @@ import { prisma } from '@/lib/prisma';
 import { getSession, requireAuth } from '@/lib/auth';
 import { taskHasInvoicedSessions } from '@/lib/billing';
 import { canActOnResource } from '@/lib/resource-access';
+import {
+  getAccountLimitAccess,
+  isProjectLocked,
+  isTaskLocked,
+  paywallResponse,
+} from '@/lib/account-access';
 import { logAudit } from '@/lib/audit';
 import { countActiveTaskSessions } from '@/lib/time-access';
 import { z } from 'zod';
@@ -39,7 +45,12 @@ export async function GET(
       },
     });
 
-    if (!task || !(await canActOnResource(session.userId, task, 'tasks.view'))) {
+    if (!task) {
+      return NextResponse.json({ error: 'Tarefa não encontrada' }, { status: 404 });
+    }
+    const access = await getAccountLimitAccess(session.userId);
+    if (isTaskLocked(access, task)) return paywallResponse('tasks');
+    if (!(await canActOnResource(session.userId, task, 'tasks.view'))) {
       return NextResponse.json({ error: 'Tarefa não encontrada' }, { status: 404 });
     }
 
@@ -61,11 +72,16 @@ export async function PUT(
     const data = updateTaskSchema.parse(body);
 
     // Verify ownership
-    const task = await prisma.task.findUnique({ where: { id: taskId } });
+    const task = await prisma.task.findUnique({
+      where: { id: taskId },
+      include: { project: true },
+    });
 
     if (!task) {
       return NextResponse.json({ error: 'Tarefa não encontrada' }, { status: 404 });
     }
+    const access = await getAccountLimitAccess(session.userId);
+    if (isTaskLocked(access, task)) return paywallResponse('tasks');
 
     const needsEdit = Object.keys(data).some((key) => key !== 'hidden' && data[key as keyof typeof data] !== undefined);
     if (needsEdit && !(await canActOnResource(session.userId, task, 'tasks.edit'))) {
@@ -107,7 +123,11 @@ export async function PUT(
     let destinationTeamId: string | null | undefined = undefined;
     if (data.projectId && data.projectId !== task.projectId) {
       const project = await prisma.project.findUnique({ where: { id: data.projectId } });
-      if (!project || !(await canActOnResource(session.userId, project, 'tasks.edit'))) {
+      if (!project) {
+        return NextResponse.json({ error: 'Projeto destino não encontrado' }, { status: 404 });
+      }
+      if (isProjectLocked(access, project)) return paywallResponse('projects');
+      if (!(await canActOnResource(session.userId, project, 'tasks.edit'))) {
         return NextResponse.json({ error: 'Projeto destino não encontrado' }, { status: 404 });
       }
       destinationTeamId = project.teamId ?? null;
@@ -150,9 +170,17 @@ export async function DELETE(
     const session = await requireAuth();
     const { taskId } = await params;
 
-    const task = await prisma.task.findUnique({ where: { id: taskId } });
+    const task = await prisma.task.findUnique({
+      where: { id: taskId },
+      include: { project: true },
+    });
 
-    if (!task || !(await canActOnResource(session.userId, task, 'tasks.delete'))) {
+    if (!task) {
+      return NextResponse.json({ error: 'Tarefa não encontrada' }, { status: 404 });
+    }
+    const access = await getAccountLimitAccess(session.userId);
+    if (isTaskLocked(access, task)) return paywallResponse('tasks');
+    if (!(await canActOnResource(session.userId, task, 'tasks.delete'))) {
       return NextResponse.json({ error: 'Tarefa não encontrada' }, { status: 404 });
     }
 

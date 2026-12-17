@@ -4,6 +4,12 @@ import { prisma } from '@/lib/prisma';
 import { getSession } from '@/lib/auth';
 import { logAudit } from '@/lib/audit';
 import { accessibleTeamIds, canActOnResource } from '@/lib/resource-access';
+import {
+  getAccountLimitAccess,
+  isProjectLocked,
+  isTaskLocked,
+  paywallResponse,
+} from '@/lib/account-access';
 import { hasPermission } from '@/lib/permissions';
 import { z } from 'zod';
 import type { Prisma } from '@prisma/client';
@@ -77,6 +83,7 @@ function serializeBlock(block: {
   task?: { name: string; completed: boolean } | null;
   project?: { name: string; client?: { name: string } | null } | null;
   timerSessions?: Array<{ durationSeconds: number }>;
+  locked?: boolean;
 }) {
   const actualSeconds = (block.timerSessions ?? []).reduce((sum, s) => sum + s.durationSeconds, 0);
   const plannedSeconds = Math.max(
@@ -107,6 +114,7 @@ function serializeBlock(block: {
     actualSeconds,
     plannedSeconds,
     masked: false,
+    locked: Boolean(block.locked),
   };
 }
 
@@ -128,15 +136,33 @@ export async function GET(request: NextRequest) {
         endAt: { gt: range.from },
       },
       include: {
-        task: { select: { name: true, completed: true } },
-        project: { select: { name: true, client: { select: { name: true } } } },
+        task: { select: { name: true, completed: true, projectId: true } },
+        project: { select: { name: true, clientId: true, client: { select: { name: true } } } },
         timerSessions: { where: { status: 'COMPLETED' }, select: { durationSeconds: true } },
       },
       orderBy: { startAt: 'asc' },
       take: 2000,
     });
 
-    const blocks = rawBlocks.map(serializeBlock);
+    const access = await getAccountLimitAccess(session.userId);
+    const blocks = rawBlocks.map((block) => {
+      let locked = false;
+      if (block.taskId) {
+        locked =
+          access.blockedTasks.has(block.taskId) ||
+          access.blockedProjects.has(block.task?.projectId ?? '') ||
+          Boolean(
+            block.project?.clientId && access.blockedClients.has(block.project.clientId)
+          );
+      } else if (block.projectId) {
+        locked =
+          access.blockedProjects.has(block.projectId) ||
+          Boolean(
+            block.project?.clientId && access.blockedClients.has(block.project.clientId)
+          );
+      }
+      return serializeBlock({ ...block, locked });
+    });
 
     const teamIds = await accessibleTeamIds(session.userId, 'tasks.view');
     const rawTasks = await prisma.task.findMany({
@@ -148,7 +174,7 @@ export async function GET(request: NextRequest) {
           ...(teamIds.length > 0 ? [{ teamId: { in: teamIds } }] : []),
         ],
       },
-      include: { project: { select: { id: true, name: true, client: { select: { name: true } } } } },
+      include: { project: { select: { id: true, name: true, clientId: true, client: { select: { name: true } } } } },
       orderBy: [{ dueAt: 'asc' }, { position: 'asc' }],
       take: 200,
     });
@@ -171,6 +197,7 @@ export async function GET(request: NextRequest) {
       completed: task.completed,
       teamId: task.teamId,
       plannedSecondsInRange: plannedByTask.get(task.id) ?? 0,
+      locked: isTaskLocked(access, task),
     }));
 
     const plannedSeconds = blocks.reduce((sum, b) => sum + b.plannedSeconds, 0);
@@ -299,6 +326,7 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    const access = await getAccountLimitAccess(session.userId);
     let projectId: string | null = data.projectId ?? null;
     if (data.taskId) {
       const task = await prisma.task.findUnique({
@@ -308,11 +336,16 @@ export async function POST(request: NextRequest) {
       if (!task || task.hidden) {
         return NextResponse.json({ error: 'Tarefa não encontrada' }, { status: 404 });
       }
+      if (isTaskLocked(access, task)) return paywallResponse('tasks');
       if (!(await canActOnResource(session.userId, task, 'tasks.view'))) {
         return NextResponse.json({ error: 'Sem acesso a esta tarefa' }, { status: 403 });
       }
       if (!projectId) projectId = task.projectId;
       if (!teamId) teamId = task.teamId ?? task.project?.teamId ?? null;
+    }
+    if (data.projectId && !data.taskId) {
+      const project = await prisma.project.findUnique({ where: { id: data.projectId } });
+      if (project && isProjectLocked(access, project)) return paywallResponse('projects');
     }
 
     const targetSettingsRow = await prisma.scheduleSettings.findUnique({

@@ -1,8 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSession, requireAuth } from '@/lib/auth';
-import { getEffectiveTier, accessibleTeamIds, checkTeamCreate, canActOnResource } from '@/lib/resource-access';
-import { resolveTierLimits } from '@/lib/tier-limits';
+import { accessibleTeamIds, checkTeamCreate, canActOnResource } from '@/lib/resource-access';
+import {
+  getAccountLimitAccess,
+  isClientLocked,
+  isProjectLocked,
+  paywallResponse,
+} from '@/lib/account-access';
 import { z } from 'zod';
 
 const projectSchema = z.object({
@@ -48,7 +53,13 @@ export async function GET(request: NextRequest) {
       orderBy: { updatedAt: 'desc' },
     });
 
-    return NextResponse.json({ projects });
+    const access = await getAccountLimitAccess(session.userId);
+    const enrichedProjects = projects.map((project) => ({
+      ...project,
+      locked: isProjectLocked(access, project),
+    }));
+
+    return NextResponse.json({ projects: enrichedProjects });
   } catch (error) {
     console.error('Get projects error:', error);
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 });
@@ -61,21 +72,6 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const data = projectSchema.parse(body);
 
-    // Check tier limits (projetos são limitados por cliente)
-    const tier = await getEffectiveTier(session.userId);
-    const limit = (await resolveTierLimits(tier)).projects;
-    if (limit !== -1) {
-      const projectCount = await prisma.project.count({
-        where: { userId: session.userId, clientId: data.clientId ?? null },
-      });
-      if (projectCount >= limit) {
-        return NextResponse.json(
-          { error: `Limite de ${limit} projetos por cliente atingido no plano atual` },
-          { status: 403 }
-        );
-      }
-    }
-
     const teamCheck = await checkTeamCreate(session.userId, data.teamId, 'projects.create');
     if (!teamCheck.ok) {
       return NextResponse.json(
@@ -87,7 +83,12 @@ export async function POST(request: NextRequest) {
     // Verify client access if provided
     if (data.clientId) {
       const client = await prisma.client.findUnique({ where: { id: data.clientId } });
-      if (!client || !(await canActOnResource(session.userId, client, 'clients.view'))) {
+      if (!client) {
+        return NextResponse.json({ error: 'Cliente não encontrado' }, { status: 404 });
+      }
+      const access = await getAccountLimitAccess(session.userId);
+      if (isClientLocked(access, client)) return paywallResponse('clients');
+      if (!(await canActOnResource(session.userId, client, 'clients.view'))) {
         return NextResponse.json({ error: 'Cliente não encontrado' }, { status: 404 });
       }
       if (data.teamId && client.teamId && client.teamId !== data.teamId) {
@@ -108,7 +109,11 @@ export async function POST(request: NextRequest) {
       include: { client: true },
     });
 
-    return NextResponse.json({ project }, { status: 201 });
+    const after = await getAccountLimitAccess(session.userId);
+    return NextResponse.json(
+      { project: { ...project, locked: isProjectLocked(after, project) } },
+      { status: 201 }
+    );
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json({ error: error.errors[0].message }, { status: 400 });

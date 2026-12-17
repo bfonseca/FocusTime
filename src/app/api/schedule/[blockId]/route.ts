@@ -3,6 +3,13 @@ import { prisma } from '@/lib/prisma';
 import { getSession } from '@/lib/auth';
 import { logAudit } from '@/lib/audit';
 import { canActOnResource } from '@/lib/resource-access';
+import {
+  getAccountLimitAccess,
+  isProjectLocked,
+  isTaskLocked,
+  paywallResponse,
+  type AccountLimitAccess,
+} from '@/lib/account-access';
 import { effectivePermissions, hasPermission } from '@/lib/permissions';
 import { z } from 'zod';
 import {
@@ -20,8 +27,8 @@ async function resolveAccess(blockId: string, userId: string) {
   const block = await prisma.planBlock.findUnique({
     where: { id: blockId },
     include: {
-      task: { select: { name: true, completed: true } },
-      project: { select: { name: true, client: { select: { name: true } } } },
+      task: { select: { name: true, completed: true, projectId: true } },
+      project: { select: { name: true, clientId: true, client: { select: { name: true } } } },
       timerSessions: { where: { status: 'COMPLETED' }, select: { durationSeconds: true } },
       team: { select: { schedulePrivacy: true } },
     },
@@ -44,6 +51,30 @@ async function resolveAccess(blockId: string, userId: string) {
     if (!canView) return { error: 'Sem permissão', status: 403 as const };
   }
   return { block, isOwner, canManage, canView };
+}
+
+async function isBlockLimitLocked(
+  block: {
+    taskId: string | null;
+    projectId: string | null;
+    task?: { projectId?: string } | null;
+    project?: { clientId?: string | null } | null;
+  },
+  userId: string
+): Promise<{ access: AccountLimitAccess; locked: boolean }> {
+  const access = await getAccountLimitAccess(userId);
+  let locked = false;
+  if (block.taskId) {
+    locked =
+      access.blockedTasks.has(block.taskId) ||
+      access.blockedProjects.has(block.task?.projectId ?? block.projectId ?? '') ||
+      Boolean(block.project?.clientId && access.blockedClients.has(block.project.clientId));
+  } else if (block.projectId) {
+    locked =
+      access.blockedProjects.has(block.projectId) ||
+      Boolean(block.project?.clientId && access.blockedClients.has(block.project.clientId));
+  }
+  return { access, locked };
 }
 
 function serialize(block: {
@@ -109,6 +140,8 @@ export async function GET(
     const { blockId } = await params;
     const access = await resolveAccess(blockId, session.userId);
     if ('error' in access) return NextResponse.json({ error: access.error }, { status: access.status });
+    const limitCheck = await isBlockLimitLocked(access.block, session.userId);
+    if (limitCheck.locked) return paywallResponse(access.block.taskId ? 'tasks' : 'projects');
     const raw = serialize(access.block);
     if (access.isOwner) return NextResponse.json({ block: raw });
     const managerOwnBlock =
@@ -168,6 +201,8 @@ async function updateHandler(
     const { blockId } = await paramsPromise;
     const access = await resolveAccess(blockId, session.userId);
     if ('error' in access) return NextResponse.json({ error: access.error }, { status: access.status });
+    const limitCheck = await isBlockLimitLocked(access.block, session.userId);
+    if (limitCheck.locked) return paywallResponse(access.block.taskId ? 'tasks' : 'projects');
     if (!access.canManage) {
       return NextResponse.json({ error: 'Sem permissão para alterar este bloco' }, { status: 403 });
     }
@@ -231,10 +266,17 @@ async function updateHandler(
       if (!task || task.hidden) {
         return NextResponse.json({ error: 'Tarefa não encontrada' }, { status: 404 });
       }
+      if (isTaskLocked(limitCheck.access, task)) return paywallResponse('tasks');
       if (!(await canActOnResource(session.userId, task, 'tasks.view'))) {
         return NextResponse.json({ error: 'Sem acesso a esta tarefa' }, { status: 403 });
       }
       if (data.projectId === undefined) projectId = task.projectId;
+    }
+    if (data.projectId && !data.taskId) {
+      const project = await prisma.project.findUnique({ where: { id: data.projectId } });
+      if (project && isProjectLocked(limitCheck.access, project)) {
+        return paywallResponse('projects');
+      }
     }
 
     let normalizedRule: string | null | undefined = undefined;
@@ -346,6 +388,8 @@ export async function DELETE(
     const { blockId } = await params;
     const access = await resolveAccess(blockId, session.userId);
     if ('error' in access) return NextResponse.json({ error: access.error }, { status: access.status });
+    const limitCheck = await isBlockLimitLocked(access.block, session.userId);
+    if (limitCheck.locked) return paywallResponse(access.block.taskId ? 'tasks' : 'projects');
     if (!access.canManage) {
       return NextResponse.json({ error: 'Sem permissão para eliminar este bloco' }, { status: 403 });
     }

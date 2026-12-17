@@ -2,6 +2,12 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSession } from '@/lib/auth';
 import { resolveTierLimits } from '@/lib/tier-limits';
+import {
+  getAccountLimitAccess,
+  isClientLocked,
+  isProjectLocked,
+  paywallResponse,
+} from '@/lib/account-access';
 import { z } from 'zod';
 
 const createFromTemplateSchema = z.object({
@@ -66,27 +72,6 @@ export async function POST(request: NextRequest) {
       }>;
     };
 
-    // Check tier limits for project creation (por cliente)
-    const limit = limits.projects;
-    if (limit !== -1) {
-      const projectCount = await prisma.project.count({
-        where: { userId: session.userId, clientId: data.clientId ?? null },
-      });
-      if (projectCount >= limit) {
-        return NextResponse.json(
-          { error: `Limite de ${limit} projetos por cliente atingido no plano atual` },
-          { status: 403 }
-        );
-      }
-    }
-
-    if (limits.tasks !== -1 && templateData.tasks.length > limits.tasks) {
-      return NextResponse.json(
-        { error: `O modelo tem mais de ${limits.tasks} tarefas por projeto` },
-        { status: 403 }
-      );
-    }
-
     // Verify client if provided
     if (data.clientId) {
       const client = await prisma.client.findFirst({
@@ -101,6 +86,8 @@ export async function POST(request: NextRequest) {
       if (!client) {
         return NextResponse.json({ error: 'Cliente não encontrado' }, { status: 404 });
       }
+      const access = await getAccountLimitAccess(session.userId);
+      if (isClientLocked(access, client)) return paywallResponse('clients');
     }
 
     // Create project and tasks in transaction
@@ -134,7 +121,11 @@ export async function POST(request: NextRequest) {
       return project;
     });
 
-    return NextResponse.json({ project: result }, { status: 201 });
+    const access = await getAccountLimitAccess(session.userId);
+    return NextResponse.json(
+      { project: { ...result, locked: isProjectLocked(access, result) } },
+      { status: 201 }
+    );
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json({ error: error.errors[0].message }, { status: 400 });

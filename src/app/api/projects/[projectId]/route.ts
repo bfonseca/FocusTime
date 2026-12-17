@@ -3,6 +3,12 @@ import { prisma } from '@/lib/prisma';
 import { getSession, requireAuth } from '@/lib/auth';
 import { projectHasInvoicedSessions } from '@/lib/billing';
 import { canActOnResource } from '@/lib/resource-access';
+import {
+  getAccountLimitAccess,
+  isClientLocked,
+  isProjectLocked,
+  paywallResponse,
+} from '@/lib/account-access';
 import { logAudit } from '@/lib/audit';
 import { z } from 'zod';
 
@@ -41,7 +47,12 @@ export async function GET(
       },
     });
 
-    if (!project || !(await canActOnResource(session.userId, project, 'projects.view'))) {
+    if (!project) {
+      return NextResponse.json({ error: 'Projeto não encontrado' }, { status: 404 });
+    }
+    const access = await getAccountLimitAccess(session.userId);
+    if (isProjectLocked(access, project)) return paywallResponse('projects');
+    if (!(await canActOnResource(session.userId, project, 'projects.view'))) {
       return NextResponse.json({ error: 'Projeto não encontrado' }, { status: 404 });
     }
 
@@ -67,6 +78,8 @@ export async function PUT(
     if (!project) {
       return NextResponse.json({ error: 'Projeto não encontrado' }, { status: 404 });
     }
+    const access = await getAccountLimitAccess(session.userId);
+    if (isProjectLocked(access, project)) return paywallResponse('projects');
 
     const needsEdit = Object.keys(data).some((key) => key !== 'hidden' && data[key as keyof typeof data] !== undefined);
     if (needsEdit && !(await canActOnResource(session.userId, project, 'projects.edit'))) {
@@ -91,7 +104,11 @@ export async function PUT(
     // Verify client access if provided
     if (data.clientId) {
       const client = await prisma.client.findUnique({ where: { id: data.clientId } });
-      if (!client || !(await canActOnResource(session.userId, client, 'clients.view'))) {
+      if (!client) {
+        return NextResponse.json({ error: 'Cliente não encontrado' }, { status: 404 });
+      }
+      if (isClientLocked(access, client)) return paywallResponse('clients');
+      if (!(await canActOnResource(session.userId, client, 'clients.view'))) {
         return NextResponse.json({ error: 'Cliente não encontrado' }, { status: 404 });
       }
       if (project.teamId && client.teamId && project.teamId !== client.teamId) {
@@ -140,7 +157,12 @@ export async function DELETE(
 
     const project = await prisma.project.findUnique({ where: { id: projectId } });
 
-    if (!project || !(await canActOnResource(session.userId, project, 'projects.delete'))) {
+    if (!project) {
+      return NextResponse.json({ error: 'Projeto não encontrado' }, { status: 404 });
+    }
+    const access = await getAccountLimitAccess(session.userId);
+    if (isProjectLocked(access, project)) return paywallResponse('projects');
+    if (!(await canActOnResource(session.userId, project, 'projects.delete'))) {
       return NextResponse.json({ error: 'Projeto não encontrado' }, { status: 404 });
     }
 

@@ -3,7 +3,8 @@
 import { useState, useEffect, useMemo, useCallback, useRef, Fragment, FormEvent } from 'react';
 import Link from 'next/link';
 import { createPortal } from 'react-dom';
-import { Check, Trash2, Play, Square, ChevronDown } from 'lucide-react';
+import { Check, Trash2, Play, Square, ChevronDown, Lock } from 'lucide-react';
+import { notifyPaywall } from '@/lib/paywall';
 import { useThemeProvider } from '@/components/providers/theme-provider';
 import { TimerControls, TimerTaskItem } from '@/components/ui/TimerControls';
 import { HybridCombobox } from '@/components/ui/HybridCombobox';
@@ -42,7 +43,6 @@ export default function HomePage() {
   const loadWorkspace = useWorkspaceStore((state) => state.load);
   const workspaceError = useWorkspaceStore((state) => state.error);
   const overLimit = useWorkspaceStore((state) => state.overLimit);
-  const blocked = isAuthenticated && Boolean(overLimit);
 
   const [mounted, setMounted] = useState(false);
   const [dateLabel, setDateLabel] = useState('');
@@ -201,8 +201,18 @@ export default function HomePage() {
     const entries = Object.values(taskTimers);
     if (entries.length === 0) return;
     const preferred = entries.find((timer) => timer.isRunning) ?? entries[0];
+    const preferredTask = tasks.find((task) => task.id === preferred.taskId);
+    if (preferredTask?.locked) return;
     setSelectedTaskId(preferred.taskId);
-  }, [taskTimers, selectedTaskId]);
+  }, [taskTimers, selectedTaskId, tasks]);
+
+  useEffect(() => {
+    if (!selectedTaskId) return;
+    const selected = tasks.find((task) => task.id === selectedTaskId);
+    if (selected?.locked) {
+      setSelectedTaskId(null);
+    }
+  }, [tasks, selectedTaskId]);
 
   const planProjects = useMemo(
     () =>
@@ -385,8 +395,11 @@ export default function HomePage() {
 
   const startTaskTimer = useCallback(
     async (taskId: string, skipCompletedCheck = false) => {
-      if (blocked) return;
       const task = tasks.find((item) => item.id === taskId);
+      if (task?.locked) {
+        notifyPaywall();
+        return;
+      }
       if (!skipCompletedCheck && task?.completed) {
         setReopenError(null);
         setReopenPrompt({ taskId, taskName: task.name });
@@ -403,7 +416,7 @@ export default function HomePage() {
         void ensureServerSession(taskId);
       }
     },
-    [blocked, isAuthenticated, tasks, stopOtherTaskTimers, ensureServerSession]
+    [isAuthenticated, tasks, stopOtherTaskTimers, ensureServerSession]
   );
 
   const confirmReopenTask = async () => {
@@ -494,6 +507,10 @@ export default function HomePage() {
   );
 
   const handleRowTimer = (task: TimerTaskItem) => {
+    if (task.locked) {
+      notifyPaywall();
+      return;
+    }
     const timer = taskTimers[task.id];
     if (timer?.isRunning) {
       stopTaskTimer(
@@ -678,13 +695,27 @@ export default function HomePage() {
       newTaskTitle.trim(),
       newTaskProject.trim() || 'Pessoal'
     );
-    if (taskId) setSelectedTaskId(taskId);
+    if (taskId) {
+      const created = isAuthenticated
+        ? useWorkspaceStore.getState().tasks.find((task) => task.id === taskId)
+        : undefined;
+      if (created?.locked) {
+        notifyPaywall();
+      } else {
+        setSelectedTaskId(taskId);
+      }
+    }
     setNewTaskTitle('');
     setNewTaskProject('');
     setShowAddForm(false);
   };
 
   const handleDeleteTask = async (taskId: string) => {
+    const target = tasks.find((task) => task.id === taskId);
+    if (target?.locked) {
+      notifyPaywall();
+      return;
+    }
     if (selectedTaskId === taskId) {
       setSelectedTaskId(null);
     }
@@ -699,6 +730,10 @@ export default function HomePage() {
   const handleToggleTaskCompleted = async (taskId: string) => {
     const task = tasks.find((t) => t.id === taskId);
     if (!task) return;
+    if (task.locked) {
+      notifyPaywall();
+      return;
+    }
     const next = !task.completed;
     setPlanMessage(null);
     if (next && taskTimers[taskId]) {
@@ -806,41 +841,43 @@ export default function HomePage() {
                   : 'contents'
               }
             >
-              {blocked && overLimit ? (
-                <div className="flex flex-col items-start gap-3 py-6">
-                  <h2 className="font-headline text-headline-md">{t('limit.title')}</h2>
-                  <p className="font-body text-body-md text-muted max-w-lg">
+              {overLimit && (
+                <div className="flex flex-col gap-2 rounded-lg pill-track p-3 mb-1">
+                  <h2 className="font-headline text-headline-sm">{t('limit.title')}</h2>
+                  <p className="font-body text-body-sm text-muted">
                     {t('limit.body', { tier: overLimit.tier })}
                   </p>
-                  <ul className="font-label text-[11px] text-muted flex flex-col gap-1">
+                  <ul className="font-label text-[11px] text-muted flex flex-wrap gap-x-3 gap-y-1">
                     {overLimit.exceeded.map((key) => (
                       <li key={key}>
                         {t(`limit.${key}`)}: {overLimit.counts[key]} / {overLimit.limits[key]}
                       </li>
                     ))}
                   </ul>
-                  <p className="font-label text-[11px] text-muted">{t('limit.deleteHint')}</p>
-                  <Link
-                    href={localizeHref('/pricing', locale)}
-                    className="btn-accent rounded-full px-4 py-2 font-label text-label-sm"
-                  >
-                    {t('limit.plans')}
-                  </Link>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <p className="font-label text-[11px] text-muted">{t('limit.deleteHint')}</p>
+                    <Link
+                      href={localizeHref('/pricing', locale)}
+                      className="btn-accent rounded-full px-3 py-1.5 font-label text-[11px]"
+                    >
+                      {t('limit.plans')}
+                    </Link>
+                  </div>
                 </div>
-              ) : (
-                <TimerControls
-                  tasks={tasks}
-                  activeTaskId={selectedTaskId}
-                  onTaskSelect={setSelectedTaskId}
-                  onCreateTask={handleCreateTask}
-                  onSessionComplete={handleSessionComplete}
-                  isFullscreen={isFullscreen}
-                  onToggleFullscreen={handleToggleFullscreen}
-                  onTaskTimerStop={stopTaskTimer}
-                  onTaskTimerDiscard={discardTaskTimer}
-                  onStartTaskTimer={startTaskTimer}
-                />
               )}
+
+              <TimerControls
+                tasks={tasks}
+                activeTaskId={selectedTaskId}
+                onTaskSelect={setSelectedTaskId}
+                onCreateTask={handleCreateTask}
+                onSessionComplete={handleSessionComplete}
+                isFullscreen={isFullscreen}
+                onToggleFullscreen={handleToggleFullscreen}
+                onTaskTimerStop={stopTaskTimer}
+                onTaskTimerDiscard={discardTaskTimer}
+                onStartTaskTimer={startTaskTimer}
+              />
 
               {/* Card Bottom Row: Google AdSense Banner (escondido em ecrã inteiro) */}
               {!isFullscreen && !isPaid && show('ads') && (
@@ -997,16 +1034,26 @@ export default function HomePage() {
                       data-project={task.projectName}
                       data-client={task.clientName ?? ''}
                       aria-pressed={isSelected}
-                      onClick={() => setSelectedTaskId(isSelected ? null : task.id)}
+                      onClick={() => {
+                        if (task.locked) {
+                          notifyPaywall();
+                          return;
+                        }
+                        setSelectedTaskId(isSelected ? null : task.id);
+                      }}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter' || e.key === ' ') {
                           e.preventDefault();
+                          if (task.locked) {
+                            notifyPaywall();
+                            return;
+                          }
                           setSelectedTaskId(isSelected ? null : task.id);
                         }
                       }}
                       className={`task-card rounded-md pl-2 pr-2.5 py-2 flex items-center gap-2.5 cursor-pointer transition-opacity ${
                         isSelected || isThisRunning ? 'surface-card' : 'hover:opacity-85'
-                      }`}
+                      } ${task.locked ? 'opacity-70' : ''}`}
                     >
                       <button
                         type="button"
@@ -1037,6 +1084,9 @@ export default function HomePage() {
                             task.completed ? 'line-through opacity-60' : ''
                           }`}
                         >
+                          {task.locked && (
+                            <Lock className="w-3 h-3 text-accent inline mr-1" aria-hidden="true" />
+                          )}
                           {task.name}
                         </h3>
                         <p className="font-body text-[12px] leading-tight text-muted truncate">

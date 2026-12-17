@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSession } from '@/lib/auth';
-import { resolveTierLimits } from '@/lib/tier-limits';
+import { getAccountLimitAccess, isProjectLocked, paywallResponse } from '@/lib/account-access';
 import { z } from 'zod';
 
 const createTaskSchema = z.object({
@@ -26,51 +26,44 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const data = createTaskSchema.parse(body);
 
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
-      select: { tier: true },
-    });
-    if (!user) {
-      return NextResponse.json({ error: 'Utilizador não encontrado' }, { status: 404 });
-    }
-
-    const limits = await resolveTierLimits(user.tier);
+    const access = await getAccountLimitAccess(userId);
 
     const clientName = data.clientName?.trim() || null;
     const projectName = data.projectName?.trim() || 'Pessoal';
 
-    const result = await prisma.$transaction(async (tx) => {
-      // Cliente: reutiliza se existir
-      let clientId: string | null = null;
-      if (clientName) {
-        const existing = await tx.client.findFirst({ where: { userId, name: clientName } });
-        if (existing) {
-          clientId = existing.id;
+    // Se o nome coincidir com um cliente/projeto já bloqueado, não o reutiliza:
+    // tentar usar um item bloqueado mostra o paywall (criar novo é permitido).
+    let existingClientId: string | null = null;
+    if (clientName) {
+      const existing = await prisma.client.findFirst({ where: { userId, name: clientName } });
+      if (existing) {
+        if (!isProjectLocked(access, { id: '__none__', clientId: existing.id })) {
+          existingClientId = existing.id;
         } else {
-          if (limits.clients !== -1) {
-            const count = await tx.client.count({ where: { userId } });
-            if (count >= limits.clients) {
-              throw new Error(`LIMIT_CLIENTS:${limits.clients}`);
-            }
-          }
-          const created = await tx.client.create({
-            data: { name: clientName, color: '#6366f1', userId },
-          });
-          clientId = created.id;
+          return paywallResponse('clients');
         }
+      }
+    }
+    const existingProject = await prisma.project.findFirst({
+      where: { userId, name: projectName, clientId: existingClientId },
+    });
+    if (existingProject && isProjectLocked(access, existingProject)) {
+      return paywallResponse('projects');
+    }
+
+    const result = await prisma.$transaction(async (tx) => {
+      // Cliente: reutiliza se existir (já validado acima)
+      let clientId: string | null = existingClientId;
+      if (clientName && !clientId) {
+        const created = await tx.client.create({
+          data: { name: clientName, color: '#6366f1', userId },
+        });
+        clientId = created.id;
       }
 
       // Projeto: reutiliza se existir com o mesmo nome e cliente
-      let project = await tx.project.findFirst({
-        where: { userId, name: projectName, clientId: clientId ?? null },
-      });
+      let project = existingProject;
       if (!project) {
-        if (limits.projects !== -1) {
-          const count = await tx.project.count({ where: { userId, clientId: clientId ?? null } });
-          if (count >= limits.projects) {
-            throw new Error(`LIMIT_PROJECTS:${limits.projects}`);
-          }
-        }
         project = await tx.project.create({
           data: {
             name: projectName,
@@ -80,14 +73,6 @@ export async function POST(request: NextRequest) {
             pomodoroConfig: { work: 25, shortBreak: 5, longBreak: 15, longBreakInterval: 4 },
           },
         });
-      }
-
-      // Tarefas: o limite é por projeto (não total da conta).
-      if (limits.tasks !== -1) {
-        const taskCount = await tx.task.count({ where: { projectId: project.id } });
-        if (taskCount >= limits.tasks) {
-          throw new Error(`LIMIT_TASKS:${limits.tasks}`);
-        }
       }
 
       const maxPosition = await tx.task.aggregate({
@@ -111,6 +96,13 @@ export async function POST(request: NextRequest) {
       return task;
     });
 
+    const after = await getAccountLimitAccess(userId);
+    const clientId = result.project?.clientId ?? null;
+    const taskLocked =
+      after.blockedTasks.has(result.id) ||
+      after.blockedProjects.has(result.projectId) ||
+      (clientId ? after.blockedClients.has(clientId) : false);
+
     return NextResponse.json(
       {
         task: {
@@ -124,6 +116,7 @@ export async function POST(request: NextRequest) {
           dueAt: result.dueAt ? result.dueAt.toISOString() : null,
           completed: result.completed,
           position: result.position,
+          locked: taskLocked,
         },
       },
       { status: 201 }
@@ -131,25 +124,6 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json({ error: error.errors[0].message }, { status: 400 });
-    }
-    const message = error instanceof Error ? error.message : '';
-    if (message.startsWith('LIMIT_CLIENTS:')) {
-      return NextResponse.json(
-        { error: `Limite de ${message.split(':')[1]} clientes atingido no plano atual` },
-        { status: 403 }
-      );
-    }
-    if (message.startsWith('LIMIT_PROJECTS:')) {
-      return NextResponse.json(
-        { error: `Limite de ${message.split(':')[1]} projetos por cliente atingido no plano atual` },
-        { status: 403 }
-      );
-    }
-    if (message.startsWith('LIMIT_TASKS:')) {
-      return NextResponse.json(
-        { error: `Limite de ${message.split(':')[1]} tarefas por projeto atingido no plano atual` },
-        { status: 403 }
-      );
     }
     console.error('Workspace task create error:', error);
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 });

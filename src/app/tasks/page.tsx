@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Check, Clock, Eye, EyeOff, Pencil, RotateCcw, Trash2 } from 'lucide-react';
+import { Check, Clock, Eye, EyeOff, Lock, Pencil, RotateCcw, Trash2 } from 'lucide-react';
+import { notifyPaywall } from '@/lib/paywall';
 import { PageShell } from '@/components/ui/PageShell';
 import { TaskTimeModal } from '@/components/management/TaskTimeModal';
 import { HybridCombobox } from '@/components/ui/HybridCombobox';
@@ -132,6 +133,8 @@ export default function TasksPage() {
       const loadedProjects = projectsData.projects;
       const loadedGroups = await Promise.all(
         loadedProjects.map(async (project) => {
+          // Projetos bloqueados por excesso de plano não são acedidos.
+          if (project.locked) return { project, tasks: [] };
           const tasksData = await apiJson<{ tasks: TaskRecord[] }>(
             `/api/projects/${project.id}/tasks${teamParam}`
           );
@@ -191,10 +194,11 @@ export default function TasksPage() {
   );
 
   const openCreate = () => {
+    const accessibleProjects = projects.filter((project) => !project.locked);
     const defaultProjectId =
-      (projectFilter && projects.some((project) => project.id === projectFilter)
+      (projectFilter && accessibleProjects.some((project) => project.id === projectFilter)
         ? projectFilter
-        : projects[0]?.id) ?? '';
+        : accessibleProjects[0]?.id) ?? '';
     setFormError(null);
     setActionError(null);
     setNotice(null);
@@ -212,6 +216,10 @@ export default function TasksPage() {
   };
 
   const openEdit = (task: TaskRecord) => {
+    if (task.locked) {
+      notifyPaywall();
+      return;
+    }
     setFormError(null);
     setActionError(null);
     setNotice(null);
@@ -337,6 +345,10 @@ export default function TasksPage() {
     successMessage: string,
     fallbackError: string
   ) => {
+    if (task.locked) {
+      notifyPaywall();
+      return;
+    }
     setBusyId(task.id);
     setActionError(null);
     setNotice(null);
@@ -376,6 +388,10 @@ export default function TasksPage() {
   };
 
   const remove = async (task: TaskRecord) => {
+    if (task.locked) {
+      notifyPaywall();
+      return;
+    }
     if (!window.confirm(`Eliminar a tarefa "${task.name}"?`)) return;
     setBusyId(task.id);
     setActionError(null);
@@ -589,7 +605,7 @@ export default function TasksPage() {
                       { value: '', label: 'Todos os projetos' },
                       ...projects.map((project) => ({
                         value: project.id,
-                        label: `${project.name}${project.hidden ? ' (escondido)' : ''}`,
+                        label: `${project.name}${project.hidden ? ' (escondido)' : ''}${project.locked ? ' (bloqueado)' : ''}`,
                       })),
                     ]}
                   />
@@ -607,7 +623,7 @@ export default function TasksPage() {
                     <section
                       key={project.id}
                       className={`surface-card rounded-lg p-4 flex flex-col gap-3 ${
-                        project.hidden ? 'opacity-70' : ''
+                        project.hidden || project.locked ? 'opacity-70' : ''
                       }`}
                     >
                       <header className="flex flex-wrap items-center justify-between gap-2">
@@ -624,6 +640,12 @@ export default function TasksPage() {
                             </span>
                           )}
                           {project.hidden && <HiddenBadge />}
+                          {project.locked && (
+                            <span className="pill-track rounded-full px-2 py-0.5 font-label text-[10px] inline-flex items-center gap-1 text-accent">
+                              <Lock className="w-3 h-3" aria-hidden="true" />
+                              Bloqueado
+                            </span>
+                          )}
                         </div>
                         <span className="font-body text-body-sm text-muted">
                           {plural(tasks.length, 'tarefa', 'tarefas')}
@@ -636,7 +658,15 @@ export default function TasksPage() {
                         className="max-w-lg"
                       />
 
-                      {tasks.length === 0 ? (
+                      {project.locked ? (
+                        <button
+                          type="button"
+                          onClick={() => notifyPaywall()}
+                          className="text-left font-body text-body-sm text-accent hover:opacity-80"
+                        >
+                          Projeto bloqueado pelo limite do plano. Faz upgrade para aceder às tarefas.
+                        </button>
+                      ) : tasks.length === 0 ? (
                         <p className="font-body text-body-sm text-muted">
                           Sem tarefas neste projeto.
                         </p>
@@ -646,7 +676,7 @@ export default function TasksPage() {
                             <li
                               key={task.id}
                               className={`py-3 first:pt-0 last:pb-0 flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between ${
-                                task.hidden ? 'opacity-70' : ''
+                                task.hidden || task.locked ? 'opacity-70' : ''
                               }`}
                             >
                               <div className="min-w-0 flex flex-col gap-1">
@@ -664,6 +694,12 @@ export default function TasksPage() {
                                     </span>
                                   )}
                                   {task.hidden && <HiddenBadge />}
+                                  {task.locked && (
+                                    <span className="pill-track rounded-full px-2 py-0.5 font-label text-[10px] inline-flex items-center gap-1 text-accent">
+                                      <Lock className="w-3 h-3" aria-hidden="true" />
+                                      Bloqueada
+                                    </span>
+                                  )}
                                 </div>
                                 {task.description && (
                                   <p className="font-body text-body-sm text-muted break-words whitespace-pre-line">
@@ -693,7 +729,13 @@ export default function TasksPage() {
 
                               <div className="flex flex-wrap gap-2 shrink-0">
                                 <ActionButton
-                                  onClick={() => setTimeTask(task)}
+                                  onClick={() => {
+                                    if (task.locked) {
+                                      notifyPaywall();
+                                      return;
+                                    }
+                                    setTimeTask(task);
+                                  }}
                                   icon={<Clock className="w-3.5 h-3.5" aria-hidden="true" />}
                                 >
                                   Registos

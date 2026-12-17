@@ -1,9 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSession } from '@/lib/auth';
-import { normalizeTier } from '@/lib/tiers';
-import { checkOverLimitResolved, resolveTierLimits } from '@/lib/tier-limits';
-import { getUsageCounts } from '@/lib/usage';
+import { getAccountLimitAccess } from '@/lib/account-access';
 
 // GET /api/account/usage
 // Contagem do que já existe na conta + limites do plano. Usado pela modal
@@ -15,19 +13,17 @@ export async function GET() {
       return NextResponse.json({ error: 'Não autenticado' }, { status: 401 });
     }
 
-    const [user, counts, sessions] = await Promise.all([
-      prisma.user.findUnique({ where: { id: session.userId }, select: { tier: true } }),
-      getUsageCounts(session.userId),
+    const [access, sessions] = await Promise.all([
+      getAccountLimitAccess(session.userId),
       prisma.timerSession.count({ where: { userId: session.userId, status: 'COMPLETED' } }),
     ]);
-    const limits = await resolveTierLimits(user?.tier);
 
     return NextResponse.json({
-      tier: normalizeTier(user?.tier),
-      counts,
+      tier: access.tier,
+      counts: access.counts,
       sessions,
-      limits,
-      overLimit: await checkOverLimitResolved(user?.tier, counts),
+      limits: access.limits,
+      overLimit: access.overLimit,
     });
   } catch (error) {
     console.error('Usage error:', error);

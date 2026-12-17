@@ -1,10 +1,11 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Eye, EyeOff, Pencil, Trash2 } from 'lucide-react';
+import { Eye, EyeOff, Lock, Pencil, Trash2 } from 'lucide-react';
 import { PageShell } from '@/components/ui/PageShell';
 import { Select } from '@/components/ui/Select';
 import { useSessionUser } from '@/lib/use-session';
+import { notifyPaywall } from '@/lib/paywall';
 import {
   DEFAULT_COLOR,
   apiJson,
@@ -36,6 +37,11 @@ interface ClientForm {
   name: string;
   color: string;
   rate: string;
+  taxId: string;
+  billingAddress: string;
+  email: string;
+  phone: string;
+  socialNetworks: string;
 }
 
 interface TeamOption {
@@ -113,10 +119,24 @@ export default function ClientsPage() {
     setFormError(null);
     setActionError(null);
     setNotice(null);
-    setForm({ id: null, name: '', color: DEFAULT_COLOR, rate: '' });
+    setForm({
+      id: null,
+      name: '',
+      color: DEFAULT_COLOR,
+      rate: '',
+      taxId: '',
+      billingAddress: '',
+      email: '',
+      phone: '',
+      socialNetworks: '',
+    });
   };
 
   const openEdit = (client: ClientRecord) => {
+    if (client.locked) {
+      notifyPaywall();
+      return;
+    }
     setFormError(null);
     setActionError(null);
     setNotice(null);
@@ -125,6 +145,11 @@ export default function ClientsPage() {
       name: client.name,
       color: client.color ?? DEFAULT_COLOR,
       rate: centsToEuroInput(client.hourlyRate),
+      taxId: client.taxId ?? '',
+      billingAddress: client.billingAddress ?? '',
+      email: client.email ?? '',
+      phone: client.phone ?? '',
+      socialNetworks: client.socialNetworks ?? '',
     });
   };
 
@@ -151,7 +176,17 @@ export default function ClientsPage() {
       return;
     }
 
-    const payload = { name, color, hourlyRate: parsed.cents, teamId: selectedTeamId || null };
+    const payload = {
+      name,
+      color,
+      hourlyRate: parsed.cents,
+      taxId: form.taxId.trim(),
+      billingAddress: form.billingAddress.trim(),
+      email: form.email.trim(),
+      phone: form.phone.trim(),
+      socialNetworks: form.socialNetworks.trim(),
+      teamId: selectedTeamId || null,
+    };
     setSubmitting(true);
     setFormError(null);
     try {
@@ -178,6 +213,10 @@ export default function ClientsPage() {
   };
 
   const toggleHidden = async (client: ClientRecord) => {
+    if (client.locked) {
+      notifyPaywall();
+      return;
+    }
     setBusyId(client.id);
     setActionError(null);
     setNotice(null);
@@ -198,6 +237,10 @@ export default function ClientsPage() {
   };
 
   const remove = async (client: ClientRecord) => {
+    if (client.locked) {
+      notifyPaywall();
+      return;
+    }
     if (!window.confirm(`Eliminar o cliente "${client.name}"?`)) return;
     setBusyId(client.id);
     setActionError(null);
@@ -293,6 +336,70 @@ export default function ClientsPage() {
                   onChange={(rate) => setForm((prev) => (prev ? { ...prev, rate } : prev))}
                   hint="Deixa vazio para não definir valor/hora neste cliente."
                 />
+                <Field label="Identificação fiscal (NIF/NIPC/VAT)">
+                  <input
+                    type="text"
+                    value={form.taxId}
+                    onChange={(event) =>
+                      setForm((prev) => (prev ? { ...prev, taxId: event.target.value } : prev))
+                    }
+                    placeholder="Opcional"
+                    maxLength={100}
+                    className={inputClass}
+                  />
+                </Field>
+                <Field label="E-mail">
+                  <input
+                    type="email"
+                    value={form.email}
+                    onChange={(event) =>
+                      setForm((prev) => (prev ? { ...prev, email: event.target.value } : prev))
+                    }
+                    placeholder="Opcional"
+                    maxLength={200}
+                    className={inputClass}
+                  />
+                </Field>
+                <Field label="Telefone">
+                  <input
+                    type="tel"
+                    value={form.phone}
+                    onChange={(event) =>
+                      setForm((prev) => (prev ? { ...prev, phone: event.target.value } : prev))
+                    }
+                    placeholder="Opcional"
+                    maxLength={80}
+                    className={inputClass}
+                  />
+                </Field>
+                <Field label="Redes sociais">
+                  <input
+                    type="text"
+                    value={form.socialNetworks}
+                    onChange={(event) =>
+                      setForm((prev) =>
+                        prev ? { ...prev, socialNetworks: event.target.value } : prev
+                      )
+                    }
+                    placeholder="Opcional (Instagram, LinkedIn, …)"
+                    maxLength={1000}
+                    className={inputClass}
+                  />
+                </Field>
+                <Field label="Morada completa de faturação" className="md:col-span-2">
+                  <textarea
+                    value={form.billingAddress}
+                    onChange={(event) =>
+                      setForm((prev) =>
+                        prev ? { ...prev, billingAddress: event.target.value } : prev
+                      )
+                    }
+                    placeholder="Opcional"
+                    rows={2}
+                    maxLength={2000}
+                    className={`${inputClass} resize-y`}
+                  />
+                </Field>
               </div>
             </FormCard>
           )}
@@ -310,7 +417,7 @@ export default function ClientsPage() {
                 <li
                   key={client.id}
                   className={`surface-card rounded-lg p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between ${
-                    client.hidden ? 'opacity-70' : ''
+                    client.hidden || client.locked ? 'opacity-70' : ''
                   }`}
                 >
                   <div className="flex items-start gap-3 min-w-0">
@@ -323,6 +430,12 @@ export default function ClientsPage() {
                       <div className="flex flex-wrap items-center gap-2">
                         <p className="font-title text-title-sm break-words">{client.name}</p>
                         {client.hidden && <HiddenBadge />}
+                        {client.locked && (
+                          <span className="pill-track rounded-full px-2 py-0.5 font-label text-[10px] inline-flex items-center gap-1 text-accent">
+                            <Lock className="w-3 h-3" aria-hidden="true" />
+                            Bloqueado
+                          </span>
+                        )}
                       </div>
                       <p className="font-body text-body-sm text-muted">
                         {formatRate(client.hourlyRate)} ·{' '}

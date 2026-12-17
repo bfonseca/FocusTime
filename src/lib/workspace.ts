@@ -2,6 +2,7 @@
 
 import { create } from 'zustand';
 import type { OverLimitInfo } from '@/lib/tiers';
+import { notifyPaywall } from '@/lib/paywall';
 
 /**
  * Tarefas do utilizador autenticado, guardadas na base de dados.
@@ -19,6 +20,7 @@ export interface WorkspaceTask {
   dueAt?: string | null;
   completed: boolean;
   position: number;
+  locked?: boolean;
 }
 
 export interface WorkspaceInput {
@@ -169,6 +171,10 @@ export const useWorkspaceStore = create<WorkspaceState>()((set, get) => ({
         body: JSON.stringify(patch),
       });
       if (!res.ok) {
+        if (res.status === 402) {
+          notifyPaywall();
+          return { ok: false, code: 'OVER_LIMIT_PAYWALL', error: 'Item bloqueado pelo limite do plano.' };
+        }
         const info = await readErrorInfo(res, 'Não foi possível guardar a tarefa.');
         set({ error: info.error });
         // Reverte

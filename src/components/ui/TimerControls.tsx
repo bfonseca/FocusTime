@@ -17,7 +17,9 @@ import {
   Gauge,
   RotateCcw,
   Settings2,
+  Lock,
 } from 'lucide-react';
+import { notifyPaywall } from '@/lib/paywall';
 import { useAnonymousStore } from '@/lib/anonymous-store';
 import { useTaskTimers, taskTimerElapsed, useNow, type TaskTimer } from '@/lib/task-timers';
 import { useAnchoredDropdown, revealInputOnMobile, type AnchoredDropdownStyle } from '@/lib/use-anchored-dropdown';
@@ -55,6 +57,7 @@ export interface TimerTaskItem {
   estimatedSeconds?: number;
   completed?: boolean;
   position: number;
+  locked?: boolean;
 }
 
 interface TimerControlsProps {
@@ -914,6 +917,14 @@ export function TimerControls({
   };
 
   const handleTaskPick = (taskId: string | null) => {
+    if (taskId) {
+      const pickedCheck = tasks.find((t) => t.id === taskId);
+      if (pickedCheck?.locked) {
+        notifyPaywall();
+        setOpenMenu(null);
+        return;
+      }
+    }
     setSelectedTaskId(taskId);
     onTaskSelect?.(taskId);
     if (taskId) {
@@ -1153,8 +1164,8 @@ export function TimerControls({
           </div>
         </div>
 
-        {/* Tarefa + nota na mesma linha */}
-        {(activeTask || sessionActive) && (
+        {/* Tarefa ativa */}
+        {(activeTask || (sessionActive && !tasks.length)) && (
           <div className="flex items-center justify-center gap-2 w-full min-w-0 max-w-lg">
             {onBreak ? (
               <div className="flex flex-col items-end min-w-0 max-w-[55%]">
@@ -1165,28 +1176,13 @@ export function TimerControls({
               </div>
             ) : activeTask ? (
               <div className="flex flex-col items-end min-w-0 max-w-[55%]">
-                <h3 className="font-title text-title-lg truncate max-w-full">{activeTask.name}</h3>
+                <h3 className="font-title text-title-lg truncate max-w-full inline-flex items-center gap-1.5">
+                  {activeTask.locked && <Lock className="w-3.5 h-3.5 text-accent shrink-0" aria-hidden="true" />}
+                  {activeTask.name}
+                </h3>
                 <p className="font-body text-body-sm text-muted truncate max-w-full">{activeTask.projectName}</p>
               </div>
             ) : null}
-
-            {sessionActive && !onBreak && (
-              <div className="w-[180px] max-w-[52vw] shrink-0">
-                <HybridCombobox
-                  id="timer-session-note"
-                  value={currentNote}
-                  onChangeText={handleNoteChange}
-                  onSelect={(option) => handleNoteChange(option.label)}
-                  options={noteOptions.map((noteValue) => ({ value: noteValue, label: noteValue }))}
-                  placeholder={t('timer.note')}
-                  emptyHint="Usar esta nota"
-                  maxResults={8}
-                  aria-label={t('timer.noteAria')}
-                  className="w-full"
-                  inputClassName="w-full min-w-0 pl-2.5 pr-7 py-1 rounded-full bg-transparent border border-[color:var(--border-subtle)] font-body text-[11px] leading-[1.2] text-text-main placeholder:text-muted outline-none focus:border-[color:var(--accent)] focus:ring-2 focus:ring-[color:var(--accent)]/30"
-                />
-              </div>
-            )}
           </div>
         )}
 
@@ -1197,6 +1193,10 @@ export function TimerControls({
               type="button"
               aria-label={t('timer.pause')}
               onClick={() => {
+                if (activeTask?.locked && selectedTaskId) {
+                  notifyPaywall();
+                  return;
+                }
                 if (showingTaskTimer && selectedTaskId) {
                   useTaskTimers.getState().pause(selectedTaskId);
                 } else {
@@ -1212,6 +1212,10 @@ export function TimerControls({
               type="button"
               aria-label={t('timer.resume')}
               onClick={() => {
+                if (activeTask?.locked && selectedTaskId) {
+                  notifyPaywall();
+                  return;
+                }
                 if (showingTaskTimer && selectedTaskId) {
                   useTaskTimers.getState().resume(selectedTaskId);
                 } else {
@@ -1228,6 +1232,11 @@ export function TimerControls({
               aria-label={t('timer.start')}
               onClick={() => {
                 if (selectedTaskId) {
+                  const picked = tasks.find((t) => t.id === selectedTaskId);
+                  if (picked?.locked) {
+                    notifyPaywall();
+                    return;
+                  }
                   startTaskTimer(selectedTaskId);
                 } else if (anyTaskTimerRunning) {
                   // Já existe uma contagem a correr: o mostrador espelha-a
@@ -1287,9 +1296,11 @@ export function TimerControls({
           </button>
         </div>
 
-        {/* Projeto + Tarefa (mesmo padrão visual do seletor de mostrador) */}
-        {tasks.length > 0 && (
+        {/* Projeto + Tarefa (+ nota ao lado do dropdown da tarefa) */}
+        {(tasks.length > 0 || (sessionActive && !onBreak)) && (
           <div className="flex flex-wrap items-center justify-center gap-2">
+            {tasks.length > 0 && (
+            <>
             {/* Projeto */}
             <div data-menu-root className="relative">
               <button
@@ -1356,7 +1367,10 @@ export function TimerControls({
                 className="pill-track rounded-full px-3 py-1.5 inline-flex items-center gap-1.5 font-label text-[11px] leading-none font-medium hover:opacity-85 transition-opacity max-w-[230px]"
               >
                 <span className="text-muted">Tarefa</span>
-                <span className="truncate">{activeTask?.name ?? 'Nenhuma'}</span>
+                <span className="truncate inline-flex items-center gap-1">
+                  {activeTask?.locked && <Lock className="w-3 h-3 text-accent shrink-0" aria-hidden="true" />}
+                  {activeTask?.name ?? 'Nenhuma'}
+                </span>
                 <ChevronDown
                   className={`w-3.5 h-3.5 text-muted shrink-0 transition-transform duration-150 ${
                     openMenu === 'task' ? 'rotate-180' : ''
@@ -1397,7 +1411,8 @@ export function TimerControls({
                           }`}
                         >
                           <span className="flex flex-col gap-0.5 min-w-0">
-                            <span className={`truncate ${task.completed ? 'line-through opacity-70' : ''}`}>
+                            <span className={`truncate inline-flex items-center gap-1 ${task.completed ? 'line-through opacity-70' : ''}`}>
+                              {task.locked && <Lock className="w-3 h-3 text-accent shrink-0" aria-hidden="true" />}
                               {task.name}
                             </span>
                             {!projectFilter && (
@@ -1413,6 +1428,26 @@ export function TimerControls({
                   )}
               </TimerDropdown>
             </div>
+            </>
+            )}
+
+            {sessionActive && !onBreak && (
+              <div className="w-[150px] max-w-[46vw] shrink-0">
+                <HybridCombobox
+                  id="timer-session-note"
+                  value={currentNote}
+                  onChangeText={handleNoteChange}
+                  onSelect={(option) => handleNoteChange(option.label)}
+                  options={noteOptions.map((noteValue) => ({ value: noteValue, label: noteValue }))}
+                  placeholder={t('timer.note')}
+                  emptyHint="Usar esta nota"
+                  maxResults={8}
+                  aria-label={t('timer.noteAria')}
+                  className="w-full"
+                  inputClassName="w-full min-w-0 pl-2 pr-6 py-0.5 rounded-full bg-transparent border border-[color:var(--border-subtle)] font-body text-[10.5px] leading-[1.15] text-text-main placeholder:text-muted outline-none focus:border-[color:var(--accent)] focus:ring-2 focus:ring-[color:var(--accent)]/30"
+                />
+              </div>
+            )}
           </div>
         )}
       </div>

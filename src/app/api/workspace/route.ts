@@ -1,9 +1,8 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSession } from '@/lib/auth';
-import { checkOverLimitResolved } from '@/lib/tier-limits';
-import { getUsageCounts } from '@/lib/usage';
-import { accessibleTeamIds, getEffectiveTier } from '@/lib/resource-access';
+import { getAccountLimitAccess, isTaskLocked } from '@/lib/account-access';
+import { accessibleTeamIds } from '@/lib/resource-access';
 
 // GET /api/workspace
 // Devolve as tarefas e projetos do utilizador autenticado, já normalizados
@@ -32,6 +31,8 @@ export async function GET() {
       include: { project: { include: { client: true } } },
     });
 
+    const access = await getAccountLimitAccess(userId);
+
     const normalizedTasks = tasks.map((task, index) => ({
       id: task.id,
       name: task.name,
@@ -42,6 +43,7 @@ export async function GET() {
       estimatedSeconds: task.estimatedSeconds ?? null,
       completed: task.completed,
       position: task.position ?? index,
+      locked: isTaskLocked(access, task),
     }));
 
     const projectMap = new Map<string, { id: string; name: string; clientName: string | null }>();
@@ -73,18 +75,13 @@ export async function GET() {
       },
     });
 
-    const [counts, tier] = await Promise.all([
-      getUsageCounts(userId),
-      getEffectiveTier(userId),
-    ]);
-
     return NextResponse.json({
       tasks: normalizedTasks,
       projects: Array.from(projectMap.values()),
       recentSessions,
-      counts,
-      tier,
-      overLimit: await checkOverLimitResolved(tier, counts),
+      counts: access.counts,
+      tier: access.tier,
+      overLimit: access.overLimit,
     });
   } catch (error) {
     console.error('Workspace GET error:', error);

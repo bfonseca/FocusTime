@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Eye, EyeOff, ListTodo, Pencil, Trash2, FilePlus2, X } from 'lucide-react';
+import { Eye, EyeOff, Lock, ListTodo, Pencil, Trash2, FilePlus2, X } from 'lucide-react';
+import { notifyPaywall } from '@/lib/paywall';
 import { PageShell } from '@/components/ui/PageShell';
 import { HybridCombobox } from '@/components/ui/HybridCombobox';
 import { QuickCreateModal } from '@/components/ui/QuickCreateModal';
@@ -147,6 +148,10 @@ export default function ProjectsPage() {
   };
 
   const openEdit = (project: ProjectRecord) => {
+    if (project.locked) {
+      notifyPaywall();
+      return;
+    }
     setFormError(null);
     setActionError(null);
     setNotice(null);
@@ -258,6 +263,10 @@ export default function ProjectsPage() {
   };
 
   const toggleHidden = async (project: ProjectRecord) => {
+    if (project.locked) {
+      notifyPaywall();
+      return;
+    }
     setBusyId(project.id);
     setActionError(null);
     setNotice(null);
@@ -278,6 +287,10 @@ export default function ProjectsPage() {
   };
 
   const remove = async (project: ProjectRecord) => {
+    if (project.locked) {
+      notifyPaywall();
+      return;
+    }
     if (!window.confirm(`Eliminar o projeto "${project.name}"? As tarefas associadas podem ser removidas.`)) {
       return;
     }
@@ -297,6 +310,10 @@ export default function ProjectsPage() {
   };
 
   const openSaveAsTemplate = (project: ProjectRecord) => {
+    if (project.locked) {
+      notifyPaywall();
+      return;
+    }
     setSaveTemplateProjectId(project.id);
     setSaveTemplateName(`${project.name} (modelo)`);
     setActionError(null);
@@ -452,7 +469,7 @@ export default function ProjectsPage() {
                     }
                     options={clients.map((client) => ({
                       value: client.id,
-                      label: client.name,
+                      label: `${client.name}${client.locked ? ' (bloqueado)' : ''}`,
                     }))}
                     placeholder="Sem cliente"
                     emptyHint="Cliente novo"
@@ -536,7 +553,7 @@ export default function ProjectsPage() {
                 <li
                   key={project.id}
                   className={`surface-card rounded-lg p-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between ${
-                    project.hidden ? 'opacity-70' : ''
+                    project.hidden || project.locked ? 'opacity-70' : ''
                   }`}
                 >
                   <div className="flex items-start gap-3 min-w-0">
@@ -549,6 +566,12 @@ export default function ProjectsPage() {
                       <div className="flex flex-wrap items-center gap-2">
                         <p className="font-title text-title-sm break-words">{project.name}</p>
                         {project.hidden && <HiddenBadge />}
+                        {project.locked && (
+                          <span className="pill-track rounded-full px-2 py-0.5 font-label text-[10px] inline-flex items-center gap-1 text-accent">
+                            <Lock className="w-3 h-3" aria-hidden="true" />
+                            Bloqueado
+                          </span>
+                        )}
                         {project.client && (
                           <span className="pill-track rounded-full px-2 py-0.5 font-label text-[10px] text-muted">
                             {project.client.name}
@@ -576,6 +599,12 @@ export default function ProjectsPage() {
                   <div className="flex flex-wrap gap-2 shrink-0">
                     <Link
                       href={`/tasks?projectId=${encodeURIComponent(project.id)}`}
+                      onClick={(event) => {
+                        if (project.locked) {
+                          event.preventDefault();
+                          notifyPaywall();
+                        }
+                      }}
                       className="pill-track rounded-full px-3 py-1.5 font-label text-[11px] inline-flex items-center gap-1.5 hover:border-[color:var(--accent)] transition-colors"
                     >
                       <ListTodo className="w-3.5 h-3.5" aria-hidden="true" />

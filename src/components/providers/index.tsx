@@ -6,6 +6,7 @@ import { SiteConfigProvider } from './site-config-provider';
 import { AnonymousProvider } from './anonymous-provider';
 import { PWAProvider } from './pwa-provider';
 import { FeedbackProvider } from './feedback-provider';
+import { PaywallDialog } from '@/components/ui/PaywallDialog';
 import { ReactNode } from 'react';
 import type { Locale } from '@/i18n/config';
 
@@ -23,6 +24,7 @@ export function Providers({
           <AnonymousProvider>
             <FeedbackProvider>
               <PWAProvider>{children}</PWAProvider>
+              <PaywallDialog />
             </FeedbackProvider>
           </AnonymousProvider>
         </SiteConfigProvider>

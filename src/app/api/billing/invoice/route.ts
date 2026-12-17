@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { getSession } from '@/lib/auth';
 import { logAudit } from '@/lib/audit';
 import { canActOnResource } from '@/lib/resource-access';
+import { getAccountLimitAccess, paywallResponse } from '@/lib/account-access';
 import { z } from 'zod';
 
 const invoiceSchema = z.object({
@@ -33,12 +34,32 @@ export async function POST(request: NextRequest) {
           { team: { members: { some: { userId: session.userId } } } },
         ],
       },
-      select: { id: true, invoiced: true, teamId: true, userId: true },
+      select: {
+        id: true,
+        invoiced: true,
+        teamId: true,
+        userId: true,
+        taskId: true,
+        projectId: true,
+        task: { select: { projectId: true, project: { select: { id: true, clientId: true } } } },
+        project: { select: { id: true, clientId: true } },
+      },
     });
 
     if (sessions.length !== uniqueIds.length) {
       return NextResponse.json({ error: 'Registos não encontrados' }, { status: 404 });
     }
+
+    const access = await getAccountLimitAccess(session.userId);
+    const hasLocked = sessions.some((item) => {
+      if (item.taskId && access.blockedTasks.has(item.taskId)) return true;
+      const project = item.project ?? item.task?.project ?? null;
+      if (project && access.blockedProjects.has(project.id)) return true;
+      const clientId = project?.clientId ?? null;
+      if (clientId && access.blockedClients.has(clientId)) return true;
+      return false;
+    });
+    if (hasLocked) return paywallResponse('tasks');
 
     for (const item of sessions) {
       if (!(await canActOnResource(session.userId, item, 'billing.invoice'))) {

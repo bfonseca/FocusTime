@@ -10,7 +10,7 @@ export type TaskResource = {
   userId: string | null;
   teamId: string | null;
   projectId: string;
-  project?: { teamId: string | null } | null;
+  project?: { teamId: string | null; clientId?: string | null } | null;
 };
 
 /** Recursos de tarefa para canActOnResource (equipa da tarefa ou do projeto). */
@@ -31,7 +31,7 @@ export async function loadTaskForAccess(taskId: string): Promise<TaskResource | 
       userId: true,
       teamId: true,
       projectId: true,
-      project: { select: { teamId: true } },
+      project: { select: { teamId: true, clientId: true } },
     },
   });
   return task;

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth';
 import { canActOnResource } from '@/lib/resource-access';
+import { getAccountLimitAccess, isTaskLocked, paywallResponse } from '@/lib/account-access';
 import { loadTaskForAccess, taskResource } from '@/lib/time-access';
 import { logAudit } from '@/lib/audit';
 import { z } from 'zod';
@@ -28,6 +29,8 @@ export async function GET(request: NextRequest) {
     if (!task) {
       return NextResponse.json({ error: 'Tarefa não encontrada' }, { status: 404 });
     }
+    const access = await getAccountLimitAccess(session.userId);
+    if (isTaskLocked(access, task)) return paywallResponse('tasks');
     if (!(await canActOnResource(session.userId, taskResource(task), 'tasks.view'))) {
       return NextResponse.json({ error: 'Sem permissão para ver estes registos' }, { status: 403 });
     }
@@ -87,6 +90,8 @@ export async function POST(request: NextRequest) {
     if (!task) {
       return NextResponse.json({ error: 'Tarefa não encontrada' }, { status: 404 });
     }
+    const access = await getAccountLimitAccess(session.userId);
+    if (isTaskLocked(access, task)) return paywallResponse('tasks');
     if (!(await canActOnResource(session.userId, taskResource(task), 'time.record'))) {
       return NextResponse.json(
         { error: 'Sem permissão para registar tempo nesta tarefa' },

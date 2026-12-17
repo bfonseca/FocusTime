@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSession } from '@/lib/auth';
+import { getAccountLimitAccess, isTaskLocked } from '@/lib/account-access';
 
 export const dynamic = 'force-dynamic';
 
@@ -38,14 +39,24 @@ export async function GET(_request: NextRequest) {
             name: true,
             completed: true,
             projectId: true,
-            project: { select: { name: true } },
+            project: { select: { name: true, clientId: true } },
           },
         },
       },
     });
 
+    const access = await getAccountLimitAccess(session.userId);
     const sessions = rows
-      .filter((row) => row.task && !row.task.completed)
+      .filter(
+        (row) =>
+          row.task &&
+          !row.task.completed &&
+          !isTaskLocked(access, {
+            id: row.task.id,
+            projectId: row.task.projectId,
+            project: row.task.project,
+          })
+      )
       .map((row) => {
         const baseElapsed = Math.max(0, Math.floor(row.durationSeconds ?? 0));
         let elapsedSeconds = baseElapsed;
