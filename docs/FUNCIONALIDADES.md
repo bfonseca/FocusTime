@@ -94,8 +94,8 @@ limite. Um item bloqueado não pode ser acedido, alterado, eliminado, usado em c
 nem colocado em blocos da agenda: qualquer tentativa devolve `402 OVER_LIMIT_PAYWALL` e abre o modal
 de paywall. Apagar itens dentro do limite (ou mudar de plano) desbloqueia imediatamente os restantes.
 O cronómetro livre continua utilizável; o aviso de excesso aparece numa **modal fechável** (com
-ligação a `/pricing`), no máximo **8 vezes por dia local** por dispositivo (`ft_overlimit_modal_v1`
-em `localStorage`).
+ligação a `/pricing`), no máximo **uma vez a cada 2 horas** por dispositivo
+(`ft_overlimit_modal_v1` em `localStorage`, com `lastShownAt`).
 
 **Modelos:** o campo `limits.templates` é sim/não. Criar modelos é sempre permitido. Se o plano
 efetivo não incluir modelos, todos os modelos existentes ficam bloqueados (paywall ao tentar abrir,

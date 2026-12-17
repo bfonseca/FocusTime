@@ -8,33 +8,26 @@ import { useI18n } from '@/components/providers/i18n-provider';
 import { localizeHref } from '@/i18n/routing';
 import type { OverLimitInfo } from '@/lib/tiers';
 
-const MAX_PER_DAY = 8;
+const THROTTLE_MS = 2 * 60 * 60 * 1000;
 const STORAGE_KEY = 'ft_overlimit_modal_v1';
 
-function localDayKey(): string {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
-    now.getDate()
-  ).padStart(2, '0')}`;
-}
-
-function readShownCount(today: string): number {
+function readLastShownAt(): number | null {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return 0;
-    const parsed = JSON.parse(raw) as { date?: string; count?: number };
-    if (parsed?.date === today && typeof parsed.count === 'number' && parsed.count >= 0) {
-      return parsed.count;
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { lastShownAt?: unknown };
+    if (typeof parsed?.lastShownAt === 'number' && Number.isFinite(parsed.lastShownAt) && parsed.lastShownAt >= 0) {
+      return parsed.lastShownAt;
     }
   } catch {
     // localStorage indisponível ou JSON antigo
   }
-  return 0;
+  return null;
 }
 
-function writeShownCount(today: string, count: number) {
+function writeLastShownAt(timestamp: number) {
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ date: today, count }));
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ lastShownAt: timestamp }));
   } catch {
     // best effort
   }
@@ -42,7 +35,7 @@ function writeShownCount(today: string, count: number) {
 
 /**
  * Modal informativo de conta acima do limite do plano.
- * Aparece no máximo 8 vezes por dia local (contador por dispositivo) e pode ser fechado.
+ * Aparece no máximo uma vez a cada 2 horas (por dispositivo) e pode ser fechado.
  */
 export function OverLimitDialog({ overLimit }: { overLimit: OverLimitInfo | null }) {
   const { t, locale } = useI18n();
@@ -58,10 +51,13 @@ export function OverLimitDialog({ overLimit }: { overLimit: OverLimitInfo | null
     if (attemptedRef.current) return;
     attemptedRef.current = true;
 
-    const today = localDayKey();
-    const shown = readShownCount(today);
-    if (shown >= MAX_PER_DAY) return;
-    writeShownCount(today, shown + 1);
+    const now = Date.now();
+    const lastShownAt = readLastShownAt();
+    if (lastShownAt !== null) {
+      const elapsed = now - lastShownAt;
+      if (elapsed >= 0 && elapsed < THROTTLE_MS) return;
+    }
+    writeLastShownAt(now);
     setOpen(true);
   }, [hasOverLimit]);
 
