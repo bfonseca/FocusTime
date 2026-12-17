@@ -359,7 +359,19 @@ de a página ser apagada da base de dados.
 ## 13. Área de administração
 
 - URL: **`/admin`**. Acesso restrito aos emails de `ADMIN_EMAILS` (env, separados por vírgula);
-  a API `/api/admin/*` devolve 403 sem sessão válida de administrador.
+  a API `/api/admin/*` devolve 403 sem sessão válida de administrador. O gating de sessão é feito
+  uma única vez em `src/app/admin/layout.tsx`; as páginas assumem que o utilizador já é admin.
+- **Layout do backoffice**: barra lateral agrupada em desktop (≥1024 px) e dock inferior em
+  mobile (<1024 px, com folha do grupo escolhido); o tema claro/escuro e o estudo seguem as
+  preferências do utilizador (sem tema fixo no backoffice). Componentes partilhados em
+  `src/components/admin/ui/` (`AdminShell`, `AdminPageHeader`, `AdminToolbar`, `AdminTable` com
+  modo cartões em mobile, `StatusBadge`, `AdminFormSection`, `SaveBar`, `ConfirmDialog`, `Notice`,
+  `EmptyState`, `AdminField`) e primitivas `.admin-*` scoped a `.admin-root`.
+- **Grupos do menu** (`src/components/admin/adminNav.ts`): Conteúdo (Páginas, Blog, FAQ, Blocos
+  da UI, Publicidade, Campanhas, Preços, Traduções), Pessoas e receita (Utilizadores,
+  Subscrições, Pagamentos, Equipas), Comunicação (Suporte, Newsletter) e Sistema (Visão geral,
+  Auditoria, Arquivo, Definições). Os tipos de conteúdo abrem diretamente em
+  `/admin?type=page`, `/admin?type=blog`, etc.
 - Um único gestor de conteúdo genérico (`ContentItem`) com separadores:
   | Separador | Para quê |
   |---|---|
@@ -367,9 +379,14 @@ de a página ser apagada da base de dados.
   | Publicidade | `clientId`/`slotId` por zona (banner, sidebar) e ligar/desligar |
   | Preços | planos com preço, periodicidade, tier e vantagens |
   | Campanhas | faixa promocional com datas de início/fim |
-  | Traduções | sobreposição de qualquer chave por idioma |
+  | Páginas | mini CMS de páginas próprias |
   | Blog | artigos (slug, título, resumo, corpo) |
-  | Suporte | pedidos de apoio com estado |
+  | FAQ | perguntas frequentes da página de suporte |
+  | Traduções | sobreposição de qualquer chave por idioma |
+- **Suporte** e **Newsletter** deixaram o gestor de conteúdo e têm páginas próprias em
+  `/admin/support` e `/admin/newsletter`: o Suporte responde/fecha tickets no diálogo de detalhe;
+  a Newsletter gere subscritores, campanhas (criar/editar/apagar) e envia campanhas com
+  confirmação no diálogo.
 - Botão **“Criar predefinições”** cria os blocos e zonas de anúncio por omissão (idempotente).
 
 ### Páginas e blog (mini CMS)
@@ -380,8 +397,13 @@ e política de publicidade. A imagem pode ser carregada do computador (até 4 MB
 guardada em `/uploads` num volume Docker) ou indicada por URL.
 
 - **Estilos**: normal, largo, centrado e herói (imagem grande com título sobreposto). No painel do
-  admin a lista de registos ocupa uma coluna estreita (320 px) e o editor só aparece depois de
-  escolher um item; mudar de separador limpa a seleção.
+  admin, em desktop, o editor tem coluna principal (conteúdo) e coluna lateral de cartões
+  (Publicação, Identificação, Aparência, Imagem, SEO, Zona de perigo); na lista de registos
+  escolhe-se um item e a seleção limpa-se ao mudar de tipo. Em mobile tudo fica numa coluna com
+  secções em acordeão (Conteúdo e Publicação abertas, as restantes fechadas) e `SaveBar` em baixo,
+  no lugar do dock.
+- **Formulário**: todos os tipos de conteúdo usam o mesmo `ContentField`/`AdminField` e o mesmo
+  padrão de campos (colunas estáticas `SPAN_CLASS`, sem classes Tailwind dinâmicas).
 - **Imagens no texto**: ao clicar numa imagem aparece um inspetor com largura (20–100 %), alinhamento
   (esquerda/centro/direita/cheio) e “texto ao lado” (a imagem flutua e o texto contorna).
   Guarda-se no markup como `![alt](url){align=left width=35 wrap=1}`.
