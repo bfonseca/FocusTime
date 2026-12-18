@@ -531,11 +531,20 @@ do stack (`assistant`, Ollama interno sem porta pública; o `assistant-init` des
 `qwen3.5:0.8b` para o volume `assistant_data`). Variáveis: `ASSISTANT_BASE_URL` (por omissão
 `http://assistant:11434`) e `ASSISTANT_MODEL` (`qwen3.5:0.8b`).
 
-O assistente responde a dúvidas sobre a app e prepara a criação de projetos a partir de modelos:
-pergunta cliente, nome do projeto e modelo em falta (mesmo que só exista uma opção), usa
-exatamente os nomes existentes e devolve uma proposta assinada; o projeto só é criado na app
-depois de o utilizador confirmar. Validação de limites, paywall e permissões é feita no servidor
-no momento da confirmação. Detalhe técnico: [`API-ASSISTENTE.md`](./API-ASSISTENTE.md).
+O assistente responde a dúvidas sobre a app **com pesquisa na FAQ, páginas de ajuda e blog
+guardados na base de dados** (RAG local, cache de 30 s), indicando a fonte (`/support`, `/…`).
+Perguntas que coincidem com títulos da FAQ ou de artigos respondem diretamente com o conteúdo
+real da app — sem o modelo contradizer a FAQ.
+
+Também prepara ações que só são executadas depois de confirmação:
+- **Projeto a partir de modelo**: pergunta cliente, nome do projeto e modelo em falta (mesmo que
+  só exista uma opção), usa exatamente os nomes existentes e devolve uma proposta assinada.
+- **Nova tarefa**: pergunta o nome da tarefa e o projeto, lista os projetos acessíveis reais
+  quando o utilizador não sabe qual usar (nunca mostra páginas do menu como projetos) e cria a
+  tarefa no projeto escolhido.
+
+Validação de limites, paywall e permissões é feita no servidor no momento da confirmação.
+Detalhe técnico: [`API-ASSISTENTE.md`](./API-ASSISTENTE.md).
 
 ---
 
