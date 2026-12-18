@@ -160,7 +160,7 @@ fora do âmbito; notificações in-app + email; nome **Planificação & Agenda**
 | F9-2 | P0 | API pública `/api/v1` (`me`, clientes, projetos, modelos, from-template, tarefas, registos) + OpenAPI 3.1 + `/docs/api` | Bearer/X-API-Key; limites/paywall; 401 sem chave; docs públicos | L | ✅ 2026-12-18 |
 | F9-3 | P0 | Assistente local `/assistant` + `/api/assistant/chat` + `/api/assistant/confirm` | Pergunta dados em falta; proposta; confirmação antes de criar; projeto + tarefas | L | ✅ 2026-12-18 |
 | F9-4 | P0 | Contentor de inferência interno no `docker-compose.override.yml` (`assistant` + `assistant-init`, volume persistente) | Sem porta pública; modelo `qwen3.5:0.8b`; app comunica por DNS interno | M | ✅ 2026-12-18 |
-| F9-5 | P0 | QA local + build + deploy Umbrel + migração de produção | tsc/build limpos; QA browser/API; health 200; produção validada | M | ⏳ |
+| F9-5 | P0 | QA local + build + deploy Umbrel + migração de produção | tsc/build limpos; QA browser/API; health 200; produção validada | M | ✅ 2026-12-18 (`9feac28`; migração `15_api_keys` aplicada; contentor `assistant` + modelo `qwen3.5:0.8b`; API v1/keys/docs e fluxo do assistente com confirmação validados em produção) |
 
 ## Sequência ativa
 
