@@ -18,8 +18,8 @@ import { openAuthDialog } from '@/components/ui/AuthMenu';
 
 const SUGGESTIONS = [
   'Onde consigo ver os meus relatórios?',
+  'Inicia um pomodoro com 15 min e 2 de pausa',
   'Cria um projeto novo com tarefas',
-  'Cria duas tarefas no meu projeto',
   'Como instalo o focustime no iPhone?',
 ];
 

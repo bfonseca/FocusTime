@@ -36,6 +36,7 @@ import { startAmbientAudio, stopAmbientAudio } from '@/lib/ambient-audio';
 import {
   DEFAULT_POMODORO_SETTINGS,
   getPomodoroSettings,
+  normalizePomodoroSettings,
   savePomodoroSettings,
   type PomodoroSettings,
 } from '@/lib/pomodoro-settings';
@@ -256,6 +257,59 @@ export function TimerControls({
       : seconds
     : seconds;
   const sessionActive = hasActiveSession || Boolean(selectedTaskTimer) || onBreak;
+
+  // Ação do assistente: iniciar Pomodoro com tempos definidos (após confirmação
+  // do utilizador na conversa). Não interrompe uma contagem já em curso.
+  useEffect(() => {
+    const handleAssistantPomodoro = (event: Event) => {
+      const detail = (event as CustomEvent<{ focusMinutes?: number; breakMinutes?: number }>).detail ?? {};
+      if (isRunning || hasActiveSession || showingTaskTimer || anyTaskTimerRunning || onBreak) {
+        window.dispatchEvent(
+          new CustomEvent('ft_assistant_pomodoro_result', {
+            detail: { ok: false, reason: 'ACTIVE' },
+          })
+        );
+        return;
+      }
+      const next = normalizePomodoroSettings({
+        focusMinutes: Number.isFinite(Number(detail.focusMinutes))
+          ? Number(detail.focusMinutes)
+          : DEFAULT_POMODORO_SETTINGS.focusMinutes,
+        breakMinutes: Number.isFinite(Number(detail.breakMinutes))
+          ? Number(detail.breakMinutes)
+          : DEFAULT_POMODORO_SETTINGS.breakMinutes,
+      });
+      unlockAudio();
+      savePomodoroSettings(next);
+      setPomodoroSettings(next);
+      setFocusInput(String(next.focusMinutes));
+      setBreakInput(String(next.breakMinutes));
+      setMode('pomodoro');
+      setPhase('focus');
+      const baseSeconds = next.focusMinutes * 60;
+      const nowMs = Date.now();
+      setSeconds(baseSeconds);
+      startedAtRef.current = new Date(nowMs).toISOString();
+      setAnchor({ baseSeconds, startedAtMs: nowMs });
+      setHasActiveSession(true);
+      completedPomodoroRef.current = false;
+      setShowTaskModal(false);
+      setShowPomodoroSettings(false);
+      setOpenMenu(null);
+      setIsRunning(true);
+      window.dispatchEvent(
+        new CustomEvent('ft_assistant_pomodoro_result', {
+          detail: {
+            ok: true,
+            focusMinutes: next.focusMinutes,
+            breakMinutes: next.breakMinutes,
+          },
+        })
+      );
+    };
+    window.addEventListener('ft_assistant_pomodoro_start', handleAssistantPomodoro);
+    return () => window.removeEventListener('ft_assistant_pomodoro_start', handleAssistantPomodoro);
+  }, [isRunning, hasActiveSession, showingTaskTimer, anyTaskTimerRunning, onBreak]);
 
   useEffect(() => {
     setMounted(true);
@@ -1059,6 +1113,7 @@ export function TimerControls({
             role="tab"
             aria-selected={mode === 'pomodoro'}
             onClick={() => handleModeChange('pomodoro')}
+            data-assistant-target="timer-pomodoro"
             disabled={isRunning || hasActiveSession || onBreak}
             className={`px-2 sm:px-2.5 py-1.5 rounded-full font-label text-[10.5px] sm:text-[11px] leading-none font-medium transition-colors ${
               mode === 'pomodoro' ? 'btn-accent' : 'text-muted hover:opacity-85'
@@ -1235,6 +1290,7 @@ export function TimerControls({
             <button
               type="button"
               aria-label={t('timer.start')}
+              data-assistant-target="timer-start"
               onClick={() => {
                 if (selectedTaskId) {
                   const picked = tasks.find((t) => t.id === selectedTaskId);

@@ -27,6 +27,12 @@ export interface AssistantUiAction {
   target?: string;
 }
 
+export interface AssistantClientAction {
+  type: 'start_pomodoro';
+  focusMinutes: number;
+  breakMinutes: number;
+}
+
 export interface PendingProjectAction {
   kind: 'project';
   token: string;
@@ -70,6 +76,7 @@ export interface AssistantReply {
   pendingAction?: AssistantPendingAction;
   options?: AssistantOption[];
   uiActions?: AssistantUiAction[];
+  clientActions?: AssistantClientAction[];
 }
 
 export interface AssistantChatContext {
@@ -1348,6 +1355,96 @@ async function handleTaskFlow(
   };
 }
 
+function parsePomodoroStartRequest(text: string): { focusMinutes: number; breakMinutes: number } | null {
+  const normalized = normalizeText(text);
+  if (!normalized) return null;
+  if (/^(como|how)\b/.test(normalized)) return null;
+  if (!/\b(pomodoro|tempo de foco|sessao de (?:estudo|foco)|sessao de estudo|estudo|foco)\b/.test(normalized)) {
+    return null;
+  }
+  const hasCommand =
+    /\b(inicia|iniciar|inicia-me|comeca|comecar|arranca|arrancar|start|begin|quero iniciar|podes iniciar|pode iniciar|consegues iniciar)\b/.test(
+      normalized
+    );
+  if (!hasCommand) return null;
+  // Não confundir pedidos de criação de tarefas/projetos com o temporizador.
+  if (/\b(projeto|projetos|cliente|clientes|modelo|modelos)\b/.test(normalized)) return null;
+
+  const clamp = (value: number, min: number, max: number, fallback: number) => {
+    if (!Number.isFinite(value)) return fallback;
+    return Math.max(min, Math.min(max, Math.round(value)));
+  };
+
+  let remaining = text;
+  let breakMinutes = 5;
+  const breakMatch =
+    remaining.match(/(\d+)\s*(?:min(?:utos)?|m)?\s*(?:de\s+)?(?:pausa|descanso|break)\b/i) ??
+    remaining.match(/(?:pausa|descanso|break)\D{0,15}(\d+)\s*(?:min(?:utos)?|m)?\b/i);
+  if (breakMatch) {
+    breakMinutes = Number(breakMatch[1]);
+    remaining = remaining.replace(breakMatch[0], ' ');
+  }
+
+  let focusMinutes = 25;
+  const focusMatch = remaining.match(/(\d+)\s*(?:min(?:utos)?|m)?\b/i);
+  if (focusMatch) focusMinutes = Number(focusMatch[1]);
+
+  return {
+    focusMinutes: clamp(focusMinutes, 1, 180, 25),
+    breakMinutes: clamp(breakMinutes, 1, 60, 5),
+  };
+}
+
+function directTimerHelpAnswer(
+  text: string,
+  locale: 'pt' | 'en'
+): { reply: string; uiActions?: AssistantUiAction[] } | null {
+  const normalized = normalizeText(text);
+  const asksHow = /^(como|how)\b/.test(normalized) || /\b(como|how)\b.*\b(inicio|iniciar|comeco|comecar|start|begin)\b/.test(normalized);
+  const timerTopic =
+    /\b(tempo de foco|sessao de (?:estudo|foco)|sessao de estudo|pomodoro|cronometro|contagem|estud(?:o|ar)|focus|timer|study session)\b/.test(
+      normalized
+    );
+  const startTopic = /\b(inicio|iniciar|comeco|comecar|start|begin|contar)\b/.test(normalized);
+  if (!asksHow || !timerTopic || !startTopic) return null;
+
+  if (locale === 'en') {
+    return {
+      reply:
+        'To start a focus session: open the home page (/), choose “Pomodoro” (or “Stopwatch”) and press Start. You do not need an account, a project or a template to start; when you stop you can assign the time to a task. Pomodoro durations are set in the settings (gear icon), or you can ask me: “Start a pomodoro with 15 minutes and a 2 minute break”.',
+      uiActions: [{ label: 'Open home and highlight “Pomodoro”', href: '/', target: 'timer-pomodoro' }],
+    };
+  }
+  return {
+    reply:
+      'Para iniciar um tempo de foco: abre a página inicial (/), escolhe “Pomodoro” (ou “Cronómetro”) e carrega em Iniciar. Não precisas de conta, projeto nem modelo para começar; ao parar podes associar o tempo a uma tarefa. Os tempos do Pomodoro definem-se nas definições (ícone de engrenagem) ou podes pedir-me, por exemplo: “Inicia um pomodoro com 15 minutos e 2 de pausa”.',
+    uiActions: [{ label: 'Abrir foco e destacar “Pomodoro”', href: '/', target: 'timer-pomodoro' }],
+  };
+}
+
+function directHelpAnswer(
+  text: string,
+  locale: 'pt' | 'en'
+): { reply: string; uiActions?: AssistantUiAction[] } | null {
+  const normalized = normalizeText(text);
+  const asksForHelp =
+    /^(consegues|consegue|podes|pode)\s+(ajudar|ajudar-me|ajuda)$/.test(normalized) ||
+    /^(ajuda|ajudar|help|can you help)$/.test(normalized);
+  if (!asksForHelp) return null;
+  if (locale === 'en') {
+    return {
+      reply:
+        'Yes! I can explain how to use focustime, start a Pomodoro with the durations you ask for (e.g. “Start a pomodoro with 15 minutes and a 2 minute break”), and create tasks, projects and clients. What would you like to do?',
+      uiActions: [{ label: 'Open home and highlight “Pomodoro”', href: '/', target: 'timer-pomodoro' }],
+    };
+  }
+  return {
+    reply:
+      'Sim! Posso explicar como usar o focustime, iniciar um Pomodoro com os tempos que pedires (ex.: “Inicia um pomodoro com 15 minutos e 2 de pausa”) e criar tarefas, projetos e clientes. O que queres fazer?',
+    uiActions: [{ label: 'Abrir foco e destacar “Pomodoro”', href: '/', target: 'timer-pomodoro' }],
+  };
+}
+
 export async function chatWithAssistant(
   userId: string,
   messages: AssistantMessage[],
@@ -1359,6 +1456,27 @@ export async function chatWithAssistant(
   const locale = detectLocale(latestUserText);
   const lastAssistant =
     [...messages].reverse().find((message) => message.role === 'assistant')?.content ?? '';
+
+  const pomodoroRequest = parsePomodoroStartRequest(latestUserText);
+  if (pomodoroRequest) {
+    return {
+      reply:
+        locale === 'en'
+          ? `Starting a Pomodoro with ${pomodoroRequest.focusMinutes} min focus and ${pomodoroRequest.breakMinutes} min break.`
+          : `Vou iniciar um Pomodoro de ${pomodoroRequest.focusMinutes} min de foco e ${pomodoroRequest.breakMinutes} min de pausa.`,
+      clientActions: [
+        {
+          type: 'start_pomodoro',
+          focusMinutes: pomodoroRequest.focusMinutes,
+          breakMinutes: pomodoroRequest.breakMinutes,
+        },
+      ],
+    };
+  }
+  const timerHelp = directTimerHelpAnswer(latestUserText, locale);
+  if (timerHelp) return timerHelp;
+  const help = directHelpAnswer(latestUserText, locale);
+  if (help) return help;
 
   const recentUserTexts = userMessages.slice(-10).map((message) => message.content);
   const hasTaskIntent = recentUserTexts.some((text) => isCreateTaskIntent(text));

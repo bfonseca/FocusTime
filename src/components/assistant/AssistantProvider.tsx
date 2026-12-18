@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
+import { stripLocalePrefix } from '@/i18n/routing';
 
 export interface AssistantOption {
   label: string;
@@ -21,6 +22,12 @@ export interface AssistantUiAction {
   label: string;
   href?: string;
   target?: string;
+}
+
+interface ClientPomodoroAction {
+  type: 'start_pomodoro';
+  focusMinutes: number;
+  breakMinutes: number;
 }
 
 export interface AssistantChatMessage {
@@ -77,6 +84,7 @@ interface AssistantContextValue {
 
 const AssistantContext = createContext<AssistantContextValue | null>(null);
 const STORAGE_KEY = 'ft_assistant_chat_v2';
+const PENDING_POMODORO_KEY = 'ft_assistant_pending_pomodoro_v1';
 
 export function useAssistant(): AssistantContextValue {
   const context = useContext(AssistantContext);
@@ -96,6 +104,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState('');
   const [hydrated, setHydrated] = useState(false);
+  const [pendingPomodoro, setPendingPomodoro] = useState<ClientPomodoroAction | null>(null);
   const pendingHighlightRef = useRef<{ target: string; path: string } | null>(null);
 
   useEffect(() => {
@@ -176,6 +185,82 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
     [pathname, router, tryHighlight]
   );
 
+  // Ações de cliente pedidas pelo assistente (ex.: iniciar Pomodoro 15/2).
+  // Executadas depois de a página inicial montar o TimerControls.
+  useEffect(() => {
+    if (!pendingPomodoro) return;
+    const basePath = stripLocalePrefix(pathname).basePath;
+    if (basePath !== '/') return;
+    let cancelled = false;
+    let attempts = 0;
+    let dispatchTimer = 0;
+    const clearPending = () => {
+      try {
+        window.sessionStorage.removeItem(PENDING_POMODORO_KEY);
+      } catch {
+        // ignorar
+      }
+      setPendingPomodoro(null);
+    };
+    const dispatchStart = () => {
+      if (cancelled) return;
+      window.dispatchEvent(
+        new CustomEvent('ft_assistant_pomodoro_start', { detail: pendingPomodoro })
+      );
+      attempts += 1;
+      if (attempts < 12) dispatchTimer = window.setTimeout(dispatchStart, 250);
+    };
+    const onResult = (event: Event) => {
+      const detail = (event as CustomEvent<{
+        ok?: boolean;
+        reason?: string;
+        focusMinutes?: number;
+        breakMinutes?: number;
+      }>).detail;
+      if (!detail) return;
+      cancelled = true;
+      window.clearTimeout(dispatchTimer);
+      clearPending();
+      const content = detail.ok
+        ? `Pomodoro iniciado: ${detail.focusMinutes ?? pendingPomodoro.focusMinutes} min de foco + ${detail.breakMinutes ?? pendingPomodoro.breakMinutes} min de pausa.`
+        : detail.reason === 'ACTIVE'
+          ? 'Não iniciei o Pomodoro porque já existe uma contagem em curso. Pára-a primeiro e volta a pedir.'
+          : 'Não consegui iniciar o Pomodoro. Abre o cronómetro em / e tenta novamente.';
+      setMessages((previous) => [...previous, { role: 'assistant', content }]);
+    };
+    window.addEventListener('ft_assistant_pomodoro_result', onResult);
+    dispatchTimer = window.setTimeout(dispatchStart, 250);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(dispatchTimer);
+      window.removeEventListener('ft_assistant_pomodoro_result', onResult);
+    };
+  }, [pendingPomodoro, pathname]);
+
+  const runClientActions = useCallback(
+    (actions: Array<{ type?: string; focusMinutes?: number; breakMinutes?: number }>) => {
+      const action = actions.find((item) => item?.type === 'start_pomodoro');
+      if (!action) return;
+      const next: ClientPomodoroAction = {
+        type: 'start_pomodoro',
+        focusMinutes: Number(action.focusMinutes) || 25,
+        breakMinutes: Number(action.breakMinutes) || 5,
+      };
+      setPendingPomodoro(next);
+      try {
+        window.sessionStorage.setItem(
+          PENDING_POMODORO_KEY,
+          JSON.stringify({ ...next, at: Date.now() })
+        );
+      } catch {
+        // ignorar
+      }
+      const basePath = stripLocalePrefix(pathname).basePath;
+      if (basePath !== '/') router.push('/');
+    },
+    [pathname, router]
+  );
+
   const send = useCallback(
     async (text?: string) => {
       const content = (text ?? input).trim();
@@ -217,13 +302,16 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
         if (data?.pendingAction?.token) {
           setPending(data.pendingAction as PendingAction);
         }
+        if (Array.isArray(data?.clientActions)) {
+          runClientActions(data.clientActions);
+        }
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Erro ao falar com o assistente.');
       } finally {
         setLoading(false);
       }
     },
-    [input, loading, messages, pathname]
+    [input, loading, messages, pathname, runClientActions]
   );
 
   const confirmAction = useCallback(async () => {
