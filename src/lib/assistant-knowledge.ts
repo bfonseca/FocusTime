@@ -470,3 +470,51 @@ export function formatKnowledgeContext(chunks: KnowledgeChunk[]): string {
     })
     .join('\n\n');
 }
+
+/**
+ * Devolve diretamente a resposta da FAQ quando o título da pergunta coincide
+ * com o pedido do utilizador. Evita que um modelo pequeno contradiga a FAQ.
+ */
+export async function lookupFaqAnswer(query: string, locale?: 'pt' | 'en'): Promise<string | null> {
+  const queryTokens = Array.from(new Set(tokenize(query)));
+  if (queryTokens.length === 0) return null;
+  const lang = locale ?? detectLocale(query);
+  const all = await loadAllChunks();
+  const faqs = all.filter((chunk) => chunk.type === 'faq' && chunk.locale === lang);
+  if (faqs.length === 0) return null;
+
+  const queryNorm = normalizeText(query);
+  const scored = new Map<string, { score: number; chunks: KnowledgeChunk[] }>();
+  for (const chunk of faqs) {
+    const titleNorm = chunk.titleNorm;
+    const titleTokens = new Set(tokenize(chunk.title));
+    const matched = queryTokens.filter((token) => titleTokens.has(token)).length;
+    const coverage = matched / queryTokens.length;
+    if (matched === 0) continue;
+    const valid =
+      queryTokens.length <= 2
+        ? matched >= 1 && coverage >= 0.5
+        : matched >= 2 && coverage >= 0.6;
+    const exactTitleMatch = queryNorm.length > 6 && titleNorm.includes(queryNorm);
+    if (!valid && !exactTitleMatch) continue;
+    const score = matched * 3 + coverage * 4 + (exactTitleMatch ? 6 : 0);
+    const current = scored.get(titleNorm);
+    if (!current || score > current.score) {
+      scored.set(titleNorm, {
+        score,
+        chunks: current ? [...current.chunks, chunk] : [chunk],
+      });
+    } else {
+      current.chunks.push(chunk);
+    }
+  }
+
+  const best = [...scored.values()].sort((a, b) => b.score - a.score)[0];
+  if (!best) return null;
+  const first = best.chunks[0];
+  const answer = Array.from(new Set(best.chunks.map((chunk) => chunk.text)))
+    .join('\n\n')
+    .slice(0, 1800);
+  if (!answer) return null;
+  return `FAQ — ${first.title}\n\n${answer}\n\nFonte: ${first.href}`;
+}
