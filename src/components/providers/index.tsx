@@ -7,6 +7,8 @@ import { AnonymousProvider } from './anonymous-provider';
 import { PWAProvider } from './pwa-provider';
 import { FeedbackProvider } from './feedback-provider';
 import { PaywallDialog } from '@/components/ui/PaywallDialog';
+import { AssistantProvider } from '@/components/assistant/AssistantProvider';
+import { AssistantPanel } from '@/components/assistant/AssistantPanel';
 import { ReactNode } from 'react';
 import type { Locale } from '@/i18n/config';
 
@@ -23,7 +25,10 @@ export function Providers({
         <SiteConfigProvider>
           <AnonymousProvider>
             <FeedbackProvider>
-              <PWAProvider>{children}</PWAProvider>
+              <AssistantProvider>
+                <PWAProvider>{children}</PWAProvider>
+                <AssistantPanel />
+              </AssistantProvider>
               <PaywallDialog />
             </FeedbackProvider>
           </AnonymousProvider>

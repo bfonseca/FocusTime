@@ -20,18 +20,21 @@ export function PrimaryButton({
   type = 'button',
   disabled,
   icon,
+  assistantTarget,
 }: {
   children: ReactNode;
   onClick?: () => void;
   type?: 'button' | 'submit';
   disabled?: boolean;
   icon?: ReactNode;
+  assistantTarget?: string;
 }) {
   return (
     <button
       type={type}
       onClick={onClick}
       disabled={disabled}
+      data-assistant-target={assistantTarget}
       className="btn-accent rounded-full px-4 py-2 font-label text-[12px] inline-flex items-center justify-center gap-1.5 disabled:opacity-50 transition-opacity"
     >
       {icon}
@@ -201,12 +204,14 @@ export function PageHeader({
   description,
   onNew,
   newLabel,
+  newTarget,
   canCreate = true,
 }: {
   title: string;
   description: string;
   onNew?: () => void;
   newLabel?: string;
+  newTarget?: string;
   canCreate?: boolean;
 }) {
   return (
@@ -219,6 +224,7 @@ export function PageHeader({
         <PrimaryButton
           onClick={onNew}
           disabled={!canCreate}
+          assistantTarget={newTarget}
           icon={<Plus className="w-4 h-4" aria-hidden="true" />}
         >
           {newLabel}

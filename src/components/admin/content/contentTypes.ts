@@ -61,6 +61,12 @@ export const CONTENT_TYPES: TypeSpec[] = [
       { name: 'metaDescription', label: 'Descrição SEO (opcional)', type: 'textarea', half: true },
       { name: 'keywords', label: 'Palavras-chave (vírgulas)', type: 'text', half: true },
       {
+        name: 'aliases',
+        label: 'Perguntas/frases alternativas (uma por linha)',
+        type: 'lines',
+        help: 'Variações em português/inglês usadas apenas pela pesquisa do assistente (não alteram o texto mostrado).',
+      },
+      {
         name: 'body',
         label: 'Conteúdo',
         type: 'richtext',
@@ -105,6 +111,12 @@ export const CONTENT_TYPES: TypeSpec[] = [
       { name: 'metaDescription', label: 'Descrição SEO (opcional)', type: 'textarea', half: true },
       { name: 'keywords', label: 'Palavras-chave (vírgulas)', type: 'text', half: true },
       {
+        name: 'aliases',
+        label: 'Perguntas/frases alternativas (uma por linha)',
+        type: 'lines',
+        help: 'Variações em português/inglês usadas apenas pela pesquisa do assistente (não alteram o texto mostrado).',
+      },
+      {
         name: 'body',
         label: 'Conteúdo',
         type: 'richtext',
@@ -128,6 +140,12 @@ export const CONTENT_TYPES: TypeSpec[] = [
     localeAware: true,
     fields: [
       { name: 'title', label: 'Título', type: 'text' },
+      {
+        name: 'aliases',
+        label: 'Perguntas/frases alternativas (uma por linha)',
+        type: 'lines',
+        help: 'Formato: Pergunta exata da FAQ | variação 1 | variação 2. Cada linha associa variações (PT ou EN) a uma pergunta existente; não altera o texto mostrado.',
+      },
       {
         name: 'body',
         label: 'Perguntas e respostas',

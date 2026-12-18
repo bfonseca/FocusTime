@@ -58,6 +58,7 @@ export function AppHeader() {
       key={link.href}
       href={localizeHref(link.href, locale)}
       aria-current={isActive(link.href) ? 'page' : undefined}
+      data-assistant-target={`nav-${link.href === '/' ? 'home' : link.href.replace(/\//g, '')}`}
       className={`font-label text-label-lg whitespace-nowrap ${
         isActive(link.href) ? 'text-accent' : 'text-muted hover:opacity-80'
       }`}

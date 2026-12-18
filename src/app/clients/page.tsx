@@ -282,6 +282,7 @@ export default function ClientsPage() {
         description="Gere os clientes, o valor/hora e a visibilidade."
         onNew={openCreate}
         newLabel="Novo cliente"
+        newTarget="new-client"
         canCreate={Boolean(sessionUser)}
       />
 

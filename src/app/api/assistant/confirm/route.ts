@@ -6,7 +6,8 @@ import {
   ActionError,
   actionErrorResponse,
   createProjectFromTemplateCore,
-  createTaskCore,
+  createTasksCore,
+  createWorkspacePlanCore,
 } from '@/lib/api-v1';
 
 export const dynamic = 'force-dynamic';
@@ -30,24 +31,30 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (pending.kind === 'task') {
-      const task = await createTaskCore(session.userId, {
+    if (pending.kind === 'tasks') {
+      const result = await createTasksCore(session.userId, {
         projectId: pending.projectId,
         projectName: pending.projectName,
-        name: pending.taskName,
+        names: pending.taskNames,
       });
       return NextResponse.json(
         {
-          task: {
-            id: task.id,
-            name: task.name,
-            projectId: task.projectId,
-            projectName: task.project?.name ?? pending.projectName,
-            locked: task.locked,
-          },
+          project: result.project,
+          tasks: result.tasks,
+          tasksCreated: result.tasksCreated,
         },
         { status: 201 }
       );
+    }
+
+    if (pending.kind === 'workspace') {
+      const result = await createWorkspacePlanCore(session.userId, {
+        clientId: pending.client.id ?? null,
+        clientName: pending.client.name,
+        createClient: pending.client.create,
+        projects: pending.projects,
+      });
+      return NextResponse.json(result, { status: 201 });
     }
 
     const project = await createProjectFromTemplateCore(session.userId, pending);

@@ -169,6 +169,7 @@ export function AppDock() {
             <Link
               href={localizeHref('/', locale)}
               aria-current={isActive('/') ? 'page' : undefined}
+              data-assistant-target="dock-home"
               className={`flex flex-col items-center gap-0.5 ${isActive('/') ? 'text-accent' : 'text-muted'}`}
             >
               <Home className="text-[20px]" aria-hidden="true" />
@@ -197,6 +198,7 @@ export function AppDock() {
               aria-haspopup="menu"
               aria-expanded={open === 'more'}
               onClick={() => toggle('more')}
+              data-assistant-target="dock-more"
               className={`flex flex-col items-center gap-0.5 ${
                 open === 'more' ? 'text-accent' : 'text-muted'
               }`}
@@ -214,6 +216,7 @@ export function AppDock() {
             <Link
               href={localizeHref('/support', locale)}
               aria-current={isActive('/support') ? 'page' : undefined}
+              data-assistant-target="dock-support"
               className={`flex flex-col items-center gap-0.5 ${
                 isActive('/support') ? 'text-accent' : 'text-muted'
               }`}

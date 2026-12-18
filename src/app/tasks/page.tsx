@@ -424,6 +424,7 @@ export default function TasksPage() {
         description="Consulta e gere tarefas por projeto, com estimativa e valor/hora."
         onNew={openCreate}
         newLabel="Nova tarefa"
+        newTarget="new-task"
         canCreate={Boolean(sessionUser) && projects.length > 0}
       />
 

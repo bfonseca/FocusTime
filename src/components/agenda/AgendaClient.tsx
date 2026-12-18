@@ -1544,6 +1544,7 @@ export function AgendaClient() {
           <button
             type="button"
             onClick={() => openCreate()}
+            data-assistant-target="new-block"
             className="btn-accent rounded-full px-3 py-2 font-label text-[11px] inline-flex items-center gap-1.5"
           >
             <Plus className="w-3.5 h-3.5" aria-hidden="true" />

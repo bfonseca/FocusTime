@@ -387,6 +387,7 @@ export default function ProjectsPage() {
         description="Organiza projetos por cliente, com valor/hora e contagem de tarefas."
         onNew={openCreate}
         newLabel="Novo projeto"
+        newTarget="new-project"
         canCreate={Boolean(sessionUser)}
       />
 

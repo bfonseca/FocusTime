@@ -2108,3 +2108,29 @@ html {
   }
 }
 
+/* Alvo destacado pelo assistente (navegação guiada com clique do utilizador) */
+.assistant-target-highlight {
+  outline: 3px solid var(--accent) !important;
+  outline-offset: 4px;
+  border-radius: 12px;
+  animation: assistant-target-pulse 1.1s ease-in-out 3;
+  scroll-margin-top: 6rem;
+  scroll-margin-bottom: 7rem;
+}
+
+@keyframes assistant-target-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 10px color-mix(in srgb, var(--accent) 0%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .assistant-target-highlight {
+    animation: none;
+  }
+}
+

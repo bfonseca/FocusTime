@@ -351,6 +351,7 @@ export default function TemplatesClient() {
         description="Cria modelos reutilizáveis com tarefas pré-definidas para novos projetos."
         onNew={openCreate}
         newLabel="Novo modelo"
+        newTarget="new-template"
         canCreate={Boolean(sessionUser)}
       />
 

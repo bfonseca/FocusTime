@@ -135,7 +135,10 @@ export default function SupportPage() {
           {state === 'error' && <p className="font-body text-body-sm text-accent">{t('support.error')}</p>}
         </form>
 
-        <section className="order-1 md:col-span-8 surface-card rounded-lg p-4 flex flex-col gap-3">
+        <section
+          className="order-1 md:col-span-8 surface-card rounded-lg p-4 flex flex-col gap-3"
+          data-assistant-target="support-faq"
+        >
           <h2 className="font-title text-title-sm">{faqData?.title || t('support.faqTitle')}</h2>
           {faqData ? (
             <ContentBody body={faqData.body} showAds={false} accordionMode="faq" />

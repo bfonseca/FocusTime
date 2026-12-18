@@ -17,9 +17,11 @@ export interface KnowledgeChunk {
   text: string;
   href: string;
   locale: string;
+  aliases: string[];
   titleNorm: string;
   sectionNorm: string;
   textNorm: string;
+  aliasesNorm: string;
 }
 
 interface ContentRow {
@@ -231,12 +233,17 @@ function makeChunk(
   section: string,
   text: string,
   href: string,
-  locale: string
+  locale: string,
+  aliases: string[] = []
 ): KnowledgeChunk | null {
   const cleanTitle = htmlToText(title).replace(/\s+/g, ' ').trim();
   const cleanSection = htmlToText(section).replace(/\s+/g, ' ').trim();
   const cleanText = htmlToText(text).replace(/\s+/g, ' ').trim();
   if (!cleanText || !cleanTitle) return null;
+  const cleanAliases = aliases
+    .map((alias) => htmlToText(alias).replace(/\s+/g, ' ').trim())
+    .filter(Boolean)
+    .slice(0, 20);
   return {
     id: `${item.key}:${type}:${cleanSection}:${cleanTitle}:${cleanText.slice(0, 40)}`,
     type,
@@ -245,23 +252,61 @@ function makeChunk(
     text: cleanText.slice(0, 1400),
     href,
     locale,
+    aliases: cleanAliases,
     titleNorm: normalizeText(cleanTitle),
     sectionNorm: normalizeText(cleanSection),
     textNorm: normalizeText(cleanText),
+    aliasesNorm: normalizeText(cleanAliases.join(' || ')),
   };
 }
 
-function parseFaq(item: ContentRow, body: string, href: string, locale: string): KnowledgeChunk[] {
+function buildFaqAliasMap(lines: string[]): Map<string, string[]> {
+  const map = new Map<string, string[]>();
+  for (const line of lines) {
+    const parts = line
+      .split('|')
+      .map((part) => part.trim())
+      .filter(Boolean);
+    if (parts.length < 2) continue;
+    const canonical = normalizeText(parts[0]);
+    if (!canonical) continue;
+    const current = map.get(canonical) ?? [];
+    map.set(canonical, [...current, ...parts.slice(1)]);
+  }
+  return map;
+}
+
+function aliasesForQuestion(question: string, map: Map<string, string[]>): string[] {
+  const questionNorm = normalizeText(question);
+  if (!questionNorm) return [];
+  const result: string[] = [];
+  for (const [canonical, aliases] of map.entries()) {
+    if (questionNorm === canonical || questionNorm.includes(canonical) || canonical.includes(questionNorm)) {
+      result.push(...aliases);
+    }
+  }
+  return result;
+}
+
+function parseFaq(
+  item: ContentRow,
+  body: string,
+  href: string,
+  locale: string,
+  aliases: string[] = []
+): KnowledgeChunk[] {
   const tokens = tokenizeHtml(body);
   const chunks: KnowledgeChunk[] = [];
+  const aliasMap = buildFaqAliasMap(aliases);
   let group = '';
   let question = '';
   let answer = '';
 
   const flush = () => {
     if (!question) return;
+    const questionAliases = aliasesForQuestion(question, aliasMap);
     for (const part of splitLongText(htmlToText(answer))) {
-      const chunk = makeChunk(item, 'faq', question, group, part, href, locale);
+      const chunk = makeChunk(item, 'faq', question, group, part, href, locale, questionAliases);
       if (chunk) chunks.push(chunk);
     }
     question = '';
@@ -289,7 +334,7 @@ function parseFaq(item: ContentRow, body: string, href: string, locale: string):
 
   // Fallback para FAQs sem cabeçalhos: usa secções genéricas.
   if (chunks.length === 0) {
-    return parseGenericSections(item, 'faq', body, href, locale, 'FAQ');
+    return parseGenericSections(item, 'faq', body, href, locale, 'FAQ', aliases);
   }
   return chunks;
 }
@@ -300,7 +345,8 @@ function parseGenericSections(
   body: string,
   href: string,
   locale: string,
-  fallbackTitle: string
+  fallbackTitle: string,
+  aliases: string[] = []
 ): KnowledgeChunk[] {
   const tokens = tokenizeHtml(body);
   const chunks: KnowledgeChunk[] = [];
@@ -312,7 +358,7 @@ function parseGenericSections(
     const text = htmlToText(buffer);
     if (!text) return;
     for (const part of splitLongText(text)) {
-      const chunk = makeChunk(item, type, pageTitle, section, part, href, locale);
+      const chunk = makeChunk(item, type, pageTitle, section, part, href, locale, aliases);
       if (chunk) chunks.push(chunk);
     }
     buffer = '';
@@ -338,32 +384,48 @@ function parseGenericSections(
 
   if (chunks.length === 0) {
     for (const part of splitLongText(htmlToText(body))) {
-      const chunk = makeChunk(item, type, pageTitle, '', part, href, locale);
+      const chunk = makeChunk(item, type, pageTitle, '', part, href, locale, aliases);
       if (chunk) chunks.push(chunk);
     }
   }
   return chunks;
 }
 
+function extractAliases(data: Record<string, unknown>): string[] {
+  const raw = data.aliases;
+  if (Array.isArray(raw)) {
+    return raw.map((entry) => String(entry ?? '').trim()).filter(Boolean).slice(0, 20);
+  }
+  if (typeof raw === 'string') {
+    return raw
+      .split(/\r?\n/)
+      .map((entry) => entry.trim())
+      .filter(Boolean)
+      .slice(0, 20);
+  }
+  return [];
+}
+
 function parseContentItem(item: ContentRow): KnowledgeChunk[] {
   const data = (item.data ?? {}) as Record<string, unknown>;
   const body = typeof data.body === 'string' ? data.body : '';
   if (!body.trim()) return [];
+  const aliases = extractAliases(data);
   const inferredLocale = item.locale ?? (/-(en|pt)$/i.exec(item.key)?.[1]?.toLowerCase() ?? 'pt');
   const locale = inferredLocale === 'en' ? 'en' : 'pt';
   const base = stripContentLocaleSuffix(item.key);
   const prefix = locale === 'en' ? '/en' : '';
 
   if (item.type === 'faq') {
-    return parseFaq(item, body, `${prefix}/support`, locale);
+    return parseFaq(item, body, `${prefix}/support`, locale, aliases);
   }
 
   if (item.type === 'blog') {
-    return parseGenericSections(item, 'blog', body, `${prefix}/blog/${base}`, locale, base);
+    return parseGenericSections(item, 'blog', body, `${prefix}/blog/${base}`, locale, base, aliases);
   }
 
   if (item.type === 'page') {
-    return parseGenericSections(item, 'page', body, `${prefix}/${base}`, locale, base);
+    return parseGenericSections(item, 'page', body, `${prefix}/${base}`, locale, base, aliases);
   }
   return [];
 }
@@ -433,10 +495,12 @@ export async function searchKnowledge(
       for (const term of queryTokens) {
         const inTitle = chunk.titleNorm.includes(term);
         const inSection = chunk.sectionNorm.includes(term);
+        const inAliases = chunk.aliasesNorm.includes(term);
         const inText = chunk.textNorm.includes(term);
-        if (inTitle || inSection || inText) matched += 1;
+        if (inTitle || inSection || inAliases || inText) matched += 1;
         if (inTitle) score += 5;
         if (inSection) score += 3;
+        if (inAliases) score += 4;
         if (inText) score += 1;
       }
       if (matched === 0) return { chunk, score: 0 };
@@ -487,7 +551,10 @@ export async function lookupFaqAnswer(query: string, locale?: 'pt' | 'en'): Prom
   const scored = new Map<string, { score: number; chunks: KnowledgeChunk[] }>();
   for (const chunk of faqs) {
     const titleNorm = chunk.titleNorm;
-    const titleTokens = new Set(tokenize(chunk.title));
+    const titleTokens = new Set([
+      ...tokenize(chunk.title),
+      ...chunk.aliases.flatMap((alias) => tokenize(alias)),
+    ]);
     const matched = queryTokens.filter((token) => titleTokens.has(token)).length;
     const coverage = matched / queryTokens.length;
     if (matched === 0) continue;
@@ -495,7 +562,9 @@ export async function lookupFaqAnswer(query: string, locale?: 'pt' | 'en'): Prom
       queryTokens.length <= 2
         ? matched >= 1 && coverage >= 0.5
         : matched >= 2 && coverage >= 0.6;
-    const exactTitleMatch = queryNorm.length > 6 && titleNorm.includes(queryNorm);
+    const exactTitleMatch =
+      (queryNorm.length > 6 && titleNorm.includes(queryNorm)) ||
+      (queryNorm.length > 6 && chunk.aliasesNorm.includes(queryNorm));
     if (!valid && !exactTitleMatch) continue;
     const score = matched * 3 + coverage * 4 + (exactTitleMatch ? 6 : 0);
     const current = scored.get(titleNorm);
@@ -539,7 +608,10 @@ export async function lookupContentAnswer(query: string, locale?: 'pt' | 'en'): 
     const groupKey = `${chunk.type}:${chunk.href}`;
     let group = groups.get(groupKey);
     if (!group) {
-      const titleTokens = new Set(tokenize(chunk.title));
+      const titleTokens = new Set([
+        ...tokenize(chunk.title),
+        ...chunk.aliases.flatMap((alias) => tokenize(alias)),
+      ]);
       const matched = queryTokens.filter((token) => titleTokens.has(token)).length;
       const coverage = matched / queryTokens.length;
       const valid = matched >= 2 && coverage >= 0.5;
