@@ -66,8 +66,15 @@ export const ImageBlock = Node.create<ImageBlockOptions>({
             const n = parseInt(raw, 10);
             if (Number.isFinite(n)) return Math.max(10, Math.min(100, n));
           }
-          const styleWidth = (element.getAttribute('style') || '').match(/width:\s*(\d+)%/);
-          if (styleWidth) return parseInt(styleWidth[1], 10);
+          const target =
+            element.tagName?.toLowerCase() === 'img'
+              ? element
+              : element.querySelector?.('img') || element;
+          const style = `${target.getAttribute('style') || ''} ${element.getAttribute('style') || ''}`;
+          const styleWidth = style.match(/width:\s*(\d+)%/);
+          if (styleWidth) return Math.max(10, Math.min(100, parseInt(styleWidth[1], 10)));
+          const classes = `${element.getAttribute('class') || ''} ${target.getAttribute('class') || ''}`;
+          if (/\bcontent-img-(left|right)\b/.test(classes)) return 48;
           return 100;
         },
         renderHTML: (attributes) => ({ 'data-width': attributes.width }),
@@ -82,9 +89,16 @@ export const ImageBlock = Node.create<ImageBlockOptions>({
         parseHTML: (element) => {
           const raw = element.getAttribute('data-wrap') as Wrap | null;
           if (raw === 'left' || raw === 'right' || raw === 'none') return raw;
-          const style = element.getAttribute('style') || '';
+          const target =
+            element.tagName?.toLowerCase() === 'img'
+              ? element
+              : element.querySelector?.('img') || element;
+          const style = `${target.getAttribute('style') || ''} ${element.getAttribute('style') || ''}`;
           if (/float:\s*left/i.test(style)) return 'left';
           if (/float:\s*right/i.test(style)) return 'right';
+          const classes = `${element.getAttribute('class') || ''} ${target.getAttribute('class') || ''}`;
+          if (/\bcontent-img-left\b/.test(classes)) return 'left';
+          if (/\bcontent-img-right\b/.test(classes)) return 'right';
           return 'none';
         },
         renderHTML: (attributes) => ({ 'data-wrap': attributes.wrap }),
@@ -129,7 +143,23 @@ export const ImageBlock = Node.create<ImageBlockOptions>({
   },
 
   parseHTML() {
-    return [{ tag: 'figure[data-type="image-block"]' }];
+    return [
+      { tag: 'figure[data-type="image-block"]' },
+      // Compatibilidade com imagens inseridas como <p><img ...></p> (conteúdo
+      // antigo/importado): o editor também as reconhece e mostra, sem deixar
+      // parágrafos vazios à volta.
+      {
+        tag: 'p',
+        priority: 1000,
+        getAttrs: (element) => {
+          const children = element.children;
+          if (children.length !== 1) return false;
+          if (children[0]?.tagName?.toLowerCase() !== 'img') return false;
+          return {};
+        },
+      },
+      { tag: 'img' },
+    ];
   },
 
   renderHTML({ HTMLAttributes }) {
