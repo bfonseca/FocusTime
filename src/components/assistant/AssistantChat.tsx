@@ -12,7 +12,8 @@ interface ChatMessage {
   content: string;
 }
 
-interface PendingAction {
+interface PendingProjectAction {
+  kind: 'project';
   token: string;
   clientName: string;
   templateName: string;
@@ -20,16 +21,38 @@ interface PendingAction {
   summary: string;
 }
 
+interface PendingTaskAction {
+  kind: 'task';
+  token: string;
+  projectId: string;
+  projectName: string;
+  taskName: string;
+  summary: string;
+}
+
+type PendingAction = PendingProjectAction | PendingTaskAction;
+
 interface CreatedProject {
+  kind: 'project';
   id: string;
   name: string;
   tasksCreated?: number;
 }
 
+interface CreatedTask {
+  kind: 'task';
+  id: string;
+  name: string;
+  projectName: string;
+}
+
+type CreatedItem = CreatedProject | CreatedTask;
+
 const SUGGESTIONS = [
-  'Quero adicionar um projeto a partir de um modelo.',
-  'Como funciona o pomodoro no focustime?',
   'Onde consigo ver os meus relatórios?',
+  'Cria uma nova tarefa',
+  'Como instalo o focustime no iPhone?',
+  'Quero adicionar um projeto a partir de um modelo.',
 ];
 
 export function AssistantChat() {
@@ -39,7 +62,7 @@ export function AssistantChat() {
   const [loading, setLoading] = useState(false);
   const [pending, setPending] = useState<PendingAction | null>(null);
   const [confirming, setConfirming] = useState(false);
-  const [created, setCreated] = useState<CreatedProject | null>(null);
+  const [created, setCreated] = useState<CreatedItem | null>(null);
   const [error, setError] = useState<string | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
 
@@ -89,19 +112,31 @@ export function AssistantChat() {
         body: JSON.stringify({ token: pending.token }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data?.error || 'Não foi possível criar o projeto.');
-      const project = data.project as CreatedProject;
-      setCreated(project);
+      if (!res.ok) throw new Error(data?.error || 'Não foi possível criar o item.');
+      if (pending.kind === 'task' && data.task) {
+        const task = data.task as { id: string; name: string; projectName: string };
+        setCreated({ kind: 'task', id: task.id, name: task.name, projectName: task.projectName });
+        setMessages((prev) => [
+          ...prev,
+          {
+            role: 'assistant',
+            content: `Tarefa “${task.name}” criada no projeto “${task.projectName}”. Já a podes abrir em /tasks.`,
+          },
+        ]);
+      } else {
+        const project = data.project as Omit<CreatedProject, 'kind'>;
+        setCreated({ ...project, kind: 'project' });
+        setMessages((prev) => [
+          ...prev,
+          {
+            role: 'assistant',
+            content: `Projeto “${project.name}” criado${project.tasksCreated ? ` com ${project.tasksCreated} tarefa(s) do modelo` : ''}. Já o podes abrir em /projects.`,
+          },
+        ]);
+      }
       setPending(null);
-      setMessages((prev) => [
-        ...prev,
-        {
-          role: 'assistant',
-          content: `Projeto “${project.name}” criado${project.tasksCreated ? ` com ${project.tasksCreated} tarefa(s) do modelo` : ''}. Já o podes abrir em /projects.`,
-        },
-      ]);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erro ao criar o projeto.');
+      setError(err instanceof Error ? err.message : 'Erro ao criar o item.');
     } finally {
       setConfirming(false);
     }
@@ -115,8 +150,9 @@ export function AssistantChat() {
         </p>
         <h1 className="font-display text-display-lg-mobile lg:text-display-lg">Assistente</h1>
         <p className="font-body text-body-lg text-muted max-w-2xl">
-          Pede ajuda para usar a app ou cria um projeto a partir de um modelo. O modelo corre localmente no
-          teu servidor e só executa depois da tua confirmação.
+          Pede ajuda para usar a app (FAQ, guias e blog) ou cria um projeto a partir de um modelo e uma
+          tarefa num projeto. O modelo corre localmente no teu servidor e só executa depois da tua
+          confirmação.
         </p>
       </header>
 
@@ -151,8 +187,9 @@ export function AssistantChat() {
                     <Bot className="w-4 h-4 text-accent" aria-hidden="true" />
                   </span>
                   <div className="rounded-lg px-3 py-2 bg-[color:var(--bg-card-subtle)] font-body text-body-sm max-w-[85%]">
-                    Olá! Em que posso ajudar? Posso responder a dúvidas sobre o focustime ou preparar a
-                    criação de um projeto a partir de um modelo — pedindo-te o cliente, o nome e o modelo.
+                    Olá! Em que posso ajudar? Podes perguntar sobre o focustime (FAQ, guias e blog) ou
+                    pedir para criar um projeto a partir de um modelo ou uma tarefa num projeto. Peço-te
+                    os dados em falta e só crio depois de confirmares.
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-1.5 pl-10">
@@ -240,13 +277,22 @@ export function AssistantChat() {
             {created && (
               <div className="rounded-lg border border-[color:var(--border-subtle)] p-3 flex flex-wrap items-center justify-between gap-2">
                 <p className="font-body text-body-sm">
-                  Projeto <strong>{created.name}</strong> criado.
+                  {created.kind === 'project' ? (
+                    <>
+                      Projeto <strong>{created.name}</strong> criado.
+                    </>
+                  ) : (
+                    <>
+                      Tarefa <strong>{created.name}</strong> criada no projeto{' '}
+                      <strong>{created.projectName}</strong>.
+                    </>
+                  )}
                 </p>
                 <Link
-                  href="/projects"
+                  href={created.kind === 'project' ? '/projects' : '/tasks'}
                   className="pill-track rounded-full px-3 py-1.5 font-label text-[11px]"
                 >
-                  Abrir projetos
+                  {created.kind === 'project' ? 'Abrir projetos' : 'Abrir tarefas'}
                 </Link>
               </div>
             )}

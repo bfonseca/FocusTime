@@ -4,6 +4,7 @@ import {
   getAccountLimitAccess,
   isClientLocked,
   isProjectLocked,
+  isTaskLocked,
   isTemplateLocked,
   PAYWALL_ERROR,
   PAYWALL_CODE,
@@ -32,6 +33,79 @@ export function actionErrorResponse(error: unknown): NextResponse {
   }
   console.error('API action error:', error);
   return NextResponse.json({ error: 'Erro interno', code: 'INTERNAL_ERROR' }, { status: 500 });
+}
+
+export interface TaskCreateInput {
+  projectId?: string | null;
+  projectName?: string | null;
+  name?: string | null;
+  description?: string | null;
+  estimatedSeconds?: number | null;
+}
+
+/**
+ * Cria uma tarefa num projeto existente do utilizador/equipa.
+ * Usa as mesmas regras de acesso e bloqueio que a API pública v1.
+ */
+export async function createTaskCore(userId: string, input: TaskCreateInput) {
+  const name = input.name?.trim();
+  if (!name) {
+    throw new ActionError(400, 'TASK_NAME_REQUIRED', 'Indica o nome da tarefa.');
+  }
+  const projectId = input.projectId?.trim() || null;
+  const projectName = input.projectName?.trim() || null;
+  if (!projectId && !projectName) {
+    throw new ActionError(400, 'PROJECT_REQUIRED', 'Indica o projeto da tarefa.');
+  }
+
+  const access = await getAccountLimitAccess(userId);
+  const project = await prisma.project.findFirst({
+    where: {
+      hidden: false,
+      ...(projectId ? { id: projectId } : { name: { equals: projectName!, mode: 'insensitive' } }),
+      OR: [{ userId }, { team: { members: { some: { userId } } } }],
+    },
+    include: { client: { select: { id: true, name: true } } },
+    orderBy: { createdAt: 'desc' },
+  });
+  if (!project) {
+    throw new ActionError(404, 'PROJECT_NOT_FOUND', 'Projeto não encontrado.');
+  }
+  if (isProjectLocked(access, project)) {
+    throw new ActionError(402, PAYWALL_CODE, PAYWALL_ERROR, { paywall: true, resource: 'projects' });
+  }
+  if (project.clientId && isClientLocked(access, { id: project.clientId })) {
+    throw new ActionError(402, PAYWALL_CODE, PAYWALL_ERROR, { paywall: true, resource: 'clients' });
+  }
+
+  const max = await prisma.task.aggregate({
+    where: { projectId: project.id },
+    _max: { position: true },
+  });
+  const task = await prisma.task.create({
+    data: {
+      name,
+      description: input.description?.trim() || null,
+      estimatedSeconds:
+        typeof input.estimatedSeconds === 'number' && input.estimatedSeconds > 0
+          ? Math.round(input.estimatedSeconds)
+          : null,
+      position: (max._max.position ?? 0) + 1,
+      projectId: project.id,
+      userId,
+      teamId: project.teamId ?? null,
+    },
+    include: { project: { include: { client: { select: { id: true, name: true } } } } },
+  });
+
+  const after = await getAccountLimitAccess(userId);
+  return {
+    ...task,
+    project: task.project
+      ? { ...task.project, client: task.project.client }
+      : task.project,
+    locked: isTaskLocked(after, task),
+  };
 }
 
 export interface ProjectFromTemplateInput {
