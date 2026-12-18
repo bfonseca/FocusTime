@@ -394,14 +394,14 @@ function parseGenericSections(
 function extractAliases(data: Record<string, unknown>): string[] {
   const raw = data.aliases;
   if (Array.isArray(raw)) {
-    return raw.map((entry) => String(entry ?? '').trim()).filter(Boolean).slice(0, 20);
+    return raw.map((entry) => String(entry ?? '').trim()).filter(Boolean).slice(0, 500);
   }
   if (typeof raw === 'string') {
     return raw
       .split(/\r?\n/)
       .map((entry) => entry.trim())
       .filter(Boolean)
-      .slice(0, 20);
+      .slice(0, 500);
   }
   return [];
 }
