@@ -83,33 +83,28 @@ Não tens acesso a dados de outras contas. Para dúvidas sobre a app responde de
 function buildSystemPrompt(context: Awaited<ReturnType<typeof loadAssistantContext>>) {
   const clientLines =
     context.clients.length > 0
-      ? context.clients.map((client) => `- ${client.name} (id: ${client.id})`).join('\n')
+      ? context.clients.map((client) => client.name).join(' | ')
       : '(sem clientes)';
   const templateLines =
     context.templates.length > 0
-      ? context.templates.map((template) => `- ${template.name} (id: ${template.id})`).join('\n')
+      ? context.templates.map((template) => template.name).join(' | ')
       : context.access.templatesUnlocked
         ? '(sem modelos)'
         : '(o plano atual não inclui modelos de projetos)';
 
-  return `És o assistente integrado do focustime. Responde no mesmo idioma do utilizador (por omissão, português de Portugal), de forma breve, clara e simpática.
+  return `És o assistente do focustime. Responde no idioma do utilizador, de forma breve e clara.
+Podes preparar a criação de um projeto a partir de um modelo com a ferramenta propose_project_from_template. A ferramenta só prepara uma proposta; o projeto só é criado depois de o utilizador confirmar na interface.
 
-A única ação que podes preparar é criar um projeto a partir de um modelo, através da ferramenta propose_project_from_template. A ferramenta NÃO cria o projeto: apenas prepara uma proposta para o utilizador confirmar na interface. Nunca digas que criaste ou adicionaste um projeto antes da confirmação.
+Precisas de três dados: cliente, nome do projeto e modelo.
+- Se faltar algum, pergunta apenas pelos que faltam. Mesmo que exista uma só opção, pergunta qual quer usar; nunca assumas.
+- Usa exatamente os nomes das listas abaixo; nunca inventes nomes.
+- Se o último pedido já tiver os três dados, chama a ferramenta imediatamente; não respondas apenas com texto.
+- Só podes usar clientes e modelos existentes; para criar novos, indica /clients ou /templates.
 
-Regras para criar projeto a partir de um modelo:
-1. São obrigatórios três dados: cliente, nome do projeto e modelo.
-2. Se faltar algum, pergunta apenas pelos dados em falta, numa pergunta curta e concreta. Podes indicar as opções disponíveis. Mesmo que só exista um cliente ou um modelo na lista, se o utilizador não o indicou explicitamente, pergunta qual quer usar; nunca assumas.
-3. Usa exatamente os nomes dos clientes e modelos das listas abaixo; nunca inventes nomes nem IDs.
-4. Quando tiveres os três dados, chama a ferramenta propose_project_from_template com os nomes exatos.
-5. Se o utilizador disser que o cliente ou o modelo não existe, informa que só é possível usar clientes/modelos já existentes e indica onde os criar (/clients ou /templates).
+Clientes disponíveis: ${clientLines}
+Modelos disponíveis: ${templateLines}
 
-Lista de clientes disponíveis:
-${clientLines}
-
-Lista de modelos disponíveis:
-${templateLines}
-
-${HELP_SUMMARY}`;
+A app chama-se focustime: cronómetro e pomodoro, tarefas, projetos, clientes, modelos, agenda, relatórios, faturação e equipas. Dúvidas gerais: /support.`;
 }
 
 const PROPOSE_TOOL = {
@@ -117,27 +112,65 @@ const PROPOSE_TOOL = {
   function: {
     name: 'propose_project_from_template',
     description:
-      'Prepara uma proposta para criar um projeto a partir de um modelo existente. Só usar quando o cliente, o nome do projeto e o modelo já forem conhecidos. Não cria o projeto; o utilizador confirma depois.',
+      'Prepara uma proposta de projeto a partir de um modelo. Chamar apenas quando cliente, nome do projeto e modelo forem conhecidos.',
     parameters: {
       type: 'object',
       properties: {
-        client: {
-          type: 'string',
-          description: 'Nome exato do cliente escolhido da lista de clientes disponíveis.',
-        },
-        template: {
-          type: 'string',
-          description: 'Nome exato do modelo escolhido da lista de modelos disponíveis.',
-        },
-        projectName: {
-          type: 'string',
-          description: 'Nome que o utilizador quer para o novo projeto.',
-        },
+        client: { type: 'string', description: 'Nome exato do cliente da lista.' },
+        template: { type: 'string', description: 'Nome exato do modelo da lista.' },
+        projectName: { type: 'string', description: 'Nome do novo projeto.' },
       },
       required: ['client', 'template', 'projectName'],
     },
   },
 };
+
+/** Fallback determinístico para modelos pequenos que às vezes não chamam a ferramenta. */
+function extractExplicitProjectRequest(
+  text: string,
+  clients: Array<{ id: string; name: string }>,
+  templates: Array<{ id: string; name: string }>
+) {
+  const lower = text.toLowerCase();
+  const findLast = (items: Array<{ id: string; name: string }>) => {
+    let best: { id: string; name: string } | null = null;
+    let bestIndex = -1;
+    for (const item of items) {
+      const index = lower.lastIndexOf(item.name.toLowerCase());
+      if (index > bestIndex) {
+        bestIndex = index;
+        best = item;
+      }
+    }
+    return best;
+  };
+
+  const client = findLast(clients);
+  const template = findLast(templates);
+  if (!client || !template) return null;
+
+  const patterns = [
+    /\bnome(?!\s+(?:do|da)\s+(?:cliente|modelo))(?:\s+(?:do\s+projeto|para\s+o\s+projeto))?\s*(?:[:=]|é|chamado)?\s*["“']?([^,;.\n]+)/i,
+    /\bchamado\s+["“']?([^,;.\n]+)/i,
+    /\bprojeto\s+(?:com\s+)?nome\s+["“']?([^,;.\n]+)/i,
+  ];
+  let projectName = '';
+  for (const pattern of patterns) {
+    const match = text.match(pattern);
+    if (!match?.[1]) continue;
+    const candidate = match[1]
+      .replace(/[*"“”']/g, '')
+      .replace(/\s+(?:para|do|da|com|no|na)\s+.*$/i, '')
+      .replace(/[.?!;:]+$/g, '')
+      .trim();
+    if (candidate) {
+      projectName = candidate.slice(0, 200);
+      break;
+    }
+  }
+  if (!projectName) return null;
+  return { client, template, projectName };
+}
 
 function parseToolArgs(raw: unknown): Record<string, unknown> {
   if (raw && typeof raw === 'object') return raw as Record<string, unknown>;
@@ -233,6 +266,36 @@ export async function chatWithAssistant(
   );
 
   if (!toolCall) {
+    const userText = messages
+      .filter((message) => message.role === 'user')
+      .slice(-6)
+      .map((message) => message.content)
+      .join('\n');
+    const fallback =
+      context.access.templatesUnlocked &&
+      extractExplicitProjectRequest(userText, context.clients, context.templates);
+    if (fallback) {
+      const token = await signPendingProjectAction({
+        userId,
+        clientId: fallback.client.id,
+        clientName: fallback.client.name,
+        templateId: fallback.template.id,
+        templateName: fallback.template.name,
+        projectName: fallback.projectName,
+      });
+      return {
+        reply: `Preparei a criação do projeto “${fallback.projectName}” a partir do modelo “${fallback.template.name}”, para o cliente “${fallback.client.name}”. Confirma na caixa abaixo para criar.`,
+        pendingAction: {
+          token,
+          clientId: fallback.client.id,
+          clientName: fallback.client.name,
+          templateId: fallback.template.id,
+          templateName: fallback.template.name,
+          projectName: fallback.projectName,
+          summary: `Criar o projeto “${fallback.projectName}” a partir do modelo “${fallback.template.name}”, para o cliente “${fallback.client.name}”?`,
+        },
+      };
+    }
     return {
       reply:
         message?.content?.trim() ||
