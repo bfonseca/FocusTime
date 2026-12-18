@@ -539,11 +539,19 @@ real da app — sem o modelo contradizer a FAQ.
 Também prepara ações que só são executadas depois de confirmação:
 - **Projeto a partir de modelo**: pergunta cliente, nome do projeto e modelo em falta (mesmo que
   só exista uma opção), usa exatamente os nomes existentes e devolve uma proposta assinada.
-- **Nova tarefa**: pergunta o nome da tarefa e o projeto, lista os projetos acessíveis reais
-  quando o utilizador não sabe qual usar (nunca mostra páginas do menu como projetos) e cria a
-  tarefa no projeto escolhido.
+- **Projeto novo + N tarefas**: pergunta primeiro o cliente (com opções selecionáveis dos clientes
+  reais), depois o nome do projeto e as tarefas; cria tudo numa transação após confirmação.
+- **N tarefas num projeto existente**: pede o projeto e os nomes das tarefas e cria-as em conjunto.
+- **Cliente + projeto(s)**: cria um cliente novo (ou usa um existente) e 1–10 projetos, com ou sem
+  modelo e com tarefas opcionais.
+- **Navegação guiada**: o painel flutuante mantém a conversa ativa em todas as páginas; botões de
+  ação levam o utilizador à página certa e destacam o ícone/botão correto (por exemplo “Nova
+  tarefa”), sem clicar automaticamente.
 
-Validação de limites, paywall e permissões é feita no servidor no momento da confirmação.
+Validação de limites, paywall, duplicados e permissões é feita no servidor no momento da
+confirmação. A fila local serializa chamadas ao modelo 0.8B; respostas diretas (FAQ, artigos,
+navegação e ações) não passam pela fila. As variações de perguntas podem ser editadas no
+backoffice no campo “Perguntas/frases alternativas” (FAQ: `pergunta | variação 1 | variação 2`).
 Detalhe técnico: [`API-ASSISTENTE.md`](./API-ASSISTENTE.md).
 
 ---
