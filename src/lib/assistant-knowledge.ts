@@ -518,3 +518,49 @@ export async function lookupFaqAnswer(query: string, locale?: 'pt' | 'en'): Prom
   if (!answer) return null;
   return `FAQ — ${first.title}\n\n${answer}\n\nFonte: ${first.href}`;
 }
+
+/**
+ * Quando a pergunta coincide claramente com o título de uma página ou artigo
+ * do blog, devolve o conteúdo real desse artigo (sem o reinterpretar).
+ */
+export async function lookupContentAnswer(query: string, locale?: 'pt' | 'en'): Promise<string | null> {
+  const queryTokens = Array.from(new Set(tokenize(query)));
+  if (queryTokens.length < 3) return null;
+  const lang = locale ?? detectLocale(query);
+  const all = await loadAllChunks();
+  const content = all.filter(
+    (chunk) => (chunk.type === 'page' || chunk.type === 'blog') && chunk.locale === lang
+  );
+  if (content.length === 0) return null;
+
+  // Pontua cada título único (página/artigo), não cada secção.
+  const groups = new Map<string, { score: number; chunks: KnowledgeChunk[] }>();
+  for (const chunk of content) {
+    const groupKey = `${chunk.type}:${chunk.href}`;
+    let group = groups.get(groupKey);
+    if (!group) {
+      const titleTokens = new Set(tokenize(chunk.title));
+      const matched = queryTokens.filter((token) => titleTokens.has(token)).length;
+      const coverage = matched / queryTokens.length;
+      const valid = matched >= 2 && coverage >= 0.5;
+      if (!valid) continue;
+      group = { score: matched * 3 + coverage * 3, chunks: [] };
+      groups.set(groupKey, group);
+    }
+    group.chunks.push(chunk);
+  }
+
+  const best = [...groups.values()].sort((a, b) => b.score - a.score)[0];
+  if (!best) return null;
+  // Usa apenas chunks com o título principal do artigo/página.
+  const mainTitle = best.chunks[0].title;
+  const ordered = content
+    .filter((chunk) => best.chunks.some((entry) => entry.id === chunk.id))
+    .filter((chunk) => chunk.title === mainTitle);
+  const parts = Array.from(new Set(ordered.map((chunk) => chunk.text)));
+  const answer = parts.join('\n\n').slice(0, 1800);
+  if (!answer) return null;
+  const first = ordered[0] ?? best.chunks[0];
+  const label = first.type === 'blog' ? 'Blog' : 'Página';
+  return `${label} — ${first.title}\n\n${answer}\n\nFonte: ${first.href}`;
+}

@@ -5,6 +5,7 @@ import { accessibleTeamIds } from '@/lib/resource-access';
 import {
   detectLocale,
   formatKnowledgeContext,
+  lookupContentAnswer,
   lookupFaqAnswer,
   normalizeText,
   searchKnowledge,
@@ -160,7 +161,7 @@ function buildSystemPrompt(
       : '(sem projetos)';
 
   return `És o assistente do focustime. Responde no idioma do utilizador, de forma breve e clara.
-Tens acesso à base de conhecimento do focustime (FAQ, páginas de ajuda e blog) no bloco CONTEXTO. Usa-a para responder a perguntas sobre a app: funcionalidades, planos, privacidade, instalação, tarefas, relatórios, etc. Quando o contexto tiver uma resposta da FAQ, segue-a sem a contradizer. Quando usares o contexto, indica a fonte entre parênteses (ex.: "FAQ — /support").
+Tens acesso à base de conhecimento do focustime (FAQ, páginas de ajuda e blog) no bloco CONTEXTO. Usa-a para responder a perguntas sobre a app: funcionalidades, planos, privacidade, instalação, tarefas, relatórios, etc. Quando o contexto tiver uma resposta da FAQ, segue-a sem a contradizer. Responde apenas com informação que conste no CONTEXTO; não inventes planos, preços nem funcionalidades que não estejam lá. Quando usares o contexto, indica a fonte entre parênteses (ex.: "FAQ — /support").
 Nunca respondas "não posso ajudar" a perguntas sobre o focustime. Se a resposta não estiver no contexto, diz que não encontraste essa informação e sugere /support.
 
 ${APP_MAP}
@@ -601,6 +602,9 @@ export async function chatWithAssistant(
   // Perguntas que coincidem com a FAQ respondem diretamente com o texto da FAQ.
   const faqAnswer = await lookupFaqAnswer(latestUserText, locale);
   if (faqAnswer) return { reply: faqAnswer };
+
+  const contentAnswer = await lookupContentAnswer(latestUserText, locale);
+  if (contentAnswer) return { reply: contentAnswer };
 
   const knowledge = await searchKnowledge(latestUserText, { locale, limit: 3 });
   const knowledgeContext = formatKnowledgeContext(knowledge.chunks);
