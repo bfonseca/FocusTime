@@ -114,6 +114,24 @@ model User {
   assignedPlanBlocks PlanBlock[]        @relation("PlanBlockAssignee")
   createdPlanBlocks  PlanBlock[]        @relation("PlanBlockCreator")
   notificationsLog   Notification[]
+  apiKeys            ApiKey[]
+}
+
+/// Chaves pessoais para a API pública v1 (guardadas apenas como hash).
+model ApiKey {
+  id         String    @id @default(cuid())
+  name       String
+  prefix     String
+  keyHash    String    @unique
+  scopes     String[]  @default(["read", "write"])
+  expiresAt  DateTime?
+  lastUsedAt DateTime?
+  revokedAt  DateTime?
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt  DateTime  @default(now())
+
+  @@index([userId])
 }
 
 model Team {

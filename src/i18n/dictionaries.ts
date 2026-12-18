@@ -212,6 +212,7 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
     'auth.archivedKeep': 'Criar conta nova e manter a antiga até 12 meses',
     'auth.archivedDeleteNow': 'Criar conta nova e eliminar a antiga agora',
 
+    'account.assistant': 'Assistente',
     'account.report': 'Relatório',
     'account.agenda': 'Planificação & Agenda',
     'account.clients': 'Clientes',
@@ -469,6 +470,7 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
     'auth.archivedKeep': 'Create new account and keep the old one for 12 months',
     'auth.archivedDeleteNow': 'Create new account and delete the old one now',
 
+    'account.assistant': 'Assistant',
     'account.report': 'Report',
     'account.agenda': 'Planning & Agenda',
     'account.clients': 'Clients',

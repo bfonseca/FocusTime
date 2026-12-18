@@ -21,6 +21,7 @@ import {
   LogOut,
   Receipt,
   Shield,
+  Sparkles,
   User,
   Users,
   X,
@@ -36,6 +37,7 @@ export function openAuthDialog(mode: AuthMode = 'login') {
 }
 
 const NAV_ITEMS = [
+  { key: 'account.assistant', href: '/assistant', icon: Sparkles },
   { key: 'account.report', href: '/reports', icon: BarChart3 },
   { key: 'account.agenda', href: '/agenda', icon: CalendarDays },
   { key: 'account.clients', href: '/clients', icon: Contact },

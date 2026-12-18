@@ -1,10 +1,43 @@
-# Liga o app à rede do Umbrel para alcançar o Ollama local (ollama_ollama_1:11434).
-# Mantém a rede default (para resolver o `db`).
+# Serviços adicionais do deploy:
+# - app ligado à rede do Umbrel (para alcançar serviços do servidor, se necessário);
+# - contentor de inferência interno (Ollama) autónomo, sem depender do Ollama do host.
+# O modelo fica num volume persistente e é descarregado no primeiro arranque.
 services:
   app:
     networks:
       - default
       - umbrel_main_network
+    environment:
+      - ASSISTANT_BASE_URL=http://assistant:11434
+      - ASSISTANT_MODEL=qwen3.5:0.8b
+    depends_on:
+      - assistant
+
+  assistant:
+    image: ollama/ollama:latest
+    container_name: focustime-assistant
+    restart: unless-stopped
+    environment:
+      - OLLAMA_KEEP_ALIVE=10m
+      - OLLAMA_NUM_PARALLEL=1
+      - OLLAMA_MAX_LOADED_MODELS=1
+    volumes:
+      - assistant_data:/root/.ollama
+
+  assistant-init:
+    image: ollama/ollama:latest
+    container_name: focustime-assistant-init
+    restart: "no"
+    depends_on:
+      - assistant
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        until OLLAMA_HOST=http://assistant:11434 ollama list >/dev/null 2>&1; do sleep 2; done
+        OLLAMA_HOST=http://assistant:11434 ollama pull qwen3.5:0.8b
+
+volumes:
+  assistant_data:
 
 networks:
   umbrel_main_network:

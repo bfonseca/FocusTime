@@ -513,6 +513,32 @@ desbloqueia automaticamente (contagens atualizadas em `GET /api/account/usage`).
 
 ---
 
+## 19. API pública v1
+
+Integrações e agentes externos usam `/api/v1`, autenticados com chaves pessoais criadas em
+**Conta → Chaves de API** (`Authorization: Bearer ft_live_...` ou `X-API-Key`). As chaves são
+guardadas apenas como hash SHA-256, têm âmbitos `read` e `write`, podem ser revogadas e estão
+limitadas à conta e ao plano efetivo (respostas `402` com `paywall: true` nos limites).
+
+Endpoints: `GET /me`, `GET/POST /clients`, `GET/POST /projects`, `POST /projects/from-template`,
+`GET /templates`, `GET/POST /tasks`, `GET /timer-sessions`.
+Documentação: página pública [`/docs/api`](./API-ASSISTENTE.md) e especificação OpenAPI em `/api/v1/openapi`.
+
+## 20. Assistente IA local
+
+Disponível em `/assistant` (menu **Conta**). O modelo corre num contentor de inferência próprio
+do stack (`assistant`, Ollama interno sem porta pública; o `assistant-init` descarrega
+`qwen3.5:0.8b` para o volume `assistant_data`). Variáveis: `ASSISTANT_BASE_URL` (por omissão
+`http://assistant:11434`) e `ASSISTANT_MODEL` (`qwen3.5:0.8b`).
+
+O assistente responde a dúvidas sobre a app e prepara a criação de projetos a partir de modelos:
+pergunta cliente, nome do projeto e modelo em falta (mesmo que só exista uma opção), usa
+exatamente os nomes existentes e devolve uma proposta assinada; o projeto só é criado na app
+depois de o utilizador confirmar. Validação de limites, paywall e permissões é feita no servidor
+no momento da confirmação. Detalhe técnico: [`API-ASSISTENTE.md`](./API-ASSISTENTE.md).
+
+---
+
 ## 18. Registo de alterações
 
 - **2026-12-17** — bloqueio paywall aplicado aos modelos (planos sem `limits.templates`: criar
