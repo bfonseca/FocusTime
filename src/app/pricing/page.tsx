@@ -190,7 +190,7 @@ export default function PricingPage() {
               </div>
 
               {plan.limits && (
-                <details className="group mt-3 border-t border-[color:var(--border-subtle)] pt-3">
+                <details open className="group mt-3 border-t border-[color:var(--border-subtle)] pt-3">
                   <summary className="font-label text-[11px] text-muted flex items-center gap-1 cursor-pointer list-none">
                     Limites
                     <svg className="w-3.5 h-3.5 transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
