@@ -547,6 +547,18 @@ Também prepara ações que só são executadas depois de confirmação:
 - **Navegação guiada**: o painel flutuante mantém a conversa ativa em todas as páginas; botões de
   ação levam o utilizador à página certa e destacam o ícone/botão correto (por exemplo “Nova
   tarefa”), sem clicar automaticamente.
+- **Ajuda guiada multilingue**: «mostra-me como», «ajuda-me a», «show me how», «help me» e
+  variações em espanhol/francês/alemão/italiano abrem a página certa e destacam onde clicar; se
+  houver mais do que uma ação possível (ex.: tarefa e projeto) pergunta qual antes de assumir.
+- **Relatórios em cascata**: pedir um relatório pergunta cliente → projeto (filtrado) → tarefa
+  (filtrada), e abre `/reports` já com os filtros aplicados no relatório personalizado.
+- **Pomodoro associado a tarefa**: pergunta cliente → projeto → tarefa com opções selecionáveis;
+  grava a sessão `POMODORO` na tarefa e sobrevive a recarregar.
+- **Pausa do Pomodoro**: sem música ambiente durante o descanso; pequeno sinal sonoro aos
+  30, 20, 10, 5, 4, 3, 2 e 1 segundos do fim (respeita o volume/silenciar).
+- **Ecrã inteiro**: o assistente fica oculto enquanto o cronómetro está em ecrã inteiro.
+- **Registos de tempo**: todas as contagens gravadas exigem tarefa; apagar tarefa/projeto com
+  registos devolve 409 para não deixar sessões órfãs.
 
 Validação de limites, paywall, duplicados e permissões é feita no servidor no momento da
 confirmação. A fila local serializa chamadas ao modelo 0.8B; respostas diretas (FAQ, artigos,
