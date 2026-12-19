@@ -28,6 +28,8 @@ interface ClientPomodoroAction {
   type: 'start_pomodoro';
   focusMinutes: number;
   breakMinutes: number;
+  taskId?: string;
+  taskName?: string;
 }
 
 export interface AssistantChatMessage {
@@ -216,16 +218,21 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
         reason?: string;
         focusMinutes?: number;
         breakMinutes?: number;
+        taskName?: string | null;
       }>).detail;
       if (!detail) return;
       cancelled = true;
       window.clearTimeout(dispatchTimer);
       clearPending();
       const content = detail.ok
-        ? `Pomodoro iniciado: ${detail.focusMinutes ?? pendingPomodoro.focusMinutes} min de foco + ${detail.breakMinutes ?? pendingPomodoro.breakMinutes} min de pausa.`
+        ? detail.taskName
+          ? `Pomodoro iniciado na tarefa “${detail.taskName}”: ${detail.focusMinutes ?? pendingPomodoro.focusMinutes} min de foco + ${detail.breakMinutes ?? pendingPomodoro.breakMinutes} min de pausa.`
+          : `Pomodoro iniciado: ${detail.focusMinutes ?? pendingPomodoro.focusMinutes} min de foco + ${detail.breakMinutes ?? pendingPomodoro.breakMinutes} min de pausa.`
         : detail.reason === 'ACTIVE'
           ? 'Não iniciei o Pomodoro porque já existe uma contagem em curso. Pára-a primeiro e volta a pedir.'
-          : 'Não consegui iniciar o Pomodoro. Abre o cronómetro em / e tenta novamente.';
+          : detail.reason === 'TASK_UNAVAILABLE'
+            ? 'A tarefa selecionada já não está disponível. Pede novamente para escolher outra tarefa.'
+            : 'Não consegui iniciar o Pomodoro. Abre o cronómetro em / e tenta novamente.';
       setMessages((previous) => [...previous, { role: 'assistant', content }]);
     };
     window.addEventListener('ft_assistant_pomodoro_result', onResult);
@@ -238,13 +245,23 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
   }, [pendingPomodoro, pathname]);
 
   const runClientActions = useCallback(
-    (actions: Array<{ type?: string; focusMinutes?: number; breakMinutes?: number }>) => {
+    (
+      actions: Array<{
+        type?: string;
+        focusMinutes?: number;
+        breakMinutes?: number;
+        taskId?: string;
+        taskName?: string;
+      }>
+    ) => {
       const action = actions.find((item) => item?.type === 'start_pomodoro');
       if (!action) return;
       const next: ClientPomodoroAction = {
         type: 'start_pomodoro',
         focusMinutes: Number(action.focusMinutes) || 25,
         breakMinutes: Number(action.breakMinutes) || 5,
+        taskId: typeof action.taskId === 'string' ? action.taskId : undefined,
+        taskName: typeof action.taskName === 'string' ? action.taskName : undefined,
       };
       setPendingPomodoro(next);
       try {

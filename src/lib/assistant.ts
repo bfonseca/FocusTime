@@ -31,6 +31,8 @@ export interface AssistantClientAction {
   type: 'start_pomodoro';
   focusMinutes: number;
   breakMinutes: number;
+  taskId?: string;
+  taskName?: string;
 }
 
 export interface PendingProjectAction {
@@ -206,6 +208,7 @@ async function loadAssistantContext(userId: string) {
     .map((project) => ({
       id: project.id,
       name: project.name,
+      clientId: project.clientId,
       clientName: project.client?.name ?? null,
     }));
 
@@ -1367,8 +1370,14 @@ function parsePomodoroStartRequest(text: string): { focusMinutes: number; breakM
       normalized
     );
   if (!hasCommand) return null;
-  // Não confundir pedidos de criação de tarefas/projetos com o temporizador.
-  if (/\b(projeto|projetos|cliente|clientes|modelo|modelos)\b/.test(normalized)) return null;
+  // Não confundir pedidos de criação de projetos/clientes com o temporizador,
+  // mas permitir pedidos de Pomodoro que mencionem cliente/projeto/tarefa.
+  if (
+    /\b(projeto|projetos|cliente|clientes|modelo|modelos)\b/.test(normalized) &&
+    !/\b(pomodoro|tempo de foco|sessao de (?:estudo|foco)|sessao de estudo)\b/.test(normalized)
+  ) {
+    return null;
+  }
 
   const clamp = (value: number, min: number, max: number, fallback: number) => {
     if (!Number.isFinite(value)) return fallback;
@@ -1377,21 +1386,224 @@ function parsePomodoroStartRequest(text: string): { focusMinutes: number; breakM
 
   let remaining = text;
   let breakMinutes = 5;
+  const minuteUnit = '(?:min(?:ute|uto)?s?|m)';
   const breakMatch =
-    remaining.match(/(\d+)\s*(?:min(?:utos)?|m)?\s*(?:de\s+)?(?:pausa|descanso|break)\b/i) ??
-    remaining.match(/(?:pausa|descanso|break)\D{0,15}(\d+)\s*(?:min(?:utos)?|m)?\b/i);
+    remaining.match(
+      new RegExp(`(\\d+)\\s*(?:${minuteUnit}\\b)?\\s*(?:de\\s+)?(?:pausa|descanso|break|pause)\\b`, 'i')
+    ) ??
+    remaining.match(
+      new RegExp(`(?:pausa|descanso|break|pause)\\D{0,15}(\\d+)\\s*(?:${minuteUnit}\\b)?`, 'i')
+    );
   if (breakMatch) {
     breakMinutes = Number(breakMatch[1]);
     remaining = remaining.replace(breakMatch[0], ' ');
   }
 
   let focusMinutes = 25;
-  const focusMatch = remaining.match(/(\d+)\s*(?:min(?:utos)?|m)?\b/i);
+  const focusMatch = remaining.match(new RegExp(`(\\d+)\\s*(?:${minuteUnit}\\b)?`, 'i'));
   if (focusMatch) focusMinutes = Number(focusMatch[1]);
 
   return {
     focusMinutes: clamp(focusMinutes, 1, 180, 25),
     breakMinutes: clamp(breakMinutes, 1, 60, 5),
+  };
+}
+
+function wantsPomodoroWithoutTask(text: string): boolean {
+  const normalized = normalizeText(text);
+  return /\b(sem tarefa|sem tarefas|sem associar|sem projeto|no task|without task|no project)\b/.test(normalized);
+}
+
+type PomodoroOptionStage = 'client' | 'project' | 'task';
+
+function selectionValue(text: string, prefix: 'Cliente' | 'Projeto' | 'Tarefa'): string | null {
+  let match: RegExpMatchArray | null = null;
+  if (prefix === 'Cliente') match = text.trim().match(/^Cliente\s*:\s*(.+)$/i);
+  else if (prefix === 'Projeto') match = text.trim().match(/^Projeto\s*:\s*(.+)$/i);
+  else match = text.trim().match(/^Tarefa\s*:\s*(.+)$/i);
+  return match?.[1]?.trim() || null;
+}
+
+async function handlePomodoroTaskFlow(
+  userId: string,
+  messages: AssistantMessage[],
+  context: Awaited<ReturnType<typeof loadAssistantContext>>
+): Promise<AssistantReply | null> {
+  // Localiza o pedido de Pomodoro mais recente que iniciou o fluxo de seleção.
+  let startIndex = -1;
+  let durations: { focusMinutes: number; breakMinutes: number } | null = null;
+  for (let i = messages.length - 1; i >= 0; i -= 1) {
+    if (messages[i].role !== 'user') continue;
+    if (wantsPomodoroWithoutTask(messages[i].content)) continue;
+    const parsed = parsePomodoroStartRequest(messages[i].content);
+    if (parsed) {
+      startIndex = i;
+      durations = parsed;
+      break;
+    }
+  }
+  if (startIndex < 0 || !durations) return null;
+  const latestIndex = messages.length - 1;
+  if (latestIndex <= startIndex) return null;
+  const latest = messages[latestIndex];
+  if (latest.role !== 'user') return null;
+
+  const latestText = latest.content.trim();
+  const latestClient = selectionValue(latestText, 'Cliente');
+  const latestProject = selectionValue(latestText, 'Projeto');
+  const latestTask = selectionValue(latestText, 'Tarefa');
+  if (!latestClient && !latestProject && !latestTask) return null;
+
+  let clientName: string | null = null;
+  let projectName: string | null = null;
+  let taskName: string | null = null;
+  for (let i = startIndex + 1; i <= latestIndex; i += 1) {
+    if (messages[i].role !== 'user') continue;
+    const content = messages[i].content.trim();
+    const fromClient = selectionValue(content, 'Cliente');
+    if (fromClient) {
+      clientName = fromClient;
+      projectName = null;
+      taskName = null;
+      continue;
+    }
+    const fromProject = selectionValue(content, 'Projeto');
+    if (fromProject) {
+      projectName = fromProject;
+      taskName = null;
+      continue;
+    }
+    const fromTask = selectionValue(content, 'Tarefa');
+    if (fromTask) {
+      taskName = fromTask;
+    }
+  }
+
+  const pt = detectLocale(messages[startIndex].content) === 'pt';
+  if (!clientName) {
+    if (context.clients.length === 0) {
+      return {
+        reply: pt
+          ? 'Ainda não tens clientes para associar uma tarefa. Cria um cliente em /clients ou pede “inicia um pomodoro sem tarefa”.'
+          : 'You have no clients to assign a task yet. Create a client in /clients or say “start a pomodoro without a task”.',
+      };
+    }
+    return {
+      reply: pt
+        ? 'Para escolher a tarefa, começa pelo cliente. Qual é o cliente? Seleciona uma das opções:'
+        : 'To choose the task, start with the client. Which client? Select one option:',
+      options: clientOptions(context),
+    };
+  }
+
+  const client =
+    context.clients.find((item) => normalizeText(item.name) === normalizeText(clientName!)) ?? null;
+  if (!client) {
+    return {
+      reply: pt
+        ? `Não encontrei o cliente “${clientName}”. Seleciona um cliente existente:`
+        : `I could not find the client “${clientName}”. Select an existing client:`,
+      options: clientOptions(context),
+    };
+  }
+  if (context.clients.length === 0) {
+    return {
+      reply: pt
+        ? 'Ainda não tens clientes para associar uma tarefa.'
+        : 'You have no clients to assign a task yet.',
+    };
+  }
+
+  const clientProjects = context.projects.filter(
+    (project) =>
+      project.clientId === client.id ||
+      (!project.clientId && normalizeText(project.clientName ?? '') === normalizeText(client.name))
+  );
+  const projectOptionList = clientProjects.map((project) => ({
+    label: project.name,
+    value: `Projeto: ${project.name}`,
+  }));
+
+  if (!projectName) {
+    if (clientProjects.length === 0) {
+      return {
+        reply: pt
+          ? `O cliente “${client.name}” não tem projetos disponíveis. Escolhe outro cliente ou cria um projeto em /projects.`
+          : `The client “${client.name}” has no available projects. Choose another client or create a project in /projects.`,
+        options: clientOptions(context),
+      };
+    }
+    return {
+      reply: pt
+        ? `Para o cliente “${client.name}”, qual é o projeto? Seleciona uma das opções:`
+        : `For the client “${client.name}”, which project? Select one option:`,
+      options: projectOptionList,
+    };
+  }
+
+  const project =
+    clientProjects.find((item) => normalizeText(item.name) === normalizeText(projectName!)) ?? null;
+  if (!project) {
+    return {
+      reply: pt
+        ? `Não encontrei o projeto “${projectName}” no cliente “${client.name}”. Seleciona um dos projetos disponíveis:`
+        : `I could not find the project “${projectName}” under client “${client.name}”. Select one of the available projects:`,
+      options: projectOptionList,
+    };
+  }
+
+  const rawTasks = await prisma.task.findMany({
+    where: { projectId: project.id, hidden: false, completed: false },
+    select: { id: true, name: true },
+    orderBy: [{ position: 'asc' }, { name: 'asc' }],
+    take: 100,
+  });
+  const tasks = rawTasks.filter((task) => !context.access.blockedTasks.has(task.id));
+  const taskOptionList = tasks.map((task) => ({
+    label: task.name,
+    value: `Tarefa: ${task.name}`,
+  }));
+
+  if (!taskName) {
+    if (tasks.length === 0) {
+      return {
+        reply: pt
+          ? `O projeto “${project.name}” não tem tarefas por concluir. Cria uma tarefa em /tasks ou escolhe outro projeto.`
+          : `The project “${project.name}” has no open tasks. Create a task in /tasks or choose another project.`,
+        options: projectOptionList,
+      };
+    }
+    return {
+      reply: pt
+        ? `Para o projeto “${project.name}” (cliente “${client.name}”), qual é a tarefa? Seleciona uma das opções:`
+        : `For the project “${project.name}” (client “${client.name}”), which task? Select one option:`,
+      options: taskOptionList,
+    };
+  }
+
+  const task = tasks.find((item) => normalizeText(item.name) === normalizeText(taskName!)) ?? null;
+  if (!task) {
+    return {
+      reply: pt
+        ? `Não encontrei a tarefa “${taskName}” no projeto “${project.name}”. Seleciona uma das tarefas disponíveis:`
+        : `I could not find the task “${taskName}” in project “${project.name}”. Select one of the available tasks:`,
+      options: taskOptionList,
+    };
+  }
+
+  return {
+    reply: pt
+      ? `Vou iniciar o Pomodoro de ${durations.focusMinutes} min de foco e ${durations.breakMinutes} min de pausa na tarefa “${task.name}” (${project.name} · ${client.name}).`
+      : `Starting a Pomodoro with ${durations.focusMinutes} min focus and ${durations.breakMinutes} min break for task “${task.name}” (${project.name} · ${client.name}).`,
+    clientActions: [
+      {
+        type: 'start_pomodoro',
+        focusMinutes: durations.focusMinutes,
+        breakMinutes: durations.breakMinutes,
+        taskId: task.id,
+        taskName: task.name,
+      },
+    ],
   };
 }
 
@@ -1459,20 +1671,39 @@ export async function chatWithAssistant(
 
   const pomodoroRequest = parsePomodoroStartRequest(latestUserText);
   if (pomodoroRequest) {
+    if (wantsPomodoroWithoutTask(latestUserText)) {
+      return {
+        reply:
+          locale === 'en'
+            ? `Starting a Pomodoro with ${pomodoroRequest.focusMinutes} min focus and ${pomodoroRequest.breakMinutes} min break.`
+            : `Vou iniciar um Pomodoro de ${pomodoroRequest.focusMinutes} min de foco e ${pomodoroRequest.breakMinutes} min de pausa.`,
+        clientActions: [
+          {
+            type: 'start_pomodoro',
+            focusMinutes: pomodoroRequest.focusMinutes,
+            breakMinutes: pomodoroRequest.breakMinutes,
+          },
+        ],
+      };
+    }
+    if (context.clients.length === 0) {
+      return {
+        reply:
+          locale === 'en'
+            ? 'You have no clients to assign a task yet. Create a client in /clients or say “start a pomodoro without a task”.'
+            : 'Ainda não tens clientes para associar uma tarefa. Cria um cliente em /clients ou pede “inicia um pomodoro sem tarefa”.',
+      };
+    }
     return {
       reply:
         locale === 'en'
-          ? `Starting a Pomodoro with ${pomodoroRequest.focusMinutes} min focus and ${pomodoroRequest.breakMinutes} min break.`
-          : `Vou iniciar um Pomodoro de ${pomodoroRequest.focusMinutes} min de foco e ${pomodoroRequest.breakMinutes} min de pausa.`,
-      clientActions: [
-        {
-          type: 'start_pomodoro',
-          focusMinutes: pomodoroRequest.focusMinutes,
-          breakMinutes: pomodoroRequest.breakMinutes,
-        },
-      ],
+          ? `Let's assign a task to the Pomodoro (${pomodoroRequest.focusMinutes} min focus + ${pomodoroRequest.breakMinutes} min break). First, which client? Select one option:`
+          : `Para associar uma tarefa ao Pomodoro (${pomodoroRequest.focusMinutes} min de foco + ${pomodoroRequest.breakMinutes} min de pausa), começa pelo cliente. Qual é o cliente? Seleciona uma das opções:`,
+      options: clientOptions(context),
     };
   }
+  const pomodoroFlow = await handlePomodoroTaskFlow(userId, messages, context);
+  if (pomodoroFlow) return pomodoroFlow;
   const timerHelp = directTimerHelpAnswer(latestUserText, locale);
   if (timerHelp) return timerHelp;
   const help = directHelpAnswer(latestUserText, locale);

@@ -100,6 +100,8 @@ interface MainTimerSnapshot {
   note: string;
   /** Fase do pomodoro (foco ou descanso) */
   phase?: 'focus' | 'break';
+  /** Tarefa associada à contagem principal (ex.: Pomodoro iniciado pelo assistente) */
+  selectedTaskId?: string | null;
 }
 
 export function TimerControls({
@@ -262,11 +264,27 @@ export function TimerControls({
   // do utilizador na conversa). Não interrompe uma contagem já em curso.
   useEffect(() => {
     const handleAssistantPomodoro = (event: Event) => {
-      const detail = (event as CustomEvent<{ focusMinutes?: number; breakMinutes?: number }>).detail ?? {};
+      const detail = (event as CustomEvent<{
+        focusMinutes?: number;
+        breakMinutes?: number;
+        taskId?: string;
+        taskName?: string;
+      }>).detail ?? {};
       if (isRunning || hasActiveSession || showingTaskTimer || anyTaskTimerRunning || onBreak) {
         window.dispatchEvent(
           new CustomEvent('ft_assistant_pomodoro_result', {
             detail: { ok: false, reason: 'ACTIVE' },
+          })
+        );
+        return;
+      }
+      const pickedTask = detail.taskId
+        ? tasks.find((task) => task.id === detail.taskId) ?? null
+        : null;
+      if (detail.taskId && (!pickedTask || pickedTask.locked)) {
+        window.dispatchEvent(
+          new CustomEvent('ft_assistant_pomodoro_result', {
+            detail: { ok: false, reason: 'TASK_UNAVAILABLE' },
           })
         );
         return;
@@ -286,6 +304,14 @@ export function TimerControls({
       setBreakInput(String(next.breakMinutes));
       setMode('pomodoro');
       setPhase('focus');
+      if (pickedTask) {
+        setSelectedTaskId(pickedTask.id);
+        onTaskSelect?.(pickedTask.id);
+        if (pickedTask.projectName) setProjectFilter(pickedTask.projectName);
+      } else {
+        setSelectedTaskId(null);
+        onTaskSelect?.(null);
+      }
       const baseSeconds = next.focusMinutes * 60;
       const nowMs = Date.now();
       setSeconds(baseSeconds);
@@ -303,13 +329,15 @@ export function TimerControls({
             ok: true,
             focusMinutes: next.focusMinutes,
             breakMinutes: next.breakMinutes,
+            taskId: pickedTask?.id ?? null,
+            taskName: pickedTask?.name ?? null,
           },
         })
       );
     };
     window.addEventListener('ft_assistant_pomodoro_start', handleAssistantPomodoro);
     return () => window.removeEventListener('ft_assistant_pomodoro_start', handleAssistantPomodoro);
-  }, [isRunning, hasActiveSession, showingTaskTimer, anyTaskTimerRunning, onBreak]);
+  }, [isRunning, hasActiveSession, showingTaskTimer, anyTaskTimerRunning, onBreak, tasks, onTaskSelect]);
 
   useEffect(() => {
     setMounted(true);
@@ -333,6 +361,13 @@ export function TimerControls({
       setPhase(savedPhase);
       setSessionNote(typeof saved.note === 'string' ? saved.note : '');
       setHasActiveSession(Boolean(saved.hasActiveSession));
+      if (
+        typeof saved.selectedTaskId === 'string' &&
+        (propTasks ?? []).some((task) => task.id === saved.selectedTaskId)
+      ) {
+        setSelectedTaskId(saved.selectedTaskId);
+        onTaskSelect?.(saved.selectedTaskId);
+      }
       const savedAnchor =
         saved.anchor &&
         typeof saved.anchor.baseSeconds === 'number' &&
@@ -385,6 +420,7 @@ export function TimerControls({
       startedAt: startedAtRef.current,
       note: sessionNote,
       phase,
+      selectedTaskId,
     };
     mainSnapshotRef.current = snapshot;
     const keyVal = JSON.stringify(
