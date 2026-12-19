@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { Bot, X } from 'lucide-react';
 import { useAssistant } from '@/components/assistant/AssistantProvider';
@@ -11,11 +11,33 @@ export function AssistantPanel() {
   const pathname = usePathname() ?? '/';
   const basePath = stripLocalePrefix(pathname).basePath;
   const { open, togglePanel, closePanel, clearConversation, messages } = useAssistant();
+  const [timerFullscreen, setTimerFullscreen] = useState(false);
 
-  const hidden = basePath.startsWith('/admin') || basePath === '/assistant';
   useEffect(() => {
-    if (hidden && open) closePanel();
-  }, [hidden, open, closePanel]);
+    const sync = () => {
+      const active =
+        Boolean(document.fullscreenElement) ||
+        document.documentElement.getAttribute('data-timer-fullscreen') === 'true';
+      setTimerFullscreen(active);
+    };
+    const onTimerFullscreen = (event: Event) => {
+      const detail = (event as CustomEvent<{ isFullscreen?: boolean }>).detail;
+      setTimerFullscreen(Boolean(detail?.isFullscreen));
+    };
+    sync();
+    document.addEventListener('fullscreenchange', sync);
+    window.addEventListener('ft-timer-fullscreen', onTimerFullscreen);
+    return () => {
+      document.removeEventListener('fullscreenchange', sync);
+      window.removeEventListener('ft-timer-fullscreen', onTimerFullscreen);
+    };
+  }, []);
+
+  const routeHidden = basePath.startsWith('/admin') || basePath === '/assistant';
+  const hidden = routeHidden || timerFullscreen;
+  useEffect(() => {
+    if (routeHidden && open) closePanel();
+  }, [routeHidden, open, closePanel]);
 
   if (hidden) return null;
 

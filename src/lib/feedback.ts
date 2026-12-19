@@ -227,6 +227,25 @@ export function playClickSound() {
   });
 }
 
+/** Sinal curto de aviso: a pausa está a terminar. */
+export function playBreakCueSound() {
+  const audio = ensureContext();
+  if (!audio) return;
+  scheduleWhenRunning(audio, (ctx, master, now) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(880, now);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.09, now + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+    osc.connect(gain);
+    gain.connect(master);
+    osc.start(now);
+    osc.stop(now + 0.15);
+  });
+}
+
 /** Bipe de fim de contagem (duas notas) pela cadeia master partilhada. */
 export function playChimeSound() {
   const audio = ensureContext();

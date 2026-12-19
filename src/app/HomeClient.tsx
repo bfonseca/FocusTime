@@ -131,6 +131,18 @@ export default function HomePage() {
     };
   }, []);
 
+  useEffect(() => {
+    const root = document.documentElement;
+    if (isFullscreen) root.setAttribute('data-timer-fullscreen', 'true');
+    else root.removeAttribute('data-timer-fullscreen');
+    window.dispatchEvent(
+      new CustomEvent('ft-timer-fullscreen', { detail: { isFullscreen } })
+    );
+    return () => {
+      root.removeAttribute('data-timer-fullscreen');
+    };
+  }, [isFullscreen]);
+
   const handleToggleFullscreen = async () => {
     const timerCard = document.getElementById('timer-card');
     if (!isFullscreen) {

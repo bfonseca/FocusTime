@@ -13,8 +13,24 @@ export async function taskHasInvoicedSessions(taskId: string): Promise<boolean> 
   return count > 0;
 }
 
+/** Há registos de tempo (faturados ou não) nesta tarefa? */
+export async function taskHasTimeSessions(taskId: string): Promise<boolean> {
+  const count = await prisma.timerSession.count({ where: { taskId } });
+  return count > 0;
+}
+
 export async function projectHasInvoicedSessions(projectId: string): Promise<boolean> {
   const count = await prisma.timerSession.count({ where: { projectId, invoiced: true } });
+  return count > 0;
+}
+
+/** Há registos de tempo em qualquer tarefa/sessão deste projeto? */
+export async function projectHasTimeSessions(projectId: string): Promise<boolean> {
+  const count = await prisma.timerSession.count({
+    where: {
+      OR: [{ projectId }, { task: { projectId } }],
+    },
+  });
   return count > 0;
 }
 

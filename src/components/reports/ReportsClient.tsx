@@ -161,6 +161,42 @@ export function ReportsClient() {
         if (data.filterOptions) setOptions(data.filterOptions);
         setActiveQuery({ type: 'summary' });
         setLoading(false);
+
+        const urlParams =
+          typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+        if (urlParams?.get('type') === 'custom') {
+          const groupParam = urlParams.get('groupBy');
+          const depthParam = urlParams.get('depth');
+          const nextCustom: CustomReportState = {
+            from: urlParams.get('from') ?? '',
+            to: urlParams.get('to') ?? '',
+            clientId: urlParams.get('clientId') ?? '',
+            projectId: urlParams.get('projectId') ?? '',
+            taskId: urlParams.get('taskId') ?? '',
+            groupBy:
+              groupParam === 'task' || groupParam === 'client' || groupParam === 'project'
+                ? groupParam
+                : 'project',
+            depth:
+              depthParam === 'totals' || depthParam === 'groups' || depthParam === 'records'
+                ? depthParam
+                : 'records',
+          };
+          setCustom(nextCustom);
+          setActiveType('custom');
+          void runReport({
+            type: 'custom',
+            from: nextCustom.from || undefined,
+            to: nextCustom.to || undefined,
+            clientId: nextCustom.clientId || undefined,
+            projectId: nextCustom.projectId || undefined,
+            taskId: nextCustom.taskId || undefined,
+            groupBy: nextCustom.groupBy,
+            depth: nextCustom.depth,
+          });
+          return;
+        }
+
         if (data.limits?.reports) {
           setActiveType('task');
           void runReport({ type: 'task' });
@@ -360,7 +396,10 @@ export function ReportsClient() {
         <SummaryCards summary={summaryReport.summary} labels={L} locale={tag} />
       </section>
 
-      <section className="surface-card rounded-2xl p-4 flex flex-col gap-3">
+      <section
+        data-assistant-target="reports-panel"
+        className="surface-card rounded-2xl p-4 flex flex-col gap-3"
+      >
         <h2 className="font-title text-title-md">{L.reportsTitle}</h2>
         <div className="flex flex-wrap gap-2">
           {reportOptions.map((option) => {
@@ -371,6 +410,7 @@ export function ReportsClient() {
                 key={option.type}
                 type="button"
                 title={option.locked ? L.locked : undefined}
+                data-assistant-target={`report-${option.type}`}
                 onClick={() => selectType(option.type)}
                 className={`${
                   active ? 'btn-accent' : 'pill-track'

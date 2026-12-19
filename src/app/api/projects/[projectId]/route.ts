@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSession, requireAuth } from '@/lib/auth';
-import { projectHasInvoicedSessions } from '@/lib/billing';
+import { projectHasInvoicedSessions, projectHasTimeSessions } from '@/lib/billing';
 import { canActOnResource } from '@/lib/resource-access';
 import {
   getAccountLimitAccess,
@@ -169,6 +169,16 @@ export async function DELETE(
     if (await projectHasInvoicedSessions(projectId)) {
       return NextResponse.json(
         { error: 'Projeto tem registos faturados: só pode ser escondido, não eliminado' },
+        { status: 409 }
+      );
+    }
+    if (await projectHasTimeSessions(projectId)) {
+      return NextResponse.json(
+        {
+          error:
+            'Projeto tem registos de tempo: esconde-o (hidden) em vez de eliminares para não perder histórico.',
+          code: 'PROJECT_HAS_TIME_SESSIONS',
+        },
         { status: 409 }
       );
     }

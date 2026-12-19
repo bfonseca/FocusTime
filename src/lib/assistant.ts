@@ -1362,6 +1362,13 @@ function parsePomodoroStartRequest(text: string): { focusMinutes: number; breakM
   const normalized = normalizeText(text);
   if (!normalized) return null;
   if (/^(como|how)\b/.test(normalized)) return null;
+  if (
+    /\b(como|how|mostra me|mostra-me|ajuda me|ajuda-me|ensina me|ensina-me|show me|help me|guide me|ensename|ayudame|muestrame|montre moi|aide moi|zeig mir|hilf mir|mostrami|aiutami)\b/.test(
+      normalized
+    )
+  ) {
+    return null;
+  }
   if (!/\b(pomodoro|tempo de foco|sessao de (?:estudo|foco)|sessao de estudo|estudo|foco)\b/.test(normalized)) {
     return null;
   }
@@ -1422,6 +1429,245 @@ function selectionValue(text: string, prefix: 'Cliente' | 'Projeto' | 'Tarefa'):
   else if (prefix === 'Projeto') match = text.trim().match(/^Projeto\s*:\s*(.+)$/i);
   else match = text.trim().match(/^Tarefa\s*:\s*(.+)$/i);
   return match?.[1]?.trim() || null;
+}
+
+function isReportRequestStart(text: string): boolean {
+  if (reportSelection(text)) return false;
+  const normalized = normalizeText(text);
+  if (!/\b(relatorios?|reports?|informes?)\b/.test(normalized)) return false;
+  if (/^(como|onde|qual|quais|o que|que|how|where|what)\b/.test(normalized)) return false;
+  if (/\b(como|how|ajuda me|mostra me como|show me how|help me)\b/.test(normalized)) return false;
+  return /\b(quero|queria|preciso|abre|abrir|gerar|cria|criar|mostra|mostrar|ver|vejo|filtrado|filtrados|por cliente|por projeto|por tarefa|detalhado|custom|personalizado|relatorio|report|show|open|create|generate)\b/.test(
+    normalized
+  );
+}
+
+type ReportSelectionStage = 'cliente' | 'projeto' | 'tarefa';
+
+function reportSelection(text: string): { stage: ReportSelectionStage; name: string } | null {
+  const match = text.trim().match(/^Relat[oó]rio\s+(cliente|projeto|tarefa)\s*:\s*(.+)$/i);
+  if (!match?.[1] || !match[2]) return null;
+  return {
+    stage: match[1].toLowerCase() as ReportSelectionStage,
+    name: match[2].trim(),
+  };
+}
+
+function isAllSelection(name: string): boolean {
+  const normalized = normalizeText(name);
+  return normalized === '*' || normalized === 'todos' || normalized === 'todas' || normalized === 'all' || normalized === 'qualquer';
+}
+
+function askReportClient(context: Awaited<ReturnType<typeof loadAssistantContext>>): AssistantReply {
+  if (context.clients.length === 0) {
+    return {
+      reply:
+        'Ainda não tens clientes. Podes criar um cliente em /clients ou dizer “abre relatórios” para abrir a página sem filtros.',
+    };
+  }
+  return {
+    reply:
+      'Para filtrar o relatório, começa pelo cliente. Qual é o cliente? Escolhe uma opção (ou escolhe “Todos os clientes”):',
+    options: [
+      ...context.clients.map((client) => ({
+        label: client.name,
+        value: `Relatório cliente: ${client.name}`,
+      })),
+      { label: 'Todos os clientes', value: 'Relatório cliente: *' },
+    ],
+  };
+}
+
+function buildReportHref(filters: {
+  clientId?: string;
+  projectId?: string;
+  taskId?: string;
+}): string {
+  const params = new URLSearchParams();
+  params.set('type', 'custom');
+  if (filters.clientId) params.set('clientId', filters.clientId);
+  if (filters.projectId) params.set('projectId', filters.projectId);
+  if (filters.taskId) params.set('taskId', filters.taskId);
+  params.set('groupBy', filters.taskId ? 'task' : filters.projectId ? 'project' : filters.clientId ? 'client' : 'project');
+  params.set('depth', 'records');
+  return `/reports?${params.toString()}`;
+}
+
+async function handleReportFlow(
+  userId: string,
+  messages: AssistantMessage[],
+  context: Awaited<ReturnType<typeof loadAssistantContext>>
+): Promise<AssistantReply | null> {
+  let startIndex = -1;
+  for (let i = messages.length - 1; i >= 0; i -= 1) {
+    if (messages[i].role === 'user' && isReportRequestStart(messages[i].content)) {
+      startIndex = i;
+      break;
+    }
+  }
+  if (startIndex < 0) return null;
+  const latestIndex = messages.length - 1;
+  if (latestIndex <= startIndex) return null;
+  const latest = messages[latestIndex];
+  if (latest.role !== 'user') return null;
+
+  const latestSelection = reportSelection(latest.content);
+  if (!latestSelection) return null;
+
+  let clientName: string | null = null;
+  let projectName: string | null = null;
+  let taskName: string | null = null;
+  for (let i = startIndex + 1; i <= latestIndex; i += 1) {
+    if (messages[i].role !== 'user') continue;
+    const picked = reportSelection(messages[i].content);
+    if (!picked) continue;
+    if (picked.stage === 'cliente') {
+      clientName = picked.name;
+      projectName = null;
+      taskName = null;
+    } else if (picked.stage === 'projeto') {
+      projectName = picked.name;
+      taskName = null;
+    } else {
+      taskName = picked.name;
+    }
+  }
+
+  const finalize = (
+    client: { id: string; name: string } | null,
+    project: { id: string; name: string } | null,
+    task: { id: string; name: string } | null
+  ): AssistantReply => {
+    const href = buildReportHref({
+      clientId: client?.id,
+      projectId: project?.id,
+      taskId: task?.id,
+    });
+    const parts = [
+      client ? `cliente “${client.name}”` : 'todos os clientes',
+      project ? `projeto “${project.name}”` : 'todos os projetos',
+      task ? `tarefa “${task.name}”` : 'todas as tarefas',
+    ];
+    return {
+      reply: `Preparei o relatório filtrado por ${parts.join(' · ')}. Clica para abrir em Relatórios com os filtros aplicados.`,
+      uiActions: [{ label: 'Abrir Relatório filtrado', href }],
+    };
+  };
+
+  if (!clientName) return askReportClient(context);
+  let client: { id: string; name: string } | null = null;
+  if (!isAllSelection(clientName)) {
+    const found = context.clients.find(
+      (item) => normalizeText(item.name) === normalizeText(clientName!)
+    );
+    if (!found) {
+      return {
+        reply: `Não encontrei o cliente “${clientName}”. Seleciona um cliente existente:`,
+        options: [
+          ...context.clients.map((client) => ({
+            label: client.name,
+            value: `Relatório cliente: ${client.name}`,
+          })),
+          { label: 'Todos os clientes', value: 'Relatório cliente: *' },
+        ],
+      };
+    }
+    client = { id: found.id, name: found.name };
+  }
+
+  const projectPool = client
+    ? context.projects.filter(
+        (project) =>
+          project.clientId === client!.id ||
+          (!project.clientId &&
+            normalizeText(project.clientName ?? '') === normalizeText(client!.name))
+      )
+    : context.projects;
+
+  if (!projectName) {
+    if (projectPool.length === 0) return finalize(client, null, null);
+    return {
+      reply: client
+        ? `Para o cliente “${client.name}”, qual é o projeto? Escolhe uma opção (ou “Todos os projetos”):`
+        : 'Qual é o projeto? Escolhe uma opção (ou “Todos os projetos”):',
+      options: [
+        { label: 'Todos os projetos', value: 'Relatório projeto: *' },
+        ...projectPool.map((project) => ({
+          label: project.name,
+          value: `Relatório projeto: ${project.name}`,
+        })),
+      ],
+    };
+  }
+
+  let project: { id: string; name: string } | null = null;
+  if (!isAllSelection(projectName)) {
+    const found = projectPool.find(
+      (item) => normalizeText(item.name) === normalizeText(projectName!)
+    );
+    if (!found) {
+      return {
+        reply: `Não encontrei o projeto “${projectName}”${client ? ` no cliente “${client.name}”` : ''}. Escolhe um projeto disponível:`,
+        options: [
+          { label: 'Todos os projetos', value: 'Relatório projeto: *' },
+          ...projectPool.map((item) => ({
+            label: item.name,
+            value: `Relatório projeto: ${item.name}`,
+          })),
+        ],
+      };
+    }
+    project = { id: found.id, name: found.name };
+  }
+
+  const projectIds = project
+    ? [project.id]
+    : projectPool.map((item) => item.id);
+  if (projectIds.length === 0) return finalize(client, project, null);
+
+  const rawTasks = await prisma.task.findMany({
+    where: {
+      projectId: { in: projectIds },
+      hidden: false,
+      completed: false,
+    },
+    select: { id: true, name: true },
+    orderBy: [{ position: 'asc' }, { name: 'asc' }],
+    take: 100,
+  });
+  const tasks = rawTasks.filter((task) => !context.access.blockedTasks.has(task.id));
+
+  if (!taskName) {
+    if (tasks.length === 0) return finalize(client, project, null);
+    return {
+      reply: project
+        ? `Para o projeto “${project.name}”, qual é a tarefa? Escolhe uma opção (ou “Todas as tarefas”):`
+        : 'Qual é a tarefa? Escolhe uma opção (ou “Todas as tarefas”):',
+      options: [
+        { label: 'Todas as tarefas', value: 'Relatório tarefa: *' },
+        ...tasks.map((task) => ({
+          label: task.name,
+          value: `Relatório tarefa: ${task.name}`,
+        })),
+      ],
+    };
+  }
+
+  if (isAllSelection(taskName)) return finalize(client, project, null);
+  const foundTask = tasks.find((item) => normalizeText(item.name) === normalizeText(taskName!));
+  if (!foundTask) {
+    return {
+      reply: `Não encontrei a tarefa “${taskName}”. Escolhe uma tarefa disponível:`,
+      options: [
+        { label: 'Todas as tarefas', value: 'Relatório tarefa: *' },
+        ...tasks.map((item) => ({
+          label: item.name,
+          value: `Relatório tarefa: ${item.name}`,
+        })),
+      ],
+    };
+  }
+  return finalize(client, project, { id: foundTask.id, name: foundTask.name });
 }
 
 async function handlePomodoroTaskFlow(
@@ -1634,6 +1880,429 @@ function directTimerHelpAnswer(
   };
 }
 
+interface GuidedAction {
+  id: string;
+  optionPt: string;
+  optionEn: string;
+  href: string;
+  target?: string;
+  targetLabelPt?: string;
+  targetLabelEn?: string;
+  stepsPt: string;
+  stepsEn: string;
+}
+
+const GUIDED_ACTIONS: GuidedAction[] = [
+  {
+    id: 'create-task',
+    optionPt: 'Criar tarefa',
+    optionEn: 'Create task',
+    href: '/tasks',
+    target: 'new-task',
+    targetLabelPt: 'Nova tarefa',
+    targetLabelEn: 'New task',
+    stepsPt: 'Para criar uma tarefa: abre Tarefas, clica em “Nova tarefa”, preenche o nome e o projeto e guarda.',
+    stepsEn: 'To create a task: open Tasks, click “New task”, fill in the name and project, and save.',
+  },
+  {
+    id: 'view-tasks',
+    optionPt: 'Ver tarefas',
+    optionEn: 'View tasks',
+    href: '/tasks',
+    target: 'nav-tasks',
+    targetLabelPt: 'Tarefas no menu',
+    targetLabelEn: 'Tasks in the menu',
+    stepsPt: 'Para veres as tarefas: abre Tarefas; a lista e os filtros por projeto/cliente estão no topo.',
+    stepsEn: 'To view tasks: open Tasks; the list and project/client filters are at the top.',
+  },
+  {
+    id: 'create-project',
+    optionPt: 'Criar projeto',
+    optionEn: 'Create project',
+    href: '/projects',
+    target: 'new-project',
+    targetLabelPt: 'Novo projeto',
+    targetLabelEn: 'New project',
+    stepsPt: 'Para criar um projeto: abre Projetos, clica em “Novo projeto”, escolhe o cliente e o modelo (se aplicável) e guarda.',
+    stepsEn: 'To create a project: open Projects, click “New project”, choose the client and template (if applicable), and save.',
+  },
+  {
+    id: 'view-projects',
+    optionPt: 'Ver projetos',
+    optionEn: 'View projects',
+    href: '/projects',
+    target: 'nav-projects',
+    targetLabelPt: 'Projetos no menu',
+    targetLabelEn: 'Projects in the menu',
+    stepsPt: 'Para veres os projetos: abre Projetos; podes filtrar por cliente e escolher um projeto para ver as tarefas.',
+    stepsEn: 'To view projects: open Projects; filter by client and choose a project to see its tasks.',
+  },
+  {
+    id: 'create-client',
+    optionPt: 'Criar cliente',
+    optionEn: 'Create client',
+    href: '/clients',
+    target: 'new-client',
+    targetLabelPt: 'Novo cliente',
+    targetLabelEn: 'New client',
+    stepsPt: 'Para criar um cliente: abre Clientes, clica em “Novo cliente”, preenche o nome (e os restantes dados, se quiseres) e guarda.',
+    stepsEn: 'To create a client: open Clients, click “New client”, fill in the name (and other details if needed), and save.',
+  },
+  {
+    id: 'view-clients',
+    optionPt: 'Ver clientes',
+    optionEn: 'View clients',
+    href: '/clients',
+    target: 'nav-clients',
+    targetLabelPt: 'Clientes no menu',
+    targetLabelEn: 'Clients in the menu',
+    stepsPt: 'Para veres os clientes: abre Clientes; cada cliente mostra os projetos associados.',
+    stepsEn: 'To view clients: open Clients; each client shows its associated projects.',
+  },
+  {
+    id: 'create-template',
+    optionPt: 'Criar modelo',
+    optionEn: 'Create template',
+    href: '/templates',
+    target: 'new-template',
+    targetLabelPt: 'Novo modelo',
+    targetLabelEn: 'New template',
+    stepsPt: 'Para criar um modelo de projeto: abre Modelos, clica em “Novo modelo”, define as tarefas e guarda.',
+    stepsEn: 'To create a project template: open Templates, click “New template”, define the tasks, and save.',
+  },
+  {
+    id: 'create-block',
+    optionPt: 'Agendar bloco',
+    optionEn: 'Schedule block',
+    href: '/agenda',
+    target: 'new-block',
+    targetLabelPt: 'Novo bloco',
+    targetLabelEn: 'New block',
+    stepsPt: 'Para criar um bloco na agenda: abre Agenda, clica em “Novo bloco”, escolhe data/horas e guarda.',
+    stepsEn: 'To create an agenda block: open Agenda, click “New block”, choose date/times, and save.',
+  },
+  {
+    id: 'pomodoro-start',
+    optionPt: 'Iniciar Pomodoro',
+    optionEn: 'Start Pomodoro',
+    href: '/',
+    target: 'timer-start',
+    targetLabelPt: 'Iniciar',
+    targetLabelEn: 'Start',
+    stepsPt: 'Para iniciar: abre Foco, escolhe “Pomodoro” ou “Cronómetro” e clica em Iniciar (destacado). Também podes pedir-me “Inicia um pomodoro com 15 minutos e 2 de pausa”.',
+    stepsEn: 'To start: open Focus, choose “Pomodoro” or “Stopwatch”, and click Start (highlighted). You can also ask me “Start a pomodoro with 15 minutes and a 2 minute break”.',
+  },
+  {
+    id: 'pomodoro-settings',
+    optionPt: 'Tempos do Pomodoro',
+    optionEn: 'Pomodoro durations',
+    href: '/',
+    target: 'timer-pomodoro-settings',
+    targetLabelPt: 'Definições do Pomodoro',
+    targetLabelEn: 'Pomodoro settings',
+    stepsPt: 'Para mudar os tempos: abre Foco, clica no ícone de definições do Pomodoro (destacado) e ajusta os minutos de foco e de pausa.',
+    stepsEn: 'To change the durations: open Focus, click the Pomodoro settings icon (highlighted), and adjust the focus and break minutes.',
+  },
+  {
+    id: 'fullscreen',
+    optionPt: 'Ecrã inteiro',
+    optionEn: 'Fullscreen',
+    href: '/',
+    target: 'timer-fullscreen',
+    targetLabelPt: 'Ecrã inteiro',
+    targetLabelEn: 'Fullscreen',
+    stepsPt: 'Para entrares em ecrã inteiro: abre Foco e clica no botão de ecrã inteiro (destacado). Em ecrã inteiro o assistente fica oculto.',
+    stepsEn: 'To enter fullscreen: open Focus and click the fullscreen button (highlighted). In fullscreen the assistant is hidden.',
+  },
+  {
+    id: 'report-custom',
+    optionPt: 'Relatório personalizado',
+    optionEn: 'Custom report',
+    href: '/reports',
+    target: 'report-custom',
+    targetLabelPt: 'Personalizado',
+    targetLabelEn: 'Custom',
+    stepsPt: 'Para criares um relatório personalizado: abre Relatórios, escolhe “Personalizado”, define período, cliente, projeto e tarefa (opcionais), escolhe o agrupamento e aplica.',
+    stepsEn: 'To create a custom report: open Reports, choose “Custom”, set period, client, project and task (optional), choose grouping, and apply.',
+  },
+  {
+    id: 'view-reports',
+    optionPt: 'Ver relatórios',
+    optionEn: 'View reports',
+    href: '/reports',
+    target: 'reports-panel',
+    targetLabelPt: 'Relatórios',
+    targetLabelEn: 'Reports',
+    stepsPt: 'Para veres os relatórios: abre Relatórios; os totais aparecem no topo e os relatórios por tarefa/projeto/cliente abaixo.',
+    stepsEn: 'To view reports: open Reports; totals appear at the top and the by-task/project/client reports below.',
+  },
+  {
+    id: 'view-invoicing',
+    optionPt: 'Ver faturação',
+    optionEn: 'View invoicing',
+    href: '/invoicing',
+    target: 'nav-invoicing',
+    targetLabelPt: 'Faturação no menu',
+    targetLabelEn: 'Invoicing in the menu',
+    stepsPt: 'Para veres a faturação: abre Faturação e escolhe os registos ou faturas que queres consultar.',
+    stepsEn: 'To view invoicing: open Invoicing and choose the records or invoices you want to check.',
+  },
+  {
+    id: 'view-teams',
+    optionPt: 'Ver equipas',
+    optionEn: 'View teams',
+    href: '/teams',
+    target: 'nav-teams',
+    targetLabelPt: 'Equipas no menu',
+    targetLabelEn: 'Teams in the menu',
+    stepsPt: 'Para gerires a equipa: abre Equipas; aí podes ver membros, permissões e convites.',
+    stepsEn: 'To manage your team: open Teams; there you can see members, permissions and invitations.',
+  },
+  {
+    id: 'view-account',
+    optionPt: 'Ver conta',
+    optionEn: 'View account',
+    href: '/account',
+    target: 'nav-account',
+    targetLabelPt: 'Conta no menu',
+    targetLabelEn: 'Account in the menu',
+    stepsPt: 'Para veres ou alterares a conta: abre Conta; aí ficam o perfil, as chaves de API e a documentação.',
+    stepsEn: 'To view or change your account: open Account; profile, API keys and docs are there.',
+  },
+  {
+    id: 'support',
+    optionPt: 'Suporte',
+    optionEn: 'Support',
+    href: '/support',
+    target: 'support-faq',
+    targetLabelPt: 'FAQ',
+    targetLabelEn: 'FAQ',
+    stepsPt: 'Para falares com o suporte: abre Suporte, consulta a FAQ (destacada) e, se precisares, usa o formulário de contacto.',
+    stepsEn: 'To contact support: open Support, check the FAQ (highlighted) and use the contact form if needed.',
+  },
+];
+
+const GUIDED_EXPLICIT =
+  /\b(mostra me como|mostra me|ajuda me a|ajuda me|ajuda me a fazer|ensina me|ensina me a|explica me como|explica como|guia me|show me how|show me|help me|help me to|guide me|teach me|walk me through|ensename como|ensename|ayudame a|ayudame|muestrame como|muestrame|guiame|montre moi comment|montre moi|aide moi a|aide moi|guide moi|zeig mir wie|zeig mir|hilf mir|mostrami come|mostrami|aiutami a|aiutami|guidami)\b/;
+const GUIDED_HOW =
+  /\b(como faco para|como faco|how do i|how can i|comment faire|como hacer|wie kann ich|come faccio)\b/;
+
+const GUIDE_NOUNS = {
+  task: '(?:tarefas?|tasks?|tareas?|taches?|aufgaben?|attivita)',
+  project: '(?:projetos?|projects?|proyectos?|projets?|projekte?|progetti?)',
+  client: '(?:clientes?|clients?|clientes?|clients?|kunden?|clienti)',
+  template: '(?:modelos?|templates?|plantillas?|modeles?|vorlagen?|modelli)',
+  block: '(?:blocos?|blocks?|bloques?|blocs?|blocke?|blocchi|agenda|calendario|calendar|kalender)',
+  pomodoro: '(?:pomodoro|tempo de foco|foco|focus|concentracao|concentration|cronometro|timer|contagem)',
+  fullscreen: '(?:ecra inteiro|ecra completo|fullscreen|full screen|tela cheia|pantalla completa|plein ecran|vollbild|schermo intero)',
+  report: '(?:relatorios?|reports?|informes?|rapports?|berichte?|rapporti?)',
+  invoicing: '(?:faturacao|invoic(?:es?|ing)?|facturacion|facturation|rechnung|fatturazione)',
+  teams: '(?:equipas?|teams?|equipos?|equipes?|teams?|gruppen?|squadre)',
+  account: '(?:conta|account|perfil|profile|konto|compte|cuenta)',
+  support: '(?:suporte|support|faq|contacto|contact)',
+};
+
+const GUIDE_VERBS = {
+  create:
+    '(?:criar|cria|nova|novo|adicionar|adiciona|registar|create|new|add|crear|nueva|nuevo|anadir|ajouter|nouvelle|nouveau|erstellen|neue|neuer|creare|nuova|nuovo|aggiungi)',
+  view:
+    '(?:ver|vejo|abrir|abre|mostrar|mostra|consultar|aceder|see|view|open|show|find|mirar|voir|ouvrir|montrer|sehen|offnen|zeigen|vedere|aprire|mostrare)',
+  start:
+    '(?:iniciar|inicia|comecar|comeca|arrancar|arranca|start|begin|run|empezar|comenzar|demarrer|commencer|starten|beginnen|iniziare|avviare)',
+  config:
+    '(?:configurar|definir|mudar|alterar|tempos|minutos|definicoes|configuracoes|settings|configure|change|set|adjust|durations|tiempos|cambiar|duree|changer|einstellen|andern|impostare|cambiare|tempi)',
+  use:
+    '(?:usar|utilizar|ativar|entrar|use|activate|enable|utiliser|activer|verwenden|aktivieren|usare|attivare)',
+  contact:
+    '(?:contactar|falar|contact|message|contattare|appeler|kontaktieren)',
+};
+
+function guidedPair(noun: string, verb: string): RegExp {
+  return new RegExp(
+    `\\b${verb}\\b(?:\\s+[a-z]+){0,2}\\s+\\b${noun}\\b|\\b${noun}\\b(?:\\s+[a-z]+){0,2}\\s+\\b${verb}\\b`
+  );
+}
+
+function collectGuidedActions(normalized: string): GuidedAction[] {
+  const ids: string[] = [];
+  const add = (id: string) => {
+    if (!ids.includes(id)) ids.push(id);
+  };
+  const has = (noun: string) => new RegExp(`\\b${noun}\\b`).test(normalized);
+  const V = GUIDE_VERBS;
+  const N = GUIDE_NOUNS;
+
+  const createTask = guidedPair(N.task, V.create).test(normalized);
+  const viewTasks = guidedPair(N.task, V.view).test(normalized);
+  if (createTask) add('create-task');
+  if (viewTasks) add('view-tasks');
+
+  const createProject = guidedPair(N.project, V.create).test(normalized);
+  const viewProject = guidedPair(N.project, V.view).test(normalized);
+  if (createProject) add('create-project');
+  if (viewProject && !createTask && !viewTasks) add('view-projects');
+
+  const createClient = guidedPair(N.client, V.create).test(normalized);
+  const viewClient = guidedPair(N.client, V.view).test(normalized);
+  if (createClient) add('create-client');
+  if (viewClient && !createTask && !viewTasks && !viewProject) add('view-clients');
+
+  if (guidedPair(N.template, V.create).test(normalized)) add('create-template');
+  if (guidedPair(N.block, V.create).test(normalized)) add('create-block');
+
+  // Pedidos com duas ações ("criar uma tarefa e um projeto"): não assumir.
+  if (new RegExp(`\\b${V.create}\\b`).test(normalized)) {
+    const conjunction = '(?:e|and|y|et|und)';
+    if (
+      !ids.includes('create-task') &&
+      new RegExp(`\\b${conjunction}\\s+(?:uma?\\s+|un[ao]?\\s+|a\\s+)?\\b${N.task}\\b`).test(normalized)
+    ) {
+      add('create-task');
+    }
+    if (
+      !ids.includes('create-project') &&
+      new RegExp(`\\b${conjunction}\\s+(?:um\\s+|un\\s+|a\\s+)?\\b${N.project}\\b`).test(normalized)
+    ) {
+      add('create-project');
+    }
+    if (
+      !ids.includes('create-client') &&
+      new RegExp(`\\b${conjunction}\\s+(?:um\\s+|un\\s+|a\\s+)?\\b${N.client}\\b`).test(normalized)
+    ) {
+      add('create-client');
+    }
+  }
+
+  const pomodoroTopic = has(N.pomodoro);
+  if (pomodoroTopic && (guidedPair(N.pomodoro, V.config).test(normalized) || /\b(tempos|definicoes|settings|durations|tiempos|duree|tempi)\b/.test(normalized))) {
+    add('pomodoro-settings');
+  } else if (
+    pomodoroTopic &&
+    (guidedPair(N.pomodoro, V.start).test(normalized) ||
+      guidedPair(N.pomodoro, V.view).test(normalized) ||
+      guidedPair(N.pomodoro, V.use).test(normalized))
+  ) {
+    add('pomodoro-start');
+  }
+
+  if (
+    has(N.fullscreen) &&
+    (GUIDED_EXPLICIT.test(normalized) ||
+      GUIDED_HOW.test(normalized) ||
+      guidedPair(N.fullscreen, V.use).test(normalized) ||
+      guidedPair(N.fullscreen, V.view).test(normalized) ||
+      new RegExp(`\\b${V.start}\\b(?:\\s+[a-z]+){0,2}\\s+\\b${N.fullscreen}\\b`).test(normalized))
+  ) {
+    add('fullscreen');
+  }
+
+  if (has(N.report)) {
+    const customReport =
+      /\b(personalizado|custom|personalizado|personnalise|benutzerdefiniert|personalizzato)\b/.test(normalized) ||
+      guidedPair(N.report, V.create).test(normalized);
+    if (customReport) add('report-custom');
+    else if (guidedPair(N.report, V.view).test(normalized)) add('view-reports');
+    else if (GUIDED_EXPLICIT.test(normalized)) add('view-reports');
+  }
+
+  if (has(N.support) && (GUIDED_EXPLICIT.test(normalized) || guidedPair(N.support, V.contact).test(normalized))) {
+    add('support');
+  }
+  if (has(N.invoicing) && (GUIDED_EXPLICIT.test(normalized) || guidedPair(N.invoicing, V.view).test(normalized))) {
+    add('view-invoicing');
+  }
+  if (has(N.teams) && (GUIDED_EXPLICIT.test(normalized) || guidedPair(N.teams, V.view).test(normalized))) {
+    add('view-teams');
+  }
+  if (has(N.account) && (GUIDED_EXPLICIT.test(normalized) || guidedPair(N.account, V.view).test(normalized))) {
+    add('view-account');
+  }
+
+  // Temas genéricos de ajuda: devolve candidatos válidos por id.
+  return ids
+    .map((id) => GUIDED_ACTIONS.find((action) => action.id === id))
+    .filter((action): action is GuidedAction => Boolean(action));
+}
+
+function directGuidedHelpAnswer(
+  text: string
+): { reply: string; uiActions?: AssistantUiAction[]; options?: AssistantOption[] } | null {
+  const normalized = normalizeText(text);
+  const selection = text.trim().match(/^Ajuda\s*:\s*(.+)$/i);
+  const locale = detectLocale(text);
+  const pt = locale === 'pt';
+  let candidates: GuidedAction[] = [];
+  let explicit = false;
+  if (selection?.[1]) {
+    const selected = GUIDED_ACTIONS.find(
+      (action) => action.id === normalizeText(selection[1]).replace(/\s+/g, '-')
+    );
+    if (selected) candidates = [selected];
+    explicit = true;
+  } else {
+    explicit = GUIDED_EXPLICIT.test(normalized);
+    const how = GUIDED_HOW.test(normalized);
+    if (!explicit && !how) return null;
+    candidates = collectGuidedActions(normalized);
+    if (candidates.length === 0 && !explicit) return null;
+  }
+
+  const pageNames: Record<string, { pt: string; en: string }> = {
+    '/': { pt: 'Foco', en: 'Focus' },
+    '/tasks': { pt: 'Tarefas', en: 'Tasks' },
+    '/projects': { pt: 'Projetos', en: 'Projects' },
+    '/clients': { pt: 'Clientes', en: 'Clients' },
+    '/templates': { pt: 'Modelos', en: 'Templates' },
+    '/agenda': { pt: 'Agenda', en: 'Agenda' },
+    '/reports': { pt: 'Relatórios', en: 'Reports' },
+    '/invoicing': { pt: 'Faturação', en: 'Invoicing' },
+    '/teams': { pt: 'Equipas', en: 'Teams' },
+    '/account': { pt: 'Conta', en: 'Account' },
+    '/support': { pt: 'Suporte', en: 'Support' },
+  };
+  const buildAction = (action: GuidedAction): AssistantUiAction => {
+    const page = pageNames[action.href] ?? { pt: action.optionPt, en: action.optionEn };
+    return {
+      label: action.target
+        ? pt
+          ? `Abrir ${page.pt} e destacar “${action.targetLabelPt ?? action.targetLabelEn ?? ''}”`
+          : `Open ${page.en} and highlight “${action.targetLabelEn ?? ''}”`
+        : pt
+          ? `Abrir ${page.pt}`
+          : `Open ${page.en}`,
+      href: action.href,
+      ...(action.target ? { target: action.target } : {}),
+    };
+  };
+
+  if (candidates.length === 1) {
+    const action = candidates[0];
+    return {
+      reply: pt ? action.stepsPt : action.stepsEn,
+      uiActions: [buildAction(action)],
+    };
+  }
+
+  const defaultIds = ['create-task', 'create-project', 'create-client', 'pomodoro-start', 'view-reports', 'support'];
+  const chosen = candidates.length > 1 ? candidates : defaultIds
+    .map((id) => GUIDED_ACTIONS.find((action) => action.id === id))
+    .filter((action): action is GuidedAction => Boolean(action));
+  return {
+    reply:
+      candidates.length > 1
+        ? pt
+          ? 'Encontrei mais do que uma ação. Qual queres que te mostre? Escolhe uma opção:'
+          : 'I found more than one action. Which one should I show you? Select an option:'
+        : pt
+          ? 'Diz-me o que queres fazer e mostro-te onde clicar. Escolhe uma opção:'
+          : 'Tell me what you want to do and I will show you where to click. Select an option:',
+    options: chosen.map((action) => ({
+      label: pt ? action.optionPt : action.optionEn,
+      value: `Ajuda: ${action.id}`,
+    })),
+  };
+}
+
 function directHelpAnswer(
   text: string,
   locale: 'pt' | 'en'
@@ -1704,8 +2373,15 @@ export async function chatWithAssistant(
   }
   const pomodoroFlow = await handlePomodoroTaskFlow(userId, messages, context);
   if (pomodoroFlow) return pomodoroFlow;
+  const reportFlow = await handleReportFlow(userId, messages, context);
+  if (reportFlow) return reportFlow;
+  if (isReportRequestStart(latestUserText)) {
+    return askReportClient(context);
+  }
   const timerHelp = directTimerHelpAnswer(latestUserText, locale);
   if (timerHelp) return timerHelp;
+  const guidedHelp = directGuidedHelpAnswer(latestUserText);
+  if (guidedHelp) return guidedHelp;
   const help = directHelpAnswer(latestUserText, locale);
   if (help) return help;
 

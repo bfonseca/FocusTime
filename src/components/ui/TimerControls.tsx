@@ -28,6 +28,7 @@ import { useI18n } from '@/components/providers/i18n-provider';
 import { useThemeProvider } from '@/components/providers/theme-provider';
 import {
   getSoundVolume,
+  playBreakCueSound,
   playChimeSound,
   setSoundVolume,
   unlockAudio,
@@ -158,6 +159,8 @@ export function TimerControls({
   const [noteOptions, setNoteOptions] = useState<string[]>([]);
   const mainSnapshotRef = useRef<MainTimerSnapshot | null>(null);
   const savedSelectedTaskRef = useRef<string | null>(null);
+  const breakCuesPlayedRef = useRef<Set<number>>(new Set());
+  const lastBreakRemainingRef = useRef<number | null>(null);
   const mainSavedKeyRef = useRef<string | null>(null);
   const faceBtnRef = useRef<HTMLButtonElement | null>(null);
   const projectBtnRef = useRef<HTMLButtonElement | null>(null);
@@ -503,8 +506,9 @@ export function TimerControls({
     setTimerRunning(isRunning || anyTaskTimerRunning);
   }, [isRunning, anyTaskTimerRunning, setTimerRunning]);
 
-  // Ambiente sonoro generativo: só enquanto há uma contagem a correr e com som ligado.
-  const ambientShouldPlay = (isRunning || anyTaskTimerRunning) && !isMuted && volume > 0;
+  // Ambiente sonoro generativo: só durante o foco/tarefa, nunca durante a pausa.
+  const ambientShouldPlay =
+    (isRunning || anyTaskTimerRunning) && !onBreak && !isMuted && volume > 0;
   useEffect(() => {
     if (ambientShouldPlay) {
       unlockAudio();
@@ -516,6 +520,41 @@ export function TimerControls({
   useEffect(() => {
     return () => stopAmbientAudio();
   }, []);
+
+  const playBreakCue = useCallback(() => {
+    if (isMuted || volume <= 0 || typeof window === 'undefined') return;
+    playBreakCueSound();
+  }, [isMuted, volume]);
+
+  const resetBreakCues = useCallback(() => {
+    breakCuesPlayedRef.current = new Set();
+    lastBreakRemainingRef.current = null;
+  }, []);
+
+  // Pequenos sinais sonoros a 30, 20, 10, 5, 4, 3, 2 e 1 s do fim da pausa.
+  useEffect(() => {
+    if (!isRunning || !onBreak) {
+      lastBreakRemainingRef.current = null;
+      return;
+    }
+    const remaining = seconds;
+    const previous = lastBreakRemainingRef.current;
+    const cues = [30, 20, 10, 5, 4, 3, 2, 1];
+    if (previous !== null && remaining > 0 && remaining < previous) {
+      const cue = cues.find(
+        (value) =>
+          !breakCuesPlayedRef.current.has(value) &&
+          previous > value &&
+          remaining <= value &&
+          remaining >= value - 2
+      );
+      if (cue !== undefined) {
+        breakCuesPlayedRef.current.add(cue);
+        playBreakCue();
+      }
+    }
+    lastBreakRemainingRef.current = remaining;
+  }, [seconds, isRunning, onBreak, playBreakCue]);
 
 
   useEffect(() => {
@@ -588,6 +627,7 @@ export function TimerControls({
 
   const startBreakPhase = useCallback(() => {
     const nowMs = Date.now();
+    resetBreakCues();
     setPhase('break');
     setSeconds(breakSeconds);
     setAnchor({ baseSeconds: breakSeconds, startedAtMs: nowMs });
@@ -596,7 +636,7 @@ export function TimerControls({
     startedAtRef.current = null;
     completedPomodoroRef.current = false;
     setIsRunning(true);
-  }, [breakSeconds]);
+  }, [breakSeconds, resetBreakCues]);
 
   const finishSession = useCallback(
     async (
@@ -645,6 +685,7 @@ export function TimerControls({
   );
 
   const handleBreakComplete = useCallback(() => {
+    resetBreakCues();
     setIsRunning(false);
     setAnchor(null);
     setPhase('focus');
@@ -652,7 +693,7 @@ export function TimerControls({
     setHasActiveSession(false);
     startedAtRef.current = null;
     playChime();
-  }, [focusSeconds, playChime]);
+  }, [focusSeconds, playChime, resetBreakCues]);
 
   const handleFocusComplete = useCallback(() => {
     if (selectedTaskId) {
@@ -762,6 +803,7 @@ export function TimerControls({
   const handleStop = () => {
     // Descanso: terminar o descanso e voltar ao foco.
     if (onBreak) {
+      resetBreakCues();
       setIsRunning(false);
       setAnchor(null);
       setPhase('focus');
@@ -788,6 +830,7 @@ export function TimerControls({
     setShowTaskModal(false);
     completedPomodoroRef.current = false;
     if (onBreak) {
+      resetBreakCues();
       setIsRunning(false);
       setAnchor(null);
       setPhase('focus');
@@ -812,6 +855,7 @@ export function TimerControls({
     completedPomodoroRef.current = false;
     const nowMs = Date.now();
     if (onBreak) {
+      resetBreakCues();
       setSeconds(breakSeconds);
       setAnchor({ baseSeconds: breakSeconds, startedAtMs: nowMs });
       setIsRunning(true);
@@ -1227,6 +1271,7 @@ export function TimerControls({
             onClick={() => onToggleFullscreen?.()}
             aria-label={isFullscreen ? t('timer.exitFullscreen') : t('timer.fullscreen')}
             title={isFullscreen ? t('timer.exitFullscreen') : t('timer.fullscreen')}
+            data-assistant-target="timer-fullscreen"
             aria-pressed={isFullscreen}
             className={`p-1.5 rounded-full transition-colors ${
               isFullscreen ? 'btn-accent' : 'text-muted hover:opacity-85'
@@ -1401,6 +1446,7 @@ export function TimerControls({
             type="button"
             aria-label={t('timer.pomodoroSettings')}
             title={t('timer.pomodoroSettings')}
+            data-assistant-target="timer-pomodoro-settings"
             onClick={openPomodoroSettings}
             className="pill-track p-3 rounded-full font-label text-label-lg transition-opacity hover:opacity-80"
           >

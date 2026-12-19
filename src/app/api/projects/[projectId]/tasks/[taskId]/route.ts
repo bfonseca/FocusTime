@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSession, requireAuth } from '@/lib/auth';
-import { taskHasInvoicedSessions } from '@/lib/billing';
+import { taskHasInvoicedSessions, taskHasTimeSessions } from '@/lib/billing';
 import { canActOnResource } from '@/lib/resource-access';
 import {
   getAccountLimitAccess,
@@ -187,6 +187,16 @@ export async function DELETE(
     if (await taskHasInvoicedSessions(taskId)) {
       return NextResponse.json(
         { error: 'Tarefa tem registos faturados: só pode ser escondida, não eliminada' },
+        { status: 409 }
+      );
+    }
+    if (await taskHasTimeSessions(taskId)) {
+      return NextResponse.json(
+        {
+          error:
+            'Tarefa tem registos de tempo: esconde-a (hidden) em vez de eliminares para não perder histórico.',
+          code: 'TASK_HAS_TIME_SESSIONS',
+        },
         { status: 409 }
       );
     }
