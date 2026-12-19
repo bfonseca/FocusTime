@@ -157,6 +157,7 @@ export function TimerControls({
   const [sessionNote, setSessionNote] = useState('');
   const [noteOptions, setNoteOptions] = useState<string[]>([]);
   const mainSnapshotRef = useRef<MainTimerSnapshot | null>(null);
+  const savedSelectedTaskRef = useRef<string | null>(null);
   const mainSavedKeyRef = useRef<string | null>(null);
   const faceBtnRef = useRef<HTMLButtonElement | null>(null);
   const projectBtnRef = useRef<HTMLButtonElement | null>(null);
@@ -367,6 +368,9 @@ export function TimerControls({
       ) {
         setSelectedTaskId(saved.selectedTaskId);
         onTaskSelect?.(saved.selectedTaskId);
+      } else if (typeof saved.selectedTaskId === 'string') {
+        // As tarefas podem ainda não ter carregado; aplicar quando a lista chegar.
+        savedSelectedTaskRef.current = saved.selectedTaskId;
       }
       const savedAnchor =
         saved.anchor &&
@@ -407,6 +411,17 @@ export function TimerControls({
       // snapshot inválido — ignora
     }
   }, []);
+
+  useEffect(() => {
+    const pendingTaskId = savedSelectedTaskRef.current;
+    if (!pendingTaskId) return;
+    const found = (propTasks ?? []).find((task) => task.id === pendingTaskId);
+    if (!found) return;
+    savedSelectedTaskRef.current = null;
+    setSelectedTaskId(found.id);
+    onTaskSelect?.(found.id);
+    if (found.projectName) setProjectFilter(found.projectName);
+  }, [propTasks, onTaskSelect]);
 
   // Persistir a contagem principal (sem escrever a cada segundo enquanto corre).
   useEffect(() => {
